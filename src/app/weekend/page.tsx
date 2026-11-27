@@ -1,0 +1,1169 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Circle,
+  ClipboardCheck,
+  Clock,
+  Download,
+  GraduationCap,
+  Heart,
+  Hotel,
+  Plus,
+  Search,
+  Send,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Select,
+} from '@/components/ui/primitives';
+import { useCommunioStore } from '@/store/useCommunioStore';
+import { usePermissions } from '@/hooks/usePermissions';
+import { PermissionGate, ReadOnlyBadge } from '@/components/auth/PermissionGate';
+import { cn, downloadCSV, formatPHP, formatWeekendName } from '@/lib/utils';
+import type {
+  CandidatePipelineStage,
+  RegFeeStatus,
+  ScheduleStatus,
+  TeamRoleType,
+} from '@/types/communio';
+
+const TEAM_ROLE_LABELS: Record<TeamRoleType, { label: string; group: 'Presenting Team' | 'Auxiliary Service Team' }> = {
+  set_1: { label: '1st Set Couple', group: 'Presenting Team' },
+  set_2: { label: '2nd Set Couple', group: 'Presenting Team' },
+  set_3_mentor: { label: '3rd Set Couple (Mentor)', group: 'Presenting Team' },
+  presenting_priest: { label: 'Presenting Team Priest', group: 'Presenting Team' },
+  coordinators: { label: 'Coordinating Couple (CC)', group: 'Auxiliary Service Team' },
+  bell_ringer: { label: 'Bell Ringers', group: 'Auxiliary Service Team' },
+  sacristan: { label: 'Supplies / Sacristan Couple', group: 'Auxiliary Service Team' },
+  registration_team: { label: 'Registration Team', group: 'Auxiliary Service Team' },
+};
+
+const PIPELINE_STAGES: { key: CandidatePipelineStage; label: string }[] = [
+  { key: 'inquired', label: '1. Inquired' },
+  { key: 'invited_sponsor', label: '2. Sponsor Assigned' },
+  { key: 'confirmed', label: '3. Confirmed' },
+  { key: 'deposit_paid', label: '4. Deposit Paid' },
+  { key: 'room_assigned', label: '5. Room Assigned' },
+  { key: 'ready', label: '6. Ready for Weekend' },
+];
+
+const PRESENTER_POOL = [
+  'Jonathan & Eden Mendoza',
+  'Manny & Tessie Bautista',
+  'Rico & Liza Santos',
+  'Dado & Cory Villanueva',
+  'Bong & Marites Reyes',
+  'Jun & Malou Navarro',
+  'Art & Nida Gonzales',
+  'Msgr. Rolly Agustin',
+  'Fr. Joey Evangelista',
+];
+
+export default function WeekendLifecyclePage() {
+  const { canEdit: checkEdit } = usePermissions();
+  const canEdit = checkEdit('weekends');
+
+  const weekends = useCommunioStore((s) => s.weekends);
+  const activeWeekendId = useCommunioStore((s) => s.activeWeekendId);
+  const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
+  const candidates = useCommunioStore((s) => s.candidates);
+  const addCandidate = useCommunioStore((s) => s.addCandidate);
+  const updateCandidatePayment = useCommunioStore((s) => s.updateCandidatePayment);
+  const toggleCandidatePalanca = useCommunioStore((s) => s.toggleCandidatePalanca);
+  const updateCandidateRoom = useCommunioStore((s) => s.updateCandidateRoom);
+  const updateCandidatePipelineStage = useCommunioStore((s) => s.updateCandidatePipelineStage);
+  const toggleCandidateCheckIn = useCommunioStore((s) => s.toggleCandidateCheckIn);
+  const graduateCandidateToDirectory = useCommunioStore((s) => s.graduateCandidateToDirectory);
+
+  const weekendTeams = useCommunioStore((s) => s.weekendTeams);
+  const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
+
+  const scheduleItems = useCommunioStore((s) => s.scheduleItems);
+  const updateScheduleStatus = useCommunioStore((s) => s.updateScheduleStatus);
+  const shiftScheduleTimes = useCommunioStore((s) => s.shiftScheduleTimes);
+
+  const prayerVigilSlots = useCommunioStore((s) => s.prayerVigilSlots);
+  const assignPrayerVigilSlot = useCommunioStore((s) => s.assignPrayerVigilSlot);
+  const dispatchVigilReminder = useCommunioStore((s) => s.dispatchVigilReminder);
+
+  const liturgyChecklist = useCommunioStore((s) => s.liturgyChecklist);
+  const toggleLiturgyChecklist = useCommunioStore((s) => s.toggleLiturgyChecklist);
+
+  const salubongTasks = useCommunioStore((s) => s.salubongTasks);
+  const toggleSalubongTask = useCommunioStore((s) => s.toggleSalubongTask);
+
+  const loveCircles = useCommunioStore((s) => s.loveCircles);
+
+  // Top-level 3-Phase Lifecycle State
+  const [phase, setPhase] = useState<'pre' | 'onsite' | 'post'>('pre');
+  const [preSubTab, setPreSubTab] = useState<'pipeline' | 'teams' | 'vigil'>('pipeline');
+  const [onsiteSubTab, setOnsiteSubTab] = useState<'runsheet' | 'checkin' | 'liturgy'>('runsheet');
+
+  const [dayFilter, setDayFilter] = useState<1 | 2 | 3>(2);
+  const [feeFilter, setFeeFilter] = useState<'all' | RegFeeStatus>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showAddCandidate, setShowAddCandidate] = useState(false);
+  const [rippleNote, setRippleNote] = useState<string | null>(null);
+  const [gradCircleMap, setGradCircleMap] = useState<Record<string, string>>({});
+
+  // Add Candidate Form State
+  const [newCand, setNewCand] = useState({
+    husbandName: '',
+    husbandNickname: '',
+    wifeName: '',
+    wifeNickname: '',
+    contactNumber: '',
+    homeParish: "St. Andrew's Cathedral, Parañaque",
+    weddingAnniversary: '2016-06-15',
+    dietaryRestrictions: 'None',
+    medicalMobilityNotes: 'None',
+    roomNumber: '208',
+    sponsorCouple: 'Jonathan & Eden Mendoza',
+    regFeeStatus: 'pending' as RegFeeStatus,
+    amountPaid: 0,
+  });
+
+  // Vigil inline assignment state
+  const [editingVigilId, setEditingVigilId] = useState<string | null>(null);
+  const [vigilCoupleInput, setVigilCoupleInput] = useState('');
+  const [vigilCircleInput, setVigilCircleInput] = useState('');
+
+  const activeWeekend = weekends.find((w) => w.id === activeWeekendId) ?? weekends[0];
+  const activeWeekendName = formatWeekendName(activeWeekend.startDate);
+  const batchCandidates = candidates.filter((c) => c.weekendId === activeWeekend.id);
+  const filteredCandidates = batchCandidates.filter((c) => {
+    const matchesFee = feeFilter === 'all' || c.regFeeStatus === feeFilter;
+    const q = searchQuery.toLowerCase().trim();
+    const matchesSearch =
+      !q ||
+      `${c.husbandName} ${c.wifeName} ${c.husbandNickname} ${c.wifeNickname} ${c.homeParish} ${c.roomNumber} ${c.sponsorCouple}`
+        .toLowerCase()
+        .includes(q);
+    return matchesFee && matchesSearch;
+  });
+
+  const batchSchedule = scheduleItems
+    .filter((s) => s.weekendId === activeWeekend.id && s.dayNumber === dayFilter)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const batchVigil = prayerVigilSlots.filter((v) => v.weekendId === activeWeekend.id);
+  const batchLiturgy = liturgyChecklist.filter((l) => l.weekendId === activeWeekend.id);
+  const batchSalubong = salubongTasks.filter((s) => s.weekendId === activeWeekend.id);
+
+  function handleExportNametagsCSV() {
+    downloadCSV(
+      `${activeWeekendName.replace(/[^A-Z0-9]+/g, '_')}_Nametags.csv`,
+      ['Room', 'Husband Nickname', 'Wife Nickname', 'Full Names', 'Home Parish', 'Sponsoring Couple'],
+      batchCandidates.map((c) => [
+        c.roomNumber,
+        c.husbandNickname,
+        c.wifeNickname,
+        `${c.husbandName} & ${c.wifeName}`,
+        c.homeParish,
+        c.sponsorCouple,
+      ])
+    );
+  }
+
+  function handleExportRoomingCSV() {
+    downloadCSV(
+      `${activeWeekendName.replace(/[^A-Z0-9]+/g, '_')}_Hotel_Rooming_List.csv`,
+      ['Room #', 'Couple Full Names', 'Dietary Restrictions', 'Medical / Mobility Notes', 'Check-In Status'],
+      batchCandidates.map((c) => [
+        c.roomNumber,
+        `${c.husbandName} & ${c.wifeName}`,
+        c.dietaryRestrictions,
+        c.medicalMobilityNotes,
+        c.checkedIn ? 'CHECKED IN' : 'EXPECTED',
+      ])
+    );
+  }
+
+  function handleCreateCandidate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newCand.husbandName.trim() || !newCand.wifeName.trim()) return;
+    addCandidate({
+      weekendId: activeWeekend.id,
+      ...newCand,
+      husbandNickname: newCand.husbandNickname || newCand.husbandName.split(' ')[0],
+      wifeNickname: newCand.wifeNickname || newCand.wifeName.split(' ')[0],
+      palancaReceived: false,
+      pipelineStage: 'invited_sponsor',
+      loveLetterCount: 0,
+      checkedIn: false,
+      nametagIssued: false,
+      roomKeyIssued: false,
+    });
+    setShowAddCandidate(false);
+    setNewCand({
+      husbandName: '',
+      husbandNickname: '',
+      wifeName: '',
+      wifeNickname: '',
+      contactNumber: '',
+      homeParish: "St. Andrew's Cathedral, Parañaque",
+      weddingAnniversary: '2016-06-15',
+      dietaryRestrictions: 'None',
+      medicalMobilityNotes: 'None',
+      roomNumber: '209',
+      sponsorCouple: 'Jonathan & Eden Mendoza',
+      regFeeStatus: 'pending',
+      amountPaid: 0,
+    });
+  }
+
+  function handleRippleShift(delta: number) {
+    shiftScheduleTimes(activeWeekend.id, dayFilter, delta);
+    setRippleNote(
+      `Shifted all remaining Day ${dayFilter} sessions by +${delta} minutes with automatic ripple recalculation.`
+    );
+    setTimeout(() => setRippleNote(null), 4500);
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-medium tracking-wide text-[#CB333B] lowercase">
+            weekend lifecycle engine • pre-weekend, on-site & post-weekend
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="mt-1 font-heading text-2xl font-medium tracking-tight text-[#53565A] lowercase sm:text-3xl">
+              weekend operations & ao2019 run-sheet
+            </h1>
+            <ReadOnlyBadge module="weekends" />
+          </div>
+          <p className="text-sm font-light text-[#53565A]/85 sm:font-normal">
+            {activeWeekend.venueName} • {activeWeekend.startDate} to {activeWeekend.endDate}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            aria-label="Select Weekend"
+            value={activeWeekend.id}
+            onChange={(e) => setActiveWeekendId(e.target.value)}
+            className="w-auto min-w-[215px]"
+          >
+            {weekends.map((w) => (
+              <option key={w.id} value={w.id}>
+                {formatWeekendName(w.startDate)} ({w.status.toUpperCase()})
+              </option>
+            ))}
+          </Select>
+          <Link
+            href={`/weekends/${activeWeekend.id}/pre-weekend`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#CB333B] px-4 text-xs font-medium text-white shadow-sm hover:bg-[#B02A31]"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#F0B323]" />
+            7-Track Pre-Weekend Engine
+          </Link>
+          <Button variant="outline" size="sm" onClick={handleExportNametagsCSV}>
+            <Download className="h-3.5 w-3.5" />
+            Nametag CSV
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleExportRoomingCSV}>
+            <Hotel className="h-3.5 w-3.5" />
+            Rooming List
+          </Button>
+        </div>
+      </div>
+
+      {/* 3-Phase Lifecycle Stepper */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {[
+          {
+            id: 'pre' as const,
+            badge: 'Phase 1',
+            title: 'Pre-Weekend Readiness',
+            subtitle: `${batchCandidates.length} Candidates • Team • Prayer Vigil`,
+          },
+          {
+            id: 'onsite' as const,
+            badge: 'Phase 2',
+            title: 'On-the-Day Execution',
+            subtitle: `AO2019 Run-Sheet • Check-In • Liturgy`,
+          },
+          {
+            id: 'post' as const,
+            badge: 'Phase 3',
+            title: 'Post-Weekend & Salubong',
+            subtitle: `Salubong • Directory Graduation • P&L`,
+          },
+        ].map((p) => {
+          const active = phase === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPhase(p.id)}
+              className={cn(
+                'flex cursor-pointer flex-col items-start rounded-2xl border p-4 text-left transition-all',
+                active
+                  ? 'border-[#CB333B] bg-[#CB333B] text-white shadow-sm'
+                  : 'border-gray-100 bg-white text-[#53565A] shadow-2xs hover:border-[#CB333B]/40 hover:bg-[#FAFAF8]'
+              )}
+            >
+              <span
+                className={cn(
+                  'rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                  active ? 'bg-[#F0B323] text-slate-900' : 'bg-[#F5F5F3] text-[#53565A]'
+                )}
+              >
+                {p.badge}
+              </span>
+              <p className="mt-2 font-heading text-base font-semibold">{p.title}</p>
+              <p className={cn('mt-0.5 text-xs', active ? 'text-white/85' : 'text-[#53565A]/75')}>
+                {p.subtitle}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ==================================================================== */}
+      {/* PHASE 1: PRE-WEEKEND LOGISTICS & READINESS                           */}
+      {/* ==================================================================== */}
+      {phase === 'pre' && (
+        <div className="space-y-5">
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {[
+              { id: 'pipeline', label: `Candidate Pipeline (${batchCandidates.length})`, icon: Users },
+              { id: 'teams', label: 'Presenting & Auxiliary Team', icon: CheckCircle2 },
+              { id: 'vigil', label: '24-Hr Prayer Vigil & Palanca', icon: Heart },
+            ].map((t) => {
+              const Icon = t.icon;
+              const active = preSubTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setPreSubTab(t.id as typeof preSubTab)}
+                  className={cn(
+                    'inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition-colors',
+                    active
+                      ? 'bg-[#53565A] text-white'
+                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                  )}
+                >
+                  <Icon className={cn('h-4 w-4', active ? 'text-[#F0B323]' : 'text-[#53565A]/60')} />
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* PRE-WEEKEND SUBTAB 1: CANDIDATE PIPELINE */}
+          {preSubTab === 'pipeline' && (
+            <div className="space-y-4">
+              {/* Funnel Stage Summary Strip */}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                {PIPELINE_STAGES.map((st) => {
+                  const count = batchCandidates.filter((c) => c.pipelineStage === st.key).length;
+                  return (
+                    <div
+                      key={st.key}
+                      className="rounded-xl border border-gray-100 bg-white px-3.5 py-3 shadow-2xs"
+                    >
+                      <p className="text-[11px] font-medium text-[#53565A]/75 truncate">{st.label}</p>
+                      <p className="mt-1 font-heading text-xl font-semibold text-[#CB333B] tabular-nums">
+                        {count}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <Card accentStrip="red">
+                <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle>Candidate Registration Pipeline — {activeWeekendName}</CardTitle>
+                    <CardDescription>
+                      Funnel progression, sponsoring couples, dietary/mobility alerts, rooming, and fees
+                    </CardDescription>
+                  </div>
+                  <PermissionGate module="weekends">
+                    <Button variant="primary" size="sm" onClick={() => setShowAddCandidate((s) => !s)}>
+                      <Plus className="h-4 w-4" />
+                      Register Couple
+                    </Button>
+                  </PermissionGate>
+                </CardHeader>
+
+                <CardContent className="space-y-4">
+                  {showAddCandidate && canEdit && (
+                    <form
+                      onSubmit={handleCreateCandidate}
+                      className="grid grid-cols-1 gap-3 rounded-2xl border border-[#CB333B]/20 bg-[#FAFAF8] p-4 sm:grid-cols-3"
+                    >
+                      <Input
+                        required
+                        placeholder="Husband Full Name"
+                        value={newCand.husbandName}
+                        onChange={(e) => setNewCand({ ...newCand, husbandName: e.target.value })}
+                      />
+                      <Input
+                        placeholder="Husband Nickname (Nametag)"
+                        value={newCand.husbandNickname}
+                        onChange={(e) => setNewCand({ ...newCand, husbandNickname: e.target.value })}
+                      />
+                      <Input
+                        required
+                        placeholder="Wife Full Name"
+                        value={newCand.wifeName}
+                        onChange={(e) => setNewCand({ ...newCand, wifeName: e.target.value })}
+                      />
+                      <Input
+                        placeholder="Wife Nickname (Nametag)"
+                        value={newCand.wifeNickname}
+                        onChange={(e) => setNewCand({ ...newCand, wifeNickname: e.target.value })}
+                      />
+                      <Input
+                        placeholder="Home Parish"
+                        value={newCand.homeParish}
+                        onChange={(e) => setNewCand({ ...newCand, homeParish: e.target.value })}
+                      />
+                      <Input
+                        placeholder="Sponsoring Couple"
+                        value={newCand.sponsorCouple}
+                        onChange={(e) => setNewCand({ ...newCand, sponsorCouple: e.target.value })}
+                      />
+                      <Input
+                        placeholder="Dietary Restrictions"
+                        value={newCand.dietaryRestrictions}
+                        onChange={(e) => setNewCand({ ...newCand, dietaryRestrictions: e.target.value })}
+                      />
+                      <Input
+                        placeholder="Medical / Mobility Notes"
+                        value={newCand.medicalMobilityNotes}
+                        onChange={(e) => setNewCand({ ...newCand, medicalMobilityNotes: e.target.value })}
+                      />
+                      <Input
+                        placeholder="Room #"
+                        value={newCand.roomNumber}
+                        onChange={(e) => setNewCand({ ...newCand, roomNumber: e.target.value })}
+                      />
+                      <div className="flex gap-2 sm:col-span-3">
+                        <Button type="submit" variant="primary" size="sm">Save Candidate Couple</Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => setShowAddCandidate(false)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+
+                  {/* Search & Payment Filter */}
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="relative flex-1 max-w-md">
+                      <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                      <Input
+                        placeholder="Search couple, sponsor, room #, or parish..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="pl-9"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(['all', 'paid', 'partial', 'pending'] as const).map((status) => (
+                        <button
+                          key={status}
+                          type="button"
+                          onClick={() => setFeeFilter(status)}
+                          className={cn(
+                            'min-h-[36px] cursor-pointer rounded-full px-3.5 text-xs font-medium capitalize transition-colors',
+                            feeFilter === status
+                              ? 'bg-[#CB333B] text-white'
+                              : 'bg-[#F5F5F3] text-[#53565A] hover:bg-gray-200'
+                          )}
+                        >
+                          {status}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Candidate Pipeline Table */}
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-gray-100 text-xs uppercase text-[#53565A]/70">
+                          <th className="pb-2.5 font-medium">Room</th>
+                          <th className="pb-2.5 font-medium">Couple & Sponsor</th>
+                          <th className="pb-2.5 font-medium">Pipeline Stage</th>
+                          <th className="pb-2.5 font-medium">Dietary / Mobility</th>
+                          <th className="pb-2.5 font-medium">Payment</th>
+                          <th className="pb-2.5 text-right font-medium">Palanca</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {filteredCandidates.map((c) => (
+                          <tr key={c.id} className="hover:bg-[#FAFAF8]">
+                            <td className="py-3 pr-3">
+                              <input
+                                aria-label={`Room for ${c.husbandNickname} & ${c.wifeNickname}`}
+                                disabled={!canEdit}
+                                value={c.roomNumber}
+                                onChange={(e) => updateCandidateRoom(c.id, e.target.value)}
+                                className="w-16 rounded-lg border border-gray-200 bg-white px-2 py-1 text-center font-mono text-xs font-semibold text-[#CB333B]"
+                              />
+                            </td>
+                            <td className="py-3 pr-3">
+                              <p className="font-semibold text-[#53565A]">
+                                {c.husbandNickname} & {c.wifeNickname}
+                              </p>
+                              <p className="text-xs text-[#53565A]/75">
+                                {c.husbandName} & {c.wifeName}
+                              </p>
+                              <p className="text-[11px] text-[#00A3AD]">Sponsor: {c.sponsorCouple}</p>
+                            </td>
+                            <td className="py-3 pr-3">
+                              <Select
+                                aria-label={`Pipeline stage for ${c.husbandNickname} & ${c.wifeNickname}`}
+                                disabled={!canEdit}
+                                value={c.pipelineStage}
+                                onChange={(e) =>
+                                  updateCandidatePipelineStage(c.id, e.target.value as CandidatePipelineStage)
+                                }
+                                className="min-h-[34px] w-44 py-1 text-xs font-medium"
+                              >
+                                {PIPELINE_STAGES.map((st) => (
+                                  <option key={st.key} value={st.key}>
+                                    {st.label}
+                                  </option>
+                                ))}
+                              </Select>
+                            </td>
+                            <td className="py-3 pr-3">
+                              <p className="text-xs text-[#53565A]">
+                                <span className="font-medium">Diet:</span> {c.dietaryRestrictions}
+                              </p>
+                              {c.medicalMobilityNotes !== 'None' && (
+                                <p className="text-xs font-medium text-[#F68D2E]">
+                                  Note: {c.medicalMobilityNotes}
+                                </p>
+                              )}
+                            </td>
+                            <td className="py-3 pr-3">
+                              <Select
+                                aria-label={`Fee status for ${c.husbandNickname} & ${c.wifeNickname}`}
+                                disabled={!canEdit}
+                                value={c.regFeeStatus}
+                                onChange={(e) => {
+                                  const next = e.target.value as RegFeeStatus;
+                                  const amt = next === 'paid' ? 12000 : next === 'partial' ? 6000 : 0;
+                                  updateCandidatePayment(c.id, next, amt);
+                                }}
+                                className={cn(
+                                  'min-h-[34px] w-28 py-1 text-xs font-semibold',
+                                  c.regFeeStatus === 'paid' && 'border-emerald-300 bg-emerald-50 text-emerald-800',
+                                  c.regFeeStatus === 'partial' && 'border-amber-300 bg-amber-50 text-amber-800',
+                                  c.regFeeStatus === 'pending' && 'border-red-300 bg-red-50 text-[#CB333B]'
+                                )}
+                              >
+                                <option value="paid">Paid</option>
+                                <option value="partial">Partial</option>
+                                <option value="pending">Pending</option>
+                              </Select>
+                              <p className="mt-0.5 text-[11px] text-[#53565A]/70 tabular-nums">
+                                {formatPHP(c.amountPaid)}
+                              </p>
+                            </td>
+                            <td className="py-3 text-right">
+                              <button
+                                type="button"
+                                disabled={!canEdit}
+                                onClick={() => toggleCandidatePalanca(c.id)}
+                                className={cn(
+                                  'inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                                  c.palancaReceived
+                                    ? 'bg-[#00A3AD]/12 text-[#00777F] border border-[#00A3AD]/30'
+                                    : 'bg-[#F5F5F3] text-[#53565A] border border-gray-200 hover:bg-gray-200'
+                                )}
+                              >
+                                <Heart className={cn('h-3.5 w-3.5', c.palancaReceived && 'fill-[#CB333B] text-[#CB333B]')} />
+                                {c.palancaReceived ? `${c.loveLetterCount} Letters` : 'Pending'}
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* PRE-WEEKEND SUBTAB 2: PRESENTING & AUXILIARY TEAM */}
+          {preSubTab === 'teams' && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              {(['Presenting Team', 'Auxiliary Service Team'] as const).map((groupName) => (
+                <Card key={groupName} accentStrip={groupName === 'Presenting Team' ? 'red' : 'yellow'}>
+                  <CardHeader>
+                    <CardTitle>{groupName}</CardTitle>
+                    <CardDescription>{activeWeekendName} confirmed assignments</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {(Object.keys(TEAM_ROLE_LABELS) as TeamRoleType[])
+                      .filter((k) => TEAM_ROLE_LABELS[k].group === groupName)
+                      .map((roleKey) => {
+                        const assigned = weekendTeams.find(
+                          (t) => t.weekendId === activeWeekend.id && t.roleType === roleKey
+                        );
+                        return (
+                          <div
+                            key={roleKey}
+                            className="flex flex-col gap-2 rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-semibold uppercase tracking-wider text-[#CB333B]">
+                                {TEAM_ROLE_LABELS[roleKey].label}
+                              </span>
+                              <Badge variant={assigned ? 'teal' : 'orange'}>
+                                {assigned ? 'Assigned' : 'Open'}
+                              </Badge>
+                            </div>
+                            <Select
+                              aria-label={`Assign ${TEAM_ROLE_LABELS[roleKey].label}`}
+                              disabled={!canEdit}
+                              value={assigned?.coupleOrPriestName ?? ''}
+                              onChange={(e) =>
+                                updateTeamAssignment(
+                                  activeWeekend.id,
+                                  roleKey,
+                                  e.target.value,
+                                  assigned?.contactPhone ?? '+63 917 500 0000'
+                                )
+                              }
+                            >
+                              <option value="">Select couple or priest...</option>
+                              {PRESENTER_POOL.map((name) => (
+                                <option key={name} value={name}>
+                                  {name}
+                                </option>
+                              ))}
+                            </Select>
+                          </div>
+                        );
+                      })}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          {/* PRE-WEEKEND SUBTAB 3: 24-HR PRAYER VIGIL & PALANCA */}
+          {preSubTab === 'vigil' && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <Card accentStrip="teal" className="lg:col-span-2">
+                <CardHeader>
+                  <CardTitle>24-Hour Prayer Vigil Matrix</CardTitle>
+                  <CardDescription>
+                    Continuous intercession with 2-hour automated reminder dispatch tracking
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="divide-y divide-gray-100 p-0">
+                  {batchVigil.map((slot) => (
+                    <div
+                      key={slot.id}
+                      className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="red">{slot.dayLabel}</Badge>
+                          <span className="font-mono text-xs font-semibold text-[#53565A]">{slot.timeSlot}</span>
+                        </div>
+                        {editingVigilId === slot.id ? (
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <Input
+                              placeholder="Volunteer Couple"
+                              value={vigilCoupleInput}
+                              onChange={(e) => setVigilCoupleInput(e.target.value)}
+                              className="w-48"
+                            />
+                            <Input
+                              placeholder="Love Circle / Parish"
+                              value={vigilCircleInput}
+                              onChange={(e) => setVigilCircleInput(e.target.value)}
+                              className="w-44"
+                            />
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                assignPrayerVigilSlot(slot.id, vigilCoupleInput, vigilCircleInput || 'Community');
+                                setEditingVigilId(null);
+                              }}
+                            >
+                              Save
+                            </Button>
+                          </div>
+                        ) : (
+                          <p className={cn('mt-1 text-sm font-medium', slot.confirmed ? 'text-[#53565A]' : 'text-[#F68D2E]')}>
+                            {slot.volunteerCouple}
+                            <span className="ml-2 text-xs text-[#53565A]/70">• {slot.parishOrCircle}</span>
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant={slot.confirmed ? 'teal' : 'orange'}>
+                          {slot.confirmed ? 'Covered' : 'Open Slot'}
+                        </Badge>
+                        {slot.confirmed && (
+                          <Button
+                            size="sm"
+                            variant={slot.reminderDispatched ? 'ghost' : 'gold'}
+                            disabled={slot.reminderDispatched}
+                            onClick={() => dispatchVigilReminder(slot.id)}
+                          >
+                            <Send className="h-3 w-3" />
+                            {slot.reminderDispatched ? '2-Hr Reminder Sent' : 'Send 2-Hr Reminder'}
+                          </Button>
+                        )}
+                        {canEdit && editingVigilId !== slot.id && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setEditingVigilId(slot.id);
+                              setVigilCoupleInput(slot.confirmed ? slot.volunteerCouple : '');
+                              setVigilCircleInput(slot.confirmed ? slot.parishOrCircle : '');
+                            }}
+                          >
+                            {slot.confirmed ? 'Edit' : 'Assign'}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+
+              <Card accentStrip="yellow">
+                <CardHeader>
+                  <CardTitle>Palanca & Love Letters Tracker</CardTitle>
+                  <CardDescription>Ensure sponsor, family & community palanca for every couple</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2.5">
+                  {batchCandidates.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between rounded-xl border border-gray-100 bg-[#FAFAF8] p-3"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-[#53565A]">
+                          {c.husbandNickname} & {c.wifeNickname}
+                        </p>
+                        <p className="text-xs text-[#53565A]/70">
+                          Sponsor: {c.sponsorCouple} • {c.loveLetterCount} letters
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() => toggleCandidatePalanca(c.id)}
+                        className={cn(
+                          'cursor-pointer rounded-full px-3 py-1 text-xs font-semibold',
+                          c.palancaReceived ? 'bg-[#00A3AD]/15 text-[#00777F]' : 'bg-[#F68D2E]/15 text-[#A85307]'
+                        )}
+                      >
+                        {c.palancaReceived ? '✓ Ready' : 'Follow Up'}
+                      </button>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* PHASE 2: ON-THE-DAY (RUN-SHEET RIPPLE, CHECK-IN DESK, LITURGY)       */}
+      {/* ==================================================================== */}
+      {phase === 'onsite' && (
+        <div className="space-y-5">
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {[
+              { id: 'runsheet', label: 'AO2019 Run-Sheet (+5/+10/+15m)', icon: Clock },
+              { id: 'checkin', label: 'Friday Check-In & Desk', icon: ClipboardCheck },
+              { id: 'liturgy', label: 'Liturgical & Sacristy Checklist', icon: BookOpen },
+            ].map((t) => {
+              const Icon = t.icon;
+              const active = onsiteSubTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setOnsiteSubTab(t.id as typeof onsiteSubTab)}
+                  className={cn(
+                    'inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition-colors',
+                    active
+                      ? 'bg-[#53565A] text-white'
+                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                  )}
+                >
+                  <Icon className={cn('h-4 w-4', active ? 'text-[#F0B323]' : 'text-[#53565A]/60')} />
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* ONSITE SUBTAB 1: AO2019 RUN-SHEET WITH DYNAMIC RIPPLE ADJUSTMENT */}
+          {onsiteSubTab === 'runsheet' && (
+            <Card accentStrip="red">
+              <CardHeader className="flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                  <CardTitle>Official AO2019 12-Talk Run-Sheet</CardTitle>
+                  <CardDescription>
+                    Update session status or apply dynamic +5 / +10 / +15 min schedule ripple adjustments
+                  </CardDescription>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex gap-1">
+                    {([1, 2, 3] as const).map((day) => (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => setDayFilter(day)}
+                        className={cn(
+                          'min-h-[36px] cursor-pointer rounded-full px-3 text-xs font-medium transition-colors',
+                          dayFilter === day
+                            ? 'bg-[#CB333B] text-white'
+                            : 'bg-[#F5F5F3] text-[#53565A] hover:bg-gray-200'
+                        )}
+                      >
+                        {day === 1 ? 'Day 1 (Fri)' : day === 2 ? 'Day 2 (Sat)' : 'Day 3 (Sun)'}
+                      </button>
+                    ))}
+                  </div>
+                  {canEdit && (
+                    <div className="flex items-center gap-1 rounded-full border border-[#F0B323]/50 bg-[#F0B323]/12 px-2 py-1">
+                      <span className="px-1.5 text-[11px] font-semibold text-[#7A5800]">Ripple Shift:</span>
+                      {[5, 10, 15].map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() => handleRippleShift(mins)}
+                          className="cursor-pointer rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#CB333B] shadow-2xs hover:bg-[#CB333B] hover:text-white"
+                        >
+                          +{mins}m
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </CardHeader>
+              {rippleNote && (
+                <div className="mx-5 mt-3 rounded-xl border border-[#F0B323]/50 bg-[#F0B323]/15 px-4 py-2.5 text-xs font-medium text-[#7A5800]">
+                  ⏱️ {rippleNote}
+                </div>
+              )}
+              <CardContent className="divide-y divide-gray-100 p-0">
+                {batchSchedule.length === 0 ? (
+                  <div className="p-6 text-center text-sm text-[#53565A]/70">
+                    No AO2019 schedule items seeded for this weekend yet. Switch to WWME DOP DEC &apos;26 to view the weekend run-sheet.
+                  </div>
+                ) : (
+                  batchSchedule.map((item) => (
+                    <div
+                      key={item.id}
+                      className={cn(
+                        'flex flex-col gap-3 px-5 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between',
+                        item.status === 'dialogue_active' && 'bg-[#F0B323]/12',
+                        item.status === 'in_progress' && 'bg-[#CB333B]/5'
+                      )}
+                    >
+                      <div className="flex items-start gap-3.5 min-w-0">
+                        <div className="w-14 shrink-0 pt-0.5 text-xs font-semibold text-[#CB333B] tabular-nums">
+                          {item.scheduledTime}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {item.talkCode && <Badge variant="red">{item.talkCode}</Badge>}
+                            <p className="font-semibold text-[#53565A]">{item.activityTitle}</p>
+                          </div>
+                          <p className="mt-1 text-xs text-[#53565A]/75">
+                            Presenter: <strong className="uppercase">{item.presenterRole.replace('_', ' ')}</strong>
+                            {item.dialogueMinutes > 0 && ` • Dialogue Allocation: ${item.dialogueMinutes} mins`}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Select
+                          aria-label={`Status for ${item.activityTitle}`}
+                          disabled={!canEdit}
+                          value={item.status}
+                          onChange={(e) => updateScheduleStatus(item.id, e.target.value as ScheduleStatus)}
+                          className={cn(
+                            'min-h-[40px] w-[195px] text-xs font-semibold',
+                            item.status === 'done' && 'border-emerald-300 bg-emerald-50 text-emerald-800',
+                            item.status === 'dialogue_active' && 'border-[#F0B323] bg-[#F0B323]/20 text-[#7A5800]',
+                            item.status === 'in_progress' && 'border-[#CB333B]/40 bg-[#CB333B]/10 text-[#CB333B]'
+                          )}
+                        >
+                          <option value="upcoming">Upcoming</option>
+                          <option value="in_progress">Presentation Ongoing</option>
+                          <option value="dialogue_active">Dialogue 10/10 Active</option>
+                          <option value="done">Done</option>
+                        </Select>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* ONSITE SUBTAB 2: FRIDAY CHECK-IN & FINANCIAL DESK */}
+          {onsiteSubTab === 'checkin' && (
+            <Card accentStrip="yellow">
+              <CardHeader className="flex-row items-center justify-between">
+                <div>
+                  <CardTitle>Friday On-Site Check-In & Registration Desk</CardTitle>
+                  <CardDescription>
+                    Mark couple arrivals, issue room keys & nametags, and settle on-site balances
+                  </CardDescription>
+                </div>
+                <Badge variant="teal">
+                  {batchCandidates.filter((c) => c.checkedIn).length} / {batchCandidates.length} Arrived
+                </Badge>
+              </CardHeader>
+              <CardContent className="divide-y divide-gray-100 p-0">
+                {batchCandidates.map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="red">Rm {c.roomNumber}</Badge>
+                        <p className="font-semibold text-[#53565A]">
+                          {c.husbandNickname} & {c.wifeNickname}
+                        </p>
+                      </div>
+                      <p className="mt-0.5 text-xs text-[#53565A]/75">
+                        {c.homeParish} • Balance:{' '}
+                        <strong className={c.regFeeStatus === 'paid' ? 'text-emerald-700' : 'text-[#CB333B]'}>
+                          {formatPHP(Math.max(0, 12000 - c.amountPaid))}
+                        </strong>
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {[
+                        { field: 'checkedIn' as const, label: 'Arrived' },
+                        { field: 'nametagIssued' as const, label: 'Nametag' },
+                        { field: 'roomKeyIssued' as const, label: 'Room Key' },
+                      ].map((chk) => {
+                        const active = c[chk.field];
+                        return (
+                          <button
+                            key={chk.field}
+                            type="button"
+                            disabled={!canEdit}
+                            onClick={() => toggleCandidateCheckIn(c.id, chk.field)}
+                            className={cn(
+                              'inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium transition-colors',
+                              active
+                                ? 'border-[#00A3AD] bg-[#00A3AD] text-white'
+                                : 'border-gray-200 bg-white text-[#53565A] hover:bg-[#FAFAF8]'
+                            )}
+                          >
+                            {active ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
+                            {chk.label}
+                          </button>
+                        );
+                      })}
+                      {c.regFeeStatus !== 'paid' && canEdit && (
+                        <Button
+                          size="sm"
+                          variant="gold"
+                          onClick={() => updateCandidatePayment(c.id, 'paid', 12000)}
+                        >
+                          Mark Paid (₱12k)
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* ONSITE SUBTAB 3: TEAM PRIEST LITURGICAL & SACRISTY CHECKLIST */}
+          {onsiteSubTab === 'liturgy' && (
+            <Card accentStrip="teal">
+              <CardHeader className="flex-row items-center justify-between">
+                <div>
+                  <CardTitle>Liturgical & Sacristy Preparation Checklist</CardTitle>
+                  <CardDescription>
+                    Mass vestments, hosts, wine, Roman Missal, and quiet reconciliation room readiness for Team Priest
+                  </CardDescription>
+                </div>
+                <Badge variant="teal">
+                  {batchLiturgy.filter((l) => l.ready).length} / {batchLiturgy.length} Ready
+                </Badge>
+              </CardHeader>
+              <CardContent className="divide-y divide-gray-100 p-0">
+                {batchLiturgy.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() => toggleLiturgyChecklist(item.id)}
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left hover:bg-[#FAFAF8]"
+                  >
+                    <div className="flex items-start gap-3">
+                      {item.ready ? (
+                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#00A3AD]" />
+                      ) : (
+                        <Circle className="mt-0.5 h-5 w-5 shrink-0 text-gray-300" />
+                      )}
+                      <div>
+                        <Badge variant="yellow" className="mb-1">{item.category}</Badge>
+                        <p className={cn('text-sm font-medium text-[#53565A]', item.ready && 'line-through opacity-60')}>
+                          {item.item}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge variant={item.ready ? 'emerald' : 'orange'}>
+                      {item.ready ? 'Prepared' : 'Pending'}
+                    </Badge>
+                  </button>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* PHASE 3: POST-WEEKEND SALUBONG, GRADUATION & P&L CLOSEOUT            */}
+      {/* ==================================================================== */}
+      {phase === 'post' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {/* Sunday Salubong & 4th-Night Continuity Coordination */}
+          <Card accentStrip="yellow">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-[#F0B323]" />
+                Sunday Salubong & 4th-Night Coordination
+              </CardTitle>
+              <CardDescription>
+                Closing Mass welcome crowd, holding room, family flowers, banners, and Gifted to Give LCDJ enrollment
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {batchSalubong.map((task) => (
+                <button
+                  key={task.id}
+                  type="button"
+                  disabled={!canEdit}
+                  onClick={() => toggleSalubongTask(task.id)}
+                  className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5 text-left hover:bg-gray-50"
+                >
+                  <div className="flex items-start gap-2.5">
+                    {task.completed ? (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00A3AD]" />
+                    ) : (
+                      <Circle className="mt-0.5 h-4 w-4 shrink-0 text-gray-300" />
+                    )}
+                    <div>
+                      <Badge variant="red" className="mb-1">{task.area}</Badge>
+                      <p className={cn('text-xs font-medium text-[#53565A]', task.completed && 'line-through opacity-60')}>
+                        {task.task}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#53565A]/70">Assigned: {task.assignedTo}</p>
+                    </div>
+                  </div>
+                </button>
+              ))}
+
+              <div className="pt-2">
+                <Link
+                  href="/finance"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#CB333B] hover:underline"
+                >
+                  Proceed to Weekend P&L Financial Closeout <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Automatic Graduation to Encountered Couples Directory */}
+          <Card accentStrip="teal">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <GraduationCap className="h-5 w-5 text-[#00A3AD]" />
+                Graduate Couples to Community Directory
+              </CardTitle>
+              <CardDescription>
+                One-click graduation into the permanent Encountered Couples Directory under {activeWeekendName} &amp; Love Circle assignment
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {batchCandidates.map((c) => {
+                const selectedCircle = gradCircleMap[c.id] ?? loveCircles[0]?.id ?? 'lc-1';
+                return (
+                  <div
+                    key={c.id}
+                    className="flex flex-col gap-2.5 rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#53565A] truncate">
+                        {c.husbandNickname} & {c.wifeNickname}
+                      </p>
+                      <p className="text-xs text-[#53565A]/70 truncate">{c.homeParish}</p>
+                    </div>
+                    {c.graduatedToDirectory ? (
+                      <Badge variant="teal">✓ In Directory ({activeWeekendName})</Badge>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Select
+                          aria-label={`Assign Love Circle for ${c.husbandNickname} & ${c.wifeNickname}`}
+                          value={selectedCircle}
+                          onChange={(e) => setGradCircleMap((m) => ({ ...m, [c.id]: e.target.value }))}
+                          className="min-h-[36px] w-44 py-1 text-xs"
+                        >
+                          {loveCircles.map((lc) => (
+                            <option key={lc.id} value={lc.id}>
+                              {lc.name}
+                            </option>
+                          ))}
+                        </Select>
+                        <Button
+                          size="sm"
+                          variant="teal"
+                          disabled={!canEdit}
+                          onClick={() => graduateCandidateToDirectory(c.id, selectedCircle)}
+                        >
+                          Graduate
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}

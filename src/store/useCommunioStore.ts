@@ -1,0 +1,536 @@
+'use client';
+
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type {
+  BoardActionItem,
+  BoardMeeting,
+  CandidateCouple,
+  CandidatePalancaManifest,
+  CandidatePipelineStage,
+  CandidatePrayerCouple,
+  CommunityEvent,
+  EncounteredCouple,
+  EventRoleAssignment,
+  EventRsvp,
+  FormationCandidate,
+  FormationStage,
+  LiturgyChecklistItem,
+  LoveCircle,
+  MessengerTemplate,
+  PaymentMethod,
+  PotluckItem,
+  PotluckType,
+  PrayerVigilSlot,
+  PreWeekendTask,
+  PreWeekendTaskStatus,
+  RegFeeStatus,
+  SafeguardingAuditItem,
+  SafeguardingIncident,
+  SalubongTask,
+  ScheduleItem,
+  ScheduleStatus,
+  TeamRoleType,
+  TicketAssignment,
+  TicketCampaign,
+  UserRole,
+  WeekendBatch,
+  WeekendLedgerEntry,
+  WeekendTeamAssignment,
+} from '@/types/communio';
+import {
+  SEED_ACTION_ITEMS,
+  SEED_BOARD_MEETINGS,
+  SEED_CANDIDATES,
+  SEED_ENCOUNTERED_COUPLES,
+  SEED_FORMATION_PIPELINE,
+  SEED_LEDGER_ENTRIES,
+  SEED_LITURGY_CHECKLIST,
+  SEED_LOVE_CIRCLES,
+  SEED_MESSENGER_TEMPLATES,
+  SEED_POTLUCK_ITEMS,
+  SEED_PRAYER_VIGIL,
+  SEED_SAFEGUARDING_AUDITS,
+  SEED_SAFEGUARDING_INCIDENTS,
+  SEED_SALUBONG_TASKS,
+  SEED_SCHEDULE,
+  SEED_TICKET_ASSIGNMENTS,
+  SEED_TICKET_CAMPAIGNS,
+  SEED_WEEKENDS,
+  SEED_WEEKEND_TEAMS,
+} from '@/lib/seed-data';
+import {
+  SEED_COMMUNITY_EVENTS,
+  SEED_EVENT_ROLES,
+  SEED_EVENT_RSVPS,
+} from '@/lib/scheduler-seed';
+import {
+  SEED_PALANCA_MANIFESTS,
+  SEED_PRAYER_COUPLES,
+  SEED_PRE_WEEKEND_TASKS,
+} from '@/lib/pre-weekend';
+
+function addMinutesToTime(hhmm: string, deltaMinutes: number): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  const total = (((h * 60 + m + deltaMinutes) % 1440) + 1440) % 1440;
+  const nh = Math.floor(total / 60);
+  const nm = total % 60;
+  return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
+}
+
+interface CommunioState {
+  activeRole: UserRole;
+  setActiveRole: (role: UserRole) => void;
+
+  // Weekend Lifecycle (Pre-, On-Site, Post-)
+  weekends: WeekendBatch[];
+  activeWeekendId: string;
+  setActiveWeekendId: (id: string) => void;
+  weekendTeams: WeekendTeamAssignment[];
+  updateTeamAssignment: (weekendId: string, roleType: TeamRoleType, coupleOrPriestName: string, contactPhone: string) => void;
+  candidates: CandidateCouple[];
+  addCandidate: (candidate: Omit<CandidateCouple, 'id'>) => void;
+  updateCandidatePayment: (id: string, status: RegFeeStatus, amountPaid: number) => void;
+  toggleCandidatePalanca: (id: string) => void;
+  updateCandidateRoom: (id: string, roomNumber: string) => void;
+  updateCandidatePipelineStage: (id: string, stage: CandidatePipelineStage) => void;
+  toggleCandidateCheckIn: (id: string, field: 'checkedIn' | 'nametagIssued' | 'roomKeyIssued') => void;
+  graduateCandidateToDirectory: (candidateId: string, loveCircleId: string) => void;
+
+  scheduleItems: ScheduleItem[];
+  updateScheduleStatus: (id: string, status: ScheduleStatus) => void;
+  shiftScheduleTimes: (weekendId: string, dayNumber: 1 | 2 | 3, deltaMinutes: number) => void;
+
+  prayerVigilSlots: PrayerVigilSlot[];
+  assignPrayerVigilSlot: (id: string, volunteerCouple: string, parishOrCircle: string) => void;
+  dispatchVigilReminder: (id: string) => void;
+
+  liturgyChecklist: LiturgyChecklistItem[];
+  toggleLiturgyChecklist: (id: string) => void;
+
+  salubongTasks: SalubongTask[];
+  toggleSalubongTask: (id: string) => void;
+
+  // Continuity
+  loveCircles: LoveCircle[];
+  encounteredCouples: EncounteredCouple[];
+  addEncounteredCouple: (couple: Omit<EncounteredCouple, 'id'>) => void;
+  formationPipeline: FormationCandidate[];
+  updateFormationStage: (id: string, stage: FormationStage) => void;
+  toggleFormationChecklist: (id: string, field: 'ao2019ManuscriptApproved' | 'talkOutlineVerified' | 'priestTheologyReview') => void;
+
+  // Finance
+  ledgerEntries: WeekendLedgerEntry[];
+  addLedgerEntry: (entry: Omit<WeekendLedgerEntry, 'id'>) => void;
+  ticketCampaigns: TicketCampaign[];
+  ticketAssignments: TicketAssignment[];
+  addTicketAssignment: (assignment: Omit<TicketAssignment, 'id' | 'updatedAt'>) => void;
+  recordTicketPayment: (
+    id: string,
+    payload: {
+      amountPaid: number;
+      paymentMethod: PaymentMethod;
+      paymentReference: string;
+      proofFileName?: string;
+      settled: boolean;
+    }
+  ) => void;
+
+  // Secretariat
+  boardMeetings: BoardMeeting[];
+  actionItems: BoardActionItem[];
+  toggleActionItem: (id: string) => void;
+  addActionItem: (item: Omit<BoardActionItem, 'id'>) => void;
+  potluckItems: PotluckItem[];
+  addPotluckItem: (item: { meetingId: string; coupleName: string; itemDescription: string; itemType: PotluckType }) => void;
+  removePotluckItem: (id: string) => void;
+  provisionDriveFolder: (weekendId: string, folderPath: string, folderId: string) => void;
+
+  // Messenger
+  messengerTemplates: MessengerTemplate[];
+
+  // Safeguarding
+  safeguardingAudits: SafeguardingAuditItem[];
+  toggleAuditCompliance: (id: string, verifierName: string) => void;
+  safeguardingIncidents: SafeguardingIncident[];
+  addSafeguardingIncident: (incident: Omit<SafeguardingIncident, 'id'>) => void;
+
+  // Community & Diocesan Annual Scheduler
+  communityEvents: CommunityEvent[];
+  addCommunityEvent: (event: Omit<CommunityEvent, 'id'>) => void;
+  deleteCommunityEvent: (id: string) => void;
+  eventRsvps: EventRsvp[];
+  upsertEventRsvp: (rsvp: Omit<EventRsvp, 'id'>) => void;
+  eventRoleAssignments: EventRoleAssignment[];
+  addEventRoleAssignment: (role: Omit<EventRoleAssignment, 'id'>) => void;
+
+  // Pre-Weekend Orchestration Engine
+  preWeekendTasks: PreWeekendTask[];
+  updatePreWeekendTaskStatus: (id: string, status: PreWeekendTaskStatus) => void;
+  addPreWeekendTask: (task: Omit<PreWeekendTask, 'id'>) => void;
+  palancaManifests: CandidatePalancaManifest[];
+  togglePalancaManifestFlag: (
+    candidateId: string,
+    field: 'sponsorLetterReceived' | 'prayerCoupleLetterReceived' | 'lettersBundledAndVerified'
+  ) => void;
+  updateFamilyLettersCount: (candidateId: string, count: number) => void;
+  prayerCouplePairings: CandidatePrayerCouple[];
+  togglePrayerGuidelinesSent: (candidateId: string) => void;
+
+  resetDemoData: () => void;
+}
+
+export const useCommunioStore = create<CommunioState>()(
+  persist(
+    (set) => ({
+      activeRole: 'zet_couple',
+      setActiveRole: (role) => set({ activeRole: role }),
+
+      weekends: SEED_WEEKENDS,
+      activeWeekendId: 'wknd-148',
+      setActiveWeekendId: (id) => set({ activeWeekendId: id }),
+
+      weekendTeams: SEED_WEEKEND_TEAMS,
+      updateTeamAssignment: (weekendId, roleType, coupleOrPriestName, contactPhone) =>
+        set((state) => {
+          const exists = state.weekendTeams.find((t) => t.weekendId === weekendId && t.roleType === roleType);
+          if (exists) {
+            return {
+              weekendTeams: state.weekendTeams.map((t) =>
+                t.id === exists.id ? { ...t, coupleOrPriestName, contactPhone } : t
+              ),
+            };
+          }
+          return {
+            weekendTeams: [
+              ...state.weekendTeams,
+              { id: `tm-${Date.now()}`, weekendId, roleType, coupleOrPriestName, contactPhone },
+            ],
+          };
+        }),
+
+      candidates: SEED_CANDIDATES,
+      addCandidate: (candidate) =>
+        set((state) => ({
+          candidates: [{ ...candidate, id: `cand-${Date.now()}` }, ...state.candidates],
+        })),
+      updateCandidatePayment: (id, regFeeStatus, amountPaid) =>
+        set((state) => ({
+          candidates: state.candidates.map((c) =>
+            c.id === id ? { ...c, regFeeStatus, amountPaid } : c
+          ),
+        })),
+      toggleCandidatePalanca: (id) =>
+        set((state) => ({
+          candidates: state.candidates.map((c) =>
+            c.id === id
+              ? {
+                  ...c,
+                  palancaReceived: !c.palancaReceived,
+                  loveLetterCount: !c.palancaReceived ? Math.max(c.loveLetterCount, 5) : c.loveLetterCount,
+                }
+              : c
+          ),
+        })),
+      updateCandidateRoom: (id, roomNumber) =>
+        set((state) => ({
+          candidates: state.candidates.map((c) => (c.id === id ? { ...c, roomNumber } : c)),
+        })),
+      updateCandidatePipelineStage: (id, pipelineStage) =>
+        set((state) => ({
+          candidates: state.candidates.map((c) => (c.id === id ? { ...c, pipelineStage } : c)),
+        })),
+      toggleCandidateCheckIn: (id, field) =>
+        set((state) => ({
+          candidates: state.candidates.map((c) => (c.id === id ? { ...c, [field]: !c[field] } : c)),
+        })),
+      graduateCandidateToDirectory: (candidateId, loveCircleId) =>
+        set((state) => {
+          const cand = state.candidates.find((c) => c.id === candidateId);
+          if (!cand || cand.graduatedToDirectory) return state;
+          const wknd = state.weekends.find((w) => w.id === cand.weekendId);
+          const newEncountered: EncounteredCouple = {
+            id: `ec-grad-${Date.now()}`,
+            husbandName: cand.husbandName,
+            wifeName: cand.wifeName,
+            coupleNickname: `${cand.husbandNickname} & ${cand.wifeNickname}`,
+            weekendBatch: wknd?.batchNumber ?? 148,
+            weekendYear: wknd ? Number(wknd.startDate.slice(0, 4)) : 2026,
+            homeParish: cand.homeParish,
+            loveCircleId,
+            weddingDate: cand.weddingAnniversary,
+            contactPhone: cand.contactNumber,
+            email: '',
+            isActive: true,
+          };
+          return {
+            candidates: state.candidates.map((c) =>
+              c.id === candidateId ? { ...c, graduatedToDirectory: true } : c
+            ),
+            encounteredCouples: [newEncountered, ...state.encounteredCouples],
+          };
+        }),
+
+      scheduleItems: SEED_SCHEDULE,
+      updateScheduleStatus: (id, status) =>
+        set((state) => ({
+          scheduleItems: state.scheduleItems.map((item) =>
+            item.id === id ? { ...item, status } : item
+          ),
+        })),
+      shiftScheduleTimes: (weekendId, dayNumber, deltaMinutes) =>
+        set((state) => ({
+          scheduleItems: state.scheduleItems.map((item) =>
+            item.weekendId === weekendId && item.dayNumber === dayNumber && item.status !== 'done'
+              ? { ...item, scheduledTime: addMinutesToTime(item.scheduledTime, deltaMinutes) }
+              : item
+          ),
+        })),
+
+      prayerVigilSlots: SEED_PRAYER_VIGIL,
+      assignPrayerVigilSlot: (id, volunteerCouple, parishOrCircle) =>
+        set((state) => ({
+          prayerVigilSlots: state.prayerVigilSlots.map((slot) =>
+            slot.id === id
+              ? { ...slot, volunteerCouple, parishOrCircle, confirmed: Boolean(volunteerCouple.trim()) }
+              : slot
+          ),
+        })),
+      dispatchVigilReminder: (id) =>
+        set((state) => ({
+          prayerVigilSlots: state.prayerVigilSlots.map((slot) =>
+            slot.id === id ? { ...slot, reminderDispatched: true } : slot
+          ),
+        })),
+
+      liturgyChecklist: SEED_LITURGY_CHECKLIST,
+      toggleLiturgyChecklist: (id) =>
+        set((state) => ({
+          liturgyChecklist: state.liturgyChecklist.map((item) =>
+            item.id === id ? { ...item, ready: !item.ready } : item
+          ),
+        })),
+
+      salubongTasks: SEED_SALUBONG_TASKS,
+      toggleSalubongTask: (id) =>
+        set((state) => ({
+          salubongTasks: state.salubongTasks.map((t) =>
+            t.id === id ? { ...t, completed: !t.completed } : t
+          ),
+        })),
+
+      loveCircles: SEED_LOVE_CIRCLES,
+      encounteredCouples: SEED_ENCOUNTERED_COUPLES,
+      addEncounteredCouple: (couple) =>
+        set((state) => ({
+          encounteredCouples: [{ ...couple, id: `ec-${Date.now()}` }, ...state.encounteredCouples],
+        })),
+
+      formationPipeline: SEED_FORMATION_PIPELINE,
+      updateFormationStage: (id, stage) =>
+        set((state) => ({
+          formationPipeline: state.formationPipeline.map((f) =>
+            f.id === id ? { ...f, stage } : f
+          ),
+        })),
+      toggleFormationChecklist: (id, field) =>
+        set((state) => ({
+          formationPipeline: state.formationPipeline.map((f) =>
+            f.id === id ? { ...f, [field]: !f[field] } : f
+          ),
+        })),
+
+      ledgerEntries: SEED_LEDGER_ENTRIES,
+      addLedgerEntry: (entry) =>
+        set((state) => ({
+          ledgerEntries: [{ ...entry, id: `led-${Date.now()}` }, ...state.ledgerEntries],
+        })),
+
+      ticketCampaigns: SEED_TICKET_CAMPAIGNS,
+      ticketAssignments: SEED_TICKET_ASSIGNMENTS,
+      addTicketAssignment: (assignment) =>
+        set((state) => ({
+          ticketAssignments: [
+            {
+              ...assignment,
+              id: `ta-${Date.now()}`,
+              updatedAt: new Date().toISOString().slice(0, 10),
+            },
+            ...state.ticketAssignments,
+          ],
+        })),
+      recordTicketPayment: (id, payload) =>
+        set((state) => ({
+          ticketAssignments: state.ticketAssignments.map((a) =>
+            a.id === id
+              ? {
+                  ...a,
+                  amountPaid: payload.amountPaid,
+                  paymentMethod: payload.paymentMethod,
+                  paymentReference: payload.paymentReference,
+                  proofFileName: payload.proofFileName ?? a.proofFileName,
+                  settled: payload.settled,
+                  updatedAt: new Date().toISOString().slice(0, 10),
+                }
+              : a
+          ),
+        })),
+
+      boardMeetings: SEED_BOARD_MEETINGS,
+      actionItems: SEED_ACTION_ITEMS,
+      toggleActionItem: (id) =>
+        set((state) => ({
+          actionItems: state.actionItems.map((a) =>
+            a.id === id ? { ...a, completed: !a.completed } : a
+          ),
+        })),
+      addActionItem: (item) =>
+        set((state) => ({
+          actionItems: [...state.actionItems, { ...item, id: `act-${Date.now()}` }],
+        })),
+
+      potluckItems: SEED_POTLUCK_ITEMS,
+      addPotluckItem: (item) =>
+        set((state) => ({
+          potluckItems: [...state.potluckItems, { ...item, id: `pot-${Date.now()}` }],
+        })),
+      removePotluckItem: (id) =>
+        set((state) => ({
+          potluckItems: state.potluckItems.filter((p) => p.id !== id),
+        })),
+
+      provisionDriveFolder: (weekendId, folderPath, folderId) =>
+        set((state) => ({
+          weekends: state.weekends.map((w) =>
+            w.id === weekendId ? { ...w, driveFolderPath: folderPath, driveFolderId: folderId } : w
+          ),
+        })),
+
+      messengerTemplates: SEED_MESSENGER_TEMPLATES,
+
+      safeguardingAudits: SEED_SAFEGUARDING_AUDITS,
+      toggleAuditCompliance: (id, verifierName) =>
+        set((state) => ({
+          safeguardingAudits: state.safeguardingAudits.map((a) =>
+            a.id === id
+              ? {
+                  ...a,
+                  isCompliant: !a.isCompliant,
+                  verifiedBy: !a.isCompliant ? verifierName : undefined,
+                  verifiedAt: !a.isCompliant ? new Date().toISOString().slice(0, 10) : undefined,
+                }
+              : a
+          ),
+        })),
+
+      safeguardingIncidents: SEED_SAFEGUARDING_INCIDENTS,
+      addSafeguardingIncident: (incident) =>
+        set((state) => ({
+          safeguardingIncidents: [{ ...incident, id: `inc-${Date.now()}` }, ...state.safeguardingIncidents],
+        })),
+
+      communityEvents: SEED_COMMUNITY_EVENTS,
+      addCommunityEvent: (event) =>
+        set((state) => ({
+          communityEvents: [{ ...event, id: `evt-${Date.now()}` }, ...state.communityEvents],
+        })),
+      deleteCommunityEvent: (id) =>
+        set((state) => ({
+          communityEvents: state.communityEvents.filter((e) => e.id !== id),
+        })),
+
+      eventRsvps: SEED_EVENT_RSVPS,
+      upsertEventRsvp: (rsvp) =>
+        set((state) => {
+          const existing = state.eventRsvps.find(
+            (r) => r.eventId === rsvp.eventId && r.profileId === rsvp.profileId
+          );
+          if (existing) {
+            return {
+              eventRsvps: state.eventRsvps.map((r) =>
+                r.id === existing.id ? { ...r, ...rsvp } : r
+              ),
+            };
+          }
+          return {
+            eventRsvps: [...state.eventRsvps, { ...rsvp, id: `rsvp-${Date.now()}` }],
+          };
+        }),
+
+      eventRoleAssignments: SEED_EVENT_ROLES,
+      addEventRoleAssignment: (role) =>
+        set((state) => ({
+          eventRoleAssignments: [...state.eventRoleAssignments, { ...role, id: `role-${Date.now()}` }],
+        })),
+
+      preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
+      updatePreWeekendTaskStatus: (id, status) =>
+        set((state) => ({
+          preWeekendTasks: state.preWeekendTasks.map((t) =>
+            t.id === id
+              ? {
+                  ...t,
+                  status,
+                  completedAt: status === 'completed' ? new Date().toISOString().slice(0, 10) : undefined,
+                }
+              : t
+          ),
+        })),
+      addPreWeekendTask: (task) =>
+        set((state) => ({
+          preWeekendTasks: [...state.preWeekendTasks, { ...task, id: `pwt-${Date.now()}` }],
+        })),
+
+      palancaManifests: SEED_PALANCA_MANIFESTS,
+      togglePalancaManifestFlag: (candidateId, field) =>
+        set((state) => ({
+          palancaManifests: state.palancaManifests.map((m) =>
+            m.candidateId === candidateId ? { ...m, [field]: !m[field] } : m
+          ),
+        })),
+      updateFamilyLettersCount: (candidateId, count) =>
+        set((state) => ({
+          palancaManifests: state.palancaManifests.map((m) =>
+            m.candidateId === candidateId ? { ...m, familyLettersCount: Math.max(0, count) } : m
+          ),
+        })),
+
+      prayerCouplePairings: SEED_PRAYER_COUPLES,
+      togglePrayerGuidelinesSent: (candidateId) =>
+        set((state) => ({
+          prayerCouplePairings: state.prayerCouplePairings.map((p) =>
+            p.candidateId === candidateId ? { ...p, guidelinesSent: !p.guidelinesSent } : p
+          ),
+        })),
+
+      resetDemoData: () =>
+        set({
+          weekends: SEED_WEEKENDS,
+          activeWeekendId: 'wknd-148',
+          weekendTeams: SEED_WEEKEND_TEAMS,
+          candidates: SEED_CANDIDATES,
+          scheduleItems: SEED_SCHEDULE,
+          prayerVigilSlots: SEED_PRAYER_VIGIL,
+          liturgyChecklist: SEED_LITURGY_CHECKLIST,
+          salubongTasks: SEED_SALUBONG_TASKS,
+          loveCircles: SEED_LOVE_CIRCLES,
+          encounteredCouples: SEED_ENCOUNTERED_COUPLES,
+          formationPipeline: SEED_FORMATION_PIPELINE,
+          ledgerEntries: SEED_LEDGER_ENTRIES,
+          boardMeetings: SEED_BOARD_MEETINGS,
+          actionItems: SEED_ACTION_ITEMS,
+          safeguardingAudits: SEED_SAFEGUARDING_AUDITS,
+          safeguardingIncidents: SEED_SAFEGUARDING_INCIDENTS,
+          communityEvents: SEED_COMMUNITY_EVENTS,
+          eventRsvps: SEED_EVENT_RSVPS,
+          eventRoleAssignments: SEED_EVENT_ROLES,
+          preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
+          palancaManifests: SEED_PALANCA_MANIFESTS,
+          prayerCouplePairings: SEED_PRAYER_COUPLES,
+        }),
+    }),
+    {
+      name: 'wwme-ph-portal-store-v7',
+    }
+  )
+);

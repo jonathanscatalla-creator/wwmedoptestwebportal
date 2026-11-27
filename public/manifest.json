@@ -1,0 +1,18 @@
+{
+  "name": "WWME Philippines Web Portal",
+  "short_name": "WWME PH Portal",
+  "description": "Ecclesial Management Web Portal for Worldwide Marriage Encounter Philippines.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAFAF8",
+  "theme_color": "#CB333B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/logos/WWME_Vertical_Logo_RGB_English.png",
+      "sizes": "819x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

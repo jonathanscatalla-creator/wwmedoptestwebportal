@@ -1,0 +1,384 @@
+export type UserRole =
+  | 'zet_couple'
+  | 'zet_priest'
+  | 'pillar_weekend'
+  | 'pillar_continuity'
+  | 'pillar_finance'
+  | 'pillar_secretariat'
+  | 'safeguarding';
+
+export type ModuleKey =
+  | 'overview'
+  | 'weekend'
+  | 'scheduler'
+  | 'continuity'
+  | 'finance'
+  | 'secretariat'
+  | 'messenger'
+  | 'safeguarding';
+
+export interface BoardProfile {
+  id: string;
+  husbandName?: string;
+  wifeName?: string;
+  coupleNickname: string;
+  priestTitle?: string;
+  role: UserRole;
+  phone: string;
+  email: string;
+  homeParish: string;
+}
+
+export type WeekendStatus = 'planning' | 'active' | 'completed';
+
+export interface WeekendBatch {
+  id: string;
+  batchNumber: number;
+  theme: string;
+  venueName: string;
+  venueAddress: string;
+  startDate: string;
+  endDate: string;
+  status: WeekendStatus;
+  driveFolderId?: string;
+  driveFolderPath?: string;
+}
+
+export type TeamRoleType =
+  | 'set_1'
+  | 'set_2'
+  | 'set_3_mentor'
+  | 'presenting_priest'
+  | 'coordinators'
+  | 'bell_ringer'
+  | 'sacristan'
+  | 'registration_team';
+
+export interface WeekendTeamAssignment {
+  id: string;
+  weekendId: string;
+  roleType: TeamRoleType;
+  coupleOrPriestName: string;
+  contactPhone: string;
+}
+
+export type RegFeeStatus = 'pending' | 'partial' | 'paid';
+
+export type CandidatePipelineStage =
+  | 'inquired'
+  | 'invited_sponsor'
+  | 'confirmed'
+  | 'deposit_paid'
+  | 'room_assigned'
+  | 'ready';
+
+export interface CandidateCouple {
+  id: string;
+  weekendId: string;
+  husbandName: string;
+  husbandNickname: string;
+  wifeName: string;
+  wifeNickname: string;
+  contactNumber: string;
+  homeParish: string;
+  weddingAnniversary: string;
+  dietaryRestrictions: string;
+  medicalMobilityNotes: string;
+  roomNumber: string;
+  regFeeStatus: RegFeeStatus;
+  amountPaid: number;
+  palancaReceived: boolean;
+  pipelineStage: CandidatePipelineStage;
+  sponsorCouple: string;
+  loveLetterCount: number;
+  checkedIn: boolean;
+  nametagIssued: boolean;
+  roomKeyIssued: boolean;
+  graduatedToDirectory?: boolean;
+}
+
+export type ScheduleStatus = 'upcoming' | 'in_progress' | 'dialogue_active' | 'done';
+
+export interface ScheduleItem {
+  id: string;
+  weekendId: string;
+  sortOrder: number;
+  dayNumber: 1 | 2 | 3;
+  scheduledTime: string;
+  activityTitle: string;
+  talkCode?: string;
+  presenterRole: 'set_1' | 'set_2' | 'set_3' | 'priest' | 'all' | 'coordinators';
+  status: ScheduleStatus;
+  dialogueMinutes: number;
+}
+
+export interface PrayerVigilSlot {
+  id: string;
+  weekendId: string;
+  dayLabel: 'Friday Night' | 'Saturday' | 'Sunday';
+  timeSlot: string;
+  volunteerCouple: string;
+  parishOrCircle: string;
+  confirmed: boolean;
+  reminderDispatched?: boolean;
+}
+
+export interface LiturgyChecklistItem {
+  id: string;
+  weekendId: string;
+  category: 'Sacristy' | 'Eucharist' | 'Reconciliation';
+  item: string;
+  ready: boolean;
+}
+
+export interface SalubongTask {
+  id: string;
+  weekendId: string;
+  area: 'Holding Room' | 'Family Flowers' | 'Banners & Choir' | '4th-Night Reunion';
+  task: string;
+  assignedTo: string;
+  completed: boolean;
+}
+
+export interface LoveCircle {
+  id: string;
+  name: string;
+  leaderCouple: string;
+  parishCluster: string;
+  meetingCadence: string;
+  currentLcdjTopic: string;
+  memberCount: number;
+}
+
+export interface EncounteredCouple {
+  id: string;
+  husbandName: string;
+  wifeName: string;
+  coupleNickname: string;
+  weekendBatch: number;
+  weekendYear: number;
+  homeParish: string;
+  loveCircleId: string;
+  weddingDate: string; // YYYY-MM-DD
+  contactPhone: string;
+  email: string;
+  isActive: boolean;
+}
+
+export type FormationStage =
+  | 'deeper_weekend_attended'
+  | 'talk_writing_workshopping'
+  | 'rookie_1st_setting'
+  | 'experienced_presenter';
+
+export interface FormationCandidate {
+  id: string;
+  coupleName: string;
+  stage: FormationStage;
+  mentorCouple: string;
+  ao2019ManuscriptApproved: boolean;
+  talkOutlineVerified: boolean;
+  priestTheologyReview: boolean;
+  targetBatch: number;
+  notes: string;
+}
+
+export interface WeekendLedgerEntry {
+  id: string;
+  weekendId: string;
+  entryType: 'income' | 'expense';
+  category: 'candidate_fees' | 'love_offering' | 'hotel_venue' | 'supplies' | 'liturgy' | 'misc';
+  description: string;
+  amount: number;
+  recordedAt: string;
+}
+
+export type PaymentMethod = 'gcash' | 'bank_transfer' | 'cash' | 'direct_hotel';
+
+export interface TicketCampaign {
+  id: string;
+  title: string;
+  pricePerTicket: number;
+  rebatePercentage: number;
+  isActive: boolean;
+}
+
+export interface TicketAssignment {
+  id: string;
+  campaignId: string;
+  assignedToName: string;
+  assignedGroup: 'Board Member' | 'Love Circle' | 'Individual Couple';
+  bookletNumber: string;
+  startTicketNo: string;
+  endTicketNo: string;
+  ticketsCount: number;
+  amountPaid: number;
+  paymentMethod?: PaymentMethod;
+  paymentReference?: string;
+  proofFileName?: string;
+  settled: boolean;
+  updatedAt: string;
+}
+
+export interface BoardActionItem {
+  id: string;
+  meetingId: string;
+  description: string;
+  ownerPillar: string;
+  dueDate: string;
+  completed: boolean;
+}
+
+export type PotluckType = 'main' | 'vegetable' | 'dessert' | 'drinks' | 'cutlery';
+
+export interface PotluckItem {
+  id: string;
+  meetingId: string;
+  coupleName: string;
+  itemDescription: string;
+  itemType: PotluckType;
+}
+
+export interface BoardMeeting {
+  id: string;
+  title: string;
+  meetingDate: string;
+  venue: string;
+  agenda: string;
+  minutesUrl?: string;
+  driveSyncStatus: 'synced' | 'pending' | 'syncing';
+  attendees: string[];
+}
+
+export interface MessengerTemplate {
+  id: string;
+  name: string;
+  category: 'Weekend Welcome' | 'Board Meetings' | 'Prayer Vigil' | 'Stewardship & Love Offering';
+  body: string;
+}
+
+export interface SafeguardingAuditItem {
+  id: string;
+  weekendId: string;
+  venueName: string;
+  checklistItem: string;
+  standardRef: 'Vatican Dicastery' | 'Asian Secretariat';
+  isCompliant: boolean;
+  verifiedBy?: string;
+  verifiedAt?: string;
+}
+
+export interface SafeguardingIncident {
+  id: string;
+  caseReference: string;
+  reportedDate: string;
+  severity: 'advisory' | 'moderate' | 'urgent';
+  encryptedPayload: string;
+  encryptionIv: string;
+  decryptedPreview?: string; // Only held in memory for authorized roles
+  status: 'open_triage' | 'under_review' | 'resolved_archived';
+  reportedBy: string;
+}
+
+export type EventType =
+  | 'original_weekend'
+  | 'deeper_weekend'
+  | 'board_meeting'
+  | 'team_meeting'
+  | 'enrichment_session'
+  | 'team_convention'
+  | 'priest_convention'
+  | 'world_marriage_day'
+  | 'family_day'
+  | 'other';
+
+export type RecurrenceOption = 'none' | 'monthly' | 'quarterly';
+
+export type TargetAudience = 'board_only' | 'teams_only' | 'community_wide' | 'open_to_all';
+
+export interface CommunityEvent {
+  id: string;
+  title: string;
+  eventType: EventType;
+  startDatetime: string; // ISO string
+  endDatetime: string;
+  isAllDay: boolean;
+  recurrence: RecurrenceOption;
+  venueName: string;
+  venueAddress?: string;
+  mapsUrl?: string;
+  virtualMeetingUrl?: string;
+  targetAudience: TargetAudience;
+  topicOrModuleTitle?: string;
+  speakerOrFacilitator?: string;
+  description?: string;
+  driveFolderUrl?: string;
+  linkedWeekendId?: string;
+}
+
+export interface EventRsvp {
+  id: string;
+  eventId: string;
+  profileId: string;
+  coupleOrPriestName: string;
+  status: 'attending' | 'tentative' | 'declined';
+  headcount: number;
+  notes?: string;
+}
+
+export interface EventRoleAssignment {
+  id: string;
+  eventId: string;
+  roleName: string;
+  assignedName: string;
+  contactNumber?: string;
+  status: 'invited' | 'confirmed' | 'declined';
+}
+
+export type PreWeekendTrack =
+  | 'candidate_intake'
+  | 'financial_management'
+  | 'team_formation'
+  | 'prayer_vigil_palanca'
+  | 'venue_safeguarding'
+  | 'collateral_supplies'
+  | 'countdown_dispatch';
+
+export type TaskUrgency = 'normal' | 'warning' | 'critical' | 'overdue';
+export type PreWeekendTaskStatus = 'pending' | 'in_progress' | 'completed' | 'blocked';
+
+export interface PreWeekendTask {
+  id: string;
+  weekendId: string;
+  track: PreWeekendTrack;
+  title: string;
+  description: string;
+  targetTMinusDays: number; // 30, 21, 14, 10, 7, 5, 3, 2, 1, 0
+  assignedPillar?: UserRole; // set if Board Pillar
+  nonPillarRole?: string;    // set if Non-Pillar Service Role
+  assignedCoupleName: string;
+  assignedCouplePhone?: string;
+  status: PreWeekendTaskStatus;
+  urgency: TaskUrgency;
+  completedAt?: string;
+  notes?: string;
+}
+
+export interface CandidatePalancaManifest {
+  candidateId: string;
+  weekendId: string;
+  sponsorLetterReceived: boolean;
+  familyLettersCount: number;
+  prayerCoupleLetterReceived: boolean;
+  lettersBundledAndVerified: boolean;
+  verifiedBy?: string;
+}
+
+export interface CandidatePrayerCouple {
+  candidateId: string;
+  weekendId: string;
+  prayerCoupleName: string;
+  prayerCoupleContact: string;
+  guidelinesSent: boolean;
+  letterSubmitted: boolean;
+}

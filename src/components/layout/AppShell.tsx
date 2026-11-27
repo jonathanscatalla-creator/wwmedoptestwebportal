@@ -1,0 +1,278 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  Bell,
+  CalendarClock,
+  CalendarDays,
+  Coins,
+  FolderSync,
+  HeartHandshake,
+  LayoutDashboard,
+  Lock,
+  MessageSquareShare,
+  ShieldCheck,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import { cn, formatWeekendName } from '@/lib/utils';
+import { useCommunioStore } from '@/store/useCommunioStore';
+import { canAccessConfidentialVault, DEMO_BOARD_PROFILES, ROLE_METADATA } from '@/lib/rbac';
+import type { ModuleKey, UserRole } from '@/types/communio';
+
+interface NavItem {
+  key: ModuleKey;
+  href: string;
+  label: string;
+  shortLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { key: 'overview', href: '/', label: 'Overview', shortLabel: 'Home', icon: LayoutDashboard },
+  { key: 'weekend', href: '/weekend', label: 'Weekend', shortLabel: 'Weekend', icon: CalendarClock },
+  { key: 'scheduler', href: '/scheduler', label: 'Scheduler', shortLabel: 'Calendar', icon: CalendarDays },
+  { key: 'continuity', href: '/continuity', label: 'Continuity', shortLabel: 'Community', icon: HeartHandshake },
+  { key: 'finance', href: '/finance', label: 'Finance', shortLabel: 'Finance', icon: Coins },
+  { key: 'secretariat', href: '/secretariat', label: 'Secretariat', shortLabel: 'Secretariat', icon: FolderSync },
+  { key: 'messenger', href: '/messenger', label: 'Messenger', shortLabel: 'Messenger', icon: MessageSquareShare },
+  { key: 'safeguarding', href: '/safeguarding', label: 'Safeguarding', shortLabel: 'Vault', icon: ShieldCheck },
+];
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const [isOnline, setIsOnline] = useState(true);
+
+  const activeRole = useCommunioStore((s) => s.activeRole);
+  const setActiveRole = useCommunioStore((s) => s.setActiveRole);
+  const weekends = useCommunioStore((s) => s.weekends);
+  const activeWeekendId = useCommunioStore((s) => s.activeWeekendId);
+  const scheduleItems = useCommunioStore((s) => s.scheduleItems);
+  const preWeekendTasks = useCommunioStore((s) => s.preWeekendTasks);
+
+  useEffect(() => {
+    const syncOnline = () => setIsOnline(navigator.onLine);
+    syncOnline();
+    window.addEventListener('online', syncOnline);
+    window.addEventListener('offline', syncOnline);
+    return () => {
+      window.removeEventListener('online', syncOnline);
+      window.removeEventListener('offline', syncOnline);
+    };
+  }, []);
+
+  const activeWeekend = weekends.find((w) => w.id === activeWeekendId) ?? weekends[0];
+  const urgentAlertsCount = preWeekendTasks.filter(
+    (t) =>
+      t.weekendId === activeWeekend?.id &&
+      t.status !== 'completed' &&
+      (t.urgency === 'critical' || t.urgency === 'overdue' || t.urgency === 'warning')
+  ).length;
+  const liveTalk = scheduleItems.find(
+    (s) => s.weekendId === activeWeekend?.id && (s.status === 'dialogue_active' || s.status === 'in_progress')
+  );
+  const activeProfile = DEMO_BOARD_PROFILES.find((p) => p.role === activeRole) ?? DEMO_BOARD_PROFILES[0];
+  const roleMeta = ROLE_METADATA[activeRole];
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#FAFAF8] text-[#53565A]">
+      {/* Top Active Weekend Alert Strip */}
+      {activeWeekend && (
+        <div className="bg-[#CB333B] text-white">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-6">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F0B323] px-2.5 py-0.5 text-[11px] font-semibold text-slate-900">
+                {formatWeekendName(activeWeekend.startDate)} • LIVE
+              </span>
+              <span className="truncate font-normal text-white/95">
+                {liveTalk
+                  ? `${liveTalk.talkCode ? `${liveTalk.talkCode} • ` : ''}${liveTalk.activityTitle}`
+                  : activeWeekend.venueName}
+              </span>
+              {liveTalk?.status === 'dialogue_active' && (
+                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-[#F0B323]">
+                  <span className="h-2 w-2 rounded-full bg-[#F0B323] animate-pulse" />
+                  10/10 dialogue ongoing
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-white/85">
+                {isOnline ? <Wifi className="h-3 w-3 text-[#F0B323]" /> : <WifiOff className="h-3 w-3 text-amber-200" />}
+                {isOnline ? 'synced' : 'offline pwa'}
+              </span>
+              <Link
+                href="/weekend"
+                className="inline-flex items-center gap-1 font-medium text-[#F0B323] hover:underline whitespace-nowrap"
+              >
+                <Bell className="h-3 w-3" />
+                open run-sheet →
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Official www.wwme.ph Inspired Clean White Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          {/* Left: Official WWME Horizontal Logo */}
+          <Link href="/" className="flex items-center gap-3 shrink-0 group">
+            <img
+              src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+              alt="Worldwide Marriage Encounter"
+              width={184}
+              height={50}
+              className="h-9 w-auto object-contain transition-transform group-hover:scale-[1.02] sm:h-10"
+            />
+            <span className="hidden xl:inline-flex items-center rounded-full border border-[#CB333B]/20 bg-[#CB333B]/6 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#CB333B] lowercase">
+              philippines web portal
+            </span>
+          </Link>
+
+          {/* Center: Desktop Clean Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Main Portal Navigation">
+            {NAV_ITEMS.map((item) => {
+              const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+              const isVaultLocked = item.key === 'safeguarding' && !canAccessConfidentialVault(activeRole);
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  className={cn(
+                    'relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-colors',
+                    active
+                      ? 'bg-[#CB333B]/8 text-[#CB333B]'
+                      : 'text-[#53565A] hover:bg-[#F5F5F3] hover:text-[#CB333B]'
+                  )}
+                >
+                  <span>{item.label}</span>
+                  {isVaultLocked && (
+                    <Lock className="h-3 w-3 text-[#53565A]/50" aria-label="Confidential vault restricted" />
+                  )}
+                  {active && (
+                    <span className="absolute inset-x-4 -bottom-3 h-[3px] rounded-full bg-[#CB333B]" />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right: Notification Center Bell + Board Profile & Role Switcher */}
+          <div className="flex items-center gap-2.5">
+            {activeWeekend && (
+              <Link
+                href={`/weekends/${activeWeekend.id}/pre-weekend`}
+                title="Pre-Weekend Urgent Alerts & T-Minus Reminders"
+                className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-[#FAFAF8] text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+              >
+                <Bell className="h-4 w-4" />
+                {urgentAlertsCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[10px] font-bold text-white shadow-xs">
+                    {urgentAlertsCount}
+                  </span>
+                )}
+              </Link>
+            )}
+            <div className="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F0B323]/20 text-xs font-semibold text-[#7A5800] ring-1 ring-[#F0B323]/50">
+              {activeProfile.coupleNickname.slice(0, 2).toUpperCase()}
+            </div>
+            <div className="flex flex-col">
+              <label htmlFor="header-role-switcher" className="sr-only">
+                Switch Board Role
+              </label>
+              <select
+                id="header-role-switcher"
+                value={activeRole}
+                onChange={(e) => setActiveRole(e.target.value as UserRole)}
+                className="max-w-[180px] sm:max-w-[220px] cursor-pointer rounded-full border border-gray-200 bg-[#FAFAF8] px-3 py-1.5 text-xs font-medium text-[#53565A] transition-colors hover:border-[#CB333B]/50 focus:border-[#CB333B] focus:outline-none"
+              >
+                {(Object.keys(ROLE_METADATA) as UserRole[]).map((r) => {
+                  const prof = DEMO_BOARD_PROFILES.find((p) => p.role === r);
+                  return (
+                    <option key={r} value={r}>
+                      {prof?.coupleNickname} ({ROLE_METADATA[r].shortLabel})
+                    </option>
+                  );
+                })}
+              </select>
+              <span className="hidden sm:block pl-3 pt-0.5 text-[10px] font-normal text-[#53565A]/70">
+                {roleMeta.pillar}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Tablet Secondary Nav Strip (md to lg) */}
+        <div className="hidden md:flex lg:hidden items-center gap-1 overflow-x-auto border-t border-gray-100 bg-[#FAFAF8] px-6 py-2">
+          {NAV_ITEMS.map((item) => {
+            const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                className={cn(
+                  'rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
+                  active ? 'bg-[#CB333B] text-white' : 'text-[#53565A] hover:bg-white hover:text-[#CB333B]'
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-12">
+        <div className="mx-auto max-w-7xl">{children}</div>
+      </main>
+
+      {/* Subtle Footer (Desktop) */}
+      <footer className="hidden md:block border-t border-gray-100 bg-white py-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 text-xs text-[#53565A]/70">
+          <div className="flex items-center gap-3">
+            <img
+              src="/logos/WWME_Primary_Logo_BW_English.png"
+              alt="WWME Official Monochrome Mark"
+              width={48}
+              height={24}
+              className="h-5 w-auto opacity-70 object-contain"
+            />
+            <p className="lowercase">
+              wwme philippines web portal • <span className="text-[#CB333B]">live your best life in love</span>
+            </p>
+          </div>
+          <p>Offline-Ready PWA • Role: {roleMeta.label}</p>
+        </div>
+      </footer>
+
+      {/* Mobile Sticky Bottom Navigation (Passionate Red & Joyful Yellow Active Indicators) */}
+      <nav
+        aria-label="Mobile Bottom Navigation"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-gray-100 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-md md:hidden"
+      >
+        {[NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[2], NAV_ITEMS[4], NAV_ITEMS[5]].map((item) => {
+          const Icon = item.icon;
+          const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.key}
+              href={item.href}
+              className={cn(
+                'relative flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors',
+                active ? 'text-[#CB333B] font-semibold' : 'text-[#53565A]/70'
+              )}
+            >
+              {active && <span className="absolute top-0 inset-x-3 h-[3px] rounded-b-full bg-[#F0B323]" />}
+              <Icon className={cn('h-5 w-5', active ? 'text-[#CB333B]' : 'text-[#53565A]/60')} />
+              <span className="truncate">{item.shortLabel}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

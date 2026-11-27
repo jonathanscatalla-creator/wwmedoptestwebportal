@@ -1,0 +1,401 @@
+'use client';
+
+import Link from 'next/link';
+import {
+  ArrowRight,
+  Bell,
+  CalendarClock,
+  CheckCircle2,
+  Coins,
+  FolderSync,
+  HeartHandshake,
+  MessageSquareShare,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  StatCard,
+  WwmeWatermark,
+} from '@/components/ui/primitives';
+import { useCommunioStore } from '@/store/useCommunioStore';
+import { formatPHP, formatWeekendName, getWeddingMilestone } from '@/lib/utils';
+import { canAccessConfidentialVault, ROLE_METADATA } from '@/lib/rbac';
+
+export default function BoardOverviewPage() {
+  const activeRole = useCommunioStore((s) => s.activeRole);
+  const weekends = useCommunioStore((s) => s.weekends);
+  const activeWeekendId = useCommunioStore((s) => s.activeWeekendId);
+  const candidates = useCommunioStore((s) => s.candidates);
+  const scheduleItems = useCommunioStore((s) => s.scheduleItems);
+  const prayerVigilSlots = useCommunioStore((s) => s.prayerVigilSlots);
+  const encounteredCouples = useCommunioStore((s) => s.encounteredCouples);
+  const ledgerEntries = useCommunioStore((s) => s.ledgerEntries);
+  const boardMeetings = useCommunioStore((s) => s.boardMeetings);
+  const actionItems = useCommunioStore((s) => s.actionItems);
+  const safeguardingAudits = useCommunioStore((s) => s.safeguardingAudits);
+
+  const activeWeekend = weekends.find((w) => w.id === activeWeekendId) ?? weekends[0];
+  const activeWeekendName = formatWeekendName(activeWeekend.startDate);
+  const batchCandidates = candidates.filter((c) => c.weekendId === activeWeekend.id);
+  const paidCandidates = batchCandidates.filter((c) => c.regFeeStatus === 'paid').length;
+  const batchSchedule = scheduleItems.filter((s) => s.weekendId === activeWeekend.id);
+  const completedTalks = batchSchedule.filter((s) => s.status === 'done').length;
+  const activeTalk = batchSchedule.find((s) => s.status === 'dialogue_active' || s.status === 'in_progress');
+  const openVigilSlots = prayerVigilSlots.filter((p) => p.weekendId === activeWeekend.id && !p.confirmed).length;
+
+  const batchLedger = ledgerEntries.filter((e) => e.weekendId === activeWeekend.id);
+  const totalIncome = batchLedger.filter((e) => e.entryType === 'income').reduce((acc, e) => acc + e.amount, 0);
+  const totalExpense = batchLedger.filter((e) => e.entryType === 'expense').reduce((acc, e) => acc + e.amount, 0);
+  const netMargin = totalIncome - totalExpense;
+
+  const milestoneCouples = encounteredCouples
+    .map((c) => ({ ...c, ...getWeddingMilestone(c.weddingDate) }))
+    .filter((c) => c.milestone !== null);
+
+  const nextMeeting = boardMeetings[0];
+  const pendingActions = actionItems.filter((a) => !a.completed).length;
+  const auditCompliant = safeguardingAudits.filter((a) => a.isCompliant).length;
+  const roleMeta = ROLE_METADATA[activeRole];
+
+  return (
+    <div className="space-y-6">
+      {/* Warm WWME Hero Header with Subtle Intertwined Rings/Cross/Heart Watermark */}
+      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
+        <WwmeWatermark className="absolute -right-6 -top-8 h-56 w-56" />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-medium tracking-wide text-[#CB333B] lowercase">
+              live your best life in love • wwme philippines web portal
+            </p>
+            <h1 className="mt-1 font-heading text-2xl font-medium tracking-tight text-[#53565A] lowercase sm:text-3xl">
+              ecclesial board command center
+            </h1>
+            <p className="mt-1.5 text-sm font-light text-[#53565A]/85 sm:font-normal">
+              Co-responsibility uniting the Sacraments of Matrimony and Holy Orders — signed in as{' '}
+              <span className="font-semibold text-[#CB333B]">{roleMeta.label}</span>.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href={`/weekends/${activeWeekend.id}/pre-weekend`}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#CB333B] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#B02A31] hover:shadow"
+            >
+              <Bell className="h-4 w-4 text-[#F0B323]" />
+              Pre-Weekend Orchestrator
+            </Link>
+            <Link
+              href="/weekend"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-[#CB333B] bg-white px-5 py-2 text-sm font-medium text-[#CB333B] transition-colors hover:bg-red-50"
+            >
+              <CalendarClock className="h-4 w-4" />
+              Live Run-Sheet
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Top KPI Row with Pillar Color Accent Strips */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label={`${activeWeekendName} Candidates`}
+          value={`${batchCandidates.length} Couples`}
+          subtext={`${paidCandidates} Paid • ${batchCandidates.length - paidCandidates} Partial/Pending`}
+          icon={<Users className="h-5 w-5" />}
+          accent="red"
+        />
+        <StatCard
+          label="AO2019 Run-Sheet"
+          value={`${completedTalks}/${batchSchedule.length}`}
+          subtext={activeTalk ? `Now: ${activeTalk.talkCode ?? 'Session'} (${activeTalk.status.replace('_', ' ')})` : 'Ready to start'}
+          icon={<CalendarClock className="h-5 w-5" />}
+          accent="orange"
+        />
+        <StatCard
+          label={`${activeWeekendName} Net Margin`}
+          value={formatPHP(netMargin)}
+          subtext={`Receipts ${formatPHP(totalIncome)} • Expenses ${formatPHP(totalExpense)}`}
+          icon={<Coins className="h-5 w-5" />}
+          accent="yellow"
+        />
+        <StatCard
+          label="Safe Environment Audit"
+          value={`${auditCompliant}/${safeguardingAudits.length}`}
+          subtext={
+            canAccessConfidentialVault(activeRole)
+              ? 'Confidential Vault: Unlocked'
+              : 'Confidential Vault: Priest/SG Only'
+          }
+          icon={<ShieldCheck className="h-5 w-5" />}
+          accent="teal"
+        />
+      </div>
+
+      {/* Main 2-Column Operational Grid */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Left 2 Columns: Active Weekend & Financial Stewardship Highlights */}
+        <div className="space-y-6 lg:col-span-2">
+          {/* Active Weekend Operations Card */}
+          <Card accentStrip="red">
+            <CardHeader className="flex-row items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <CardTitle>{activeWeekendName} — Live Operations</CardTitle>
+                  <Badge variant="yellow">AO2019</Badge>
+                </div>
+                <CardDescription>
+                  {activeWeekend.venueName} • {activeWeekend.startDate} to {activeWeekend.endDate}
+                </CardDescription>
+              </div>
+              <Link
+                href="/weekend"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#CB333B] hover:underline"
+              >
+                Manage Weekend <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {activeTalk && (
+                <div className="flex flex-col gap-3 rounded-2xl border border-[#F0B323]/40 bg-[#F0B323]/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-[#F68D2E] animate-pulse" />
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#9A7000]">
+                        Current Session • {activeTalk.scheduledTime}
+                      </p>
+                    </div>
+                    <p className="mt-0.5 font-heading text-base font-semibold text-[#53565A]">
+                      {activeTalk.activityTitle}
+                    </p>
+                    <p className="text-xs text-[#53565A]/80">
+                      Status: <strong className="text-[#CB333B]">{activeTalk.status === 'dialogue_active' ? 'Dialogue 10/10 Ongoing' : 'In Progress'}</strong> • Dialogue Allocation: {activeTalk.dialogueMinutes} mins
+                    </p>
+                  </div>
+                  <Link
+                    href="/weekend"
+                    className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#F0B323] px-4 py-2 text-xs font-medium text-slate-900 shadow-xs transition-colors hover:bg-[#D89E1A]"
+                  >
+                    <CalendarClock className="h-3.5 w-3.5" />
+                    Open Run-Sheet
+                  </Link>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5">
+                  <p className="text-xs text-[#53565A]/75">Palanca Readiness</p>
+                  <p className="mt-1 font-heading text-lg font-semibold text-slate-800 tabular-nums">
+                    {batchCandidates.filter((c) => c.palancaReceived).length} / {batchCandidates.length} Couples
+                  </p>
+                  <p className="text-[11px] text-[#00A3AD]">Letters sorted & verified</p>
+                </div>
+                <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5">
+                  <p className="text-xs text-[#53565A]/75">24-Hr Prayer Vigil</p>
+                  <p className="mt-1 font-heading text-lg font-semibold text-slate-800 tabular-nums">
+                    {openVigilSlots} Open Slots
+                  </p>
+                  <p className="text-[11px] text-[#F68D2E]">Needs community intercessors</p>
+                </div>
+                <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5">
+                  <p className="text-xs text-[#53565A]/75">Google Drive Archive</p>
+                  <p className="mt-1 truncate font-heading text-sm font-semibold text-[#00A3AD]">
+                    {activeWeekend.driveFolderPath ?? 'Not Provisioned'}
+                  </p>
+                  <p className="text-[11px] text-[#53565A]/70">Roster & Nametag CSV ready</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Financial Stewardship Summary */}
+          <Card accentStrip="yellow">
+            <CardHeader className="flex-row items-center justify-between gap-4">
+              <div>
+                <CardTitle>Financial Stewardship — {activeWeekendName} Cost Center</CardTitle>
+                <CardDescription>
+                  Candidate fees, community love offerings, venue billing, and supplies
+                </CardDescription>
+              </div>
+              <Link
+                href="/finance"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#CB333B] hover:underline"
+              >
+                Open Ledger <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-100 text-xs uppercase text-[#53565A]/70">
+                      <th className="pb-2.5 font-medium">Date</th>
+                      <th className="pb-2.5 font-medium">Description</th>
+                      <th className="pb-2.5 font-medium">Category</th>
+                      <th className="pb-2.5 text-right font-medium">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {batchLedger.slice(0, 5).map((entry) => (
+                      <tr key={entry.id} className="hover:bg-[#FAFAF8]">
+                        <td className="py-2.5 text-xs text-[#53565A]/75 tabular-nums">{entry.recordedAt}</td>
+                        <td className="py-2.5 font-medium text-[#53565A]">{entry.description}</td>
+                        <td className="py-2.5">
+                          <Badge variant={entry.entryType === 'income' ? 'teal' : 'slate'}>
+                            {entry.category.replace('_', ' ')}
+                          </Badge>
+                        </td>
+                        <td
+                          className={`py-2.5 text-right font-medium tabular-nums ${
+                            entry.entryType === 'income' ? 'text-emerald-700' : 'text-[#CB333B]'
+                          }`}
+                        >
+                          {entry.entryType === 'income' ? '+' : '-'}
+                          {formatPHP(entry.amount)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Right Column: Milestones, Next Board Meeting & Safeguarding */}
+        <div className="space-y-6">
+          {/* Wedding Anniversary Milestones */}
+          <Card accentStrip="teal">
+            <CardHeader className="flex-row items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[#F0B323]" />
+                  Anniversary Milestones
+                </CardTitle>
+                <CardDescription>Silver (25th), Ruby (40th), Golden (50th)</CardDescription>
+              </div>
+              <Link href="/continuity" className="text-xs font-medium text-[#CB333B] hover:underline">
+                Directory
+              </Link>
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              {milestoneCouples.map((c) => (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#53565A] truncate">{c.coupleNickname}</p>
+                    <p className="text-xs text-[#53565A]/75 truncate">
+                      Batch {c.weekendBatch} • {c.homeParish}
+                    </p>
+                  </div>
+                  <Badge variant="yellow">{c.milestone}</Badge>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          {/* Next Board Meeting */}
+          {nextMeeting && (
+            <Card>
+              <CardHeader className="flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <FolderSync className="h-4 w-4 text-[#CB333B]" />
+                    Next Board Meeting
+                  </CardTitle>
+                  <CardDescription>{nextMeeting.venue}</CardDescription>
+                </div>
+                <Link href="/secretariat" className="text-xs font-medium text-[#CB333B] hover:underline">
+                  Secretariat
+                </Link>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm font-semibold text-[#53565A]">{nextMeeting.title}</p>
+                <div className="flex items-center justify-between text-xs text-[#53565A]/80">
+                  <span>Open Action Items</span>
+                  <Badge variant={pendingActions > 0 ? 'orange' : 'emerald'}>
+                    {pendingActions} Pending
+                  </Badge>
+                </div>
+                <div className="space-y-1.5 pt-1">
+                  {actionItems.slice(0, 3).map((item) => (
+                    <div key={item.id} className="flex items-start gap-2 text-xs text-[#53565A]">
+                      <CheckCircle2
+                        className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                          item.completed ? 'text-[#00A3AD]' : 'text-gray-300'
+                        }`}
+                      />
+                      <span className={item.completed ? 'line-through text-gray-400' : ''}>
+                        {item.description}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Safeguarding Privacy Status */}
+          <Card accentStrip="red" className="bg-[#FAFAF8]">
+            <CardContent className="space-y-3 p-5">
+              <div className="flex items-center gap-2 text-[#CB333B]">
+                {canAccessConfidentialVault(activeRole) ? (
+                  <ShieldCheck className="h-5 w-5 text-[#00A3AD]" />
+                ) : (
+                  <ShieldAlert className="h-5 w-5 text-[#CB333B]" />
+                )}
+                <h3 className="font-heading text-sm font-semibold text-[#53565A]">
+                  Safeguarding & Canonical Privacy
+                </h3>
+              </div>
+              <p className="text-xs leading-relaxed text-[#53565A]/85">
+                Vatican Dicastery & Asian Secretariat checklists are active for {activeWeekendName}.
+                Confidential incident logs are strictly restricted via Supabase RLS to the{' '}
+                <strong className="text-[#53565A]">ZET Priest</strong> and{' '}
+                <strong className="text-[#53565A]">Safeguarding Officer</strong>.
+              </p>
+              <Link
+                href="/safeguarding"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#CB333B] hover:underline"
+              >
+                Open Safeguarding Vault <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Quick Pillar Matrix */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {[
+          { href: '/weekend', label: 'Weekend Ops', icon: CalendarClock, color: 'text-[#CB333B]' },
+          { href: '/continuity', label: 'Continuity', icon: HeartHandshake, color: 'text-[#00A3AD]' },
+          { href: '/finance', label: 'Finance', icon: Coins, color: 'text-[#F0B323]' },
+          { href: '/secretariat', label: 'Secretariat', icon: FolderSync, color: 'text-[#53565A]' },
+          { href: '/messenger', label: 'Messenger', icon: MessageSquareShare, color: 'text-[#F68D2E]' },
+          { href: '/safeguarding', label: 'Safeguarding', icon: ShieldCheck, color: 'text-[#CB333B]' },
+        ].map((p) => {
+          const Icon = p.icon;
+          return (
+            <Link
+              key={p.href}
+              href={p.href}
+              className="flex min-h-[60px] items-center gap-2.5 rounded-2xl border border-gray-100 bg-white px-4 py-3 text-xs font-semibold text-[#53565A] shadow-sm transition-all hover:border-[#CB333B]/30 hover:shadow-md"
+            >
+              <Icon className={`h-4 w-4 ${p.color}`} />
+              <span>{p.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
