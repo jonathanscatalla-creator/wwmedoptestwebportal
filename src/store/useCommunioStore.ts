@@ -275,7 +275,7 @@ export const useCommunioStore = create<CommunioState>()(
             id: `ec-grad-${Date.now()}`,
             husbandName: cand.husbandName,
             wifeName: cand.wifeName,
-            coupleNickname: `${cand.husbandNickname} & ${cand.wifeNickname}`,
+            coupleNickname: `${cand.husbandNickname}❤️${cand.wifeNickname}`,
             weekendBatch: wknd?.batchNumber ?? 148,
             weekendYear: wknd ? Number(wknd.startDate.slice(0, 4)) : 2026,
             homeParish: cand.homeParish,
@@ -578,7 +578,7 @@ export const useCommunioStore = create<CommunioState>()(
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v8',
+      name: 'wwme-ph-portal-store-v10',
     }
   )
 );

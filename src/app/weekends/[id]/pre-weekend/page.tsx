@@ -144,7 +144,7 @@ export default function PreWeekendOrchestratorPage() {
       weekendCandidates.map((c) => [
         c.husbandNickname.toUpperCase(),
         c.wifeNickname.toUpperCase(),
-        `${c.husbandName} & ${c.wifeName}`,
+        `${c.husbandName}❤️${c.wifeName}`,
         c.roomNumber,
         c.sponsorCouple,
         'Montserrat Bold • #CB333B / #F0B323',
@@ -246,7 +246,7 @@ export default function PreWeekendOrchestratorPage() {
                       {missingFamilyLetterCandidates.length} Candidate Couples missing family love letters
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#53565A]/75">
-                      {missingFamilyLetterCandidates.map((c) => `${c.husbandNickname} & ${c.wifeNickname}`).join(', ')}
+                      {missingFamilyLetterCandidates.map((c) => `${c.husbandNickname}❤️${c.wifeNickname}`).join(', ')}
                     </p>
                   </div>
                   <Button size="sm" variant="primary" onClick={() => setActiveTab('palanca')}>
@@ -662,7 +662,7 @@ export default function PreWeekendOrchestratorPage() {
                     manifest.familyLettersCount > 0 &&
                     manifest.prayerCoupleLetterReceived;
                   const isCritical = manifest.familyLettersCount === 0;
-                  const candLabel = `${c.husbandNickname} & ${c.wifeNickname}`;
+                  const candLabel = `${c.husbandNickname}❤️${c.wifeNickname}`;
 
                   return (
                     <tr key={c.id} className={cn('hover:bg-[#FAFAF8]', isCritical && 'bg-[#CB333B]/4')}>

@@ -289,7 +289,7 @@ export default function ContinuityPage() {
                         <td className="py-3 pr-3">
                           <p className="font-semibold text-slate-900">{c.coupleNickname}</p>
                           <p className="text-xs text-slate-500">
-                            {c.husbandName} & {c.wifeName}
+                            {c.husbandName}❤️{c.wifeName}
                           </p>
                         </td>
                         <td className="py-3 pr-3 font-mono text-xs font-semibold text-[#CB333B]">

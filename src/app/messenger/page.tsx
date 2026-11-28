@@ -92,7 +92,7 @@ export default function MessengerBridgePage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          recipient: `${vars.nickname_husband} & ${vars.nickname_wife}`,
+          recipient: `${vars.nickname_husband}❤️${vars.nickname_wife}`,
           category: selectedTemplate?.category,
           message: renderedMessage,
         }),
@@ -173,7 +173,7 @@ export default function MessengerBridgePage() {
                 <option value="">Select candidate couple...</option>
                 {candidates.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.husbandNickname} & {c.wifeNickname} ({c.homeParish})
+                    {c.husbandNickname}❤️{c.wifeNickname} ({c.homeParish})
                   </option>
                 ))}
               </Select>
@@ -274,7 +274,7 @@ export default function MessengerBridgePage() {
                 <div>
                   <p className="text-xs font-bold text-slate-900">WWME Philippines Web Portal</p>
                   <p className="text-[11px] text-slate-500">
-                    To: {vars.nickname_husband} & {vars.nickname_wife}
+                    To: {vars.nickname_husband}❤️{vars.nickname_wife}
                   </p>
                 </div>
               </div>

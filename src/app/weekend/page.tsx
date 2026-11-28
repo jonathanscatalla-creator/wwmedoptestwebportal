@@ -71,13 +71,13 @@ const PIPELINE_STAGES: { key: CandidatePipelineStage; label: string }[] = [
 ];
 
 const PRESENTER_POOL = [
-  'Jonathan & Eden Mendoza',
-  'Manny & Tessie Bautista',
-  'Rico & Liza Santos',
-  'Dado & Cory Villanueva',
-  'Bong & Marites Reyes',
-  'Jun & Malou Navarro',
-  'Art & Nida Gonzales',
+  'Jonathan❤️Eden Mendoza',
+  'Manny❤️Tessie Bautista',
+  'Rico❤️Liza Santos',
+  'Dado❤️Cory Villanueva',
+  'Bong❤️Marites Reyes',
+  'Jun❤️Malou Navarro',
+  'Art❤️Nida Gonzales',
   'Msgr. Rolly Agustin',
   'Fr. Joey Evangelista',
 ];
@@ -144,7 +144,7 @@ export default function WeekendLifecyclePage() {
     dietaryRestrictions: 'None',
     medicalMobilityNotes: 'None',
     roomNumber: '208',
-    sponsorCouple: 'Jonathan & Eden Mendoza',
+    sponsorCouple: 'Jonathan❤️Eden Mendoza',
     regFeeStatus: 'pending' as RegFeeStatus,
     amountPaid: 0,
   });
@@ -184,7 +184,7 @@ export default function WeekendLifecyclePage() {
         c.roomNumber,
         c.husbandNickname,
         c.wifeNickname,
-        `${c.husbandName} & ${c.wifeName}`,
+        `${c.husbandName}❤️${c.wifeName}`,
         c.homeParish,
         c.sponsorCouple,
       ])
@@ -197,7 +197,7 @@ export default function WeekendLifecyclePage() {
       ['Room #', 'Couple Full Names', 'Dietary Restrictions', 'Medical / Mobility Notes', 'Check-In Status'],
       batchCandidates.map((c) => [
         c.roomNumber,
-        `${c.husbandName} & ${c.wifeName}`,
+        `${c.husbandName}❤️${c.wifeName}`,
         c.dietaryRestrictions,
         c.medicalMobilityNotes,
         c.checkedIn ? 'CHECKED IN' : 'EXPECTED',
@@ -232,7 +232,7 @@ export default function WeekendLifecyclePage() {
       dietaryRestrictions: 'None',
       medicalMobilityNotes: 'None',
       roomNumber: '209',
-      sponsorCouple: 'Jonathan & Eden Mendoza',
+      sponsorCouple: 'Jonathan❤️Eden Mendoza',
       regFeeStatus: 'pending',
       amountPaid: 0,
     });
@@ -643,7 +643,7 @@ export default function WeekendLifecyclePage() {
                           <tr key={c.id} className="hover:bg-[#FAFAF8]">
                             <td className="py-3 pr-3">
                               <input
-                                aria-label={`Room for ${c.husbandNickname} & ${c.wifeNickname}`}
+                                aria-label={`Room for ${c.husbandNickname}❤️${c.wifeNickname}`}
                                 disabled={!canEdit}
                                 value={c.roomNumber}
                                 onChange={(e) => updateCandidateRoom(c.id, e.target.value)}
@@ -652,16 +652,16 @@ export default function WeekendLifecyclePage() {
                             </td>
                             <td className="py-3 pr-3">
                               <p className="font-semibold text-[#53565A]">
-                                {c.husbandNickname} & {c.wifeNickname}
+                                {c.husbandNickname}❤️{c.wifeNickname}
                               </p>
                               <p className="text-xs text-[#53565A]/75">
-                                {c.husbandName} & {c.wifeName}
+                                {c.husbandName}❤️{c.wifeName}
                               </p>
                               <p className="text-[11px] text-[#00A3AD]">Sponsor: {c.sponsorCouple}</p>
                             </td>
                             <td className="py-3 pr-3">
                               <Select
-                                aria-label={`Pipeline stage for ${c.husbandNickname} & ${c.wifeNickname}`}
+                                aria-label={`Pipeline stage for ${c.husbandNickname}❤️${c.wifeNickname}`}
                                 disabled={!canEdit}
                                 value={c.pipelineStage}
                                 onChange={(e) =>
@@ -688,7 +688,7 @@ export default function WeekendLifecyclePage() {
                             </td>
                             <td className="py-3 pr-3">
                               <Select
-                                aria-label={`Fee status for ${c.husbandNickname} & ${c.wifeNickname}`}
+                                aria-label={`Fee status for ${c.husbandNickname}❤️${c.wifeNickname}`}
                                 disabled={!canEdit}
                                 value={c.regFeeStatus}
                                 onChange={(e) => {
@@ -894,7 +894,7 @@ export default function WeekendLifecyclePage() {
                     >
                       <div>
                         <p className="text-sm font-semibold text-[#53565A]">
-                          {c.husbandNickname} & {c.wifeNickname}
+                          {c.husbandNickname}❤️{c.wifeNickname}
                         </p>
                         <p className="text-xs text-[#53565A]/70">
                           Sponsor: {c.sponsorCouple} • {c.loveLetterCount} letters
@@ -1083,7 +1083,7 @@ export default function WeekendLifecyclePage() {
                       <div className="flex items-center gap-2">
                         <Badge variant="red">Rm {c.roomNumber}</Badge>
                         <p className="font-semibold text-[#53565A]">
-                          {c.husbandNickname} & {c.wifeNickname}
+                          {c.husbandNickname}❤️{c.wifeNickname}
                         </p>
                       </div>
                       <p className="mt-0.5 text-xs text-[#53565A]/75">
@@ -1256,7 +1256,7 @@ export default function WeekendLifecyclePage() {
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-[#53565A] truncate">
-                        {c.husbandNickname} & {c.wifeNickname}
+                        {c.husbandNickname}❤️{c.wifeNickname}
                       </p>
                       <p className="text-xs text-[#53565A]/70 truncate">{c.homeParish}</p>
                     </div>
@@ -1265,7 +1265,7 @@ export default function WeekendLifecyclePage() {
                     ) : (
                       <div className="flex items-center gap-2">
                         <Select
-                          aria-label={`Assign Love Circle for ${c.husbandNickname} & ${c.wifeNickname}`}
+                          aria-label={`Assign Love Circle for ${c.husbandNickname}❤️${c.wifeNickname}`}
                           value={selectedCircle}
                           onChange={(e) => setGradCircleMap((m) => ({ ...m, [c.id]: e.target.value }))}
                           className="min-h-[36px] w-44 py-1 text-xs"

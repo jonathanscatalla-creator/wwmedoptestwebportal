@@ -48,7 +48,7 @@ export const SEED_COMMUNITY_EVENTS: CommunityEvent[] = [
     mapsUrl: 'https://maps.google.com/?q=Presentation+of+the+Child+Jesus+BF+Homes',
     targetAudience: 'community_wide',
     topicOrModuleTitle: 'Gifted to Give — Living Sacramental Generosity (LCDJ Module 4)',
-    speakerOrFacilitator: 'Manny & Tessie Bautista + Msgr. Rolly',
+    speakerOrFacilitator: 'Manny❤️Tessie Bautista + Msgr. Rolly',
     description: 'Monthly post-weekend continuing formation assembly for encountered couples and all Love Circles.',
     driveFolderUrl: 'https://drive.google.com/drive/folders/WWME_LCDJ_Modules',
   },
@@ -92,7 +92,7 @@ export const SEED_COMMUNITY_EVENTS: CommunityEvent[] = [
     venueName: 'Google Meet / Hybrid Pastoral Room',
     virtualMeetingUrl: 'https://meet.google.com/wwme-dop-team',
     targetAudience: 'teams_only',
-    speakerOrFacilitator: 'Jonathan & Eden Mendoza',
+    speakerOrFacilitator: 'Jonathan❤️Eden Mendoza',
     description: 'Monthly check-in for active presenting couples, homily/talk alignment, and upcoming weekend coordination.',
   },
   {
@@ -105,7 +105,7 @@ export const SEED_COMMUNITY_EVENTS: CommunityEvent[] = [
     recurrence: 'none',
     venueName: 'Venue TBA (Tentative)',
     targetAudience: 'teams_only',
-    speakerOrFacilitator: 'Jonathan & Eden Mendoza (Mentor Team)',
+    speakerOrFacilitator: 'Jonathan❤️Eden Mendoza (Mentor Team)',
     description: 'Tentative June 18–20, 2027 Deeper Weekend for encountered couples discerning and preparing for presenting team ministry.',
   },
   {
@@ -148,7 +148,7 @@ export const SEED_COMMUNITY_EVENTS: CommunityEvent[] = [
     venueAddress: 'Better Living Subdivision, Parañaque',
     targetAudience: 'community_wide',
     topicOrModuleTitle: 'Keeping the 10/10 Habit Alive in Busy Seasons',
-    speakerOrFacilitator: 'Rico & Liza Santos',
+    speakerOrFacilitator: 'Rico❤️Liza Santos',
     description: 'Practical refresher on daily feelings sharing and love-letter writing for all encountered couples.',
   },
   {
@@ -219,7 +219,7 @@ export const SEED_COMMUNITY_EVENTS: CommunityEvent[] = [
     venueName: 'Diocesan Pastoral Center (Parañaque)',
     venueAddress: 'La Huerta, Parañaque City',
     targetAudience: 'board_only',
-    speakerOrFacilitator: 'Jonathan & Eden Mendoza + Msgr. Rolly',
+    speakerOrFacilitator: 'Jonathan❤️Eden Mendoza + Msgr. Rolly',
     description: "ZET and Pillar Coordinators monthly board meeting reviewing WWME DOP FEB '27 preparation and 2027 pastoral calendar.",
     driveFolderUrl: 'https://drive.google.com/drive/folders/DOP_WWME_Board_Minutes_2026',
   },
@@ -235,24 +235,24 @@ export const SEED_COMMUNITY_EVENTS: CommunityEvent[] = [
     venueAddress: 'BF Homes, Parañaque City',
     virtualMeetingUrl: 'https://meet.google.com/wwme-dop-team-dec',
     targetAudience: 'teams_only',
-    speakerOrFacilitator: 'Manny & Tessie Bautista',
+    speakerOrFacilitator: 'Manny❤️Tessie Bautista',
     description: "Presenting team reflection, WWME DOP FEB '27 talk assignments, and Advent fellowship.",
   },
 ];
 
 export const SEED_EVENT_RSVPS: EventRsvp[] = [
-  { id: 'rsvp-1', eventId: 'evt-board-dec', profileId: 'prof-zet-couple', coupleOrPriestName: 'Jonathan & Eden', status: 'attending', headcount: 2 },
+  { id: 'rsvp-1', eventId: 'evt-board-dec', profileId: 'prof-zet-couple', coupleOrPriestName: 'Jonathan❤️Eden', status: 'attending', headcount: 2 },
   { id: 'rsvp-2', eventId: 'evt-board-dec', profileId: 'prof-zet-priest', coupleOrPriestName: 'Msgr. Rolly Agustin', status: 'attending', headcount: 1 },
-  { id: 'rsvp-3', eventId: 'evt-board-dec', profileId: 'prof-weekend', coupleOrPriestName: 'Dado & Cory', status: 'attending', headcount: 2 },
-  { id: 'rsvp-4', eventId: 'evt-board-dec', profileId: 'prof-finance', coupleOrPriestName: 'Rico & Liza', status: 'tentative', headcount: 2 },
-  { id: 'rsvp-5', eventId: 'evt-enrich-q1', profileId: 'prof-continuity', coupleOrPriestName: 'Manny & Tessie', status: 'attending', headcount: 2 },
-  { id: 'rsvp-6', eventId: 'evt-wmd-2027', profileId: 'prof-zet-couple', coupleOrPriestName: 'Jonathan & Eden', status: 'attending', headcount: 2 },
+  { id: 'rsvp-3', eventId: 'evt-board-dec', profileId: 'prof-weekend', coupleOrPriestName: 'Dado❤️Cory', status: 'attending', headcount: 2 },
+  { id: 'rsvp-4', eventId: 'evt-board-dec', profileId: 'prof-finance', coupleOrPriestName: 'Rico❤️Liza', status: 'tentative', headcount: 2 },
+  { id: 'rsvp-5', eventId: 'evt-enrich-q1', profileId: 'prof-continuity', coupleOrPriestName: 'Manny❤️Tessie', status: 'attending', headcount: 2 },
+  { id: 'rsvp-6', eventId: 'evt-wmd-2027', profileId: 'prof-zet-couple', coupleOrPriestName: 'Jonathan❤️Eden', status: 'attending', headcount: 2 },
 ];
 
 export const SEED_EVENT_ROLES: EventRoleAssignment[] = [
   { id: 'role-1', eventId: 'evt-wmd-2027', roleName: 'Presiding Priest', assignedName: 'Msgr. Rolly Agustin', contactNumber: '+63 917 801 2219', status: 'confirmed' },
-  { id: 'role-2', eventId: 'evt-wmd-2027', roleName: 'Emcee Couple', assignedName: 'Dado & Cory Villanueva', contactNumber: '+63 918 441 9023', status: 'confirmed' },
-  { id: 'role-3', eventId: 'evt-wmd-2027', roleName: 'Liturgy & Choir', assignedName: 'Jun & Malou Navarro', contactNumber: '+63 917 443 2190', status: 'confirmed' },
-  { id: 'role-4', eventId: 'evt-enrich-q1', roleName: 'Facilitator Couple', assignedName: 'Manny & Tessie Bautista', contactNumber: '+63 917 302 5541', status: 'confirmed' },
-  { id: 'role-5', eventId: 'evt-board-dec', roleName: 'Minutes & Secretariat', assignedName: 'Bong & Marites Reyes', contactNumber: '+63 917 992 1408', status: 'confirmed' },
+  { id: 'role-2', eventId: 'evt-wmd-2027', roleName: 'Emcee Couple', assignedName: 'Dado❤️Cory Villanueva', contactNumber: '+63 918 441 9023', status: 'confirmed' },
+  { id: 'role-3', eventId: 'evt-wmd-2027', roleName: 'Liturgy & Choir', assignedName: 'Jun❤️Malou Navarro', contactNumber: '+63 917 443 2190', status: 'confirmed' },
+  { id: 'role-4', eventId: 'evt-enrich-q1', roleName: 'Facilitator Couple', assignedName: 'Manny❤️Tessie Bautista', contactNumber: '+63 917 302 5541', status: 'confirmed' },
+  { id: 'role-5', eventId: 'evt-board-dec', roleName: 'Minutes & Secretariat', assignedName: 'Bong❤️Marites Reyes', contactNumber: '+63 917 992 1408', status: 'confirmed' },
 ];

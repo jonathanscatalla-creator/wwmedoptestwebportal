@@ -102,7 +102,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
     googleDocUrl: 'https://docs.google.com/document/d/1DOP_LCDJ_GiftedToGive_2025/edit',
     googleDocId: '1DOP_LCDJ_GiftedToGive_2025',
     downloadBackupUrl: 'https://docs.google.com/document/d/1DOP_LCDJ_GiftedToGive_2025/export?format=pdf',
-    createdBy: 'Manny & Tessie',
+    createdBy: 'Manny❤️Tessie',
     updatedAt: '2026-11-18',
   },
   {
@@ -117,7 +117,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
     googleDocUrl: 'https://docs.google.com/document/d/1DOP_50thAnniv_Mod01_FirstLove/edit',
     googleDocId: '1DOP_50thAnniv_Mod01_FirstLove',
     downloadBackupUrl: 'https://docs.google.com/document/d/1DOP_50thAnniv_Mod01_FirstLove/export?format=pdf',
-    createdBy: 'Jonathan & Eden',
+    createdBy: 'Jonathan❤️Eden',
     updatedAt: '2026-11-22',
   },
   {
@@ -131,7 +131,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Practical refresher for Love Circles on writing feelings-focused love letters, avoiding judgment traps, and protecting daily 10/10 couple time.',
     googleDocUrl: 'https://docs.google.com/document/d/1DOP_Dialogue_1010_Refresher/edit',
     googleDocId: '1DOP_Dialogue_1010_Refresher',
-    createdBy: 'Dado & Cory',
+    createdBy: 'Dado❤️Cory',
     updatedAt: '2026-10-30',
   },
   {
@@ -159,7 +159,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Couple reflection outline for seasoned married couples transitioning into new life chapters, grandparenting, and renewed ministry.',
     googleDocUrl: 'https://docs.google.com/document/d/1DOP_LCDJ_Mod07_SeasonsGrace/edit',
     googleDocId: '1DOP_LCDJ_Mod07_SeasonsGrace',
-    createdBy: 'Manny & Tessie',
+    createdBy: 'Manny❤️Tessie',
     updatedAt: '2026-11-05',
   },
   {
@@ -173,7 +173,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Complete parish recollection script, presentation cues, and couple testimony outline for February World Marriage Day celebrations.',
     googleDocUrl: 'https://docs.google.com/document/d/1DOP_WMD_ParishRecollection_2026/edit',
     googleDocId: '1DOP_WMD_ParishRecollection_2026',
-    createdBy: 'Bong & Marites',
+    createdBy: 'Bong❤️Marites',
     updatedAt: '2026-11-20',
   },
 
@@ -191,7 +191,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Official AO2019 mentality & outline establishing a safe, non-judgmental Weekend atmosphere and inviting couples into honest self-awareness.',
     googleDocUrl: 'https://docs.google.com/document/d/1AO2019_Talk01_EncounterSelf/edit',
     googleDocId: '1AO2019_Talk01_EncounterSelf',
-    createdBy: 'Jonathan & Eden',
+    createdBy: 'Jonathan❤️Eden',
     updatedAt: '2026-09-15',
   },
   {
@@ -205,7 +205,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Guides candidate couples to honestly look at the current state of their marriage, daily routines, and longing for deeper closeness.',
     googleDocUrl: 'https://docs.google.com/document/d/1AO2019_Talk02_ExplorationRel/edit',
     googleDocId: '1AO2019_Talk02_ExplorationRel',
-    createdBy: 'Jonathan & Eden',
+    createdBy: 'Jonathan❤️Eden',
     updatedAt: '2026-09-15',
   },
   {
@@ -219,7 +219,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       "Unpacks societal pressures, hidden masks, and disillusionment while affirming God's vision for covenant love.",
     googleDocUrl: 'https://docs.google.com/document/d/1AO2019_Talk03_MarriageWorld/edit',
     googleDocId: '1AO2019_Talk03_MarriageWorld',
-    createdBy: 'Jonathan & Eden',
+    createdBy: 'Jonathan❤️Eden',
     updatedAt: '2026-09-15',
   },
   {
@@ -233,7 +233,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Core mentality on distinguishing feelings from thoughts/judgments so spouses can share their inner hearts openly.',
     googleDocUrl: 'https://docs.google.com/document/d/1AO2019_Talk04_Feelings/edit',
     googleDocId: '1AO2019_Talk04_Feelings',
-    createdBy: 'Jonathan & Eden',
+    createdBy: 'Jonathan❤️Eden',
     updatedAt: '2026-09-15',
   },
   {
@@ -247,7 +247,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Step-by-step mentality for introducing the 10/10 dialogue tool, notebook reflection, and loving spoken exchange.',
     googleDocUrl: 'https://docs.google.com/document/d/1AO2019_Talk05_DialogueTech/edit',
     googleDocId: '1AO2019_Talk05_DialogueTech',
-    createdBy: 'Jonathan & Eden',
+    createdBy: 'Jonathan❤️Eden',
     updatedAt: '2026-09-15',
   },
   {
@@ -261,7 +261,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Focuses on active, empathetic listening without defensiveness or problem-solving during couple dialogue.',
     googleDocUrl: 'https://docs.google.com/document/d/1AO2019_Talk06_Listening/edit',
     googleDocId: '1AO2019_Talk06_Listening',
-    createdBy: 'Jonathan & Eden',
+    createdBy: 'Jonathan❤️Eden',
     updatedAt: '2026-09-15',
   },
   {
@@ -289,7 +289,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Gentle, healing mentality guiding couples to ask for and extend forgiveness, releasing past hurts in Christ.',
     googleDocUrl: 'https://docs.google.com/document/d/1AO2019_Talk08_Reconciliation/edit',
     googleDocId: '1AO2019_Talk08_Reconciliation',
-    createdBy: 'Jonathan & Eden',
+    createdBy: 'Jonathan❤️Eden',
     updatedAt: '2026-09-15',
   },
   {
@@ -303,7 +303,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Celebrates married intimacy and sexuality as a sacred gift of total self-giving and emotional closeness.',
     googleDocUrl: 'https://docs.google.com/document/d/1AO2019_Talk09_Intimacy/edit',
     googleDocId: '1AO2019_Talk09_Intimacy',
-    createdBy: 'Jonathan & Eden',
+    createdBy: 'Jonathan❤️Eden',
     updatedAt: '2026-09-15',
   },
   {
@@ -331,7 +331,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Prepares couples for the 90/90 dialogue and making a lifelong decision to love in everyday family life.',
     googleDocUrl: 'https://docs.google.com/document/d/1AO2019_Talk11_LivingSacrament/edit',
     googleDocId: '1AO2019_Talk11_LivingSacrament',
-    createdBy: 'Jonathan & Eden',
+    createdBy: 'Jonathan❤️Eden',
     updatedAt: '2026-09-15',
   },
   {
@@ -345,7 +345,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Invites newly encountered couples into Love Circles, 4th-Night reunions, and the ongoing WWME Philippines community.',
     googleDocUrl: 'https://docs.google.com/document/d/1AO2019_Talk12_ContinuingJourney/edit',
     googleDocId: '1AO2019_Talk12_ContinuingJourney',
-    createdBy: 'Jonathan & Eden',
+    createdBy: 'Jonathan❤️Eden',
     updatedAt: '2026-09-15',
   },
 ];

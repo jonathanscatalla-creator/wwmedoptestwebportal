@@ -83,7 +83,7 @@ export default function SecretariatPage() {
         c.roomNumber,
         c.husbandName,
         c.wifeName,
-        `${c.husbandNickname} & ${c.wifeNickname}`,
+        `${c.husbandNickname}❤️${c.wifeNickname}`,
         c.homeParish,
         c.dietaryRestrictions,
         c.medicalMobilityNotes,

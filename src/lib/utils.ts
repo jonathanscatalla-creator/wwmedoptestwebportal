@@ -5,6 +5,10 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function formatCoupleName(husband: string, wife: string): string {
+  return `${husband.trim()}❤️${wife.trim()}`;
+}
+
 export function formatPHP(amount: number): string {
   return new Intl.NumberFormat('en-PH', {
     style: 'currency',
