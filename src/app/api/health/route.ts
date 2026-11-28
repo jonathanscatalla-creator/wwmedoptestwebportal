@@ -1,7 +1,5 @@
-import { NextResponse } from 'next/server';
+import { connection, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-
-export const dynamic = 'force-dynamic';
 
 /**
  * Lightweight public health-check endpoint (GET /api/health).
@@ -9,6 +7,8 @@ export const dynamic = 'force-dynamic';
  * free-tier projects active (prevents the 7-day inactivity pause).
  */
 export async function GET() {
+  await connection();
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
