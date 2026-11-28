@@ -195,15 +195,22 @@ export function AppShell({ children }: { children: ReactNode }) {
   const activeProfile = DEMO_BOARD_PROFILES.find((p) => p.role === activeRole) ?? DEMO_BOARD_PROFILES[0];
   const roleMeta = ROLE_METADATA[activeRole];
 
+  const handleLogout = () => {
+    logout();
+    router.replace('/login');
+  };
+
+  const showPortalChrome = hasHydrated && isAuthenticated && !isPublicAuthRoute;
+
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip bg-[#FAFAF8] text-[#53565A]">
       {/* Top Upcoming Weekend Countdown Strip */}
-      {upcomingWeekend && countdownTitle && (
+      {upcomingWeekend && countdownTitle && showPortalChrome && (
         <div className="bg-[#CB333B] text-white">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-6">
             <div className="flex items-center gap-2.5 min-w-0">
               <Link
-                href="/weekend"
+                href={accessTier === 'encountered' ? '/member-portal' : accessTier === 'presenting_team' ? '/team-portal' : '/weekend'}
                 onClick={() => setActiveWeekendId(upcomingWeekend.id)}
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F0B323] px-3 py-0.5 text-xs font-semibold text-slate-900 shadow-xs transition-colors hover:bg-[#D89E1A]"
               >
@@ -219,14 +226,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {isOnline ? <Wifi className="h-3 w-3 text-[#F0B323]" /> : <WifiOff className="h-3 w-3 text-amber-200" />}
                 {isOnline ? 'synced' : 'offline pwa'}
               </span>
-              <Link
-                href="/weekend"
-                onClick={() => setActiveWeekendId(upcomingWeekend.id)}
-                className="inline-flex items-center gap-1 font-medium text-[#F0B323] hover:underline whitespace-nowrap"
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold text-white transition-colors hover:bg-white/25 whitespace-nowrap"
               >
-                <Bell className="h-3 w-3" />
-                open weekend page →
-              </Link>
+                <LogOut className="h-3 w-3 text-[#F0B323]" />
+                Log Out
+              </button>
             </div>
           </div>
         </div>
@@ -236,7 +243,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
           {/* Left: Official WWME Horizontal Logo */}
-          <Link href="/" className="flex items-center gap-2.5 shrink-0 group min-w-0">
+          <Link
+            href={showPortalChrome ? getDefaultRouteForRole(activeRole) : '/login'}
+            className="flex items-center gap-2.5 shrink-0 group min-w-0"
+          >
             <img
               src="/logos/WWME_Horizontal_Logo_RGB_1.png"
               alt="Worldwide Marriage Encounter"
@@ -250,8 +260,145 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
 
           {/* Center: Wide Desktop Clean Navigation Links (xl+) */}
-          <nav className="hidden xl:flex items-center gap-0.5" aria-label="Main Portal Navigation">
+          {showPortalChrome && (
+            <nav className="hidden xl:flex items-center gap-0.5" aria-label="Main Portal Navigation">
+              {visibleNavItems.map((item) => {
+                const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+                const isVaultLocked = item.key === 'safeguarding' && !canAccessConfidentialVault(activeRole);
+                return (
+                  <Link
+                    key={item.key}
+                    href={item.href}
+                    className={cn(
+                      'relative inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap',
+                      active
+                        ? 'bg-[#CB333B]/8 text-[#CB333B]'
+                        : 'text-[#53565A] hover:bg-[#F5F5F3] hover:text-[#CB333B]'
+                    )}
+                  >
+                    <span>{item.label}</span>
+                    {item.key === 'zet_approvals' && pendingZetApprovalsCount > 0 && (
+                      <span className="rounded-full bg-[#CB333B] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        {pendingZetApprovalsCount}
+                      </span>
+                    )}
+                    {isVaultLocked && (
+                      <Lock className="h-3 w-3 text-[#53565A]/50" aria-label="Confidential vault restricted" />
+                    )}
+                    {active && (
+                      <span className="absolute inset-x-3 -bottom-3 h-[3px] rounded-full bg-[#CB333B]" />
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
+
+          {/* Right: Authenticated Controls OR Sign In Link */}
+          {showPortalChrome ? (
+            <div className="flex items-center gap-2 shrink-0">
+              {accessTier === 'zet' && pendingRegistrationsCount > 0 && (
+                <Link
+                  href="/roster?tab=pending"
+                  title="Pending Registrations Awaiting Pillar Verification"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3 text-xs font-semibold text-[#7A5800] transition-colors hover:bg-[#F0B323]/30"
+                >
+                  <UserPlus className="h-3.5 w-3.5 text-[#CB333B]" />
+                  <span className="hidden sm:inline">Pending</span>
+                  <span className="rounded-full bg-[#CB333B] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    {pendingRegistrationsCount}
+                  </span>
+                </Link>
+              )}
+              {activeWeekend && (accessTier === 'zet' || accessTier === 'pillar') && (
+                <Link
+                  href={`/weekends/${activeWeekend.id}/pre-weekend`}
+                  title="Pre-Weekend Urgent Alerts & T-Minus Reminders"
+                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-[#FAFAF8] text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                >
+                  <Bell className="h-4 w-4" />
+                  {urgentAlertsCount > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[10px] font-bold text-white shadow-xs">
+                      {urgentAlertsCount}
+                    </span>
+                  )}
+                </Link>
+              )}
+              <div
+                className={cn(
+                  'hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1',
+                  activeRole === 'zet_couple'
+                    ? 'bg-[#F0B323]/25 text-[#7A5800] ring-[#F0B323]'
+                    : 'bg-[#F0B323]/15 text-[#7A5800] ring-[#F0B323]/50'
+                )}
+              >
+                {activeRole === 'zet_couple' ? (
+                  <Crown className="h-4 w-4 text-[#CB333B]" />
+                ) : (
+                  activeProfile.coupleNickname.slice(0, 2).toUpperCase()
+                )}
+              </div>
+              <div className="flex flex-col min-w-0">
+                <label htmlFor="header-role-switcher" className="sr-only">
+                  Switch Portal Access Role
+                </label>
+                <select
+                  id="header-role-switcher"
+                  value={activeRole}
+                  onChange={(e) => {
+                    const nextRole = e.target.value as UserRole;
+                    setActiveRole(nextRole);
+                    router.push(getDefaultRouteForRole(nextRole));
+                  }}
+                  className={cn(
+                    'max-w-[145px] sm:max-w-[215px] cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
+                    activeRole === 'zet_couple'
+                      ? 'border-[#F0B323] bg-[#F0B323]/10 font-semibold text-[#53565A] ring-1 ring-[#F0B323]/40'
+                      : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50'
+                  )}
+                >
+                  {(Object.keys(ROLE_METADATA) as UserRole[]).map((r) => {
+                    const prof = DEMO_BOARD_PROFILES.find((p) => p.role === r);
+                    const prefix = r === 'zet_couple' ? '👑 ' : '';
+                    return (
+                      <option key={r} value={r}>
+                        {prefix}{prof?.coupleNickname} | {ROLE_METADATA[r].shortLabel}
+                      </option>
+                    );
+                  })}
+                </select>
+                <span className="hidden sm:block pl-3 pt-0.5 text-[10px] font-normal text-[#53565A]/70 truncate">
+                  {roleMeta.pillar}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Log Out"
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#CB333B]/30 bg-red-50/70 px-3 text-xs font-semibold text-[#CB333B] transition-colors hover:bg-[#CB333B] hover:text-white"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Log Out</span>
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#CB333B]/30 bg-red-50/60 px-4 text-xs font-semibold text-[#CB333B] transition-colors hover:bg-[#CB333B] hover:text-white"
+            >
+              Sign In
+            </Link>
+          )}
+        </div>
+
+        {/* Foldable Inner-Screen, Tablet & Compact Nav Strip (< xl) */}
+        {showPortalChrome && (
+          <nav
+            aria-label="Portal Section Strip"
+            className="flex xl:hidden items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-gray-100 bg-[#FAFAF8] px-4 py-2 sm:px-6"
+          >
             {visibleNavItems.map((item) => {
+              const Icon = item.icon;
               const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
               const isVaultLocked = item.key === 'safeguarding' && !canAccessConfidentialVault(activeRole);
               return (
@@ -259,162 +406,33 @@ export function AppShell({ children }: { children: ReactNode }) {
                   key={item.key}
                   href={item.href}
                   className={cn(
-                    'relative inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap',
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
                     active
-                      ? 'bg-[#CB333B]/8 text-[#CB333B]'
-                      : 'text-[#53565A] hover:bg-[#F5F5F3] hover:text-[#CB333B]'
+                      ? 'bg-[#CB333B] text-white shadow-xs'
+                      : 'border border-gray-200/70 bg-white text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]'
                   )}
                 >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span>{item.label}</span>
                   {item.key === 'zet_approvals' && pendingZetApprovalsCount > 0 && (
-                    <span className="rounded-full bg-[#CB333B] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    <span className="rounded-full bg-[#F0B323] px-1.5 py-0.5 text-[10px] font-bold text-slate-900">
                       {pendingZetApprovalsCount}
                     </span>
                   )}
-                  {isVaultLocked && (
-                    <Lock className="h-3 w-3 text-[#53565A]/50" aria-label="Confidential vault restricted" />
-                  )}
-                  {active && (
-                    <span className="absolute inset-x-3 -bottom-3 h-[3px] rounded-full bg-[#CB333B]" />
-                  )}
+                  {isVaultLocked && <Lock className="h-3 w-3 opacity-60" />}
                 </Link>
               );
             })}
           </nav>
-
-          {/* Right: Pending Review + Notification Bell + Gold ZET Auth Pill / Role Switcher */}
-          <div className="flex items-center gap-2 shrink-0">
-            {accessTier === 'zet' && pendingRegistrationsCount > 0 && (
-              <Link
-                href="/roster?tab=pending"
-                title="Pending Registrations Awaiting Pillar Verification"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3 text-xs font-semibold text-[#7A5800] transition-colors hover:bg-[#F0B323]/30"
-              >
-                <UserPlus className="h-3.5 w-3.5 text-[#CB333B]" />
-                <span className="hidden sm:inline">Pending</span>
-                <span className="rounded-full bg-[#CB333B] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  {pendingRegistrationsCount}
-                </span>
-              </Link>
-            )}
-            {activeWeekend && (accessTier === 'zet' || accessTier === 'pillar') && (
-              <Link
-                href={`/weekends/${activeWeekend.id}/pre-weekend`}
-                title="Pre-Weekend Urgent Alerts & T-Minus Reminders"
-                className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-[#FAFAF8] text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
-              >
-                <Bell className="h-4 w-4" />
-                {urgentAlertsCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[10px] font-bold text-white shadow-xs">
-                    {urgentAlertsCount}
-                  </span>
-                )}
-              </Link>
-            )}
-            <div
-              className={cn(
-                'hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1',
-                activeRole === 'zet_couple'
-                  ? 'bg-[#F0B323]/25 text-[#7A5800] ring-[#F0B323]'
-                  : 'bg-[#F0B323]/15 text-[#7A5800] ring-[#F0B323]/50'
-              )}
-            >
-              {activeRole === 'zet_couple' ? (
-                <Crown className="h-4 w-4 text-[#CB333B]" />
-              ) : (
-                activeProfile.coupleNickname.slice(0, 2).toUpperCase()
-              )}
-            </div>
-            <div className="flex flex-col min-w-0">
-              <label htmlFor="header-role-switcher" className="sr-only">
-                Switch Portal Access Role
-              </label>
-              <select
-                id="header-role-switcher"
-                value={activeRole}
-                onChange={(e) => {
-                  const nextRole = e.target.value as UserRole;
-                  setActiveRole(nextRole);
-                  router.push(getDefaultRouteForRole(nextRole));
-                }}
-                className={cn(
-                  'max-w-[165px] sm:max-w-[230px] cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
-                  activeRole === 'zet_couple'
-                    ? 'border-[#F0B323] bg-[#F0B323]/10 font-semibold text-[#53565A] ring-1 ring-[#F0B323]/40'
-                    : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50'
-                )}
-              >
-                {(Object.keys(ROLE_METADATA) as UserRole[]).map((r) => {
-                  const prof = DEMO_BOARD_PROFILES.find((p) => p.role === r);
-                  const prefix = r === 'zet_couple' ? '👑 ' : '';
-                  return (
-                    <option key={r} value={r}>
-                      {prefix}{prof?.coupleNickname} | {ROLE_METADATA[r].shortLabel}
-                    </option>
-                  );
-                })}
-              </select>
-              <span className="hidden sm:block pl-3 pt-0.5 text-[10px] font-normal text-[#53565A]/70 truncate">
-                {roleMeta.pillar}
-              </span>
-            </div>
-            {isAuthenticated && (
-              <button
-                type="button"
-                onClick={() => {
-                  logout();
-                  router.push('/login');
-                }}
-                title="Sign Out"
-                aria-label="Sign Out"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-[#FAFAF8] text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Foldable Inner-Screen, Tablet & Compact Nav Strip (< xl) */}
-        <nav
-          aria-label="Portal Section Strip"
-          className="flex xl:hidden items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-gray-100 bg-[#FAFAF8] px-4 py-2 sm:px-6"
-        >
-          {visibleNavItems.map((item) => {
-            const Icon = item.icon;
-            const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-            const isVaultLocked = item.key === 'safeguarding' && !canAccessConfidentialVault(activeRole);
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                className={cn(
-                  'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
-                  active
-                    ? 'bg-[#CB333B] text-white shadow-xs'
-                    : 'border border-gray-200/70 bg-white text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]'
-                )}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span>{item.label}</span>
-                {item.key === 'zet_approvals' && pendingZetApprovalsCount > 0 && (
-                  <span className="rounded-full bg-[#F0B323] px-1.5 py-0.5 text-[10px] font-bold text-slate-900">
-                    {pendingZetApprovalsCount}
-                  </span>
-                )}
-                {isVaultLocked && <Lock className="h-3 w-3 opacity-60" />}
-              </Link>
-            );
-          })}
-        </nav>
+        )}
       </header>
 
       {/* Main Content Area (extra bottom padding only on < sm where sticky bottom bar shows) */}
       <main className="flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-6 sm:pb-10">
         <div className="mx-auto max-w-7xl min-w-0">
-          {!hasHydrated && !isPublicAuthRoute ? (
+          {(!hasHydrated || !isAuthenticated) && !isPublicAuthRoute ? (
             <div className="flex min-h-[40vh] items-center justify-center text-xs text-[#53565A]/70">
-              Loading WWME Philippines Web Portal...
+              Redirecting to Sign In...
             </div>
           ) : (
             children
@@ -437,34 +455,49 @@ export function AppShell({ children }: { children: ReactNode }) {
               wwme philippines web portal • <span className="text-[#CB333B]">live your best life in love</span>
             </p>
           </div>
-          <p>Offline-Ready PWA • Role: {roleMeta.label}</p>
+          <div className="flex items-center gap-3">
+            {showPortalChrome && (
+              <>
+                <p>Offline-Ready PWA • Role: {roleMeta.label}</p>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="cursor-pointer font-semibold text-[#CB333B] hover:underline"
+                >
+                  Log Out
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </footer>
 
       {/* Narrow Phone / Cover-Screen Sticky Bottom Navigation (< sm) */}
-      <nav
-        aria-label="Mobile Bottom Navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-gray-100 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-md safe-pb sm:hidden"
-      >
-        {visibleNavItems.slice(0, 5).map((item) => {
-          const Icon = item.icon;
-          const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.key}
-              href={item.href}
-              className={cn(
-                'relative flex flex-1 min-h-[56px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors',
-                active ? 'text-[#CB333B] font-semibold' : 'text-[#53565A]/70'
-              )}
-            >
-              {active && <span className="absolute top-0 inset-x-3 h-[3px] rounded-b-full bg-[#F0B323]" />}
-              <Icon className={cn('h-5 w-5', active ? 'text-[#CB333B]' : 'text-[#53565A]/60')} />
-              <span className="truncate">{item.shortLabel}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      {showPortalChrome && (
+        <nav
+          aria-label="Mobile Bottom Navigation"
+          className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-gray-100 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-md safe-pb sm:hidden"
+        >
+          {visibleNavItems.slice(0, 5).map((item) => {
+            const Icon = item.icon;
+            const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                className={cn(
+                  'relative flex flex-1 min-h-[56px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors',
+                  active ? 'text-[#CB333B] font-semibold' : 'text-[#53565A]/70'
+                )}
+              >
+                {active && <span className="absolute top-0 inset-x-3 h-[3px] rounded-b-full bg-[#F0B323]" />}
+                <Icon className={cn('h-5 w-5', active ? 'text-[#CB333B]' : 'text-[#53565A]/60')} />
+                <span className="truncate">{item.shortLabel}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 }
