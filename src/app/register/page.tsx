@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -29,12 +30,20 @@ import { RELIGIOUS_VOCATION_LABELS } from '@/lib/profiles-seed';
 import type { ProfileEntityType, ReligiousVocation } from '@/types/communio';
 
 export default function PublicRegisterPage() {
+  const searchParams = useSearchParams();
+  const prefillEmail = searchParams.get('email') ?? '';
+  const isFromNewLogin = searchParams.get('new') === '1';
+
   const registerNewMember = useCommunioStore((s) => s.registerNewMember);
 
   const [entityType, setEntityType] = useState<ProfileEntityType>('couple');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(prefillEmail);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+
+  useEffect(() => {
+    if (prefillEmail) setEmail(prefillEmail);
+  }, [prefillEmail]);
 
   // Couple fields
   const [husbandFirst, setHusbandFirst] = useState('');
@@ -229,6 +238,11 @@ export default function PublicRegisterPage() {
           <p className="text-sm text-[#53565A]/80">
             Married and candidate couples register together as <strong>1 unified conjugal entry</strong>; priests and consecrated religious register as <strong>1 individual entry</strong>.
           </p>
+          {isFromNewLogin && prefillEmail && (
+            <div className="mt-3 rounded-xl border border-[#F0B323]/60 bg-[#F0B323]/15 px-4 py-2.5 text-xs text-[#7A5800]">
+              Welcome! <strong>{prefillEmail}</strong> is a new login — complete your WWME DOP profile below to finish creating your account.
+            </div>
+          )}
         </div>
       </div>
 

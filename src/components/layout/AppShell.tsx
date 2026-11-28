@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Bell,
@@ -14,6 +14,7 @@ import {
   HeartHandshake,
   LayoutDashboard,
   Lock,
+  LogOut,
   MessageSquareShare,
   ShieldCheck,
   UserPlus,
@@ -55,12 +56,14 @@ const NAV_ITEMS: NavItem[] = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [isOnline, setIsOnline] = useState(true);
 
   const activeRole = useCommunioStore((s) => s.activeRole);
   const setActiveRole = useCommunioStore((s) => s.setActiveRole);
   const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
   const isProfileCompleted = useCommunioStore((s) => s.isProfileCompleted);
+  const logout = useCommunioStore((s) => s.logout);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekends = useCommunioStore((s) => s.weekends);
   const activeWeekendId = useCommunioStore((s) => s.activeWeekendId);
@@ -72,6 +75,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     pathname === '/register' ||
     pathname === '/claim' ||
     pathname === '/setup-profile';
+
+  useEffect(() => {
+    if (!isAuthenticated && !isPublicAuthRoute) {
+      router.replace('/login');
+    }
+  }, [isAuthenticated, isPublicAuthRoute, router]);
+
   const showFirstTimeZetModal =
     isAuthenticated && !isProfileCompleted && !isPublicAuthRoute;
   const pendingRegistrationsCount = communityProfiles.filter(
@@ -259,6 +269,20 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {roleMeta.pillar}
               </span>
             </div>
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  router.push('/login');
+                }}
+                title="Sign Out"
+                aria-label="Sign Out"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-[#FAFAF8] text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
 

@@ -206,7 +206,7 @@ interface CommunioState {
   loginWithCredentials: (
     email: string,
     password: string
-  ) => { ok: boolean; error?: string; needsSetup?: boolean };
+  ) => { ok: boolean; error?: string; needsSetup?: boolean; isNewAccount?: boolean };
   logout: () => void;
   completeFirstTimeZetSetup: (patch: Partial<Omit<CommunityProfile, 'id'>>) => void;
 
@@ -590,8 +590,8 @@ export const useCommunioStore = create<CommunioState>()(
         })),
 
       // Auth Session & Master ZET Onboarding
-      isAuthenticated: true,
-      authEmail: MASTER_ZET_EMAIL,
+      isAuthenticated: false,
+      authEmail: '',
       isProfileCompleted: false,
       registeredAccounts: [
         {
@@ -603,24 +603,60 @@ export const useCommunioStore = create<CommunioState>()(
       ],
       loginWithCredentials: (email, password) => {
         const normalized = email.trim().toLowerCase();
+        if (!normalized || !normalized.includes('@')) {
+          return {
+            ok: false,
+            error: 'Please enter a valid email address.',
+          };
+        }
+
+        // Master ZET Super-Admin account
+        if (normalized === MASTER_ZET_EMAIL) {
+          if (password !== 'eDenlaya1!') {
+            return {
+              ok: false,
+              error: 'Incorrect password for the Master ZET super-admin account.',
+            };
+          }
+          set({
+            isAuthenticated: true,
+            authEmail: MASTER_ZET_EMAIL,
+            activeRole: 'zet_couple',
+            claimedProfileId: 'cp-master-zet',
+          });
+          return {
+            ok: true,
+            isNewAccount: false,
+            needsSetup: !get().isProfileCompleted,
+          };
+        }
+
+        // Existing registered account
         const acct = get().registeredAccounts.find(
           (a) => a.email.toLowerCase() === normalized
         );
-        if (!acct || acct.password !== password) {
-          return {
-            ok: false,
-            error: 'Invalid email or password. Please check your credentials and try again.',
-          };
+        if (acct) {
+          if (acct.password !== password) {
+            return {
+              ok: false,
+              error: 'Incorrect password for this account. Please try again.',
+            };
+          }
+          set({
+            isAuthenticated: true,
+            authEmail: acct.email,
+            activeRole: acct.role,
+            claimedProfileId: acct.profileId,
+          });
+          return { ok: true, isNewAccount: false, needsSetup: false };
         }
-        const isMaster = normalized === MASTER_ZET_EMAIL;
-        const needsSetup = isMaster ? !get().isProfileCompleted : false;
-        set({
-          isAuthenticated: true,
-          authEmail: acct.email,
-          activeRole: acct.role,
-          claimedProfileId: acct.profileId,
-        });
-        return { ok: true, needsSetup };
+
+        // Any other email address is treated as a new login / registration
+        return {
+          ok: true,
+          isNewAccount: true,
+          needsSetup: false,
+        };
       },
       logout: () =>
         set({
@@ -809,7 +845,7 @@ export const useCommunioStore = create<CommunioState>()(
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v13',
+      name: 'wwme-ph-portal-store-v14',
     }
   )
 );

@@ -21,7 +21,7 @@ export default function LoginPage() {
   const router = useRouter();
   const loginWithCredentials = useCommunioStore((s) => s.loginWithCredentials);
 
-  const [email, setEmail] = useState('jonathanedenwwmedop@gmail.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -31,6 +31,10 @@ export default function LoginPage() {
     const res = loginWithCredentials(email, password);
     if (!res.ok) {
       setError(res.error ?? 'Unable to sign in.');
+      return;
+    }
+    if (res.isNewAccount) {
+      router.push(`/register?email=${encodeURIComponent(email.trim())}&new=1`);
       return;
     }
     if (res.needsSetup) {
@@ -56,18 +60,18 @@ export default function LoginPage() {
           </Badge>
         </div>
         <h1 className="mt-2 font-heading text-xl font-semibold text-[#53565A]">
-          Welcome Back to WWME DOP
+          Welcome to WWME DOP
         </h1>
         <p className="mt-1 text-xs text-[#53565A]/75">
-          Sign in with your ZET, Board Pillar, or claimed Couple/Clergy account.
+          Sign in with your ZET super-admin account, an existing account, or enter any new email address to begin registration.
         </p>
       </div>
 
       <Card accentStrip="red">
         <CardHeader>
-          <CardTitle>Sign In</CardTitle>
+          <CardTitle>Sign In / New Member Entry</CardTitle>
           <CardDescription>
-            First-time ZET login automatically opens your official profile setup wizard.
+            New email addresses are automatically guided into the WWME DOP registration flow.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -80,13 +84,13 @@ export default function LoginPage() {
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[#53565A]">Email Address</label>
+              <label className="text-xs font-semibold text-[#53565A]">Email Address (Username)</label>
               <Input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="jonathanedenwwmedop@gmail.com"
+                placeholder="Enter your email address"
               />
             </div>
 
@@ -103,7 +107,7 @@ export default function LoginPage() {
 
             <Button type="submit" variant="primary" className="w-full">
               <LogIn className="h-4 w-4" />
-              Sign In to Portal
+              Continue
             </Button>
           </form>
 
