@@ -36,15 +36,13 @@ export function buildClaimInviteMessage(profile: CommunityProfile, baseUrl = '')
   return `${greeting},\n\nWarm WWME greetings! Your Diocese of Parañaque community profile is ready for you to review and keep up to date under RA 10173 (Data Privacy Act).\n\nClick your personal 72-hour Claim Link below or enter your registered mobile/email at /claim:\n${claimLink}\n\nClaim Code: ${token}\n\nLive your best life in love! ❤️`;
 }
 
-export const MASTER_ZET_EMAIL = 'jonathanedenwwmedop@gmail.com';
-
 export const MASTER_ZET_PROFILE: CommunityProfile = {
   id: 'cp-master-zet',
   entityType: 'couple',
   displayName: 'Jonathan❤️Eden',
   husbandFirstName: 'Jonathan',
   husbandNickname: 'Jonathan',
-  husbandEmail: MASTER_ZET_EMAIL,
+  husbandEmail: '',
   wifeFirstName: 'Eden',
   wifeNickname: 'Eden',
   homeParish: 'Diocese of Parañaque',

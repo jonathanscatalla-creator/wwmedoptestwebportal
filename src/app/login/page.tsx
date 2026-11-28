@@ -19,28 +19,71 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 
 export default function LoginPage() {
   const router = useRouter();
-  const loginWithCredentials = useCommunioStore((s) => s.loginWithCredentials);
+  const isProfileCompleted = useCommunioStore((s) => s.isProfileCompleted);
+  const setAuthenticatedSession = useCommunioStore((s) => s.setAuthenticatedSession);
+  const verifyLocalRegisteredAccount = useCommunioStore((s) => s.verifyLocalRegisteredAccount);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    const res = loginWithCredentials(email, password);
-    if (!res.ok) {
-      setError(res.error ?? 'Unable to sign in.');
-      return;
-    }
-    if (res.isNewAccount) {
-      router.push(`/register?email=${encodeURIComponent(email.trim())}&new=1`);
-      return;
-    }
-    if (res.needsSetup) {
-      router.push('/setup-profile');
-    } else {
-      router.push('/');
+    setSubmitting(true);
+
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        isMasterZet?: boolean;
+        isNewAccount?: boolean;
+        role?: 'zet_couple' | 'zet_priest' | 'pillar_weekend' | 'pillar_continuity' | 'pillar_finance' | 'pillar_secretariat' | 'safeguarding';
+        email?: string;
+        profileId?: string;
+      };
+
+      if (!response.ok || !data.ok) {
+        setError(data.error ?? 'Unable to sign in. Please check your credentials.');
+        return;
+      }
+
+      if (data.isNewAccount) {
+        // Also check offline-first locally registered accounts before treating as new
+        const localCheck = verifyLocalRegisteredAccount(email, password);
+        if (localCheck.found) {
+          if (!localCheck.ok) {
+            setError(localCheck.error ?? 'Incorrect password for this account.');
+            return;
+          }
+          router.push('/');
+          return;
+        }
+        router.push(`/register?email=${encodeURIComponent(email.trim())}&new=1`);
+        return;
+      }
+
+      setAuthenticatedSession({
+        email: data.email ?? email.trim().toLowerCase(),
+        role: data.role ?? 'zet_couple',
+        profileId: data.profileId ?? 'cp-master-zet',
+      });
+
+      if (data.isMasterZet && !isProfileCompleted) {
+        router.push('/setup-profile');
+      } else {
+        router.push('/');
+      }
+    } catch {
+      setError('Unable to reach authentication service. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -105,9 +148,9 @@ export default function LoginPage() {
               />
             </div>
 
-            <Button type="submit" variant="primary" className="w-full">
+            <Button type="submit" variant="primary" disabled={submitting} className="w-full">
               <LogIn className="h-4 w-4" />
-              Continue
+              {submitting ? 'Verifying...' : 'Continue'}
             </Button>
           </form>
 

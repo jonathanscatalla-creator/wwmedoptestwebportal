@@ -1,5 +1,15 @@
 -- WWME Philippines Web Portal (Diocese of Parañaque)
--- Migration 008: Clean-Slate Mock Data Purge, Master ZET Super-Admin Seeding & Onboarding Tracking
+-- Migration 008: Clean-Slate Mock Data Purge, Schema Alignment & Parameterized Master ZET Seed
+--
+-- SECURITY NOTE:
+-- Never hardcode plaintext production passwords in Git migrations.
+-- Before running the Master ZET seed block in the Supabase SQL Editor, set session parameters:
+--
+--   set local app.master_zet_email = 'your-master-zet-email@example.com';
+--   set local app.master_zet_password = 'your-strong-initial-password';
+--
+-- If those session parameters are not set, schema alignment & cleanup still succeed cleanly
+-- and the auth seeding block logs a notice instead of failing.
 
 -- ==============================================================================
 -- 1. PURGE ALL FABRICATED / MOCK TEST DATA (Preserve Schema, Enums & AO2019 Schedule)
@@ -28,9 +38,36 @@ begin
   end loop;
 end $$;
 
+-- ==============================================================================
+-- 2. SCHEMA ALIGNMENT (Migrations 001–007 Verification Fixes)
+-- ==============================================================================
+-- Add class_photo_url to weekends for completed Weekend splash class photo
+alter table public.weekends
+  add column if not exists class_photo_url text;
+
+-- Ensure weekend_teams supports 'registration_team' role_type
+do $$
+begin
+  alter table public.weekend_teams drop constraint if exists weekend_teams_role_type_check;
+  alter table public.weekend_teams
+    add constraint weekend_teams_role_type_check
+    check (role_type in (
+      'set_1', 'set_2', 'set_3_mentor', 'presenting_priest',
+      'coordinators', 'bell_ringer', 'sacristan', 'registration_team'
+    ));
+end $$;
+
 -- Ensure auth-linked profiles table has first-time setup tracking
 alter table public.profiles
   add column if not exists is_profile_completed boolean not null default false;
+
+-- Allow authenticated users to update their own profile row (e.g., completing /setup-profile)
+drop policy if exists "Users can update own profile" on public.profiles;
+create policy "Users can update own profile"
+  on public.profiles for update
+  to authenticated
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
 
 -- Ensure community_profiles supports pending vetting for new self-registrations
 alter table public.community_profiles
@@ -49,17 +86,25 @@ create policy "Allow self-registration insert"
   );
 
 -- ==============================================================================
--- 2. SEED MASTER ZET CREDENTIALS (jonathanedenwwmedop@gmail.com)
+-- 3. PARAMETERIZED MASTER ZET CREDENTIALS SEED (NO HARDCODED SECRETS)
 -- ==============================================================================
 create extension if not exists pgcrypto;
 
 do $$
 declare
+  zet_email text := nullif(trim(coalesce(current_setting('app.master_zet_email', true), '')), '');
+  zet_password text := nullif(coalesce(current_setting('app.master_zet_password', true), ''), '');
   new_user_id uuid := gen_random_uuid();
-  encrypted_pw text := crypt('eDenlaya1!', gen_salt('bf'));
+  encrypted_pw text;
 begin
-  -- Check if user already exists in auth.users, otherwise insert
-  if not exists (select 1 from auth.users where email = 'jonathanedenwwmedop@gmail.com') then
+  if zet_email is null or zet_password is null then
+    raise notice 'Skipping Master ZET auth seed: set app.master_zet_email and app.master_zet_password session variables before running.';
+    return;
+  end if;
+
+  encrypted_pw := crypt(zet_password, gen_salt('bf'));
+
+  if not exists (select 1 from auth.users where email = zet_email) then
     insert into auth.users (
       id,
       instance_id,
@@ -75,7 +120,7 @@ begin
     ) values (
       new_user_id,
       '00000000-0000-0000-0000-000000000000',
-      'jonathanedenwwmedop@gmail.com',
+      zet_email,
       encrypted_pw,
       now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
@@ -86,7 +131,6 @@ begin
       'authenticated'
     );
 
-    -- Insert corresponding identity in auth.identities
     insert into auth.identities (
       id,
       user_id,
@@ -99,7 +143,7 @@ begin
     ) values (
       gen_random_uuid(),
       new_user_id,
-      json_build_object('sub', new_user_id::text, 'email', 'jonathanedenwwmedop@gmail.com'),
+      json_build_object('sub', new_user_id::text, 'email', zet_email),
       'email',
       new_user_id::text,
       now(),
@@ -107,7 +151,6 @@ begin
       now()
     );
 
-    -- Insert profile record with master zet_couple role (triggers first-time setup modal)
     insert into public.profiles (
       id,
       husband_name,
@@ -124,13 +167,12 @@ begin
       'Eden',
       'Jonathan❤️Eden',
       'zet_couple',
-      'jonathanedenwwmedop@gmail.com',
+      zet_email,
       '',
       'Diocese of Parañaque',
       false
     );
 
-    -- Seed base conjugal entry in community_profiles
     insert into public.community_profiles (
       entity_type,
       display_name,
@@ -153,7 +195,7 @@ begin
       'Jonathan',
       'Eden',
       'Eden',
-      'jonathanedenwwmedop@gmail.com',
+      zet_email,
       'Diocese of Parañaque',
       'presenter',
       'approved',
@@ -163,16 +205,15 @@ begin
       'zet_couple'
     );
   else
-    -- Ensure master credentials and ZET role are properly updated
     update auth.users
     set
       encrypted_password = encrypted_pw,
       email_confirmed_at = coalesce(email_confirmed_at, now()),
       raw_user_meta_data = raw_user_meta_data || '{"role":"zet_couple","couple_nickname":"Jonathan❤️Eden"}'::jsonb
-    where email = 'jonathanedenwwmedop@gmail.com';
+    where email = zet_email;
 
     update public.profiles
     set role = 'zet_couple'
-    where email = 'jonathanedenwwmedop@gmail.com';
+    where email = zet_email;
   end if;
 end $$;

@@ -15,6 +15,7 @@ interface FirstTimeZETSetupModalProps {
 export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModalProps) {
   const router = useRouter();
   const completeFirstTimeZetSetup = useCommunioStore((s) => s.completeFirstTimeZetSetup);
+  const authEmail = useCommunioStore((s) => s.authEmail);
   const existingZet = useCommunioStore((s) =>
     s.communityProfiles.find((p) => p.id === 'cp-master-zet')
   );
@@ -109,7 +110,7 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
           </span>
           <span className="inline-flex items-center gap-1 text-xs text-[#00A3AD] font-medium">
             <ShieldCheck className="h-3.5 w-3.5" />
-            jonathanedenwwmedop@gmail.com
+            {authEmail || 'Master ZET Account'}
           </span>
         </div>
         <h1 className="mt-2 font-heading text-xl font-semibold text-[#53565A] sm:text-2xl">
