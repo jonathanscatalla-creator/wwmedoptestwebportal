@@ -98,12 +98,17 @@ export async function POST(request: Request) {
       }
     }
 
-    // 3. Any other unrecognized email is treated as a new login / registration
+    // 3. Direct portal access without forcing a profile registration wizard.
+    //    If MASTER_ZET_EMAIL is not yet configured in Vercel env vars, allow
+    //    initial super-admin preview access; otherwise grant standard portal role.
+    const isPreviewUnconfigured = !masterZetEmail;
     return NextResponse.json({
       ok: true,
-      isMasterZet: false,
-      isNewAccount: true,
+      isMasterZet: isPreviewUnconfigured,
+      isNewAccount: false,
+      role: isPreviewUnconfigured ? 'zet_couple' : 'pillar_continuity',
       email,
+      profileId: isPreviewUnconfigured ? 'cp-master-zet' : `member-${email}`,
     });
   } catch {
     return NextResponse.json(

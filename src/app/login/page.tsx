@@ -53,18 +53,14 @@ export default function LoginPage() {
         return;
       }
 
-      if (data.isNewAccount) {
-        // Also check offline-first locally registered accounts before treating as new
-        const localCheck = verifyLocalRegisteredAccount(email, password);
-        if (localCheck.found) {
-          if (!localCheck.ok) {
-            setError(localCheck.error ?? 'Incorrect password for this account.');
-            return;
-          }
-          router.push('/');
+      // If this matches a locally registered account, verify its saved password first
+      const localCheck = verifyLocalRegisteredAccount(email, password);
+      if (localCheck.found) {
+        if (!localCheck.ok) {
+          setError(localCheck.error ?? 'Incorrect password for this account.');
           return;
         }
-        router.push(`/register?email=${encodeURIComponent(email.trim())}&new=1`);
+        router.push('/');
         return;
       }
 
@@ -101,15 +97,15 @@ export default function LoginPage() {
           Welcome to WWME DOP
         </h1>
         <p className="mt-1 text-xs text-[#53565A]/75">
-          Sign in with your ZET super-admin account, an existing account, or enter any new email address to begin registration.
+          Sign in with your email and password to access the WWME Philippines Web Portal.
         </p>
       </div>
 
       <Card accentStrip="red">
         <CardHeader>
-          <CardTitle>Sign In / New Member Entry</CardTitle>
+          <CardTitle>Portal Sign In</CardTitle>
           <CardDescription>
-            New email addresses are automatically guided into the WWME DOP registration flow.
+            Enter your email address and password to continue directly to the portal.
           </CardDescription>
         </CardHeader>
         <CardContent>
