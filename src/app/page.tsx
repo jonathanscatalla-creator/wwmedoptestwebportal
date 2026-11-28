@@ -395,10 +395,11 @@ export default function BoardOverviewPage() {
       </div>
 
       {/* Quick Pillar Matrix */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
         {[
           { href: '/weekend', label: 'Weekend Journey', icon: CalendarClock, color: 'text-[#CB333B]' },
           { href: '/continuity', label: 'Continuity', icon: HeartHandshake, color: 'text-[#00A3AD]' },
+          { href: '/profiles', label: 'Profiles', icon: Users, color: 'text-[#CB333B]' },
           { href: '/library', label: 'Doc Library', icon: BookOpen, color: 'text-[#00A3AD]' },
           { href: '/finance', label: 'Finance', icon: Coins, color: 'text-[#F0B323]' },
           { href: '/secretariat', label: 'Secretariat', icon: FolderSync, color: 'text-[#53565A]' },

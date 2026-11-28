@@ -7,6 +7,7 @@ import type { EventType, LibraryDocCategory } from '@/types/communio';
 export type ModuleName =
   | 'weekends'
   | 'continuity'
+  | 'profiles'
   | 'library'
   | 'finance'
   | 'secretariat'
@@ -16,6 +17,7 @@ export type ModuleName =
 export const PILLAR_OWNER_LABELS: Record<ModuleName, string> = {
   weekends: 'Pre-Weekend / Weekend Pillar',
   continuity: 'Post-Weekend / Continuity Pillar',
+  profiles: 'Weekend Pillar, Continuity Pillar & ZET',
   library: 'All Board (Enrichments) • ZET Only (Weekend Mentalities)',
   finance: 'Finance Pillar',
   secretariat: 'Secretariat Pillar',
@@ -30,6 +32,25 @@ export function usePermissions() {
   const isZET = role === 'zet_couple' || role === 'zet_priest';
 
   /**
+   * Primary Profile Data-Entry Authority:
+   * ZET (Master), Weekend Pillar, and Continuity Pillar.
+   */
+  const canManageProfiles =
+    isZET || role === 'pillar_weekend' || role === 'pillar_continuity';
+
+  /**
+   * Field-level health/dietary/mobility masking for non-authorized pillars
+   * (Finance & Secretariat see masked health fields).
+   */
+  const canViewSensitiveHealth =
+    canManageProfiles || role === 'safeguarding';
+
+  /**
+   * Master ZET-only credential for de-linking / resetting a claimed account.
+   */
+  const canResetClaim = isZET;
+
+  /**
    * Pillar-Scoped Edit permissions (ZET has full CRUD across all operational modules;
    * Safeguarding Vault editing is strictly restricted to Safeguarding Officer & ZET Priest).
    */
@@ -40,6 +61,9 @@ export function usePermissions() {
     if (module === 'library') {
       // Tier 1 Enrichments are editable by all board members; Tier 2 is gated via canManageLibraryCategory
       return true;
+    }
+    if (module === 'profiles') {
+      return canManageProfiles;
     }
     if (isZET) return true;
 
@@ -114,6 +138,9 @@ export function usePermissions() {
     role,
     profile,
     isZET,
+    canManageProfiles,
+    canViewSensitiveHealth,
+    canResetClaim,
     canEdit,
     canView,
     canEditEventType,

@@ -10,6 +10,7 @@ import type {
   CandidatePipelineStage,
   CandidatePrayerCouple,
   CommunityEvent,
+  CommunityProfile,
   EncounteredCouple,
   EventRoleAssignment,
   EventRsvp,
@@ -71,6 +72,7 @@ import {
   SEED_PRE_WEEKEND_TASKS,
 } from '@/lib/pre-weekend';
 import { SEED_LIBRARY_DOCUMENTS } from '@/lib/library-seed';
+import { generateClaimToken, SEED_COMMUNITY_PROFILES } from '@/lib/profiles-seed';
 
 function addMinutesToTime(hhmm: string, deltaMinutes: number): string {
   const [h, m] = hhmm.split(':').map(Number);
@@ -186,6 +188,16 @@ interface CommunioState {
   addLibraryDocument: (doc: Omit<LibraryDocument, 'id' | 'updatedAt'>) => void;
   updateLibraryDocument: (id: string, patch: Partial<Omit<LibraryDocument, 'id'>>) => void;
   deleteLibraryDocument: (id: string) => void;
+
+  // Conjugal & Clergy/Religious Profiles + "Claim Your Entry"
+  communityProfiles: CommunityProfile[];
+  claimedProfileId: string | null;
+  setClaimedProfileId: (id: string | null) => void;
+  addCommunityProfile: (profile: Omit<CommunityProfile, 'id' | 'updatedAt'>) => void;
+  updateCommunityProfile: (id: string, patch: Partial<Omit<CommunityProfile, 'id'>>) => void;
+  generateProfileClaimToken: (id: string) => string;
+  claimCommunityProfile: (id: string, userId?: string) => void;
+  unlinkClaimedProfile: (id: string) => void;
 
   resetDemoData: () => void;
 }
@@ -550,6 +562,78 @@ export const useCommunioStore = create<CommunioState>()(
           libraryDocuments: state.libraryDocuments.filter((d) => d.id !== id),
         })),
 
+      communityProfiles: SEED_COMMUNITY_PROFILES,
+      claimedProfileId: 'cp-1',
+      setClaimedProfileId: (id) => set({ claimedProfileId: id }),
+      addCommunityProfile: (profile) =>
+        set((state) => ({
+          communityProfiles: [
+            {
+              ...profile,
+              id: `cp-${Date.now()}`,
+              updatedAt: new Date().toISOString().slice(0, 10),
+            },
+            ...state.communityProfiles,
+          ],
+        })),
+      updateCommunityProfile: (id, patch) =>
+        set((state) => ({
+          communityProfiles: state.communityProfiles.map((p) =>
+            p.id === id
+              ? { ...p, ...patch, updatedAt: new Date().toISOString().slice(0, 10) }
+              : p
+          ),
+        })),
+      generateProfileClaimToken: (id) => {
+        const token = generateClaimToken();
+        const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
+        set((state) => ({
+          communityProfiles: state.communityProfiles.map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  claimToken: token,
+                  claimTokenExpiresAt: expiresAt,
+                  updatedAt: new Date().toISOString().slice(0, 10),
+                }
+              : p
+          ),
+        }));
+        return token;
+      },
+      claimCommunityProfile: (id, userId) =>
+        set((state) => ({
+          claimedProfileId: id,
+          communityProfiles: state.communityProfiles.map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  isClaimed: true,
+                  claimedByUserId: userId ?? `usr-claimed-${id}`,
+                  claimedAt: new Date().toISOString(),
+                  claimToken: undefined,
+                  claimTokenExpiresAt: undefined,
+                  updatedAt: new Date().toISOString().slice(0, 10),
+                }
+              : p
+          ),
+        })),
+      unlinkClaimedProfile: (id) =>
+        set((state) => ({
+          claimedProfileId: state.claimedProfileId === id ? null : state.claimedProfileId,
+          communityProfiles: state.communityProfiles.map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  isClaimed: false,
+                  claimedByUserId: undefined,
+                  claimedAt: undefined,
+                  updatedAt: new Date().toISOString().slice(0, 10),
+                }
+              : p
+          ),
+        })),
+
       resetDemoData: () =>
         set({
           weekends: SEED_WEEKENDS,
@@ -575,10 +659,12 @@ export const useCommunioStore = create<CommunioState>()(
           palancaManifests: SEED_PALANCA_MANIFESTS,
           prayerCouplePairings: SEED_PRAYER_COUPLES,
           libraryDocuments: SEED_LIBRARY_DOCUMENTS,
+          communityProfiles: SEED_COMMUNITY_PROFILES,
+          claimedProfileId: 'cp-1',
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v10',
+      name: 'wwme-ph-portal-store-v11',
     }
   )
 );

@@ -165,6 +165,8 @@ export function canEditModule(role: UserRole, module: ModuleKey): boolean {
         role === 'pillar_weekend' ||
         role === 'pillar_continuity'
       );
+    case 'profiles':
+      return role === 'pillar_weekend' || role === 'pillar_continuity' || role === 'zet_priest';
     case 'messenger':
       return true;
     case 'library':

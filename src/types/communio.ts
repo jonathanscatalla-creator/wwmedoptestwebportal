@@ -12,6 +12,7 @@ export type ModuleKey =
   | 'weekend'
   | 'scheduler'
   | 'continuity'
+  | 'profiles'
   | 'library'
   | 'finance'
   | 'secretariat'
@@ -417,4 +418,85 @@ export interface LibraryDocument {
   createdBy?: string;
   updatedAt: string;
 }
+
+export type ProfileEntityType = 'couple' | 'clergy_religious';
+
+export type ReligiousVocation =
+  | 'diocesan_priest'
+  | 'religious_priest'
+  | 'deacon'
+  | 'religious_brother'
+  | 'religious_sister';
+
+export type MemberStatus =
+  | 'candidate'
+  | 'encountered'
+  | 'active'
+  | 'presenter'
+  | 'inactive';
+
+export interface CommunityProfile {
+  id: string;
+  entityType: ProfileEntityType;
+  displayName: string; // e.g. "Jonathan❤️Eden Mendoza" or "Sr. Maria Teresa Santos, OSB"
+
+  // Conjugal Entity Fields (Couple = 1 Unified Entry)
+  husbandFirstName?: string;
+  husbandLastName?: string;
+  husbandNickname?: string;
+  husbandPhone?: string;
+  husbandEmail?: string;
+
+  wifeFirstName?: string;
+  wifeLastName?: string;
+  wifeNickname?: string;
+  wifePhone?: string;
+  wifeEmail?: string;
+
+  civilWeddingDate?: string;
+  churchWeddingDate?: string;
+
+  // Clergy & Religious Fields (1 Individual Entry)
+  religiousTitle?: string;
+  religiousVocation?: ReligiousVocation;
+  religiousOrder?: string;
+  clergyFullName?: string;
+  clergyPhone?: string;
+  clergyEmail?: string;
+  ordinationOrProfessionDate?: string;
+  currentAssignment?: string;
+
+  // Shared Community & Logistics Fields
+  homeAddress?: string;
+  homeParish: string;
+  vicariate?: string;
+  dietaryRestrictions?: string;
+  medicalMobilityNotes?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+
+  // WWME Journey Milestones (Immutable to self-service users)
+  batchNumber?: number;
+  weekendDate?: string;
+  loveCircleId?: string;
+  sponsoringCouple?: string;
+  memberStatus: MemberStatus;
+
+  // "Claim Your Entry" & Auth Linkage
+  isClaimed: boolean;
+  claimedByUserId?: string;
+  claimedAt?: string;
+  claimToken?: string;
+  claimTokenExpiresAt?: string;
+
+  // Privacy & Consent (RA 10173)
+  consentGiven: boolean;
+  consentTimestamp?: string;
+  directoryOptIn: boolean;
+  mediaOptIn: boolean;
+
+  createdByRole?: UserRole;
+  updatedAt: string;
+}
+
 

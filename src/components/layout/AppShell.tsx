@@ -15,6 +15,7 @@ import {
   Lock,
   MessageSquareShare,
   ShieldCheck,
+  Users,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -41,6 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'weekend', href: '/weekend', label: 'Weekend', shortLabel: 'Weekend', icon: CalendarClock },
   { key: 'scheduler', href: '/scheduler', label: 'Scheduler', shortLabel: 'Calendar', icon: CalendarDays },
   { key: 'continuity', href: '/continuity', label: 'Continuity', shortLabel: 'Community', icon: HeartHandshake },
+  { key: 'profiles', href: '/profiles', label: 'Profiles', shortLabel: 'Profiles', icon: Users },
   { key: 'library', href: '/library', label: 'Library', shortLabel: 'Library', icon: BookOpen },
   { key: 'finance', href: '/finance', label: 'Finance', shortLabel: 'Finance', icon: Coins },
   { key: 'secretariat', href: '/secretariat', label: 'Secretariat', shortLabel: 'Secretariat', icon: FolderSync },
