@@ -5,10 +5,16 @@ export type UserRole =
   | 'pillar_continuity'
   | 'pillar_finance'
   | 'pillar_secretariat'
-  | 'safeguarding';
+  | 'safeguarding'
+  | 'presenting_team'
+  | 'encountered_member';
 
 export type ModuleKey =
   | 'overview'
+  | 'zet_approvals'
+  | 'pillar_workspace'
+  | 'team_portal'
+  | 'member_portal'
   | 'weekend'
   | 'scheduler'
   | 'continuity'
@@ -17,7 +23,8 @@ export type ModuleKey =
   | 'finance'
   | 'secretariat'
   | 'messenger'
-  | 'safeguarding';
+  | 'safeguarding'
+  | 'my_profile';
 
 export interface BoardProfile {
   id: string;
@@ -502,5 +509,55 @@ export interface CommunityProfile {
   createdByRole?: UserRole;
   updatedAt: string;
 }
+
+export type ApprovalState = 'pending' | 'approved' | 'rejected';
+
+export type ClaimableBoardRole =
+  | 'pillar_weekend'
+  | 'pillar_continuity'
+  | 'pillar_finance'
+  | 'pillar_secretariat'
+  | 'safeguarding'
+  | 'zet_priest';
+
+export interface BoardAccountClaim {
+  id: string;
+  applicantName: string;
+  email: string;
+  homeParish: string;
+  claimedRole: ClaimableBoardRole;
+  justification: string;
+  submittedAt: string;
+  status: ApprovalState;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  reviewNotes?: string;
+}
+
+export type PillarAssignedModule =
+  | 'weekend'
+  | 'continuity'
+  | 'finance'
+  | 'secretariat'
+  | 'safeguarding';
+
+export type PillarSubmissionKind = 'new_entry' | 'task' | 'revision';
+
+export interface PillarApprovalSubmission {
+  id: string;
+  module: PillarAssignedModule;
+  pillarRole: UserRole;
+  submittedByName: string;
+  kind: PillarSubmissionKind;
+  title: string;
+  details: string;
+  targetRecordLabel?: string;
+  submittedAt: string;
+  status: ApprovalState;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  reviewNotes?: string;
+}
+
 
 

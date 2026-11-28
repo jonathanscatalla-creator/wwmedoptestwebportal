@@ -3,12 +3,14 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
+  BoardAccountClaim,
   BoardActionItem,
   BoardMeeting,
   CandidateCouple,
   CandidatePalancaManifest,
   CandidatePipelineStage,
   CandidatePrayerCouple,
+  ClaimableBoardRole,
   CommunityEvent,
   CommunityProfile,
   EncounteredCouple,
@@ -21,6 +23,9 @@ import type {
   LoveCircle,
   MessengerTemplate,
   PaymentMethod,
+  PillarApprovalSubmission,
+  PillarAssignedModule,
+  PillarSubmissionKind,
   PotluckItem,
   PotluckType,
   PrayerVigilSlot,
@@ -224,6 +229,65 @@ interface CommunioState {
   ) => { ok: boolean; profileId?: string; error?: string };
   approvePendingProfile: (id: string) => void;
   rejectPendingProfile: (id: string) => void;
+
+  // ZET Governance: Board/Pillar Account Claims & Pillar Submission Approvals
+  boardAccountClaims: BoardAccountClaim[];
+  submitBoardAccountClaim: (payload: {
+    applicantName: string;
+    email: string;
+    homeParish: string;
+    claimedRole: ClaimableBoardRole;
+    justification: string;
+  }) => void;
+  reviewBoardAccountClaim: (
+    id: string,
+    decision: 'approved' | 'rejected',
+    reviewNotes: string,
+    reviewedBy: string
+  ) => void;
+
+  pillarSubmissions: PillarApprovalSubmission[];
+  submitPillarProposal: (payload: {
+    module: PillarAssignedModule;
+    pillarRole: UserRole;
+    submittedByName: string;
+    kind: PillarSubmissionKind;
+    title: string;
+    details: string;
+    targetRecordLabel?: string;
+  }) => void;
+  reviewPillarSubmission: (
+    id: string,
+    decision: 'approved' | 'rejected',
+    reviewNotes: string,
+    reviewedBy: string
+  ) => void;
+
+  // Presenting Team Assigned Weekend Scope & Minor Edits
+  assignedWeekendIdForTeam: string;
+  setAssignedWeekendIdForTeam: (weekendId: string) => void;
+  updateWeekendMinorDetails: (
+    weekendId: string,
+    patch: Partial<Pick<WeekendBatch, 'theme' | 'venueName' | 'venueAddress'>>
+  ) => void;
+  updateCandidateMinorDetails: (
+    candidateId: string,
+    patch: Partial<
+      Pick<
+        CandidateCouple,
+        | 'husbandNickname'
+        | 'wifeNickname'
+        | 'contactNumber'
+        | 'homeParish'
+        | 'dietaryRestrictions'
+        | 'medicalMobilityNotes'
+        | 'roomNumber'
+        | 'checkedIn'
+        | 'nametagIssued'
+        | 'roomKeyIssued'
+      >
+    >
+  ) => void;
 
   resetDemoData: () => void;
 }
@@ -782,13 +846,88 @@ export const useCommunioStore = create<CommunioState>()(
           ),
         })),
 
+      // ZET Governance: Board/Pillar Account Claims & Pillar Submission Approvals
+      boardAccountClaims: [],
+      submitBoardAccountClaim: (payload) =>
+        set((state) => ({
+          boardAccountClaims: [
+            {
+              id: `claim-board-${Date.now()}`,
+              ...payload,
+              submittedAt: new Date().toISOString(),
+              status: 'pending',
+            },
+            ...state.boardAccountClaims,
+          ],
+        })),
+      reviewBoardAccountClaim: (id, decision, reviewNotes, reviewedBy) =>
+        set((state) => ({
+          boardAccountClaims: state.boardAccountClaims.map((claim) =>
+            claim.id === id
+              ? {
+                  ...claim,
+                  status: decision,
+                  reviewNotes: reviewNotes.trim() || undefined,
+                  reviewedBy,
+                  reviewedAt: new Date().toISOString(),
+                }
+              : claim
+          ),
+        })),
+
+      pillarSubmissions: [],
+      submitPillarProposal: (payload) =>
+        set((state) => ({
+          pillarSubmissions: [
+            {
+              id: `pillar-sub-${Date.now()}`,
+              ...payload,
+              submittedAt: new Date().toISOString(),
+              status: 'pending',
+            },
+            ...state.pillarSubmissions,
+          ],
+        })),
+      reviewPillarSubmission: (id, decision, reviewNotes, reviewedBy) =>
+        set((state) => ({
+          pillarSubmissions: state.pillarSubmissions.map((sub) =>
+            sub.id === id
+              ? {
+                  ...sub,
+                  status: decision,
+                  reviewNotes: reviewNotes.trim() || undefined,
+                  reviewedBy,
+                  reviewedAt: new Date().toISOString(),
+                }
+              : sub
+          ),
+        })),
+
+      // Presenting Team Assigned Weekend Scope & Minor Edits
+      assignedWeekendIdForTeam: 'wknd-feb-27',
+      setAssignedWeekendIdForTeam: (weekendId) =>
+        set({ assignedWeekendIdForTeam: weekendId }),
+      updateWeekendMinorDetails: (weekendId, patch) =>
+        set((state) => ({
+          weekends: state.weekends.map((w) =>
+            w.id === weekendId ? { ...w, ...patch } : w
+          ),
+        })),
+      updateCandidateMinorDetails: (candidateId, patch) =>
+        set((state) => ({
+          candidates: state.candidates.map((c) =>
+            c.id === candidateId ? { ...c, ...patch } : c
+          ),
+        })),
+
       resetDemoData: () =>
         set({
           isAuthenticated: false,
           authEmail: '',
-          isProfileCompleted: false,
+          isProfileCompleted: true,
           weekends: SEED_WEEKENDS,
           activeWeekendId: 'wknd-feb-27',
+          assignedWeekendIdForTeam: 'wknd-feb-27',
           weekendTeams: SEED_WEEKEND_TEAMS,
           candidates: [],
           scheduleItems: SEED_SCHEDULE,
@@ -812,6 +951,8 @@ export const useCommunioStore = create<CommunioState>()(
           libraryDocuments: SEED_LIBRARY_DOCUMENTS,
           communityProfiles: CLEAN_SLATE_COMMUNITY_PROFILES,
           claimedProfileId: 'cp-master-zet',
+          boardAccountClaims: [],
+          pillarSubmissions: [],
         }),
     }),
     {

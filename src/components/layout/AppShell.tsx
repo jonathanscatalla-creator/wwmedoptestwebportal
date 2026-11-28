@@ -8,6 +8,8 @@ import {
   BookOpen,
   CalendarClock,
   CalendarDays,
+  ClipboardCheck,
+  ClipboardList,
   Coins,
   Crown,
   FolderSync,
@@ -17,6 +19,7 @@ import {
   LogOut,
   MessageSquareShare,
   ShieldCheck,
+  UserCog,
   UserPlus,
   Users,
   Wifi,
@@ -29,7 +32,13 @@ import {
   getNextUpcomingWeekend,
 } from '@/lib/utils';
 import { useCommunioStore } from '@/store/useCommunioStore';
-import { canAccessConfidentialVault, DEMO_BOARD_PROFILES, ROLE_METADATA } from '@/lib/rbac';
+import {
+  canAccessConfidentialVault,
+  DEMO_BOARD_PROFILES,
+  getAccessTier,
+  getDefaultRouteForRole,
+  ROLE_METADATA,
+} from '@/lib/rbac';
 import type { ModuleKey, UserRole } from '@/types/communio';
 
 interface NavItem {
@@ -40,8 +49,12 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
 }
 
-const NAV_ITEMS: NavItem[] = [
+const ALL_NAV_ITEMS: NavItem[] = [
   { key: 'overview', href: '/', label: 'Overview', shortLabel: 'Home', icon: LayoutDashboard },
+  { key: 'zet_approvals', href: '/zet-approvals', label: 'ZET Approvals', shortLabel: 'Approvals', icon: ClipboardCheck },
+  { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Desk', shortLabel: 'Pillar', icon: ClipboardList },
+  { key: 'team_portal', href: '/team-portal', label: 'Team Portal', shortLabel: 'Team', icon: HeartHandshake },
+  { key: 'member_portal', href: '/member-portal', label: 'Member Portal', shortLabel: 'Schedules', icon: CalendarDays },
   { key: 'weekend', href: '/weekend', label: 'Weekend', shortLabel: 'Weekend', icon: CalendarClock },
   { key: 'scheduler', href: '/scheduler', label: 'Scheduler', shortLabel: 'Calendar', icon: CalendarDays },
   { key: 'continuity', href: '/continuity', label: 'Continuity', shortLabel: 'Community', icon: HeartHandshake },
@@ -51,7 +64,57 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'secretariat', href: '/secretariat', label: 'Secretariat', shortLabel: 'Secretariat', icon: FolderSync },
   { key: 'messenger', href: '/messenger', label: 'Messenger', shortLabel: 'Messenger', icon: MessageSquareShare },
   { key: 'safeguarding', href: '/safeguarding', label: 'Safeguarding', shortLabel: 'Vault', icon: ShieldCheck },
+  { key: 'my_profile', href: '/my-profile', label: 'My Profile', shortLabel: 'Profile', icon: UserCog },
 ];
+
+function getNavItemsForRole(role: UserRole): NavItem[] {
+  const tier = getAccessTier(role);
+  if (tier === 'zet') {
+    const keys: ModuleKey[] = [
+      'overview',
+      'zet_approvals',
+      'weekend',
+      'scheduler',
+      'continuity',
+      'profiles',
+      'library',
+      'finance',
+      'secretariat',
+      'messenger',
+      'safeguarding',
+    ];
+    return keys.map((k) => ALL_NAV_ITEMS.find((i) => i.key === k)!);
+  }
+  if (tier === 'pillar') {
+    const assignedKey: ModuleKey =
+      role === 'pillar_weekend'
+        ? 'weekend'
+        : role === 'pillar_continuity'
+        ? 'continuity'
+        : role === 'pillar_finance'
+        ? 'finance'
+        : role === 'pillar_secretariat'
+        ? 'secretariat'
+        : 'safeguarding';
+    const keys: ModuleKey[] = [
+      'pillar_workspace',
+      assignedKey,
+      'overview',
+      'scheduler',
+      'profiles',
+      'library',
+      'my_profile',
+    ];
+    const uniqueKeys = Array.from(new Set(keys));
+    return uniqueKeys.map((k) => ALL_NAV_ITEMS.find((i) => i.key === k)!);
+  }
+  if (tier === 'presenting_team') {
+    const keys: ModuleKey[] = ['team_portal', 'weekend', 'my_profile'];
+    return keys.map((k) => ALL_NAV_ITEMS.find((i) => i.key === k)!);
+  }
+  const keys: ModuleKey[] = ['member_portal', 'my_profile'];
+  return keys.map((k) => ALL_NAV_ITEMS.find((i) => i.key === k)!);
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -64,6 +127,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
   const logout = useCommunioStore((s) => s.logout);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const boardAccountClaims = useCommunioStore((s) => s.boardAccountClaims);
+  const pillarSubmissions = useCommunioStore((s) => s.pillarSubmissions);
   const weekends = useCommunioStore((s) => s.weekends);
   const activeWeekendId = useCommunioStore((s) => s.activeWeekendId);
   const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
@@ -92,6 +157,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       router.replace('/login');
     }
   }, [hasHydrated, isAuthenticated, isPublicAuthRoute, router]);
+
+  const accessTier = getAccessTier(activeRole);
+  const visibleNavItems = getNavItemsForRole(activeRole);
+  const pendingZetApprovalsCount =
+    boardAccountClaims.filter((c) => c.status === 'pending').length +
+    pillarSubmissions.filter((s) => s.status === 'pending').length;
 
   const pendingRegistrationsCount = communityProfiles.filter(
     (p) => p.approvalStatus === 'pending_review'
@@ -180,7 +251,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {/* Center: Wide Desktop Clean Navigation Links (xl+) */}
           <nav className="hidden xl:flex items-center gap-0.5" aria-label="Main Portal Navigation">
-            {NAV_ITEMS.map((item) => {
+            {visibleNavItems.map((item) => {
               const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
               const isVaultLocked = item.key === 'safeguarding' && !canAccessConfidentialVault(activeRole);
               return (
@@ -195,6 +266,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   )}
                 >
                   <span>{item.label}</span>
+                  {item.key === 'zet_approvals' && pendingZetApprovalsCount > 0 && (
+                    <span className="rounded-full bg-[#CB333B] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      {pendingZetApprovalsCount}
+                    </span>
+                  )}
                   {isVaultLocked && (
                     <Lock className="h-3 w-3 text-[#53565A]/50" aria-label="Confidential vault restricted" />
                   )}
@@ -208,7 +284,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {/* Right: Pending Review + Notification Bell + Gold ZET Auth Pill / Role Switcher */}
           <div className="flex items-center gap-2 shrink-0">
-            {pendingRegistrationsCount > 0 && (
+            {accessTier === 'zet' && pendingRegistrationsCount > 0 && (
               <Link
                 href="/roster?tab=pending"
                 title="Pending Registrations Awaiting Pillar Verification"
@@ -221,7 +297,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </span>
               </Link>
             )}
-            {activeWeekend && (
+            {activeWeekend && (accessTier === 'zet' || accessTier === 'pillar') && (
               <Link
                 href={`/weekends/${activeWeekend.id}/pre-weekend`}
                 title="Pre-Weekend Urgent Alerts & T-Minus Reminders"
@@ -251,12 +327,16 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
             <div className="flex flex-col min-w-0">
               <label htmlFor="header-role-switcher" className="sr-only">
-                Switch Board Role
+                Switch Portal Access Role
               </label>
               <select
                 id="header-role-switcher"
                 value={activeRole}
-                onChange={(e) => setActiveRole(e.target.value as UserRole)}
+                onChange={(e) => {
+                  const nextRole = e.target.value as UserRole;
+                  setActiveRole(nextRole);
+                  router.push(getDefaultRouteForRole(nextRole));
+                }}
                 className={cn(
                   'max-w-[165px] sm:max-w-[230px] cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
                   activeRole === 'zet_couple'
@@ -295,12 +375,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        {/* Foldable Inner-Screen, Tablet & Compact Nav Strip (all 10 modules accessible < xl) */}
+        {/* Foldable Inner-Screen, Tablet & Compact Nav Strip (< xl) */}
         <nav
           aria-label="Portal Section Strip"
           className="flex xl:hidden items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-gray-100 bg-[#FAFAF8] px-4 py-2 sm:px-6"
         >
-          {NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
             const isVaultLocked = item.key === 'safeguarding' && !canAccessConfidentialVault(activeRole);
@@ -317,6 +397,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span>{item.label}</span>
+                {item.key === 'zet_approvals' && pendingZetApprovalsCount > 0 && (
+                  <span className="rounded-full bg-[#F0B323] px-1.5 py-0.5 text-[10px] font-bold text-slate-900">
+                    {pendingZetApprovalsCount}
+                  </span>
+                )}
                 {isVaultLocked && <Lock className="h-3 w-3 opacity-60" />}
               </Link>
             );
@@ -359,11 +444,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Narrow Phone / Cover-Screen Sticky Bottom Navigation (< sm) */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-gray-100 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-md safe-pb sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-gray-100 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-md safe-pb sm:hidden"
       >
-        {NAV_ITEMS.filter((i) =>
-          ['overview', 'weekend', 'profiles', 'library', 'finance'].includes(i.key)
-        ).map((item) => {
+        {visibleNavItems.slice(0, 5).map((item) => {
           const Icon = item.icon;
           const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
           return (
@@ -371,7 +454,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               key={item.key}
               href={item.href}
               className={cn(
-                'relative flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors',
+                'relative flex flex-1 min-h-[56px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors',
                 active ? 'text-[#CB333B] font-semibold' : 'text-[#53565A]/70'
               )}
             >

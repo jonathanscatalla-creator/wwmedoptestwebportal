@@ -66,6 +66,22 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     description: 'Access to venue safe-environment checklists and strictly confidential incident logs (canonical/legal privacy).',
     accentClass: 'bg-rose-800 text-white',
   },
+  presenting_team: {
+    role: 'presenting_team',
+    label: 'Member (Presenting Team)',
+    shortLabel: 'Team',
+    pillar: 'Assigned Weekend Team',
+    description: 'Check the status of your assigned Weekend and make minor updates to that Weekend, including participating couple details.',
+    accentClass: 'bg-[#00A3AD] text-white',
+  },
+  encountered_member: {
+    role: 'encountered_member',
+    label: 'Encountered (Non-Team)',
+    shortLabel: 'Member',
+    pillar: 'WWME Community Member',
+    description: 'View WWME DOP Weekend schedules and update your own conjugal or individual profile.',
+    accentClass: 'bg-stone-600 text-white',
+  },
 };
 
 export const DEMO_BOARD_PROFILES: BoardProfile[] = [
@@ -138,7 +154,44 @@ export const DEMO_BOARD_PROFILES: BoardProfile[] = [
     email: 'safeguarding@wwmedop.org',
     homeParish: 'Mary Queen of Apostles, San Antonio',
   },
+  {
+    id: 'prof-presenting-team',
+    husbandName: 'Presenting',
+    wifeName: 'Team Couple',
+    coupleNickname: 'Presenting Team',
+    role: 'presenting_team',
+    phone: '+63 917 000 0000',
+    email: 'team@wwmedop.org',
+    homeParish: 'Diocese of Parañaque',
+  },
+  {
+    id: 'prof-encountered-member',
+    husbandName: 'Encountered',
+    wifeName: 'Couple',
+    coupleNickname: 'Encountered Member',
+    role: 'encountered_member',
+    phone: '+63 917 000 0000',
+    email: 'member@wwmedop.org',
+    homeParish: 'Diocese of Parañaque',
+  },
 ];
+
+export type AccessTier = 'zet' | 'pillar' | 'presenting_team' | 'encountered';
+
+export function getAccessTier(role: UserRole): AccessTier {
+  if (role === 'zet_couple' || role === 'zet_priest') return 'zet';
+  if (role === 'presenting_team') return 'presenting_team';
+  if (role === 'encountered_member') return 'encountered';
+  return 'pillar';
+}
+
+export function getDefaultRouteForRole(role: UserRole): string {
+  const tier = getAccessTier(role);
+  if (tier === 'zet') return '/';
+  if (tier === 'pillar') return '/pillar-workspace';
+  if (tier === 'presenting_team') return '/team-portal';
+  return '/member-portal';
+}
 
 export function canAccessConfidentialVault(role: UserRole): boolean {
   return role === 'zet_priest' || role === 'safeguarding';
@@ -148,10 +201,22 @@ export function canEditModule(role: UserRole, module: ModuleKey): boolean {
   if (module === 'safeguarding') {
     return role === 'zet_priest' || role === 'safeguarding';
   }
+  if (module === 'zet_approvals') {
+    return role === 'zet_couple' || role === 'zet_priest';
+  }
+  if (module === 'my_profile' || module === 'member_portal') {
+    return true;
+  }
+  if (module === 'team_portal') {
+    return role === 'zet_couple' || role === 'zet_priest' || role === 'pillar_weekend' || role === 'presenting_team';
+  }
+  if (module === 'pillar_workspace') {
+    return getAccessTier(role) === 'zet' || getAccessTier(role) === 'pillar';
+  }
   if (role === 'zet_couple') return true;
   switch (module) {
     case 'weekend':
-      return role === 'pillar_weekend' || role === 'zet_priest';
+      return role === 'pillar_weekend' || role === 'zet_priest' || role === 'presenting_team';
     case 'continuity':
       return role === 'pillar_continuity' || role === 'zet_priest';
     case 'finance':
@@ -168,11 +233,11 @@ export function canEditModule(role: UserRole, module: ModuleKey): boolean {
     case 'profiles':
       return role === 'pillar_weekend' || role === 'pillar_continuity' || role === 'zet_priest';
     case 'messenger':
-      return true;
+      return getAccessTier(role) === 'zet' || getAccessTier(role) === 'pillar';
     case 'library':
-      return true;
+      return getAccessTier(role) === 'zet' || getAccessTier(role) === 'pillar';
     case 'overview':
-      return true;
+      return getAccessTier(role) === 'zet' || getAccessTier(role) === 'pillar';
     default:
       return false;
   }

@@ -16,6 +16,8 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { getDefaultRouteForRole } from '@/lib/rbac';
+import type { UserRole } from '@/types/communio';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -43,7 +45,7 @@ export default function LoginPage() {
         error?: string;
         isMasterZet?: boolean;
         isNewAccount?: boolean;
-        role?: 'zet_couple' | 'zet_priest' | 'pillar_weekend' | 'pillar_continuity' | 'pillar_finance' | 'pillar_secretariat' | 'safeguarding';
+        role?: UserRole;
         email?: string;
         profileId?: string;
       };
@@ -64,13 +66,14 @@ export default function LoginPage() {
         return;
       }
 
+      const resolvedRole: UserRole = data.role ?? 'zet_couple';
       setAuthenticatedSession({
         email: data.email ?? email.trim().toLowerCase(),
-        role: data.role ?? 'zet_couple',
+        role: resolvedRole,
         profileId: data.profileId ?? 'cp-master-zet',
       });
 
-      router.push('/');
+      router.push(getDefaultRouteForRole(resolvedRole));
     } catch {
       setError('Unable to reach authentication service. Please try again.');
     } finally {
