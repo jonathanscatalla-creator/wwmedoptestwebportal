@@ -23,15 +23,15 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     label: 'ZET Priest / Spiritual Director',
     shortLabel: 'ZET Priest',
     pillar: 'Zone Ecclesial Team',
-    description: 'Pastoral oversight, liturgy planner, board agendas, and exclusive access to the confidential safeguarding triage vault.',
+    description: 'Pastoral oversight, liturgy planner, board agendas, and exclusive access to the confidential safeguarding care vault.',
     accentClass: 'bg-[#53565A] text-[#F0B323]',
   },
   pillar_weekend: {
     role: 'pillar_weekend',
     label: 'Pre-Weekend / Weekend Pillar',
     shortLabel: 'Weekend',
-    pillar: 'Weekend Operations',
-    description: 'Full access to Candidate Pipelines, Presenting Team Rosters, Bell Ringer schedules, Rooming lists, and Prayer Vigil matrix.',
+    pillar: 'Weekend Journey',
+    description: 'Full access to Candidate Couples, Presenting Team Rosters, Bell Ringer schedules, Rooming lists, and 24-Hour Prayer Vigil.',
     accentClass: 'bg-blue-700 text-white',
   },
   pillar_continuity: {
@@ -39,7 +39,7 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     label: 'Post-Weekend / Continuity Pillar',
     shortLabel: 'Continuity',
     pillar: 'Community & Formation',
-    description: 'Full access to Encountered Couples directory, Love Circles/Spirals, LCDJ modules, and Presenting Team Formation Pipeline.',
+    description: 'Full access to Encountered Couples directory, Love Circles/Spirals, LCDJ modules, and Presenting Team Discernment.',
     accentClass: 'bg-emerald-700 text-white',
   },
   pillar_finance: {
@@ -47,7 +47,7 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     label: 'Finance Pillar',
     shortLabel: 'Finance',
     pillar: 'Financial Stewardship',
-    description: 'Full access to Weekend Cost Center P&L, Love Offering ledgers, and financial stewardship reports.',
+    description: 'Full access to Weekend Stewardship summaries, Love Offering ledgers, and financial stewardship reports.',
     accentClass: 'bg-amber-700 text-white',
   },
   pillar_secretariat: {
@@ -166,6 +166,8 @@ export function canEditModule(role: UserRole, module: ModuleKey): boolean {
         role === 'pillar_continuity'
       );
     case 'messenger':
+      return true;
+    case 'library':
       return true;
     case 'overview':
       return true;

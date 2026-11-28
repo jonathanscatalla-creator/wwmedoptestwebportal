@@ -51,7 +51,7 @@ import type { PreWeekendTaskStatus, PreWeekendTrack } from '@/types/communio';
 
 export default function PreWeekendOrchestratorPage() {
   const params = useParams();
-  const routeWeekendId = typeof params?.id === 'string' ? params.id : 'wknd-148';
+  const routeWeekendId = typeof params?.id === 'string' ? params.id : 'wknd-feb-27';
 
   const { role: activeRole, canEdit: checkEdit } = usePermissions();
   const canEdit = checkEdit('weekends');
@@ -209,10 +209,10 @@ export default function PreWeekendOrchestratorPage() {
               )}
             </div>
             <h1 className="mt-2.5 font-heading text-2xl font-medium tracking-tight text-[#53565A] lowercase sm:text-3xl">
-              pre-weekend orchestration engine
+              pre-weekend preparation guide
             </h1>
             <p className="mt-1 text-sm font-light text-[#53565A]/85 sm:font-normal">
-              7-Track operational, logistical &amp; spiritual readiness across Board Pillars and Non-Pillar Service Roles ({completedTasksCount}/{totalTasksCount} completed).
+              7-Track pastoral, logistical &amp; spiritual preparation across Board Pillars and Service Couples ({completedTasksCount}/{totalTasksCount} completed).
             </p>
           </div>
 
@@ -250,7 +250,7 @@ export default function PreWeekendOrchestratorPage() {
                     </p>
                   </div>
                   <Button size="sm" variant="primary" onClick={() => setActiveTab('palanca')}>
-                    Open Palanca Matrix →
+                    Open Palanca Tracker →
                   </Button>
                 </div>
               )}
@@ -356,9 +356,9 @@ export default function PreWeekendOrchestratorPage() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex gap-2 overflow-x-auto pb-1">
           {[
-            { id: 'tracks' as const, label: '7-Track Orchestrator', icon: Layers },
+            { id: 'tracks' as const, label: '7-Track Preparation Guide', icon: Layers },
             { id: 'timeline' as const, label: 'T-Minus Timeline (T-30d ➔ T-0)', icon: ListChecks },
-            { id: 'palanca' as const, label: 'Palanca & Prayer Couples Matrix', icon: Mail },
+            { id: 'palanca' as const, label: 'Palanca & Prayer Couples', icon: Mail },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -620,7 +620,7 @@ export default function PreWeekendOrchestratorPage() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Heart className="h-5 w-5 text-[#CB333B]" />
-                Palanca Love Letter Bundle &amp; 1-to-1 Prayer Couple Matrix
+                Palanca Love Letter Bundles &amp; 1-to-1 Prayer Couples
               </CardTitle>
               <CardDescription>
                 Ensure every candidate couple has Sponsor, Family/Children, and Prayer Couple letters before T-48 Hours

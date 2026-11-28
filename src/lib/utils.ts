@@ -15,12 +15,44 @@ export function formatPHP(amount: number): string {
 }
 
 const MONTH_ABBR = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTH_TITLE = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function formatWeekendName(startDateStr: string): string {
-  const [yearStr = '2026', monthStr = '12'] = startDateStr.split('-');
+  const [yearStr = '2027', monthStr = '02'] = startDateStr.split('-');
   const monthIdx = Math.max(0, Math.min(11, Number(monthStr) - 1));
   const yy = yearStr.slice(-2);
   return `WWME DOP ${MONTH_ABBR[monthIdx]} '${yy}`;
+}
+
+export function formatWeekendTitleName(startDateStr: string): string {
+  const [yearStr = '2027', monthStr = '02'] = startDateStr.split('-');
+  const monthIdx = Math.max(0, Math.min(11, Number(monthStr) - 1));
+  const yy = yearStr.slice(-2);
+  return `WWME DOP ${MONTH_TITLE[monthIdx]} '${yy}`;
+}
+
+export function getDaysUntilWeekend(startDateStr: string, now: Date = new Date()): number {
+  const [y, m, d] = startDateStr.split('-').map(Number);
+  const target = new Date(y, (m || 1) - 1, d || 1);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffMs = target.getTime() - today.getTime();
+  return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+}
+
+export function getNextUpcomingWeekend<T extends { startDate: string; status: string }>(
+  weekends: T[],
+  now: Date = new Date()
+): T | undefined {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const upcoming = weekends
+    .filter((w) => {
+      if (w.status === 'completed') return false;
+      const [y, m, d] = w.startDate.split('-').map(Number);
+      const start = new Date(y, (m || 1) - 1, d || 1);
+      return start.getTime() >= today.getTime();
+    })
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  return upcoming[0] ?? weekends.find((w) => w.status !== 'completed');
 }
 
 export function getWeddingMilestone(

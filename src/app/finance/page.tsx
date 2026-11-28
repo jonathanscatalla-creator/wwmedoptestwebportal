@@ -97,12 +97,12 @@ export default function FinancePage() {
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="mt-1 font-heading text-2xl font-medium tracking-tight text-[#53565A] lowercase sm:text-3xl">
-              financial stewardship & cost center
+              financial stewardship & love offerings
             </h1>
             <ReadOnlyBadge module="finance" />
           </div>
           <p className="text-sm font-light text-[#53565A]/85 sm:font-normal">
-            Weekend P&L, candidate registration receipts, community love offerings, and venue disbursements
+            Weekend receipts & expenses, candidate registration support, community love offerings, and venue stewardship
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

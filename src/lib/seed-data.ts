@@ -22,26 +22,29 @@ import type {
 
 export const SEED_WEEKENDS: WeekendBatch[] = [
   {
-    id: 'wknd-148',
-    batchNumber: 148,
+    id: 'wknd-feb-27',
+    batchNumber: 149,
     theme: 'Love One Another as I Have Loved You',
     venueName: 'Villa Silvina Retreat House, Tagaytay',
     venueAddress: 'Aguinaldo Hwy, Maitim 2nd East, Tagaytay City',
-    startDate: '2026-12-04',
-    endDate: '2026-12-06',
-    status: 'active',
-    driveFolderId: '1DOP_WWME_B148_x9K2',
-    driveFolderPath: '/WWME_DOP_Drive/Weekends/Batch_148/',
-  },
-  {
-    id: 'wknd-feb-27',
-    batchNumber: 149,
-    theme: 'Two-Day Live-In Weekend [2d-os]',
-    venueName: 'Venue TBA (Tentative)',
-    venueAddress: 'Tagaytay / Parañaque Area',
     startDate: '2027-02-27',
     endDate: '2027-02-28',
-    status: 'planning',
+    status: 'active',
+    driveFolderId: '1DOP_WWME_FEB27_x9K2',
+    driveFolderPath: '/WWME_DOP_Drive/Weekends/Feb_2027/',
+  },
+  {
+    id: 'wknd-aug-26',
+    batchNumber: 148,
+    theme: 'Live Your Best Life in Love',
+    venueName: 'Villa Silvina Retreat House, Tagaytay',
+    venueAddress: 'Aguinaldo Hwy, Maitim 2nd East, Tagaytay City',
+    startDate: '2026-08-21',
+    endDate: '2026-08-23',
+    status: 'completed',
+    classPhotoUrl: '/images/wwme-aug26-class-photo.jpg',
+    driveFolderId: '1DOP_WWME_AUG26_a4P9',
+    driveFolderPath: '/WWME_DOP_Drive/Weekends/Aug_2026/',
   },
   {
     id: 'wknd-apr-27',
@@ -76,20 +79,20 @@ export const SEED_WEEKENDS: WeekendBatch[] = [
 ];
 
 export const SEED_WEEKEND_TEAMS: WeekendTeamAssignment[] = [
-  { id: 'tm-1', weekendId: 'wknd-148', roleType: 'set_1', coupleOrPriestName: 'Jonathan & Eden Mendoza', contactPhone: '+63 917 512 8841' },
-  { id: 'tm-2', weekendId: 'wknd-148', roleType: 'set_2', coupleOrPriestName: 'Manny & Tessie Bautista', contactPhone: '+63 917 302 5541' },
-  { id: 'tm-3', weekendId: 'wknd-148', roleType: 'set_3_mentor', coupleOrPriestName: 'Rico & Liza Santos', contactPhone: '+63 917 654 3310' },
-  { id: 'tm-4', weekendId: 'wknd-148', roleType: 'presenting_priest', coupleOrPriestName: 'Msgr. Rolly Agustin', contactPhone: '+63 917 801 2219' },
-  { id: 'tm-5', weekendId: 'wknd-148', roleType: 'coordinators', coupleOrPriestName: 'Dado & Cory Villanueva', contactPhone: '+63 918 441 9023' },
-  { id: 'tm-6', weekendId: 'wknd-148', roleType: 'bell_ringer', coupleOrPriestName: 'Bong & Marites Reyes', contactPhone: '+63 917 992 1408' },
-  { id: 'tm-7', weekendId: 'wknd-148', roleType: 'sacristan', coupleOrPriestName: 'Jun & Malou Navarro', contactPhone: '+63 917 443 2190' },
-  { id: 'tm-8', weekendId: 'wknd-148', roleType: 'registration_team', coupleOrPriestName: 'Art & Nida Gonzales', contactPhone: '+63 917 501 1122' },
+  { id: 'tm-1', weekendId: 'wknd-feb-27', roleType: 'set_1', coupleOrPriestName: 'Jonathan & Eden Mendoza', contactPhone: '+63 917 512 8841' },
+  { id: 'tm-2', weekendId: 'wknd-feb-27', roleType: 'set_2', coupleOrPriestName: 'Manny & Tessie Bautista', contactPhone: '+63 917 302 5541' },
+  { id: 'tm-3', weekendId: 'wknd-feb-27', roleType: 'set_3_mentor', coupleOrPriestName: 'Rico & Liza Santos', contactPhone: '+63 917 654 3310' },
+  { id: 'tm-4', weekendId: 'wknd-feb-27', roleType: 'presenting_priest', coupleOrPriestName: 'Msgr. Rolly Agustin', contactPhone: '+63 917 801 2219' },
+  { id: 'tm-5', weekendId: 'wknd-feb-27', roleType: 'coordinators', coupleOrPriestName: 'Dado & Cory Villanueva', contactPhone: '+63 918 441 9023' },
+  { id: 'tm-6', weekendId: 'wknd-feb-27', roleType: 'bell_ringer', coupleOrPriestName: 'Bong & Marites Reyes', contactPhone: '+63 917 992 1408' },
+  { id: 'tm-7', weekendId: 'wknd-feb-27', roleType: 'sacristan', coupleOrPriestName: 'Jun & Malou Navarro', contactPhone: '+63 917 443 2190' },
+  { id: 'tm-8', weekendId: 'wknd-feb-27', roleType: 'registration_team', coupleOrPriestName: 'Art & Nida Gonzales', contactPhone: '+63 917 501 1122' },
 ];
 
 export const SEED_CANDIDATES: CandidateCouple[] = [
   {
     id: 'cand-1',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     husbandName: 'Carlos Alcantara',
     husbandNickname: 'Caloy',
     wifeName: 'Clarissa Alcantara',
@@ -112,7 +115,7 @@ export const SEED_CANDIDATES: CandidateCouple[] = [
   },
   {
     id: 'cand-2',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     husbandName: 'Miguelito Soriano',
     husbandNickname: 'Migs',
     wifeName: 'Patricia Soriano',
@@ -135,7 +138,7 @@ export const SEED_CANDIDATES: CandidateCouple[] = [
   },
   {
     id: 'cand-3',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     husbandName: 'Ramoncito Dizon',
     husbandNickname: 'Mon',
     wifeName: 'Evelyn Dizon',
@@ -158,7 +161,7 @@ export const SEED_CANDIDATES: CandidateCouple[] = [
   },
   {
     id: 'cand-4',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     husbandName: 'Angelo Pascual',
     husbandNickname: 'Gelo',
     wifeName: 'Katrina Pascual',
@@ -181,7 +184,7 @@ export const SEED_CANDIDATES: CandidateCouple[] = [
   },
   {
     id: 'cand-5',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     husbandName: 'Fernando Salazar',
     husbandNickname: 'Nando',
     wifeName: 'Josephine Salazar',
@@ -204,7 +207,7 @@ export const SEED_CANDIDATES: CandidateCouple[] = [
   },
   {
     id: 'cand-6',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     husbandName: 'Dennis Tolentino',
     husbandNickname: 'Den',
     wifeName: 'Rowena Tolentino',
@@ -228,54 +231,54 @@ export const SEED_CANDIDATES: CandidateCouple[] = [
 ];
 
 export const SEED_LITURGY_CHECKLIST: LiturgyChecklistItem[] = [
-  { id: 'lit-1', weekendId: 'wknd-148', category: 'Sacristy', item: 'Chasuble, alb, cincture, and white/gold stoles prepared for Msgr. Rolly', ready: true },
-  { id: 'lit-2', weekendId: 'wknd-148', category: 'Eucharist', item: 'Altar breads (concelebration + 40 hosts), Mass wine, water cruets, and chalice verified', ready: true },
-  { id: 'lit-3', weekendId: 'wknd-148', category: 'Eucharist', item: 'Roman Missal, Lectionary (Sunday readings), and Renewal of Vows rite sheets printed', ready: true },
-  { id: 'lit-4', weekendId: 'wknd-148', category: 'Reconciliation', item: 'Quiet reconciliation room (glass-panel sightlines per Safeguarding) arranged with crucifix & chairs', ready: false },
+  { id: 'lit-1', weekendId: 'wknd-feb-27', category: 'Sacristy', item: 'Chasuble, alb, cincture, and white/gold stoles prepared for Msgr. Rolly', ready: true },
+  { id: 'lit-2', weekendId: 'wknd-feb-27', category: 'Eucharist', item: 'Altar breads (concelebration + 40 hosts), Mass wine, water cruets, and chalice verified', ready: true },
+  { id: 'lit-3', weekendId: 'wknd-feb-27', category: 'Eucharist', item: 'Roman Missal, Lectionary (Sunday readings), and Renewal of Vows rite sheets printed', ready: true },
+  { id: 'lit-4', weekendId: 'wknd-feb-27', category: 'Reconciliation', item: 'Quiet reconciliation room (glass-panel sightlines per Safeguarding) arranged with crucifix & chairs', ready: false },
 ];
 
 export const SEED_SALUBONG_TASKS: SalubongTask[] = [
-  { id: 'sal-1', weekendId: 'wknd-148', area: 'Holding Room', task: 'Community Salubong holding hall reserved at Villa Silvina Pavilion (2:30 PM Sunday)', assignedTo: 'Dado & Cory Villanueva', completed: true },
-  { id: 'sal-2', weekendId: 'wknd-148', area: 'Family Flowers', task: 'Confirm family flower bouquets & children welcome notes with Sponsoring Couples', assignedTo: 'Art & Nida Gonzales', completed: true },
-  { id: 'sal-3', weekendId: 'wknd-148', area: 'Banners & Choir', task: 'Set up WWME Welcome Home banner, choir guitars, and songbooks for Closing Mass', assignedTo: 'Jun & Malou Navarro', completed: false },
-  { id: 'sal-4', weekendId: 'wknd-148', area: '4th-Night Reunion', task: 'Schedule 1st Reunion / 4th-Night gathering & distribute Gifted to Give LCDJ calendar', assignedTo: 'Manny & Tessie Bautista', completed: false },
+  { id: 'sal-1', weekendId: 'wknd-feb-27', area: 'Holding Room', task: 'Community Salubong holding hall reserved at Villa Silvina Pavilion (2:30 PM Sunday)', assignedTo: 'Dado & Cory Villanueva', completed: true },
+  { id: 'sal-2', weekendId: 'wknd-feb-27', area: 'Family Flowers', task: 'Confirm family flower bouquets & children welcome notes with Sponsoring Couples', assignedTo: 'Art & Nida Gonzales', completed: true },
+  { id: 'sal-3', weekendId: 'wknd-feb-27', area: 'Banners & Choir', task: 'Set up WWME Welcome Home banner, choir guitars, and songbooks for Closing Mass', assignedTo: 'Jun & Malou Navarro', completed: false },
+  { id: 'sal-4', weekendId: 'wknd-feb-27', area: '4th-Night Reunion', task: 'Schedule 1st Reunion / 4th-Night gathering & distribute Gifted to Give LCDJ calendar', assignedTo: 'Manny & Tessie Bautista', completed: false },
 ];
 
 // Official AO2019 12-Talk Weekend Structure (Friday Welcome through Sunday Closing)
 export const SEED_SCHEDULE: ScheduleItem[] = [
   // Day 1 - Friday
-  { id: 'sch-1', weekendId: 'wknd-148', sortOrder: 1, dayNumber: 1, scheduledTime: '18:30', activityTitle: 'Arrival, Registration & Welcome Hospitality', presenterRole: 'coordinators', status: 'done', dialogueMinutes: 0 },
-  { id: 'sch-2', weekendId: 'wknd-148', sortOrder: 2, dayNumber: 1, scheduledTime: '20:00', activityTitle: 'Talk 1: Encounter with Self (Introduction & Expectations)', talkCode: 'T1', presenterRole: 'set_1', status: 'done', dialogueMinutes: 20 },
-  { id: 'sch-3', weekendId: 'wknd-148', sortOrder: 3, dayNumber: 1, scheduledTime: '21:15', activityTitle: 'Talk 2: Exploration of Our Relationship', talkCode: 'T2', presenterRole: 'set_2', status: 'done', dialogueMinutes: 20 },
+  { id: 'sch-1', weekendId: 'wknd-feb-27', sortOrder: 1, dayNumber: 1, scheduledTime: '18:30', activityTitle: 'Arrival, Registration & Welcome Hospitality', presenterRole: 'coordinators', status: 'done', dialogueMinutes: 0 },
+  { id: 'sch-2', weekendId: 'wknd-feb-27', sortOrder: 2, dayNumber: 1, scheduledTime: '20:00', activityTitle: 'Talk 1: Encounter with Self (Introduction & Expectations)', talkCode: 'T1', presenterRole: 'set_1', status: 'done', dialogueMinutes: 20 },
+  { id: 'sch-3', weekendId: 'wknd-feb-27', sortOrder: 3, dayNumber: 1, scheduledTime: '21:15', activityTitle: 'Talk 2: Exploration of Our Relationship', talkCode: 'T2', presenterRole: 'set_2', status: 'done', dialogueMinutes: 20 },
 
   // Day 2 - Saturday
-  { id: 'sch-4', weekendId: 'wknd-148', sortOrder: 4, dayNumber: 2, scheduledTime: '08:00', activityTitle: 'Morning Prayer & Breakfast', presenterRole: 'priest', status: 'done', dialogueMinutes: 0 },
-  { id: 'sch-5', weekendId: 'wknd-148', sortOrder: 5, dayNumber: 2, scheduledTime: '09:00', activityTitle: 'Talk 3: Marriage in Today\'s World & Masks', talkCode: 'T3', presenterRole: 'set_3', status: 'done', dialogueMinutes: 20 },
-  { id: 'sch-6', weekendId: 'wknd-148', sortOrder: 6, dayNumber: 2, scheduledTime: '10:30', activityTitle: 'Talk 4: Feelings & Understanding Our Emotions', talkCode: 'T4', presenterRole: 'set_1', status: 'dialogue_active', dialogueMinutes: 20 },
-  { id: 'sch-7', weekendId: 'wknd-148', sortOrder: 7, dayNumber: 2, scheduledTime: '13:30', activityTitle: 'Talk 5: Dialogue Technique (10/10 Letter Writing & Sharing)', talkCode: 'T5', presenterRole: 'set_2', status: 'upcoming', dialogueMinutes: 20 },
-  { id: 'sch-8', weekendId: 'wknd-148', sortOrder: 8, dayNumber: 2, scheduledTime: '15:15', activityTitle: 'Talk 6: Listening & Openness in Communication', talkCode: 'T6', presenterRole: 'set_3', status: 'upcoming', dialogueMinutes: 20 },
-  { id: 'sch-9', weekendId: 'wknd-148', sortOrder: 9, dayNumber: 2, scheduledTime: '17:00', activityTitle: 'Talk 7: God\'s Desire for Us & Sacramental Grace', talkCode: 'T7', presenterRole: 'priest', status: 'upcoming', dialogueMinutes: 20 },
-  { id: 'sch-10', weekendId: 'wknd-148', sortOrder: 10, dayNumber: 2, scheduledTime: '20:00', activityTitle: 'Talk 8: Reconciliation, Forgiveness & Healing', talkCode: 'T8', presenterRole: 'set_1', status: 'upcoming', dialogueMinutes: 30 },
+  { id: 'sch-4', weekendId: 'wknd-feb-27', sortOrder: 4, dayNumber: 2, scheduledTime: '08:00', activityTitle: 'Morning Prayer & Breakfast', presenterRole: 'priest', status: 'done', dialogueMinutes: 0 },
+  { id: 'sch-5', weekendId: 'wknd-feb-27', sortOrder: 5, dayNumber: 2, scheduledTime: '09:00', activityTitle: 'Talk 3: Marriage in Today\'s World & Masks', talkCode: 'T3', presenterRole: 'set_3', status: 'done', dialogueMinutes: 20 },
+  { id: 'sch-6', weekendId: 'wknd-feb-27', sortOrder: 6, dayNumber: 2, scheduledTime: '10:30', activityTitle: 'Talk 4: Feelings & Understanding Our Emotions', talkCode: 'T4', presenterRole: 'set_1', status: 'dialogue_active', dialogueMinutes: 20 },
+  { id: 'sch-7', weekendId: 'wknd-feb-27', sortOrder: 7, dayNumber: 2, scheduledTime: '13:30', activityTitle: 'Talk 5: Dialogue Technique (10/10 Letter Writing & Sharing)', talkCode: 'T5', presenterRole: 'set_2', status: 'upcoming', dialogueMinutes: 20 },
+  { id: 'sch-8', weekendId: 'wknd-feb-27', sortOrder: 8, dayNumber: 2, scheduledTime: '15:15', activityTitle: 'Talk 6: Listening & Openness in Communication', talkCode: 'T6', presenterRole: 'set_3', status: 'upcoming', dialogueMinutes: 20 },
+  { id: 'sch-9', weekendId: 'wknd-feb-27', sortOrder: 9, dayNumber: 2, scheduledTime: '17:00', activityTitle: 'Talk 7: God\'s Desire for Us & Sacramental Grace', talkCode: 'T7', presenterRole: 'priest', status: 'upcoming', dialogueMinutes: 20 },
+  { id: 'sch-10', weekendId: 'wknd-feb-27', sortOrder: 10, dayNumber: 2, scheduledTime: '20:00', activityTitle: 'Talk 8: Reconciliation, Forgiveness & Healing', talkCode: 'T8', presenterRole: 'set_1', status: 'upcoming', dialogueMinutes: 30 },
 
   // Day 3 - Sunday
-  { id: 'sch-11', weekendId: 'wknd-148', sortOrder: 11, dayNumber: 3, scheduledTime: '08:30', activityTitle: 'Talk 9: Intimacy & Sacramental Sexuality', talkCode: 'T9', presenterRole: 'set_2', status: 'upcoming', dialogueMinutes: 20 },
-  { id: 'sch-12', weekendId: 'wknd-148', sortOrder: 12, dayNumber: 3, scheduledTime: '10:15', activityTitle: 'Talk 10: Sacramental Marriage & The Church', talkCode: 'T10', presenterRole: 'priest', status: 'upcoming', dialogueMinutes: 20 },
-  { id: 'sch-13', weekendId: 'wknd-148', sortOrder: 13, dayNumber: 3, scheduledTime: '13:30', activityTitle: 'Talk 11: Living the Sacrament Daily (90/90 Couple Dialogue)', talkCode: 'T11', presenterRole: 'set_3', status: 'upcoming', dialogueMinutes: 90 },
-  { id: 'sch-14', weekendId: 'wknd-148', sortOrder: 14, dayNumber: 3, scheduledTime: '15:30', activityTitle: 'Talk 12: Continuing the Journey (Love Circles & Community)', talkCode: 'T12', presenterRole: 'all', status: 'upcoming', dialogueMinutes: 0 },
-  { id: 'sch-15', weekendId: 'wknd-148', sortOrder: 15, dayNumber: 3, scheduledTime: '16:30', activityTitle: 'Closing Eucharistic Celebration & Renewal of Vows', presenterRole: 'priest', status: 'upcoming', dialogueMinutes: 0 },
+  { id: 'sch-11', weekendId: 'wknd-feb-27', sortOrder: 11, dayNumber: 3, scheduledTime: '08:30', activityTitle: 'Talk 9: Intimacy & Sacramental Sexuality', talkCode: 'T9', presenterRole: 'set_2', status: 'upcoming', dialogueMinutes: 20 },
+  { id: 'sch-12', weekendId: 'wknd-feb-27', sortOrder: 12, dayNumber: 3, scheduledTime: '10:15', activityTitle: 'Talk 10: Sacramental Marriage & The Church', talkCode: 'T10', presenterRole: 'priest', status: 'upcoming', dialogueMinutes: 20 },
+  { id: 'sch-13', weekendId: 'wknd-feb-27', sortOrder: 13, dayNumber: 3, scheduledTime: '13:30', activityTitle: 'Talk 11: Living the Sacrament Daily (90/90 Couple Dialogue)', talkCode: 'T11', presenterRole: 'set_3', status: 'upcoming', dialogueMinutes: 90 },
+  { id: 'sch-14', weekendId: 'wknd-feb-27', sortOrder: 14, dayNumber: 3, scheduledTime: '15:30', activityTitle: 'Talk 12: Continuing the Journey (Love Circles & Community)', talkCode: 'T12', presenterRole: 'all', status: 'upcoming', dialogueMinutes: 0 },
+  { id: 'sch-15', weekendId: 'wknd-feb-27', sortOrder: 15, dayNumber: 3, scheduledTime: '16:30', activityTitle: 'Closing Eucharistic Celebration & Renewal of Vows', presenterRole: 'priest', status: 'upcoming', dialogueMinutes: 0 },
 ];
 
 export const SEED_PRAYER_VIGIL: PrayerVigilSlot[] = [
-  { id: 'pv-1', weekendId: 'wknd-148', dayLabel: 'Friday Night', timeSlot: '20:00 - 22:00', volunteerCouple: 'Art & Nida Gonzales', parishOrCircle: 'BF Homes Love Circle', confirmed: true },
-  { id: 'pv-2', weekendId: 'wknd-148', dayLabel: 'Friday Night', timeSlot: '22:00 - 00:00', volunteerCouple: 'Rey & Beth Ocampo', parishOrCircle: 'Better Living Spiral', confirmed: true },
-  { id: 'pv-3', weekendId: 'wknd-148', dayLabel: 'Saturday', timeSlot: '00:00 - 03:00', volunteerCouple: 'Lito & Cora Ramos', parishOrCircle: 'Cathedral Circle', confirmed: true },
-  { id: 'pv-4', weekendId: 'wknd-148', dayLabel: 'Saturday', timeSlot: '03:00 - 06:00', volunteerCouple: 'Open Slot — Needs Volunteer', parishOrCircle: 'Unassigned', confirmed: false },
-  { id: 'pv-5', weekendId: 'wknd-148', dayLabel: 'Saturday', timeSlot: '06:00 - 09:00', volunteerCouple: 'Ernie & Gina Mercado', parishOrCircle: 'Las Piñas East Circle', confirmed: true },
-  { id: 'pv-6', weekendId: 'wknd-148', dayLabel: 'Saturday', timeSlot: '09:00 - 12:00', volunteerCouple: 'Tony & Bing Navarro', parishOrCircle: 'Muntinlupa Circle', confirmed: true },
-  { id: 'pv-7', weekendId: 'wknd-148', dayLabel: 'Saturday', timeSlot: '12:00 - 15:00', volunteerCouple: 'Vic & Marivic Aquino', parishOrCircle: 'BF Homes Love Circle', confirmed: true },
-  { id: 'pv-8', weekendId: 'wknd-148', dayLabel: 'Saturday', timeSlot: '15:00 - 18:00', volunteerCouple: 'Open Slot — Needs Volunteer', parishOrCircle: 'Unassigned', confirmed: false },
-  { id: 'pv-9', weekendId: 'wknd-148', dayLabel: 'Sunday', timeSlot: '08:00 - 12:00', volunteerCouple: 'Benjie & Susan Lim', parishOrCircle: 'San Antonio Circle', confirmed: true },
-  { id: 'pv-10', weekendId: 'wknd-148', dayLabel: 'Sunday', timeSlot: '12:00 - 17:00', volunteerCouple: 'DOP Community Intercessors', parishOrCircle: 'All Love Circles', confirmed: true },
+  { id: 'pv-1', weekendId: 'wknd-feb-27', dayLabel: 'Friday Night', timeSlot: '20:00 - 22:00', volunteerCouple: 'Art & Nida Gonzales', parishOrCircle: 'BF Homes Love Circle', confirmed: true },
+  { id: 'pv-2', weekendId: 'wknd-feb-27', dayLabel: 'Friday Night', timeSlot: '22:00 - 00:00', volunteerCouple: 'Rey & Beth Ocampo', parishOrCircle: 'Better Living Spiral', confirmed: true },
+  { id: 'pv-3', weekendId: 'wknd-feb-27', dayLabel: 'Saturday', timeSlot: '00:00 - 03:00', volunteerCouple: 'Lito & Cora Ramos', parishOrCircle: 'Cathedral Circle', confirmed: true },
+  { id: 'pv-4', weekendId: 'wknd-feb-27', dayLabel: 'Saturday', timeSlot: '03:00 - 06:00', volunteerCouple: 'Open Slot — Needs Volunteer', parishOrCircle: 'Unassigned', confirmed: false },
+  { id: 'pv-5', weekendId: 'wknd-feb-27', dayLabel: 'Saturday', timeSlot: '06:00 - 09:00', volunteerCouple: 'Ernie & Gina Mercado', parishOrCircle: 'Las Piñas East Circle', confirmed: true },
+  { id: 'pv-6', weekendId: 'wknd-feb-27', dayLabel: 'Saturday', timeSlot: '09:00 - 12:00', volunteerCouple: 'Tony & Bing Navarro', parishOrCircle: 'Muntinlupa Circle', confirmed: true },
+  { id: 'pv-7', weekendId: 'wknd-feb-27', dayLabel: 'Saturday', timeSlot: '12:00 - 15:00', volunteerCouple: 'Vic & Marivic Aquino', parishOrCircle: 'BF Homes Love Circle', confirmed: true },
+  { id: 'pv-8', weekendId: 'wknd-feb-27', dayLabel: 'Saturday', timeSlot: '15:00 - 18:00', volunteerCouple: 'Open Slot — Needs Volunteer', parishOrCircle: 'Unassigned', confirmed: false },
+  { id: 'pv-9', weekendId: 'wknd-feb-27', dayLabel: 'Sunday', timeSlot: '08:00 - 12:00', volunteerCouple: 'Benjie & Susan Lim', parishOrCircle: 'San Antonio Circle', confirmed: true },
+  { id: 'pv-10', weekendId: 'wknd-feb-27', dayLabel: 'Sunday', timeSlot: '12:00 - 17:00', volunteerCouple: 'DOP Community Intercessors', parishOrCircle: 'All Love Circles', confirmed: true },
 ];
 
 export const SEED_LOVE_CIRCLES: LoveCircle[] = [
@@ -452,11 +455,11 @@ export const SEED_FORMATION_PIPELINE: FormationCandidate[] = [
 ];
 
 export const SEED_LEDGER_ENTRIES: WeekendLedgerEntry[] = [
-  { id: 'led-1', weekendId: 'wknd-148', entryType: 'income', category: 'candidate_fees', description: 'Candidate Registration Fees (6 Couples - Partial/Full)', amount: 50000, recordedAt: '2026-11-24' },
-  { id: 'led-2', weekendId: 'wknd-148', entryType: 'income', category: 'love_offering', description: 'Community Love Offering & Sponsor Support', amount: 32500, recordedAt: '2026-11-25' },
-  { id: 'led-3', weekendId: 'wknd-148', entryType: 'expense', category: 'hotel_venue', description: 'Villa Silvina Retreat House Full Board (Rooms & Meals)', amount: 58000, recordedAt: '2026-11-22' },
-  { id: 'led-4', weekendId: 'wknd-148', entryType: 'expense', category: 'supplies', description: 'AO2019 Notebooks, Nametags, Candles & Palanca Kits', amount: 8400, recordedAt: '2026-11-24' },
-  { id: 'led-5', weekendId: 'wknd-148', entryType: 'expense', category: 'liturgy', description: 'Altar Flowers, Mass Stipend & Choir Stipend', amount: 4500, recordedAt: '2026-11-25' },
+  { id: 'led-1', weekendId: 'wknd-feb-27', entryType: 'income', category: 'candidate_fees', description: 'Candidate Registration Fees (6 Couples - Partial/Full)', amount: 50000, recordedAt: '2026-11-24' },
+  { id: 'led-2', weekendId: 'wknd-feb-27', entryType: 'income', category: 'love_offering', description: 'Community Love Offering & Sponsor Support', amount: 32500, recordedAt: '2026-11-25' },
+  { id: 'led-3', weekendId: 'wknd-feb-27', entryType: 'expense', category: 'hotel_venue', description: 'Villa Silvina Retreat House Full Board (Rooms & Meals)', amount: 58000, recordedAt: '2026-11-22' },
+  { id: 'led-4', weekendId: 'wknd-feb-27', entryType: 'expense', category: 'supplies', description: 'AO2019 Notebooks, Nametags, Candles & Palanca Kits', amount: 8400, recordedAt: '2026-11-24' },
+  { id: 'led-5', weekendId: 'wknd-feb-27', entryType: 'expense', category: 'liturgy', description: 'Altar Flowers, Mass Stipend & Choir Stipend', amount: 4500, recordedAt: '2026-11-25' },
 ];
 
 export const SEED_TICKET_CAMPAIGNS: TicketCampaign[] = [
@@ -552,10 +555,10 @@ export const SEED_TICKET_ASSIGNMENTS: TicketAssignment[] = [
 export const SEED_BOARD_MEETINGS: BoardMeeting[] = [
   {
     id: 'mtg-dec-2026',
-    title: "Monthly Board Meeting & WWME DOP DEC '26 Post-Mortem",
+    title: "Monthly Board Meeting & WWME DOP FEB '27 Weekend Sharing",
     meetingDate: '2026-12-13T14:00:00+08:00',
     venue: 'Diocesan Pastoral Center (Parañaque)',
-    agenda: "1. Opening Prayer & Gospel Reflection (Msgr. Rolly)\n2. WWME DOP DEC '26 Weekend Operations & Love Offering Report\n3. Quarterly Financial Stewardship & Cost Center Review\n4. WWME DOP FEB '27 Presenting Team & Venue Confirmation\n5. Q1 2027 Love Circle Joint Deepening (LCDJ) Calendar",
+    agenda: "1. Opening Prayer & Gospel Reflection (Msgr. Rolly)\n2. WWME DOP FEB '27 Weekend Journey & Love Offering Report\n3. Quarterly Financial Stewardship Review\n4. WWME DOP FEB '27 Presenting Team & Venue Confirmation\n5. Q1 2027 Love Circle Joint Deepening (LCDJ) Calendar",
     minutesUrl: 'https://drive.google.com/drive/folders/DOP_WWME_Board_Minutes_2026',
     driveSyncStatus: 'synced',
     attendees: ['Jonathan & Eden', 'Msgr. Rolly', 'Dado & Cory', 'Manny & Tessie', 'Rico & Liza', 'Bong & Marites', 'Noel & Grace'],
@@ -564,8 +567,8 @@ export const SEED_BOARD_MEETINGS: BoardMeeting[] = [
 
 export const SEED_ACTION_ITEMS: BoardActionItem[] = [
   { id: 'act-1', meetingId: 'mtg-dec-2026', description: 'Finalize Villa Silvina dietary list and CPAP room assignment for Mon & Lyn', ownerPillar: 'Pre-Weekend / Weekend', dueDate: '2026-12-02', completed: true },
-  { id: 'act-2', meetingId: 'mtg-dec-2026', description: "Finalize WWME DOP DEC '26 Weekend Cost Center reconciliation & Love Offering summary", ownerPillar: 'Finance', dueDate: '2026-12-10', completed: false },
-  { id: 'act-3', meetingId: 'mtg-dec-2026', description: "Upload WWME DOP DEC '26 nametag CSV and AO2019 run-sheet PDF to Google Drive", ownerPillar: 'Secretariat', dueDate: '2026-12-03', completed: true },
+  { id: 'act-2', meetingId: 'mtg-dec-2026', description: "Finalize WWME DOP FEB '27 Weekend Stewardship reconciliation & Love Offering summary", ownerPillar: 'Finance', dueDate: '2026-12-10', completed: false },
+  { id: 'act-3', meetingId: 'mtg-dec-2026', description: "Upload WWME DOP FEB '27 nametag CSV and AO2019 run-sheet PDF to Google Drive", ownerPillar: 'Secretariat', dueDate: '2026-12-03', completed: true },
   { id: 'act-4', meetingId: 'mtg-dec-2026', description: 'Complete Vatican Dicastery venue privacy audit before Friday arrival', ownerPillar: 'Safeguarding', dueDate: '2026-12-04', completed: false },
 ];
 
@@ -576,7 +579,7 @@ export const SEED_MESSENGER_TEMPLATES: MessengerTemplate[] = [
     id: 'tpl-welcome',
     name: 'Weekend Welcome & Packing Reminder',
     category: 'Weekend Welcome',
-    body: "✨💍 Dearest {{nickname_husband}} & {{nickname_wife}},\n\nWe are so excited to welcome you to **WWME DOP DEC '26** on **{{event_date}}** at **{{venue}}**! 🌿⛰️\n\n📋 Quick Reminders:\n• Check-in starts at 6:30 PM (light dinner will be served)\n• Bring a cozy jacket for cool evening weather 🧥\n• Personal medications & comfortable casual attire\n\nOur whole community from {{parish}} and across the diocese is already praying for a grace-filled weekend for both of you! See you soon! 💙💛",
+    body: "✨💍 Dearest {{nickname_husband}} & {{nickname_wife}},\n\nWe are so excited to welcome you to **WWME DOP FEB '27** on **{{event_date}}** at **{{venue}}**! 🌿⛰️\n\n📋 Quick Reminders:\n• Check-in starts at 6:30 PM (light dinner will be served)\n• Bring a cozy jacket for cool evening weather 🧥\n• Personal medications & comfortable casual attire\n\nOur whole community from {{parish}} and across the diocese is already praying for a grace-filled weekend for both of you! See you soon! 💙💛",
   },
   {
     id: 'tpl-board',
@@ -588,7 +591,7 @@ export const SEED_MESSENGER_TEMPLATES: MessengerTemplate[] = [
     id: 'tpl-vigil',
     name: '24-Hour Prayer Vigil Call to Intercessors',
     category: 'Prayer Vigil',
-    body: "🕯️🙏 Dear {{nickname_husband}} & {{nickname_wife}},\n\n**WWME DOP DEC '26** is happening on **{{event_date}}** at **{{venue}}**! We still have open slots in our **24-Hour Prayer Vigil Matrix** to lift up our candidate couples, presenting teams, and priests in continuous prayer. ✝️\n\nCan we count on your Love Circle to cover an hour of intercession? Reply here or claim your slot on the WWME Philippines Web Portal! 💛💙",
+    body: "🕯️🙏 Dear {{nickname_husband}} & {{nickname_wife}},\n\n**WWME DOP FEB '27** is happening on **{{event_date}}** at **{{venue}}**! We still have open slots in our **24-Hour Prayer Vigil** to lift up our candidate couples, presenting teams, and priests in continuous prayer. ✝️\n\nCan we count on your Love Circle to cover an hour of intercession? Reply here or claim your slot on the WWME Philippines Web Portal! 💛💙",
   },
   {
     id: 'tpl-stewardship',
@@ -601,7 +604,7 @@ export const SEED_MESSENGER_TEMPLATES: MessengerTemplate[] = [
 export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
   {
     id: 'sg-1',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     venueName: 'Villa Silvina Retreat House, Tagaytay',
     checklistItem: 'Private couple rooms verified with functional interior locks and unobstructed exits',
     standardRef: 'Vatican Dicastery',
@@ -611,7 +614,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
   },
   {
     id: 'sg-2',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     venueName: 'Villa Silvina Retreat House, Tagaytay',
     checklistItem: 'Clear sightlines and glass-panel doors in counseling/reconciliation rooms for pastoral safety',
     standardRef: 'Vatican Dicastery',
@@ -621,7 +624,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
   },
   {
     id: 'sg-3',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     venueName: 'Villa Silvina Retreat House, Tagaytay',
     checklistItem: 'Emergency medical kit, nearest hospital route (Tagaytay Medical Center), and 24/7 duty contact posted',
     standardRef: 'Asian Secretariat',
@@ -631,7 +634,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
   },
   {
     id: 'sg-4',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     venueName: 'Villa Silvina Retreat House, Tagaytay',
     checklistItem: 'All Presenting & Service Team couples signed annual WWME Safe Environment Code of Conduct',
     standardRef: 'Asian Secretariat',
@@ -639,7 +642,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
   },
   {
     id: 'sg-5',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     venueName: 'Villa Silvina Retreat House, Tagaytay',
     checklistItem: 'Confidentiality & Data Privacy notice briefed to Secretariat and Bell Ringer support staff',
     standardRef: 'Vatican Dicastery',

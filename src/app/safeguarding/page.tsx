@@ -119,7 +119,7 @@ export default function SafeguardingVaultPage() {
             <ReadOnlyBadge module="safeguarding" />
           </div>
           <p className="text-sm font-light text-[#53565A]/85 sm:font-normal">
-            Vatican Dicastery for Laity, Family and Life & Asian Secretariat venue standards + E2E encrypted incident triage
+            Vatican Dicastery for Laity, Family and Life & Asian Secretariat venue standards + E2E encrypted pastoral care log
           </p>
         </div>
         <Badge variant={hasVaultAccess ? 'teal' : 'crimson'}>
@@ -214,7 +214,7 @@ export default function SafeguardingVaultPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <KeyRound className="h-4 w-4 text-[#F0B323]" />
-                Encrypted Confidential Intake (AES-256-GCM)
+                Encrypted Confidential Care Report (AES-256-GCM)
               </CardTitle>
               <CardDescription>
                 Payload is encrypted client-side in your browser before persistence. Visible only to ZET Priest & Safeguarding Officer.
@@ -224,7 +224,7 @@ export default function SafeguardingVaultPage() {
               <form onSubmit={handleSubmitIncident} className="space-y-4">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#53565A]">
-                    Triage Severity Level
+                    Pastoral Priority Level
                   </label>
                   <Select
                     value={severity}
@@ -260,7 +260,7 @@ export default function SafeguardingVaultPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <ShieldAlert className="h-4 w-4 text-[#CB333B]" />
-                Sealed Incident Triage Log ({incidents.length})
+                Sealed Pastoral Care Log ({incidents.length})
               </CardTitle>
               <CardDescription>
                 Stored as AES-GCM ciphertext; click Reveal to inspect in authorized session

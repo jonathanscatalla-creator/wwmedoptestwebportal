@@ -12,6 +12,7 @@ export type ModuleKey =
   | 'weekend'
   | 'scheduler'
   | 'continuity'
+  | 'library'
   | 'finance'
   | 'secretariat'
   | 'messenger'
@@ -40,6 +41,7 @@ export interface WeekendBatch {
   startDate: string;
   endDate: string;
   status: WeekendStatus;
+  classPhotoUrl?: string;
   driveFolderId?: string;
   driveFolderPath?: string;
 }
@@ -382,3 +384,37 @@ export interface CandidatePrayerCouple {
   guidelinesSent: boolean;
   letterSubmitted: boolean;
 }
+
+export type LibraryDocCategory = 'enrichment_module' | 'weekend_talk_mentality';
+
+export type WeekendTalkSet =
+  | 'all'
+  | 'set_1'
+  | 'set_2'
+  | 'set_3'
+  | 'presenting_priest'
+  | 'coordinating_couple';
+
+export type EnrichmentSubCategory =
+  | 'LCDJ Modules'
+  | 'Anniversary Talks'
+  | 'Dialogue Refreshers'
+  | 'Liturgical Guides';
+
+export interface LibraryDocument {
+  id: string;
+  category: LibraryDocCategory;
+  subCategory?: EnrichmentSubCategory;
+  title: string;
+  talkNumber?: number | null;
+  targetSet: WeekendTalkSet;
+  versionLabel: string;
+  description: string;
+  googleDocUrl: string;
+  googleDocId?: string;
+  driveFolderId?: string;
+  downloadBackupUrl?: string;
+  createdBy?: string;
+  updatedAt: string;
+}
+

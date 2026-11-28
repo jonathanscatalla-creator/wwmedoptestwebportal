@@ -117,10 +117,10 @@ export default function MessengerBridgePage() {
           module 5 • communications bridge
         </p>
         <h1 className="mt-1 font-heading text-2xl font-medium tracking-tight text-[#53565A] lowercase sm:text-3xl">
-          facebook messenger broadcast & template engine
+          facebook messenger community messages & templates
         </h1>
         <p className="text-sm font-light text-[#53565A]/85 sm:font-normal">
-          Curated, warm WWME broadcasts with live variable replacement, emojis, one-click clipboard copy, and webhook dispatch
+          Curated, warm WWME messages with live variable replacement, emojis, one-click clipboard copy, and direct Messenger send
         </p>
       </div>
 
@@ -301,7 +301,7 @@ export default function MessengerBridgePage() {
                   onClick={handleDispatchWebhook}
                 >
                   <Send className="h-4 w-4" />
-                  {dispatching ? 'Dispatching...' : 'Send via Webhook'}
+                  {dispatching ? 'Sending...' : 'Send via Messenger'}
                 </Button>
               </div>
             </div>

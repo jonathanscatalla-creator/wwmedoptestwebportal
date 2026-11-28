@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Camera,
   CheckCircle2,
   Circle,
   ClipboardCheck,
@@ -17,6 +18,7 @@ import {
   Search,
   Send,
   Sparkles,
+  Upload,
   Users,
 } from 'lucide-react';
 import {
@@ -33,7 +35,14 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PermissionGate, ReadOnlyBadge } from '@/components/auth/PermissionGate';
-import { cn, downloadCSV, formatPHP, formatWeekendName } from '@/lib/utils';
+import {
+  cn,
+  downloadCSV,
+  formatPHP,
+  formatWeekendName,
+  formatWeekendTitleName,
+  getDaysUntilWeekend,
+} from '@/lib/utils';
 import type {
   CandidatePipelineStage,
   RegFeeStatus,
@@ -80,6 +89,9 @@ export default function WeekendLifecyclePage() {
   const weekends = useCommunioStore((s) => s.weekends);
   const activeWeekendId = useCommunioStore((s) => s.activeWeekendId);
   const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
+  const updateWeekendClassPhoto = useCommunioStore((s) => s.updateWeekendClassPhoto);
+  const updateWeekendStatus = useCommunioStore((s) => s.updateWeekendStatus);
+  const classPhotoInputRef = useRef<HTMLInputElement | null>(null);
   const candidates = useCommunioStore((s) => s.candidates);
   const addCandidate = useCommunioStore((s) => s.addCandidate);
   const updateCandidatePayment = useCommunioStore((s) => s.updateCandidatePayment);
@@ -240,11 +252,11 @@ export default function WeekendLifecyclePage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium tracking-wide text-[#CB333B] lowercase">
-            weekend lifecycle engine • pre-weekend, on-site & post-weekend
+            weekend journey • pre-weekend, weekend experience & post-weekend
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="mt-1 font-heading text-2xl font-medium tracking-tight text-[#53565A] lowercase sm:text-3xl">
-              weekend operations & ao2019 run-sheet
+              weekend journey & ao2019 run-sheet
             </h1>
             <ReadOnlyBadge module="weekends" />
           </div>
@@ -270,7 +282,7 @@ export default function WeekendLifecyclePage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#CB333B] px-4 text-xs font-medium text-white shadow-sm hover:bg-[#B02A31]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[#F0B323]" />
-            7-Track Pre-Weekend Engine
+            7-Track Pre-Weekend Preparation
           </Link>
           <Button variant="outline" size="sm" onClick={handleExportNametagsCSV}>
             <Download className="h-3.5 w-3.5" />
@@ -283,26 +295,143 @@ export default function WeekendLifecyclePage() {
         </div>
       </div>
 
-      {/* 3-Phase Lifecycle Stepper */}
+      {/* Weekend Splash Banner: Filipino Couple (Upcoming) vs. Class Photo (Completed) */}
+      {(() => {
+        const isCompleted = activeWeekend.status === 'completed';
+        const daysUntil = getDaysUntilWeekend(activeWeekend.startDate);
+        const titleName = formatWeekendTitleName(activeWeekend.startDate);
+        const displayPhoto = isCompleted
+          ? activeWeekend.classPhotoUrl || null
+          : '/images/filipino-couple-upcoming.jpg';
+
+        const handleClassPhotoFile = (e: ChangeEvent<HTMLInputElement>) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') {
+              updateWeekendClassPhoto(activeWeekend.id, reader.result);
+            }
+          };
+          reader.readAsDataURL(file);
+          e.target.value = '';
+        };
+
+        return (
+          <Card accentStrip={isCompleted ? 'teal' : 'red'} className="overflow-hidden">
+            <div className="relative h-64 w-full bg-[#F5F5F3] sm:h-80">
+              {displayPhoto ? (
+                <img
+                  src={displayPhoto}
+                  alt={
+                    isCompleted
+                      ? `${titleName} Weekend Class Photo`
+                      : `Upcoming ${titleName} Weekend`
+                  }
+                  className="h-full w-full object-cover object-center"
+                />
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center">
+                  <Camera className="h-10 w-10 text-[#53565A]/40" />
+                  <p className="font-heading text-base font-semibold text-[#53565A]">
+                    No Class Photo Loaded Yet for {titleName}
+                  </p>
+                  <p className="text-xs text-[#53565A]/75">
+                    Click &ldquo;Load Class Photo&rdquo; below to upload the batch group photo for this completed Weekend.
+                  </p>
+                </div>
+              )}
+
+              {/* Subtle bottom gradient overlay for crisp text legibility */}
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-900/80 via-slate-900/35 to-transparent p-5 text-white sm:p-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isCompleted ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00A3AD] px-3 py-0.5 text-xs font-semibold text-white shadow-xs">
+                          <Camera className="h-3.5 w-3.5" />
+                          Weekend Completed • Class Photo
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0B323] px-3 py-0.5 text-xs font-semibold text-slate-900 shadow-xs">
+                          <Clock className="h-3.5 w-3.5 text-[#CB333B]" />
+                          {daysUntil} {daysUntil === 1 ? 'day' : 'days'} to {titleName} Weekend
+                        </span>
+                      )}
+                      {!isCompleted && activeWeekend.classPhotoUrl && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-xs">
+                          Class photo pre-loaded (displays once completed)
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="font-heading text-xl font-semibold tracking-tight text-white sm:text-2xl">
+                      {titleName} Weekend — {activeWeekend.theme}
+                    </h2>
+                    <p className="text-xs text-white/90">
+                      {activeWeekend.venueName} • {activeWeekend.startDate} to {activeWeekend.endDate}
+                    </p>
+                  </div>
+
+                  {/* Class Photo Upload & Status Controls */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={classPhotoInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleClassPhotoFile}
+                    />
+                    <PermissionGate module="weekends">
+                      <Button
+                        size="sm"
+                        variant="gold"
+                        onClick={() => classPhotoInputRef.current?.click()}
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        {activeWeekend.classPhotoUrl ? 'Replace Class Photo' : 'Load Class Photo'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-white/70 bg-white/95 text-[#53565A] hover:bg-white"
+                        onClick={() =>
+                          updateWeekendStatus(
+                            activeWeekend.id,
+                            isCompleted ? 'active' : 'completed'
+                          )
+                        }
+                      >
+                        {isCompleted ? 'Reopen as Upcoming' : 'Mark Weekend Done'}
+                      </Button>
+                    </PermissionGate>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Card>
+        );
+      })()}
+
+      {/* 3-Phase Weekend Journey Stepper */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[
           {
             id: 'pre' as const,
             badge: 'Phase 1',
-            title: 'Pre-Weekend Readiness',
-            subtitle: `${batchCandidates.length} Candidates • Team • Prayer Vigil`,
+            title: 'Pre-Weekend Preparation',
+            subtitle: `${batchCandidates.length} Candidate Couples • Team • Prayer Vigil`,
           },
           {
             id: 'onsite' as const,
             badge: 'Phase 2',
-            title: 'On-the-Day Execution',
-            subtitle: `AO2019 Run-Sheet • Check-In • Liturgy`,
+            title: 'Weekend Experience',
+            subtitle: `AO2019 Run-Sheet • Welcome • Liturgy`,
           },
           {
             id: 'post' as const,
             badge: 'Phase 3',
             title: 'Post-Weekend & Salubong',
-            subtitle: `Salubong • Directory Graduation • P&L`,
+            subtitle: `Salubong • Community Welcome • Stewardship`,
           },
         ].map((p) => {
           const active = phase === p.id;
@@ -342,7 +471,7 @@ export default function WeekendLifecyclePage() {
         <div className="space-y-5">
           <div className="flex gap-2 overflow-x-auto pb-1">
             {[
-              { id: 'pipeline', label: `Candidate Pipeline (${batchCandidates.length})`, icon: Users },
+              { id: 'pipeline', label: `Candidate Couples (${batchCandidates.length})`, icon: Users },
               { id: 'teams', label: 'Presenting & Auxiliary Team', icon: CheckCircle2 },
               { id: 'vigil', label: '24-Hr Prayer Vigil & Palanca', icon: Heart },
             ].map((t) => {
@@ -391,9 +520,9 @@ export default function WeekendLifecyclePage() {
               <Card accentStrip="red">
                 <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <CardTitle>Candidate Registration Pipeline — {activeWeekendName}</CardTitle>
+                    <CardTitle>Candidate Couple Journey — {activeWeekendName}</CardTitle>
                     <CardDescription>
-                      Funnel progression, sponsoring couples, dietary/mobility alerts, rooming, and fees
+                      Sponsoring journey, sponsoring couples, dietary/mobility notes, rooming, and registration support
                     </CardDescription>
                   </div>
                   <PermissionGate module="weekends">
@@ -503,7 +632,7 @@ export default function WeekendLifecyclePage() {
                         <tr className="border-b border-gray-100 text-xs uppercase text-[#53565A]/70">
                           <th className="pb-2.5 font-medium">Room</th>
                           <th className="pb-2.5 font-medium">Couple & Sponsor</th>
-                          <th className="pb-2.5 font-medium">Pipeline Stage</th>
+                          <th className="pb-2.5 font-medium">Journey Step</th>
                           <th className="pb-2.5 font-medium">Dietary / Mobility</th>
                           <th className="pb-2.5 font-medium">Payment</th>
                           <th className="pb-2.5 text-right font-medium">Palanca</th>
@@ -671,9 +800,9 @@ export default function WeekendLifecyclePage() {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               <Card accentStrip="teal" className="lg:col-span-2">
                 <CardHeader>
-                  <CardTitle>24-Hour Prayer Vigil Matrix</CardTitle>
+                  <CardTitle>24-Hour Prayer Vigil Schedule</CardTitle>
                   <CardDescription>
-                    Continuous intercession with 2-hour automated reminder dispatch tracking
+                    Continuous intercession with 2-hour automated prayer reminder tracking
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="divide-y divide-gray-100 p-0">
@@ -1013,7 +1142,7 @@ export default function WeekendLifecyclePage() {
                 <div>
                   <CardTitle>Liturgical & Sacristy Preparation Checklist</CardTitle>
                   <CardDescription>
-                    Mass vestments, hosts, wine, Roman Missal, and quiet reconciliation room readiness for Team Priest
+                    Mass vestments, hosts, wine, Roman Missal, and quiet reconciliation room preparation for Team Priest
                   </CardDescription>
                 </div>
                 <Badge variant="teal">
@@ -1100,7 +1229,7 @@ export default function WeekendLifecyclePage() {
                   href="/finance"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#CB333B] hover:underline"
                 >
-                  Proceed to Weekend P&L Financial Closeout <ArrowRight className="h-3.5 w-3.5" />
+                  Proceed to Weekend Stewardship Summary <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </CardContent>

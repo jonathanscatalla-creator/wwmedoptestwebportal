@@ -745,8 +745,8 @@ export default function SchedulerPage() {
                   href="/weekend"
                   className="flex items-center justify-between rounded-2xl border border-[#CB333B]/30 bg-[#CB333B]/5 px-4 py-3 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B]/10"
                 >
-                  <span>Linked to 3-Phase Weekend Lifecycle Engine</span>
-                  <span>Open Weekend Ops →</span>
+                  <span>Linked to Weekend Journey Guide</span>
+                  <span>Open Weekend Journey →</span>
                 </Link>
               )}
 

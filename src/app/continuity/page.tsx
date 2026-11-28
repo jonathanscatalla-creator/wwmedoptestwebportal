@@ -159,7 +159,7 @@ export default function ContinuityPage() {
         {[
           { id: 'directory', label: `Couples Directory (${encounteredCouples.length})`, icon: Users },
           { id: 'circles', label: `Love Circles & LCDJ (${loveCircles.length})`, icon: HeartHandshake },
-          { id: 'formation', label: 'Presenting Team Pipeline', icon: BookOpenCheck },
+          { id: 'formation', label: 'Presenting Team Discernment', icon: BookOpenCheck },
         ].map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;

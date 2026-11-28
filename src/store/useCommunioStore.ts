@@ -15,6 +15,7 @@ import type {
   EventRsvp,
   FormationCandidate,
   FormationStage,
+  LibraryDocument,
   LiturgyChecklistItem,
   LoveCircle,
   MessengerTemplate,
@@ -69,6 +70,7 @@ import {
   SEED_PRAYER_COUPLES,
   SEED_PRE_WEEKEND_TASKS,
 } from '@/lib/pre-weekend';
+import { SEED_LIBRARY_DOCUMENTS } from '@/lib/library-seed';
 
 function addMinutesToTime(hhmm: string, deltaMinutes: number): string {
   const [h, m] = hhmm.split(':').map(Number);
@@ -86,6 +88,8 @@ interface CommunioState {
   weekends: WeekendBatch[];
   activeWeekendId: string;
   setActiveWeekendId: (id: string) => void;
+  updateWeekendClassPhoto: (weekendId: string, classPhotoUrl: string) => void;
+  updateWeekendStatus: (weekendId: string, status: WeekendBatch['status']) => void;
   weekendTeams: WeekendTeamAssignment[];
   updateTeamAssignment: (weekendId: string, roleType: TeamRoleType, coupleOrPriestName: string, contactPhone: string) => void;
   candidates: CandidateCouple[];
@@ -177,6 +181,12 @@ interface CommunioState {
   prayerCouplePairings: CandidatePrayerCouple[];
   togglePrayerGuidelinesSent: (candidateId: string) => void;
 
+  // Outline & Mentality Document Library
+  libraryDocuments: LibraryDocument[];
+  addLibraryDocument: (doc: Omit<LibraryDocument, 'id' | 'updatedAt'>) => void;
+  updateLibraryDocument: (id: string, patch: Partial<Omit<LibraryDocument, 'id'>>) => void;
+  deleteLibraryDocument: (id: string) => void;
+
   resetDemoData: () => void;
 }
 
@@ -187,8 +197,20 @@ export const useCommunioStore = create<CommunioState>()(
       setActiveRole: (role) => set({ activeRole: role }),
 
       weekends: SEED_WEEKENDS,
-      activeWeekendId: 'wknd-148',
+      activeWeekendId: 'wknd-feb-27',
       setActiveWeekendId: (id) => set({ activeWeekendId: id }),
+      updateWeekendClassPhoto: (weekendId, classPhotoUrl) =>
+        set((state) => ({
+          weekends: state.weekends.map((w) =>
+            w.id === weekendId ? { ...w, classPhotoUrl } : w
+          ),
+        })),
+      updateWeekendStatus: (weekendId, status) =>
+        set((state) => ({
+          weekends: state.weekends.map((w) =>
+            w.id === weekendId ? { ...w, status } : w
+          ),
+        })),
 
       weekendTeams: SEED_WEEKEND_TEAMS,
       updateTeamAssignment: (weekendId, roleType, coupleOrPriestName, contactPhone) =>
@@ -503,10 +525,35 @@ export const useCommunioStore = create<CommunioState>()(
           ),
         })),
 
+      libraryDocuments: SEED_LIBRARY_DOCUMENTS,
+      addLibraryDocument: (doc) =>
+        set((state) => ({
+          libraryDocuments: [
+            {
+              ...doc,
+              id: `lib-${Date.now()}`,
+              updatedAt: new Date().toISOString().slice(0, 10),
+            },
+            ...state.libraryDocuments,
+          ],
+        })),
+      updateLibraryDocument: (id, patch) =>
+        set((state) => ({
+          libraryDocuments: state.libraryDocuments.map((d) =>
+            d.id === id
+              ? { ...d, ...patch, updatedAt: new Date().toISOString().slice(0, 10) }
+              : d
+          ),
+        })),
+      deleteLibraryDocument: (id) =>
+        set((state) => ({
+          libraryDocuments: state.libraryDocuments.filter((d) => d.id !== id),
+        })),
+
       resetDemoData: () =>
         set({
           weekends: SEED_WEEKENDS,
-          activeWeekendId: 'wknd-148',
+          activeWeekendId: 'wknd-feb-27',
           weekendTeams: SEED_WEEKEND_TEAMS,
           candidates: SEED_CANDIDATES,
           scheduleItems: SEED_SCHEDULE,
@@ -527,10 +574,11 @@ export const useCommunioStore = create<CommunioState>()(
           preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
           palancaManifests: SEED_PALANCA_MANIFESTS,
           prayerCouplePairings: SEED_PRAYER_COUPLES,
+          libraryDocuments: SEED_LIBRARY_DOCUMENTS,
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v7',
+      name: 'wwme-ph-portal-store-v8',
     }
   )
 );

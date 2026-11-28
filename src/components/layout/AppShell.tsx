@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Bell,
+  BookOpen,
   CalendarClock,
   CalendarDays,
   Coins,
@@ -17,7 +18,12 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { cn, formatWeekendName } from '@/lib/utils';
+import {
+  cn,
+  formatWeekendTitleName,
+  getDaysUntilWeekend,
+  getNextUpcomingWeekend,
+} from '@/lib/utils';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { canAccessConfidentialVault, DEMO_BOARD_PROFILES, ROLE_METADATA } from '@/lib/rbac';
 import type { ModuleKey, UserRole } from '@/types/communio';
@@ -35,6 +41,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'weekend', href: '/weekend', label: 'Weekend', shortLabel: 'Weekend', icon: CalendarClock },
   { key: 'scheduler', href: '/scheduler', label: 'Scheduler', shortLabel: 'Calendar', icon: CalendarDays },
   { key: 'continuity', href: '/continuity', label: 'Continuity', shortLabel: 'Community', icon: HeartHandshake },
+  { key: 'library', href: '/library', label: 'Library', shortLabel: 'Library', icon: BookOpen },
   { key: 'finance', href: '/finance', label: 'Finance', shortLabel: 'Finance', icon: Coins },
   { key: 'secretariat', href: '/secretariat', label: 'Secretariat', shortLabel: 'Secretariat', icon: FolderSync },
   { key: 'messenger', href: '/messenger', label: 'Messenger', shortLabel: 'Messenger', icon: MessageSquareShare },
@@ -49,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setActiveRole = useCommunioStore((s) => s.setActiveRole);
   const weekends = useCommunioStore((s) => s.weekends);
   const activeWeekendId = useCommunioStore((s) => s.activeWeekendId);
-  const scheduleItems = useCommunioStore((s) => s.scheduleItems);
+  const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
   const preWeekendTasks = useCommunioStore((s) => s.preWeekendTasks);
 
   useEffect(() => {
@@ -64,39 +71,39 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   const activeWeekend = weekends.find((w) => w.id === activeWeekendId) ?? weekends[0];
+  const upcomingWeekend = getNextUpcomingWeekend(weekends);
+  const daysUntilUpcoming = upcomingWeekend ? getDaysUntilWeekend(upcomingWeekend.startDate) : null;
+  const countdownTitle = upcomingWeekend
+    ? `${daysUntilUpcoming} ${daysUntilUpcoming === 1 ? 'day' : 'days'} to ${formatWeekendTitleName(upcomingWeekend.startDate)} Weekend`
+    : null;
+
   const urgentAlertsCount = preWeekendTasks.filter(
     (t) =>
       t.weekendId === activeWeekend?.id &&
       t.status !== 'completed' &&
       (t.urgency === 'critical' || t.urgency === 'overdue' || t.urgency === 'warning')
   ).length;
-  const liveTalk = scheduleItems.find(
-    (s) => s.weekendId === activeWeekend?.id && (s.status === 'dialogue_active' || s.status === 'in_progress')
-  );
   const activeProfile = DEMO_BOARD_PROFILES.find((p) => p.role === activeRole) ?? DEMO_BOARD_PROFILES[0];
   const roleMeta = ROLE_METADATA[activeRole];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FAFAF8] text-[#53565A]">
-      {/* Top Active Weekend Alert Strip */}
-      {activeWeekend && (
+      {/* Top Upcoming Weekend Countdown Strip */}
+      {upcomingWeekend && countdownTitle && (
         <div className="bg-[#CB333B] text-white">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-6">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F0B323] px-2.5 py-0.5 text-[11px] font-semibold text-slate-900">
-                {formatWeekendName(activeWeekend.startDate)} • LIVE
+              <Link
+                href="/weekend"
+                onClick={() => setActiveWeekendId(upcomingWeekend.id)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F0B323] px-3 py-0.5 text-xs font-semibold text-slate-900 shadow-xs transition-colors hover:bg-[#D89E1A]"
+              >
+                <CalendarClock className="h-3.5 w-3.5" />
+                {countdownTitle}
+              </Link>
+              <span className="hidden sm:inline truncate font-normal text-white/95">
+                {upcomingWeekend.venueName} • {upcomingWeekend.startDate}
               </span>
-              <span className="truncate font-normal text-white/95">
-                {liveTalk
-                  ? `${liveTalk.talkCode ? `${liveTalk.talkCode} • ` : ''}${liveTalk.activityTitle}`
-                  : activeWeekend.venueName}
-              </span>
-              {liveTalk?.status === 'dialogue_active' && (
-                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-[#F0B323]">
-                  <span className="h-2 w-2 rounded-full bg-[#F0B323] animate-pulse" />
-                  10/10 dialogue ongoing
-                </span>
-              )}
             </div>
             <div className="flex items-center gap-3">
               <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-white/85">
@@ -105,10 +112,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
               <Link
                 href="/weekend"
+                onClick={() => setActiveWeekendId(upcomingWeekend.id)}
                 className="inline-flex items-center gap-1 font-medium text-[#F0B323] hover:underline whitespace-nowrap"
               >
                 <Bell className="h-3 w-3" />
-                open run-sheet →
+                open weekend page →
               </Link>
             </div>
           </div>
@@ -254,7 +262,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Mobile Bottom Navigation"
         className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-gray-100 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-md md:hidden"
       >
-        {[NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[2], NAV_ITEMS[4], NAV_ITEMS[5]].map((item) => {
+        {NAV_ITEMS.filter((i) =>
+          ['overview', 'weekend', 'library', 'finance', 'secretariat'].includes(i.key)
+        ).map((item) => {
           const Icon = item.icon;
           const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
           return (

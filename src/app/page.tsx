@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Bell,
+  BookOpen,
   CalendarClock,
   CheckCircle2,
   Coins,
@@ -26,13 +27,21 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
-import { formatPHP, formatWeekendName, getWeddingMilestone } from '@/lib/utils';
+import {
+  formatPHP,
+  formatWeekendName,
+  formatWeekendTitleName,
+  getDaysUntilWeekend,
+  getNextUpcomingWeekend,
+  getWeddingMilestone,
+} from '@/lib/utils';
 import { canAccessConfidentialVault, ROLE_METADATA } from '@/lib/rbac';
 
 export default function BoardOverviewPage() {
   const activeRole = useCommunioStore((s) => s.activeRole);
   const weekends = useCommunioStore((s) => s.weekends);
   const activeWeekendId = useCommunioStore((s) => s.activeWeekendId);
+  const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
   const candidates = useCommunioStore((s) => s.candidates);
   const scheduleItems = useCommunioStore((s) => s.scheduleItems);
   const prayerVigilSlots = useCommunioStore((s) => s.prayerVigilSlots);
@@ -43,6 +52,8 @@ export default function BoardOverviewPage() {
   const safeguardingAudits = useCommunioStore((s) => s.safeguardingAudits);
 
   const activeWeekend = weekends.find((w) => w.id === activeWeekendId) ?? weekends[0];
+  const upcomingWeekend = getNextUpcomingWeekend(weekends);
+  const daysUntilUpcoming = upcomingWeekend ? getDaysUntilWeekend(upcomingWeekend.startDate) : null;
   const activeWeekendName = formatWeekendName(activeWeekend.startDate);
   const batchCandidates = candidates.filter((c) => c.weekendId === activeWeekend.id);
   const paidCandidates = batchCandidates.filter((c) => c.regFeeStatus === 'paid').length;
@@ -76,7 +87,7 @@ export default function BoardOverviewPage() {
               live your best life in love • wwme philippines web portal
             </p>
             <h1 className="mt-1 font-heading text-2xl font-medium tracking-tight text-[#53565A] lowercase sm:text-3xl">
-              ecclesial board command center
+              ecclesial board home
             </h1>
             <p className="mt-1.5 text-sm font-light text-[#53565A]/85 sm:font-normal">
               Co-responsibility uniting the Sacraments of Matrimony and Holy Orders — signed in as{' '}
@@ -84,12 +95,22 @@ export default function BoardOverviewPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
+            {upcomingWeekend && daysUntilUpcoming !== null && (
+              <Link
+                href="/weekend"
+                onClick={() => setActiveWeekendId(upcomingWeekend.id)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#F0B323] px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition-all hover:bg-[#D89E1A] hover:shadow"
+              >
+                <CalendarClock className="h-4 w-4 text-[#CB333B]" />
+                {daysUntilUpcoming} {daysUntilUpcoming === 1 ? 'day' : 'days'} to {formatWeekendTitleName(upcomingWeekend.startDate)} Weekend
+              </Link>
+            )}
             <Link
               href={`/weekends/${activeWeekend.id}/pre-weekend`}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#CB333B] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#B02A31] hover:shadow"
             >
               <Bell className="h-4 w-4 text-[#F0B323]" />
-              Pre-Weekend Orchestrator
+              Pre-Weekend Preparation
             </Link>
             <Link
               href="/weekend"
@@ -147,7 +168,7 @@ export default function BoardOverviewPage() {
             <CardHeader className="flex-row items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <CardTitle>{activeWeekendName} — Live Operations</CardTitle>
+                  <CardTitle>{activeWeekendName} — Weekend Journey</CardTitle>
                   <Badge variant="yellow">AO2019</Badge>
                 </div>
                 <CardDescription>
@@ -190,7 +211,7 @@ export default function BoardOverviewPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5">
-                  <p className="text-xs text-[#53565A]/75">Palanca Readiness</p>
+                  <p className="text-xs text-[#53565A]/75">Palanca Love Letters</p>
                   <p className="mt-1 font-heading text-lg font-semibold text-slate-800 tabular-nums">
                     {batchCandidates.filter((c) => c.palancaReceived).length} / {batchCandidates.length} Couples
                   </p>
@@ -218,7 +239,7 @@ export default function BoardOverviewPage() {
           <Card accentStrip="yellow">
             <CardHeader className="flex-row items-center justify-between gap-4">
               <div>
-                <CardTitle>Financial Stewardship — {activeWeekendName} Cost Center</CardTitle>
+                <CardTitle>Financial Stewardship — {activeWeekendName} Summary</CardTitle>
                 <CardDescription>
                   Candidate fees, community love offerings, venue billing, and supplies
                 </CardDescription>
@@ -374,10 +395,11 @@ export default function BoardOverviewPage() {
       </div>
 
       {/* Quick Pillar Matrix */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
         {[
-          { href: '/weekend', label: 'Weekend Ops', icon: CalendarClock, color: 'text-[#CB333B]' },
+          { href: '/weekend', label: 'Weekend Journey', icon: CalendarClock, color: 'text-[#CB333B]' },
           { href: '/continuity', label: 'Continuity', icon: HeartHandshake, color: 'text-[#00A3AD]' },
+          { href: '/library', label: 'Doc Library', icon: BookOpen, color: 'text-[#00A3AD]' },
           { href: '/finance', label: 'Finance', icon: Coins, color: 'text-[#F0B323]' },
           { href: '/secretariat', label: 'Secretariat', icon: FolderSync, color: 'text-[#53565A]' },
           { href: '/messenger', label: 'Messenger', icon: MessageSquareShare, color: 'text-[#F68D2E]' },

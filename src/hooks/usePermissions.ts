@@ -2,11 +2,12 @@
 
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { DEMO_BOARD_PROFILES } from '@/lib/rbac';
-import type { EventType } from '@/types/communio';
+import type { EventType, LibraryDocCategory } from '@/types/communio';
 
 export type ModuleName =
   | 'weekends'
   | 'continuity'
+  | 'library'
   | 'finance'
   | 'secretariat'
   | 'scheduler'
@@ -15,6 +16,7 @@ export type ModuleName =
 export const PILLAR_OWNER_LABELS: Record<ModuleName, string> = {
   weekends: 'Pre-Weekend / Weekend Pillar',
   continuity: 'Post-Weekend / Continuity Pillar',
+  library: 'All Board (Enrichments) • ZET Only (Weekend Mentalities)',
   finance: 'Finance Pillar',
   secretariat: 'Secretariat Pillar',
   scheduler: 'Secretariat & ZET',
@@ -34,6 +36,10 @@ export function usePermissions() {
   const canEdit = (module: ModuleName): boolean => {
     if (module === 'safeguarding') {
       return role === 'safeguarding' || role === 'zet_priest';
+    }
+    if (module === 'library') {
+      // Tier 1 Enrichments are editable by all board members; Tier 2 is gated via canManageLibraryCategory
+      return true;
     }
     if (isZET) return true;
 
@@ -55,6 +61,21 @@ export function usePermissions() {
       default:
         return false;
     }
+  };
+
+  /**
+   * Two-tier Document Library access control (mirrors Supabase RLS policies):
+   * - Tier 1 ('enrichment_module'): Any authenticated Board member can view & manage.
+   * - Tier 2 ('weekend_talk_mentality'): Strictly restricted to ZET (zet_couple & zet_priest).
+   */
+  const canViewLibraryCategory = (category: LibraryDocCategory): boolean => {
+    if (category === 'weekend_talk_mentality') return isZET;
+    return true;
+  };
+
+  const canManageLibraryCategory = (category: LibraryDocCategory): boolean => {
+    if (category === 'weekend_talk_mentality') return isZET;
+    return true;
   };
 
   /**
@@ -96,6 +117,8 @@ export function usePermissions() {
     canEdit,
     canView,
     canEditEventType,
+    canViewLibraryCategory,
+    canManageLibraryCategory,
     canAccessConfidentialVault,
     getPillarOwnerLabel: (module: ModuleName) => PILLAR_OWNER_LABELS[module],
   };

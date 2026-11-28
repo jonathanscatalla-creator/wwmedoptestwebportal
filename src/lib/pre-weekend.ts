@@ -18,8 +18,8 @@ export const PRE_WEEKEND_TRACKS: TrackConfig[] = [
   {
     id: 'candidate_intake',
     number: 1,
-    title: 'Track 1: Candidate Sponsoring, Intake & Registration',
-    subtitle: 'Funnel verification, nicknames, dietary/mobility flags, and sponsor follow-ups',
+    title: 'Track 1: Candidate Sponsoring, Welcome & Registration',
+    subtitle: 'Candidate journey follow-up, nicknames, dietary/mobility notes, and sponsor care',
     accent: 'red',
   },
   {
@@ -60,7 +60,7 @@ export const PRE_WEEKEND_TRACKS: TrackConfig[] = [
   {
     id: 'countdown_dispatch',
     number: 7,
-    title: 'Track 7: Final 48-Hour Countdown & Zero-Day Dispatch',
+    title: 'Track 7: Final 48-Hour Countdown & Weekend Welcome',
     subtitle: 'Sponsor confirmation calls and Friday Morning Advance Party hall/audio setup',
     accent: 'orange',
   },
@@ -69,7 +69,7 @@ export const PRE_WEEKEND_TRACKS: TrackConfig[] = [
 export const SEED_PRE_WEEKEND_TASKS: PreWeekendTask[] = [
   {
     id: 'pwt-1',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     track: 'candidate_intake',
     title: 'Verify minimum quorum (12+ couples) & validate candidate dossiers',
     description: 'Confirm formal names, mandatory informal nicknames, dietary restrictions, and mobility flags with Sponsoring Couples.',
@@ -83,7 +83,7 @@ export const SEED_PRE_WEEKEND_TASKS: PreWeekendTask[] = [
   },
   {
     id: 'pwt-2',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     track: 'team_formation',
     title: 'Complete AO2019 talk manuscript workshopping & outline verification',
     description: '1st, 2nd, 3rd Setters and Presenting Priest complete AO2019 fidelity review and commissioning recollection.',
@@ -98,7 +98,7 @@ export const SEED_PRE_WEEKEND_TASKS: PreWeekendTask[] = [
   },
   {
     id: 'pwt-3',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     track: 'financial_management',
     title: 'Remit Villa Silvina venue deposit & lock preliminary meal headcount',
     description: 'Confirm ₱2,000 reservation deposits, discreet ZET subsidy approvals, and retreat house contract billing.',
@@ -112,7 +112,7 @@ export const SEED_PRE_WEEKEND_TASKS: PreWeekendTask[] = [
   },
   {
     id: 'pwt-4',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     track: 'prayer_vigil_palanca',
     title: 'Publish 24-Hour Prayer Vigil timetable & pair 1-to-1 Prayer Couples',
     description: 'Fill all Friday 7:00 PM to Sunday 3:00 PM slots and send Prayer Couple intercession guidelines.',
@@ -127,7 +127,7 @@ export const SEED_PRE_WEEKEND_TASKS: PreWeekendTask[] = [
   },
   {
     id: 'pwt-5',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     track: 'prayer_vigil_palanca',
     title: 'Collect secret Sponsor, Family/Children & Prayer Couple Love Letters',
     description: 'Follow up with all Sponsoring Couples to ensure discreet gathering of family/children palanca letters.',
@@ -140,10 +140,10 @@ export const SEED_PRE_WEEKEND_TASKS: PreWeekendTask[] = [
   },
   {
     id: 'pwt-6',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     track: 'venue_safeguarding',
-    title: 'Complete Retreat Venue Safe-Environment Audit & Master Rooming Matrix',
-    description: 'Verify private room locks, emergency exits, corridor lighting, first-aid readiness, and ground-floor mobility rooms.',
+    title: 'Complete Retreat Venue Safe-Environment Audit & Master Rooming List',
+    description: 'Verify private room locks, emergency exits, corridor lighting, first-aid preparation, and ground-floor mobility rooms.',
     targetTMinusDays: 5,
     assignedPillar: 'safeguarding',
     assignedCoupleName: 'Atty. Noel & Dra. Grace Cruz',
@@ -154,7 +154,7 @@ export const SEED_PRE_WEEKEND_TASKS: PreWeekendTask[] = [
   },
   {
     id: 'pwt-7',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     track: 'collateral_supplies',
     title: 'Print WWME Large-Nickname Nametags, Talk Worksheets & Song Sheets',
     description: 'Produce Montserrat Passionate Red/Yellow nametags, Nuts & Bolts sheet, sequential talk packs, and Aldonza/Impossible Dream lyrics.',
@@ -167,7 +167,7 @@ export const SEED_PRE_WEEKEND_TASKS: PreWeekendTask[] = [
   },
   {
     id: 'pwt-8',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     track: 'collateral_supplies',
     title: 'Complete Liturgical & Sacristy Supplies Audit',
     description: 'Verify altar linens, cruets, chalice, paten, unconsecrated hosts, sacramental wine, and Roman Missal.',
@@ -180,7 +180,7 @@ export const SEED_PRE_WEEKEND_TASKS: PreWeekendTask[] = [
   },
   {
     id: 'pwt-9',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     track: 'prayer_vigil_palanca',
     title: 'T-48h Palanca Bundle Gate: Zero Candidates Missing Family Letters',
     description: 'Final audit of bundled love letters per couple; immediate Sponsor escalation for any empty bundle.',
@@ -193,7 +193,7 @@ export const SEED_PRE_WEEKEND_TASKS: PreWeekendTask[] = [
   },
   {
     id: 'pwt-10',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     track: 'countdown_dispatch',
     title: 'T-24h Outbound Candidate Confirmation Calls (Packing, Call Time & Maps)',
     description: 'Sponsoring Couples confirm Friday 6:30 PM arrival, attire, medications, and Villa Silvina Google Maps pin.',
@@ -205,7 +205,7 @@ export const SEED_PRE_WEEKEND_TASKS: PreWeekendTask[] = [
   },
   {
     id: 'pwt-11',
-    weekendId: 'wknd-148',
+    weekendId: 'wknd-feb-27',
     track: 'countdown_dispatch',
     title: 'Friday Advance Party Setup (Audio, Room Keys, Altar & Welcome Table)',
     description: 'Test sound system & mic batteries, arrange presentation table, altar, room key rack, and arrival snacks.',
@@ -219,21 +219,21 @@ export const SEED_PRE_WEEKEND_TASKS: PreWeekendTask[] = [
 ];
 
 export const SEED_PALANCA_MANIFESTS: CandidatePalancaManifest[] = [
-  { candidateId: 'cand-1', weekendId: 'wknd-148', sponsorLetterReceived: true, familyLettersCount: 6, prayerCoupleLetterReceived: true, lettersBundledAndVerified: true, verifiedBy: 'Dado & Cory' },
-  { candidateId: 'cand-2', weekendId: 'wknd-148', sponsorLetterReceived: true, familyLettersCount: 5, prayerCoupleLetterReceived: true, lettersBundledAndVerified: true, verifiedBy: 'Dado & Cory' },
-  { candidateId: 'cand-3', weekendId: 'wknd-148', sponsorLetterReceived: true, familyLettersCount: 4, prayerCoupleLetterReceived: true, lettersBundledAndVerified: false },
-  { candidateId: 'cand-4', weekendId: 'wknd-148', sponsorLetterReceived: true, familyLettersCount: 0, prayerCoupleLetterReceived: true, lettersBundledAndVerified: false },
-  { candidateId: 'cand-5', weekendId: 'wknd-148', sponsorLetterReceived: false, familyLettersCount: 0, prayerCoupleLetterReceived: false, lettersBundledAndVerified: false },
-  { candidateId: 'cand-6', weekendId: 'wknd-148', sponsorLetterReceived: true, familyLettersCount: 3, prayerCoupleLetterReceived: true, lettersBundledAndVerified: false },
+  { candidateId: 'cand-1', weekendId: 'wknd-feb-27', sponsorLetterReceived: true, familyLettersCount: 6, prayerCoupleLetterReceived: true, lettersBundledAndVerified: true, verifiedBy: 'Dado & Cory' },
+  { candidateId: 'cand-2', weekendId: 'wknd-feb-27', sponsorLetterReceived: true, familyLettersCount: 5, prayerCoupleLetterReceived: true, lettersBundledAndVerified: true, verifiedBy: 'Dado & Cory' },
+  { candidateId: 'cand-3', weekendId: 'wknd-feb-27', sponsorLetterReceived: true, familyLettersCount: 4, prayerCoupleLetterReceived: true, lettersBundledAndVerified: false },
+  { candidateId: 'cand-4', weekendId: 'wknd-feb-27', sponsorLetterReceived: true, familyLettersCount: 0, prayerCoupleLetterReceived: true, lettersBundledAndVerified: false },
+  { candidateId: 'cand-5', weekendId: 'wknd-feb-27', sponsorLetterReceived: false, familyLettersCount: 0, prayerCoupleLetterReceived: false, lettersBundledAndVerified: false },
+  { candidateId: 'cand-6', weekendId: 'wknd-feb-27', sponsorLetterReceived: true, familyLettersCount: 3, prayerCoupleLetterReceived: true, lettersBundledAndVerified: false },
 ];
 
 export const SEED_PRAYER_COUPLES: CandidatePrayerCouple[] = [
-  { candidateId: 'cand-1', weekendId: 'wknd-148', prayerCoupleName: 'Art & Nida Gonzales', prayerCoupleContact: '+63 917 501 1122', guidelinesSent: true, letterSubmitted: true },
-  { candidateId: 'cand-2', weekendId: 'wknd-148', prayerCoupleName: 'Rey & Beth Ocampo', prayerCoupleContact: '+63 917 612 3344', guidelinesSent: true, letterSubmitted: true },
-  { candidateId: 'cand-3', weekendId: 'wknd-148', prayerCoupleName: 'Lito & Cora Ramos', prayerCoupleContact: '+63 918 773 8899', guidelinesSent: true, letterSubmitted: true },
-  { candidateId: 'cand-4', weekendId: 'wknd-148', prayerCoupleName: 'Ernie & Gina Mercado', prayerCoupleContact: '+63 917 440 2231', guidelinesSent: true, letterSubmitted: true },
-  { candidateId: 'cand-5', weekendId: 'wknd-148', prayerCoupleName: 'Benjie & Susan Lim', prayerCoupleContact: '+63 917 889 0041', guidelinesSent: false, letterSubmitted: false },
-  { candidateId: 'cand-6', weekendId: 'wknd-148', prayerCoupleName: 'Vic & Marivic Aquino', prayerCoupleContact: '+63 917 319 6670', guidelinesSent: true, letterSubmitted: true },
+  { candidateId: 'cand-1', weekendId: 'wknd-feb-27', prayerCoupleName: 'Art & Nida Gonzales', prayerCoupleContact: '+63 917 501 1122', guidelinesSent: true, letterSubmitted: true },
+  { candidateId: 'cand-2', weekendId: 'wknd-feb-27', prayerCoupleName: 'Rey & Beth Ocampo', prayerCoupleContact: '+63 917 612 3344', guidelinesSent: true, letterSubmitted: true },
+  { candidateId: 'cand-3', weekendId: 'wknd-feb-27', prayerCoupleName: 'Lito & Cora Ramos', prayerCoupleContact: '+63 918 773 8899', guidelinesSent: true, letterSubmitted: true },
+  { candidateId: 'cand-4', weekendId: 'wknd-feb-27', prayerCoupleName: 'Ernie & Gina Mercado', prayerCoupleContact: '+63 917 440 2231', guidelinesSent: true, letterSubmitted: true },
+  { candidateId: 'cand-5', weekendId: 'wknd-feb-27', prayerCoupleName: 'Benjie & Susan Lim', prayerCoupleContact: '+63 917 889 0041', guidelinesSent: false, letterSubmitted: false },
+  { candidateId: 'cand-6', weekendId: 'wknd-feb-27', prayerCoupleName: 'Vic & Marivic Aquino', prayerCoupleContact: '+63 917 319 6670', guidelinesSent: true, letterSubmitted: true },
 ];
 
 /**
