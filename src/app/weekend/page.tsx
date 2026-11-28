@@ -437,7 +437,7 @@ export default function WeekendLifecyclePage() {
           </div>
 
           {/* Criteria Filters */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
             <span className="hidden xl:inline-flex items-center gap-1 text-xs font-medium text-[#53565A]/75">
               <Filter className="h-3.5 w-3.5 text-[#CB333B]" />
               Filters:
@@ -450,7 +450,7 @@ export default function WeekendLifecyclePage() {
                   e.target.value as 'all' | 'active' | 'completed' | 'planning'
                 )
               }
-              className="w-auto min-w-[140px] text-xs"
+              className="w-full lg:w-auto lg:min-w-[140px] text-xs"
             >
               <option value="all">All Statuses</option>
               <option value="active">Upcoming / Active</option>
@@ -462,7 +462,7 @@ export default function WeekendLifecyclePage() {
               aria-label="Filter Weekends by Presenting Team"
               value={weekendTeamFilter}
               onChange={(e) => setWeekendTeamFilter(e.target.value)}
-              className="w-auto min-w-[185px] text-xs"
+              className="w-full lg:w-auto lg:min-w-[185px] text-xs"
             >
               <option value="all">All Presenting Teams</option>
               {presentingTeamOptions.map((teamName) => (
@@ -476,7 +476,7 @@ export default function WeekendLifecyclePage() {
               aria-label="Filter Weekends by Presenting Priest"
               value={weekendPriestFilter}
               onChange={(e) => setWeekendPriestFilter(e.target.value)}
-              className="w-auto min-w-[185px] text-xs"
+              className="w-full lg:w-auto lg:min-w-[185px] text-xs"
             >
               <option value="all">All Presenting Priests</option>
               {presentingPriestOptions.map((priestName) => (
@@ -490,6 +490,7 @@ export default function WeekendLifecyclePage() {
               <Button
                 variant="ghost"
                 size="sm"
+                className="sm:col-span-3 lg:col-span-1"
                 onClick={() => {
                   setWeekendSearch('');
                   setWeekendStatusFilter('all');
@@ -607,7 +608,7 @@ export default function WeekendLifecyclePage() {
 
         return (
           <Card accentStrip={isCompleted ? 'teal' : 'red'} className="overflow-hidden">
-            <div className="relative h-64 w-full bg-[#F5F5F3] sm:h-80">
+            <div className="relative h-56 w-full bg-[#F5F5F3] sm:h-64 md:h-72 lg:h-80">
               {displayPhoto ? (
                 <img
                   src={displayPhoto}

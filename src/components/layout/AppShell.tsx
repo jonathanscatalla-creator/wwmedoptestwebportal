@@ -89,7 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const roleMeta = ROLE_METADATA[activeRole];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAFAF8] text-[#53565A]">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-[#FAFAF8] text-[#53565A]">
       {/* Top Upcoming Weekend Countdown Strip */}
       {upcomingWeekend && countdownTitle && (
         <div className="bg-[#CB333B] text-white">
@@ -127,23 +127,23 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Official www.wwme.ph Inspired Clean White Top Bar */}
       <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
           {/* Left: Official WWME Horizontal Logo */}
-          <Link href="/" className="flex items-center gap-3 shrink-0 group">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 group min-w-0">
             <img
               src="/logos/WWME_Horizontal_Logo_RGB_1.png"
               alt="Worldwide Marriage Encounter"
               width={184}
               height={50}
-              className="h-9 w-auto object-contain transition-transform group-hover:scale-[1.02] sm:h-10"
+              className="h-8 w-auto object-contain transition-transform group-hover:scale-[1.02] sm:h-9 md:h-10"
             />
-            <span className="hidden xl:inline-flex items-center rounded-full border border-[#CB333B]/20 bg-[#CB333B]/6 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#CB333B] lowercase">
+            <span className="hidden 2xl:inline-flex items-center rounded-full border border-[#CB333B]/20 bg-[#CB333B]/6 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#CB333B] lowercase">
               philippines web portal
             </span>
           </Link>
 
-          {/* Center: Desktop Clean Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Main Portal Navigation">
+          {/* Center: Wide Desktop Clean Navigation Links (xl+) */}
+          <nav className="hidden xl:flex items-center gap-0.5" aria-label="Main Portal Navigation">
             {NAV_ITEMS.map((item) => {
               const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
               const isVaultLocked = item.key === 'safeguarding' && !canAccessConfidentialVault(activeRole);
@@ -152,7 +152,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   key={item.key}
                   href={item.href}
                   className={cn(
-                    'relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-colors',
+                    'relative inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap',
                     active
                       ? 'bg-[#CB333B]/8 text-[#CB333B]'
                       : 'text-[#53565A] hover:bg-[#F5F5F3] hover:text-[#CB333B]'
@@ -163,7 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Lock className="h-3 w-3 text-[#53565A]/50" aria-label="Confidential vault restricted" />
                   )}
                   {active && (
-                    <span className="absolute inset-x-4 -bottom-3 h-[3px] rounded-full bg-[#CB333B]" />
+                    <span className="absolute inset-x-3 -bottom-3 h-[3px] rounded-full bg-[#CB333B]" />
                   )}
                 </Link>
               );
@@ -171,7 +171,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           {/* Right: Notification Center Bell + Board Profile & Role Switcher */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 shrink-0">
             {activeWeekend && (
               <Link
                 href={`/weekends/${activeWeekend.id}/pre-weekend`}
@@ -189,7 +189,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F0B323]/20 text-xs font-semibold text-[#7A5800] ring-1 ring-[#F0B323]/50">
               {activeProfile.coupleNickname.slice(0, 2).toUpperCase()}
             </div>
-            <div className="flex flex-col">
+            <div className="flex flex-col min-w-0">
               <label htmlFor="header-role-switcher" className="sr-only">
                 Switch Board Role
               </label>
@@ -197,7 +197,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 id="header-role-switcher"
                 value={activeRole}
                 onChange={(e) => setActiveRole(e.target.value as UserRole)}
-                className="max-w-[180px] sm:max-w-[220px] cursor-pointer rounded-full border border-gray-200 bg-[#FAFAF8] px-3 py-1.5 text-xs font-medium text-[#53565A] transition-colors hover:border-[#CB333B]/50 focus:border-[#CB333B] focus:outline-none"
+                className="max-w-[155px] sm:max-w-[205px] cursor-pointer rounded-full border border-gray-200 bg-[#FAFAF8] px-3 py-1.5 text-xs font-medium text-[#53565A] transition-colors hover:border-[#CB333B]/50 focus:border-[#CB333B] focus:outline-none"
               >
                 {(Object.keys(ROLE_METADATA) as UserRole[]).map((r) => {
                   const prof = DEMO_BOARD_PROFILES.find((p) => p.role === r);
@@ -208,41 +208,50 @@ export function AppShell({ children }: { children: ReactNode }) {
                   );
                 })}
               </select>
-              <span className="hidden sm:block pl-3 pt-0.5 text-[10px] font-normal text-[#53565A]/70">
+              <span className="hidden sm:block pl-3 pt-0.5 text-[10px] font-normal text-[#53565A]/70 truncate">
                 {roleMeta.pillar}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Tablet Secondary Nav Strip (md to lg) */}
-        <div className="hidden md:flex lg:hidden items-center gap-1 overflow-x-auto border-t border-gray-100 bg-[#FAFAF8] px-6 py-2">
+        {/* Foldable Inner-Screen, Tablet & Compact Nav Strip (all 10 modules accessible < xl) */}
+        <nav
+          aria-label="Portal Section Strip"
+          className="flex xl:hidden items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-gray-100 bg-[#FAFAF8] px-4 py-2 sm:px-6"
+        >
           {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
             const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+            const isVaultLocked = item.key === 'safeguarding' && !canAccessConfidentialVault(activeRole);
             return (
               <Link
                 key={item.key}
                 href={item.href}
                 className={cn(
-                  'rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
-                  active ? 'bg-[#CB333B] text-white' : 'text-[#53565A] hover:bg-white hover:text-[#CB333B]'
+                  'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
+                  active
+                    ? 'bg-[#CB333B] text-white shadow-xs'
+                    : 'border border-gray-200/70 bg-white text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]'
                 )}
               >
-                {item.label}
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span>{item.label}</span>
+                {isVaultLocked && <Lock className="h-3 w-3 opacity-60" />}
               </Link>
             );
           })}
-        </div>
+        </nav>
       </header>
 
-      {/* Main Content Area */}
-      <main className="flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-12">
-        <div className="mx-auto max-w-7xl">{children}</div>
+      {/* Main Content Area (extra bottom padding only on < sm where sticky bottom bar shows) */}
+      <main className="flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-6 sm:pb-10">
+        <div className="mx-auto max-w-7xl min-w-0">{children}</div>
       </main>
 
-      {/* Subtle Footer (Desktop) */}
-      <footer className="hidden md:block border-t border-gray-100 bg-white py-4">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 text-xs text-[#53565A]/70">
+      {/* Subtle Footer (Unfolded Foldable Inner Screen sm+ & Desktop) */}
+      <footer className="hidden sm:block border-t border-gray-100 bg-white py-4 safe-pb">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-6 text-xs text-[#53565A]/70">
           <div className="flex items-center gap-3">
             <img
               src="/logos/WWME_Primary_Logo_BW_English.png"
@@ -259,13 +268,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </footer>
 
-      {/* Mobile Sticky Bottom Navigation (Passionate Red & Joyful Yellow Active Indicators) */}
+      {/* Narrow Phone / Cover-Screen Sticky Bottom Navigation (< sm) */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-gray-100 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-gray-100 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-md safe-pb sm:hidden"
       >
         {NAV_ITEMS.filter((i) =>
-          ['overview', 'weekend', 'library', 'finance', 'secretariat'].includes(i.key)
+          ['overview', 'weekend', 'profiles', 'library', 'finance'].includes(i.key)
         ).map((item) => {
           const Icon = item.icon;
           const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
@@ -274,7 +283,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               key={item.key}
               href={item.href}
               className={cn(
-                'relative flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors',
+                'relative flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors',
                 active ? 'text-[#CB333B] font-semibold' : 'text-[#53565A]/70'
               )}
             >

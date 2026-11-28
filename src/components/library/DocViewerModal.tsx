@@ -47,7 +47,7 @@ export function DocViewerModal({ document: doc, onClose }: DocViewerModalProps) 
       onClick={onClose}
     >
       <div
-        className="flex h-full w-full max-w-5xl flex-col bg-white shadow-2xl"
+        className="flex h-dvh w-full max-w-5xl flex-col bg-white shadow-2xl safe-pb"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}

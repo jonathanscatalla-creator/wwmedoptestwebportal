@@ -336,7 +336,7 @@ export default function DocumentLibraryPage() {
               </p>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 fold-hinge-safe">
               {filteredDocs.map((doc) => {
                 const isWeekend = doc.category === 'weekend_talk_mentality';
                 const exportUrl =

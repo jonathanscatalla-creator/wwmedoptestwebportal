@@ -273,7 +273,7 @@ export default function CommunityProfilesPage() {
           </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 fold-hinge-safe">
           {filteredProfiles.map((p) => {
             const lc = loveCircles.find((c) => c.id === p.loveCircleId);
             if (p.entityType === 'clergy_religious') {

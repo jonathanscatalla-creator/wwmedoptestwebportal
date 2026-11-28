@@ -27,6 +27,7 @@ export const viewport: Viewport = {
   themeColor: '#CB333B',
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
@@ -36,7 +37,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={montserrat.variable}>
-      <body className="min-h-screen bg-[#FAFAF8] text-[#53565A] antialiased">
+      <body className="min-h-dvh overflow-x-clip bg-[#FAFAF8] text-[#53565A] antialiased">
         <AppProviders>
           <Suspense fallback={<div className="min-h-screen bg-[#FAFAF8]" />}>
             <AppShell>{children}</AppShell>
