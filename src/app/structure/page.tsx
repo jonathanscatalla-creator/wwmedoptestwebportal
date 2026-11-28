@@ -40,7 +40,7 @@ export default function PillarStructurePage() {
     (sum, e) => sum + (e.entryType === 'income' ? e.amount : -e.amount),
     0
   );
-  const passedAudits = safeguardingAudits.filter((a) => a.passed).length;
+  const passedAudits = safeguardingAudits.filter((a) => a.isCompliant).length;
 
   return (
     <div className="space-y-6">
