@@ -79,6 +79,7 @@ export const SEED_WEEKENDS: WeekendBatch[] = [
 ];
 
 export const SEED_WEEKEND_TEAMS: WeekendTeamAssignment[] = [
+  // WWME DOP Feb '27 (Upcoming)
   { id: 'tm-1', weekendId: 'wknd-feb-27', roleType: 'set_1', coupleOrPriestName: 'Jonathan❤️Eden Mendoza', contactPhone: '+63 917 512 8841' },
   { id: 'tm-2', weekendId: 'wknd-feb-27', roleType: 'set_2', coupleOrPriestName: 'Manny❤️Tessie Bautista', contactPhone: '+63 917 302 5541' },
   { id: 'tm-3', weekendId: 'wknd-feb-27', roleType: 'set_3_mentor', coupleOrPriestName: 'Rico❤️Liza Santos', contactPhone: '+63 917 654 3310' },
@@ -87,6 +88,19 @@ export const SEED_WEEKEND_TEAMS: WeekendTeamAssignment[] = [
   { id: 'tm-6', weekendId: 'wknd-feb-27', roleType: 'bell_ringer', coupleOrPriestName: 'Bong❤️Marites Reyes', contactPhone: '+63 917 992 1408' },
   { id: 'tm-7', weekendId: 'wknd-feb-27', roleType: 'sacristan', coupleOrPriestName: 'Jun❤️Malou Navarro', contactPhone: '+63 917 443 2190' },
   { id: 'tm-8', weekendId: 'wknd-feb-27', roleType: 'registration_team', coupleOrPriestName: 'Art❤️Nida Gonzales', contactPhone: '+63 917 501 1122' },
+
+  // WWME DOP Aug '26 (Completed Historical Batch)
+  { id: 'tm-aug-1', weekendId: 'wknd-aug-26', roleType: 'set_1', coupleOrPriestName: 'Dado❤️Cory Villanueva', contactPhone: '+63 918 441 9023' },
+  { id: 'tm-aug-2', weekendId: 'wknd-aug-26', roleType: 'set_2', coupleOrPriestName: 'Ernie❤️Gina Mercado', contactPhone: '+63 917 440 2231' },
+  { id: 'tm-aug-3', weekendId: 'wknd-aug-26', roleType: 'set_3_mentor', coupleOrPriestName: 'Jonathan❤️Eden Mendoza', contactPhone: '+63 917 512 8841' },
+  { id: 'tm-aug-4', weekendId: 'wknd-aug-26', roleType: 'presenting_priest', coupleOrPriestName: 'Rev. Fr. Paolo Reyes, SDB', contactPhone: '+63 917 608 7731' },
+  { id: 'tm-aug-5', weekendId: 'wknd-aug-26', roleType: 'coordinators', coupleOrPriestName: 'Lito❤️Cora Ramos', contactPhone: '+63 918 773 8899' },
+
+  // WWME DOP Apr '27 (Planning)
+  { id: 'tm-apr-1', weekendId: 'wknd-apr-27', roleType: 'set_1', coupleOrPriestName: 'Benjie❤️Susan Lim', contactPhone: '+63 917 889 0041' },
+  { id: 'tm-apr-2', weekendId: 'wknd-apr-27', roleType: 'set_2', coupleOrPriestName: 'Manny❤️Tessie Bautista', contactPhone: '+63 917 302 5541' },
+  { id: 'tm-apr-3', weekendId: 'wknd-apr-27', roleType: 'set_3_mentor', coupleOrPriestName: 'Rico❤️Liza Santos', contactPhone: '+63 917 654 3310' },
+  { id: 'tm-apr-4', weekendId: 'wknd-apr-27', roleType: 'presenting_priest', coupleOrPriestName: 'Msgr. Rolly Agustin', contactPhone: '+63 917 801 2219' },
 ];
 
 export const SEED_CANDIDATES: CandidateCouple[] = [
@@ -227,6 +241,55 @@ export const SEED_CANDIDATES: CandidateCouple[] = [
     checkedIn: false,
     nametagIssued: false,
     roomKeyIssued: false,
+  },
+  // WWME DOP Aug '26 (Completed Batch Couples)
+  {
+    id: 'cand-aug-1',
+    weekendId: 'wknd-aug-26',
+    husbandName: 'Rafael Mendoza',
+    husbandNickname: 'Raffy',
+    wifeName: 'Maricel Mendoza',
+    wifeNickname: 'Cel',
+    contactNumber: '+63 917 412 8801',
+    homeParish: 'Presentation of the Child Jesus, BF Homes',
+    weddingAnniversary: '2016-06-12',
+    dietaryRestrictions: 'None',
+    medicalMobilityNotes: 'None',
+    roomNumber: '101',
+    regFeeStatus: 'paid',
+    amountPaid: 12000,
+    palancaReceived: true,
+    pipelineStage: 'ready',
+    sponsorCouple: 'Lito❤️Cora Ramos',
+    loveLetterCount: 8,
+    checkedIn: true,
+    nametagIssued: true,
+    roomKeyIssued: true,
+    graduatedToDirectory: true,
+  },
+  {
+    id: 'cand-aug-2',
+    weekendId: 'wknd-aug-26',
+    husbandName: 'jerome Villanueva',
+    husbandNickname: 'Jigs',
+    wifeName: 'Camille Villanueva',
+    wifeNickname: 'Mille',
+    contactNumber: '+63 917 778 2310',
+    homeParish: "St. Andrew's Cathedral, Parañaque",
+    weddingAnniversary: '2019-10-05',
+    dietaryRestrictions: 'No peanuts',
+    medicalMobilityNotes: 'None',
+    roomNumber: '103',
+    regFeeStatus: 'paid',
+    amountPaid: 12000,
+    palancaReceived: true,
+    pipelineStage: 'ready',
+    sponsorCouple: 'Art❤️Nida Gonzales',
+    loveLetterCount: 6,
+    checkedIn: true,
+    nametagIssued: true,
+    roomKeyIssued: true,
+    graduatedToDirectory: true,
   },
 ];
 

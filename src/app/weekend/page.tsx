@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   Clock,
   Download,
+  Filter,
   GraduationCap,
   Heart,
   Hotel,
@@ -20,6 +21,7 @@ import {
   Sparkles,
   Upload,
   Users,
+  X,
 } from 'lucide-react';
 import {
   Badge,
@@ -41,6 +43,7 @@ import {
   formatPHP,
   formatWeekendName,
   formatWeekendTitleName,
+  fuzzyMatch,
   getDaysUntilWeekend,
 } from '@/lib/utils';
 import type {
@@ -131,6 +134,119 @@ export default function WeekendLifecyclePage() {
   const [showAddCandidate, setShowAddCandidate] = useState(false);
   const [rippleNote, setRippleNote] = useState<string | null>(null);
   const [gradCircleMap, setGradCircleMap] = useState<Record<string, string>>({});
+
+  // Weekend Finder (Fuzzy Search + Criteria Filters)
+  const [weekendSearch, setWeekendSearch] = useState('');
+  const [weekendStatusFilter, setWeekendStatusFilter] = useState<'all' | 'active' | 'completed' | 'planning'>('all');
+  const [weekendTeamFilter, setWeekendTeamFilter] = useState<string>('all');
+  const [weekendPriestFilter, setWeekendPriestFilter] = useState<string>('all');
+
+  const presentingTeamOptions = useMemo(() => {
+    const names = new Set<string>();
+    weekendTeams
+      .filter((t) => t.roleType === 'set_1' || t.roleType === 'set_2' || t.roleType === 'set_3_mentor')
+      .forEach((t) => {
+        if (t.coupleOrPriestName.trim()) names.add(t.coupleOrPriestName.trim());
+      });
+    return Array.from(names).sort();
+  }, [weekendTeams]);
+
+  const presentingPriestOptions = useMemo(() => {
+    const names = new Set<string>();
+    weekendTeams
+      .filter((t) => t.roleType === 'presenting_priest')
+      .forEach((t) => {
+        if (t.coupleOrPriestName.trim()) names.add(t.coupleOrPriestName.trim());
+      });
+    return Array.from(names).sort();
+  }, [weekendTeams]);
+
+  const hasActiveWeekendFilter =
+    Boolean(weekendSearch.trim()) ||
+    weekendStatusFilter !== 'all' ||
+    weekendTeamFilter !== 'all' ||
+    weekendPriestFilter !== 'all';
+
+  const matchedWeekends = useMemo(() => {
+    return weekends
+      .map((w) => {
+        const wTeams = weekendTeams.filter((t) => t.weekendId === w.id);
+        const wPresentingCouples = wTeams.filter(
+          (t) => t.roleType === 'set_1' || t.roleType === 'set_2' || t.roleType === 'set_3_mentor'
+        );
+        const wPriest = wTeams.find((t) => t.roleType === 'presenting_priest');
+        const wCouples = candidates.filter((c) => c.weekendId === w.id);
+
+        if (weekendStatusFilter !== 'all' && w.status !== weekendStatusFilter) {
+          return null;
+        }
+        if (
+          weekendTeamFilter !== 'all' &&
+          !wPresentingCouples.some((t) => t.coupleOrPriestName === weekendTeamFilter)
+        ) {
+          return null;
+        }
+        if (
+          weekendPriestFilter !== 'all' &&
+          wPriest?.coupleOrPriestName !== weekendPriestFilter
+        ) {
+          return null;
+        }
+
+        const q = weekendSearch.trim();
+        const matchReasons: string[] = [];
+
+        if (q) {
+          const metaText = `${formatWeekendTitleName(w.startDate)} ${formatWeekendName(w.startDate)} Batch ${w.batchNumber} ${w.theme} ${w.venueName} ${w.startDate}`;
+          const metaHit = fuzzyMatch(metaText, q);
+
+          const matchedCouples = wCouples.filter((c) =>
+            fuzzyMatch(
+              `${c.husbandNickname} ${c.wifeNickname} ${c.husbandName} ${c.wifeName} ${c.sponsorCouple}`,
+              q
+            )
+          );
+          const matchedTeams = wPresentingCouples.filter((t) =>
+            fuzzyMatch(t.coupleOrPriestName, q)
+          );
+          const priestHit = wPriest ? fuzzyMatch(wPriest.coupleOrPriestName, q) : false;
+
+          if (!metaHit && matchedCouples.length === 0 && matchedTeams.length === 0 && !priestHit) {
+            return null;
+          }
+
+          if (priestHit && wPriest) {
+            matchReasons.push(`Priest: ${wPriest.coupleOrPriestName}`);
+          }
+          matchedTeams.forEach((t) => {
+            matchReasons.push(`Team: ${t.coupleOrPriestName}`);
+          });
+          matchedCouples.slice(0, 2).forEach((c) => {
+            matchReasons.push(`Couple: ${c.husbandNickname}❤️${c.wifeNickname}`);
+          });
+          if (matchReasons.length === 0 && metaHit) {
+            matchReasons.push(`Weekend: ${formatWeekendTitleName(w.startDate)}`);
+          }
+        }
+
+        return {
+          weekend: w,
+          priestName: wPriest?.coupleOrPriestName ?? 'TBA',
+          presentingCouples: wPresentingCouples.map((t) => t.coupleOrPriestName),
+          couplesCount: wCouples.length,
+          matchReasons,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+  }, [
+    weekends,
+    weekendTeams,
+    candidates,
+    weekendSearch,
+    weekendStatusFilter,
+    weekendTeamFilter,
+    weekendPriestFilter,
+  ]);
 
   // Add Candidate Form State
   const [newCand, setNewCand] = useState({
@@ -294,6 +410,178 @@ export default function WeekendLifecyclePage() {
           </Button>
         </div>
       </div>
+
+      {/* Find a Weekend: Fuzzy Search Bar & Criteria Filters */}
+      <Card className="p-4 space-y-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          {/* Fuzzy Search Input */}
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#53565A]/50" />
+            <Input
+              aria-label="Fuzzy search Weekends by couple name, presenting team, or presenting priest"
+              value={weekendSearch}
+              onChange={(e) => setWeekendSearch(e.target.value)}
+              placeholder="Search Weekends (fuzzy): couple name, presenting team, presenting priest, month, or venue..."
+              className="pl-10 pr-9"
+            />
+            {weekendSearch && (
+              <button
+                type="button"
+                onClick={() => setWeekendSearch('')}
+                aria-label="Clear Weekend search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[#53565A]/60 hover:text-[#CB333B]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Criteria Filters */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="hidden xl:inline-flex items-center gap-1 text-xs font-medium text-[#53565A]/75">
+              <Filter className="h-3.5 w-3.5 text-[#CB333B]" />
+              Filters:
+            </span>
+            <Select
+              aria-label="Filter Weekends by Status"
+              value={weekendStatusFilter}
+              onChange={(e) =>
+                setWeekendStatusFilter(
+                  e.target.value as 'all' | 'active' | 'completed' | 'planning'
+                )
+              }
+              className="w-auto min-w-[140px] text-xs"
+            >
+              <option value="all">All Statuses</option>
+              <option value="active">Upcoming / Active</option>
+              <option value="completed">Completed</option>
+              <option value="planning">Planning</option>
+            </Select>
+
+            <Select
+              aria-label="Filter Weekends by Presenting Team"
+              value={weekendTeamFilter}
+              onChange={(e) => setWeekendTeamFilter(e.target.value)}
+              className="w-auto min-w-[185px] text-xs"
+            >
+              <option value="all">All Presenting Teams</option>
+              {presentingTeamOptions.map((teamName) => (
+                <option key={teamName} value={teamName}>
+                  {teamName}
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              aria-label="Filter Weekends by Presenting Priest"
+              value={weekendPriestFilter}
+              onChange={(e) => setWeekendPriestFilter(e.target.value)}
+              className="w-auto min-w-[185px] text-xs"
+            >
+              <option value="all">All Presenting Priests</option>
+              {presentingPriestOptions.map((priestName) => (
+                <option key={priestName} value={priestName}>
+                  {priestName}
+                </option>
+              ))}
+            </Select>
+
+            {hasActiveWeekendFilter && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setWeekendSearch('');
+                  setWeekendStatusFilter('all');
+                  setWeekendTeamFilter('all');
+                  setWeekendPriestFilter('all');
+                }}
+              >
+                <X className="h-3.5 w-3.5" />
+                Clear
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Matching Weekends Strip (shown whenever search or filters are active) */}
+        {hasActiveWeekendFilter && (
+          <div className="border-t border-gray-100 pt-3">
+            <div className="mb-2 flex items-center justify-between text-xs text-[#53565A]/75">
+              <span>
+                Showing <strong className="text-[#53565A]">{matchedWeekends.length}</strong> matching{' '}
+                {matchedWeekends.length === 1 ? 'Weekend' : 'Weekends'} — click any card to open
+              </span>
+            </div>
+            {matchedWeekends.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-gray-200 bg-[#FAFAF8] px-4 py-3 text-xs text-[#53565A]/75">
+                No Weekends matched your search or filter criteria. Try a shorter partial name or clear one of the filters.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {matchedWeekends.map(
+                  ({ weekend: w, priestName, presentingCouples, couplesCount, matchReasons }) => {
+                    const isSelected = w.id === activeWeekend.id;
+                    return (
+                      <button
+                        key={w.id}
+                        type="button"
+                        onClick={() => setActiveWeekendId(w.id)}
+                        className={cn(
+                          'flex cursor-pointer flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-all',
+                          isSelected
+                            ? 'border-[#CB333B] bg-[#CB333B]/6 shadow-xs'
+                            : 'border-gray-200/80 bg-[#FAFAF8] hover:border-[#CB333B]/40 hover:bg-white'
+                        )}
+                      >
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <span className="font-heading text-sm font-semibold text-[#53565A]">
+                            {formatWeekendTitleName(w.startDate)}
+                          </span>
+                          <Badge
+                            variant={
+                              w.status === 'completed'
+                                ? 'teal'
+                                : w.status === 'active'
+                                  ? 'yellow'
+                                  : 'slate'
+                            }
+                          >
+                            {w.status === 'active' ? 'Upcoming' : w.status}
+                          </Badge>
+                        </div>
+                        <p className="text-[11px] text-[#53565A]/75">
+                          {w.startDate} • Priest: <strong className="text-[#53565A]">{priestName}</strong>
+                        </p>
+                        {presentingCouples.length > 0 && (
+                          <p className="line-clamp-1 text-[11px] text-[#53565A]/80">
+                            Team: {presentingCouples.join(' • ')}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                          {matchReasons.slice(0, 3).map((reason) => (
+                            <span
+                              key={reason}
+                              className="rounded-full bg-[#F0B323]/25 px-2 py-0.5 text-[10px] font-semibold text-[#7A5800]"
+                            >
+                              {reason}
+                            </span>
+                          ))}
+                          {matchReasons.length === 0 && (
+                            <span className="text-[10px] text-[#53565A]/65">
+                              {couplesCount} registered couples
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </Card>
 
       {/* Weekend Splash Banner: Filipino Couple (Upcoming) vs. Class Photo (Completed) */}
       {(() => {

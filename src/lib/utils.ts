@@ -9,6 +9,74 @@ export function formatCoupleName(husband: string, wife: string): string {
   return `${husband.trim()}❤️${wife.trim()}`;
 }
 
+function normalizeFuzzy(str: string): string {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  const curr = new Array<number>(b.length + 1);
+  for (let i = 1; i <= a.length; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+    }
+    for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+  }
+  return prev[b.length];
+}
+
+function isSubsequence(needle: string, haystack: string): boolean {
+  let i = 0;
+  for (let j = 0; j < haystack.length && i < needle.length; j++) {
+    if (haystack[j] === needle[i]) i++;
+  }
+  return i === needle.length;
+}
+
+/**
+ * Typo-tolerant fuzzy search matcher for Weekend names, couple names,
+ * presenting teams, and presenting priests.
+ */
+export function fuzzyMatch(haystack: string, query: string): boolean {
+  const normQuery = normalizeFuzzy(query);
+  if (!normQuery) return true;
+  const normHaystack = normalizeFuzzy(haystack);
+  if (!normHaystack) return false;
+  if (normHaystack.includes(normQuery)) return true;
+
+  const haystackWords = normHaystack.split(' ');
+  const queryTokens = normQuery.split(' ');
+
+  return queryTokens.every((token) => {
+    if (normHaystack.includes(token)) return true;
+    const maxDist = token.length >= 6 ? 2 : token.length >= 4 ? 1 : 0;
+    return haystackWords.some((word) => {
+      if (word.startsWith(token) || word.includes(token)) return true;
+      if (maxDist > 0 && Math.abs(word.length - token.length) <= maxDist) {
+        if (levenshtein(word, token) <= maxDist) return true;
+      }
+      if (maxDist > 0 && word.length > token.length) {
+        if (levenshtein(word.slice(0, token.length), token) <= 1) return true;
+      }
+      if (token.length >= 3 && word.length >= token.length && isSubsequence(token, word)) {
+        return true;
+      }
+      return false;
+    });
+  });
+}
+
 export function formatPHP(amount: number): string {
   return new Intl.NumberFormat('en-PH', {
     style: 'currency',

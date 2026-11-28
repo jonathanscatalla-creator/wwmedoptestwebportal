@@ -664,7 +664,7 @@ export const useCommunioStore = create<CommunioState>()(
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v11',
+      name: 'wwme-ph-portal-store-v12',
     }
   )
 );
