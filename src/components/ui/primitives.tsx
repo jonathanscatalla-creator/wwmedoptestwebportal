@@ -171,7 +171,7 @@ export function StatCard({
   accent = 'red',
 }: {
   label: string;
-  value: string;
+  value: string | number;
   subtext?: string;
   icon: React.ReactNode;
   accent?: 'red' | 'yellow' | 'teal' | 'orange' | 'royal' | 'gold' | 'emerald' | 'amber' | 'crimson';

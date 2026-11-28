@@ -297,7 +297,7 @@ export default function PillarWorkspacePage() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant="teal">{KIND_LABELS[sub.kind]}</Badge>
                       {sub.targetRecordLabel && (
-                        <Badge variant="neutral">{sub.targetRecordLabel}</Badge>
+                        <Badge variant="slate">{sub.targetRecordLabel}</Badge>
                       )}
                     </div>
                     {sub.status === 'pending' && (
@@ -311,7 +311,7 @@ export default function PillarWorkspacePage() {
                       </Badge>
                     )}
                     {sub.status === 'rejected' && (
-                      <Badge variant="rose">
+                      <Badge variant="crimson">
                         <XCircle className="h-3 w-3" /> Needs Revision
                       </Badge>
                     )}

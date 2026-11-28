@@ -259,7 +259,7 @@ export default function EncounteredMemberPortalPage() {
                       className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 bg-[#FAFAF8] px-3 py-2 text-xs"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <Badge variant="neutral">Day {item.dayNumber}</Badge>
+                        <Badge variant="slate">Day {item.dayNumber}</Badge>
                         <span className="font-semibold text-[#CB333B] shrink-0">
                           {item.scheduledTime}
                         </span>

@@ -225,14 +225,14 @@ export default function PresentingTeamPortalPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Participating Couples"
-          value={weekendCandidates.length}
+          value={String(weekendCandidates.length)}
           subtext="Editable details for this Weekend"
           accent="red"
           icon={<Users className="h-5 w-5" />}
         />
         <StatCard
           label="Presenting Team Roster"
-          value={teamRoster.length}
+          value={String(teamRoster.length)}
           subtext="Assigned couples, priest & support"
           accent="teal"
           icon={<Heart className="h-5 w-5" />}
@@ -246,9 +246,9 @@ export default function PresentingTeamPortalPage() {
         />
         <StatCard
           label="AO2019 Schedule Slots"
-          value={weekendSchedule.length}
+          value={String(weekendSchedule.length)}
           subtext="Talks, dialogues & liturgical moments"
-          accent="neutral"
+          accent="orange"
           icon={<CalendarClock className="h-5 w-5" />}
         />
       </div>
@@ -422,13 +422,13 @@ export default function PresentingTeamPortalPage() {
                           </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          <Badge variant={c.checkedIn ? 'emerald' : 'neutral'}>
+                          <Badge variant={c.checkedIn ? 'emerald' : 'slate'}>
                             {c.checkedIn ? 'Checked In' : 'Not Checked In'}
                           </Badge>
-                          <Badge variant={c.nametagIssued ? 'emerald' : 'neutral'}>
+                          <Badge variant={c.nametagIssued ? 'emerald' : 'slate'}>
                             {c.nametagIssued ? 'Nametag Issued' : 'Nametag Pending'}
                           </Badge>
-                          <Badge variant={c.roomKeyIssued ? 'emerald' : 'neutral'}>
+                          <Badge variant={c.roomKeyIssued ? 'emerald' : 'slate'}>
                             {c.roomKeyIssued ? 'Room Key Issued' : 'Room Key Pending'}
                           </Badge>
                         </div>

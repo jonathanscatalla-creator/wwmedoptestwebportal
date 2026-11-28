@@ -162,21 +162,21 @@ export default function ZetApprovalsPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Pending Board / Pillar Claims"
-          value={pendingBoardClaims.length}
+          value={String(pendingBoardClaims.length)}
           subtext={`${boardAccountClaims.length} total claims logged`}
           accent="red"
           icon={<UserCheck className="h-5 w-5" />}
         />
         <StatCard
           label="Pending Pillar Submissions"
-          value={pendingPillarSubs.length}
+          value={String(pendingPillarSubs.length)}
           subtext="Entries, tasks & revisions awaiting ZET"
           accent="yellow"
           icon={<FileCheck2 className="h-5 w-5" />}
         />
         <StatCard
           label="Pending Member Directory"
-          value={pendingMemberRegistrations.length}
+          value={String(pendingMemberRegistrations.length)}
           subtext="Couples & clergy awaiting vetting"
           accent="teal"
           icon={<ShieldCheck className="h-5 w-5" />}
@@ -189,7 +189,7 @@ export default function ZetApprovalsPage() {
             ) || 'Unassigned'
           }
           subtext="Active Weekend assigned to Presenting Teams"
-          accent="neutral"
+          accent="orange"
           icon={<ClipboardCheck className="h-5 w-5" />}
         />
       </div>
@@ -354,7 +354,7 @@ export default function ZetApprovalsPage() {
                         <h3 className="font-heading text-base font-semibold text-[#53565A]">
                           {claim.applicantName}
                         </h3>
-                        <Badge variant="navy">{ROLE_METADATA[claim.claimedRole].label}</Badge>
+                        <Badge variant="royal">{ROLE_METADATA[claim.claimedRole].label}</Badge>
                         {claim.status === 'pending' && (
                           <Badge variant="yellow">
                             <Clock className="h-3 w-3" /> Pending ZET Approval
@@ -366,7 +366,7 @@ export default function ZetApprovalsPage() {
                           </Badge>
                         )}
                         {claim.status === 'rejected' && (
-                          <Badge variant="rose">
+                          <Badge variant="crimson">
                             <XCircle className="h-3 w-3" /> Rejected
                           </Badge>
                         )}
@@ -476,7 +476,7 @@ export default function ZetApprovalsPage() {
                       </Badge>
                     )}
                     {sub.status === 'rejected' && (
-                      <Badge variant="rose">
+                      <Badge variant="crimson">
                         <XCircle className="h-3 w-3" /> Rejected / Revision Requested
                       </Badge>
                     )}
