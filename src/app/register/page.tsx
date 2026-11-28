@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -29,7 +29,7 @@ import { DOP_PARISHES, DOP_VICARIATES, isValidPhilippineMobile } from '@/lib/par
 import { RELIGIOUS_VOCATION_LABELS } from '@/lib/profiles-seed';
 import type { ProfileEntityType, ReligiousVocation } from '@/types/communio';
 
-export default function PublicRegisterPage() {
+function PublicRegisterContent() {
   const searchParams = useSearchParams();
   const prefillEmail = searchParams.get('email') ?? '';
   const isFromNewLogin = searchParams.get('new') === '1';
@@ -492,3 +492,18 @@ export default function PublicRegisterPage() {
     </div>
   );
 }
+
+export default function PublicRegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-3xl py-12 text-center text-xs text-[#53565A]/70">
+          Loading registration form...
+        </div>
+      }
+    >
+      <PublicRegisterContent />
+    </Suspense>
+  );
+}
+

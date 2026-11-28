@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -16,14 +16,13 @@ import {
   Badge,
   Button,
   Card,
-  CardContent,
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
 
-export default function MemberRosterVerificationPage() {
+function MemberRosterVerificationContent() {
   const searchParams = useSearchParams();
   const initialTab = searchParams.get('tab') === 'pending' ? 'pending' : 'approved';
   const [tab, setTab] = useState<'approved' | 'pending'>(initialTab);
@@ -212,3 +211,18 @@ export default function MemberRosterVerificationPage() {
     </div>
   );
 }
+
+export default function MemberRosterVerificationPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-5xl py-12 text-center text-xs text-[#53565A]/70">
+          Loading community roster...
+        </div>
+      }
+    >
+      <MemberRosterVerificationContent />
+    </Suspense>
+  );
+}
+

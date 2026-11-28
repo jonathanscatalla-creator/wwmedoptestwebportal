@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -30,7 +30,7 @@ function normalizeLookup(val: string): string {
   return val.trim().toLowerCase().replace(/[\s\-()+]/g, '');
 }
 
-export default function ClaimEntryPage() {
+function ClaimEntryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tokenParam = searchParams.get('token') ?? '';
@@ -362,3 +362,18 @@ export default function ClaimEntryPage() {
     </div>
   );
 }
+
+export default function ClaimEntryPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-xl py-12 text-center text-xs text-[#53565A]/70">
+          Loading profile verification...
+        </div>
+      }
+    >
+      <ClaimEntryContent />
+    </Suspense>
+  );
+}
+

@@ -58,6 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [isOnline, setIsOnline] = useState(true);
+  const [hasHydrated, setHasHydrated] = useState(false);
 
   const activeRole = useCommunioStore((s) => s.activeRole);
   const setActiveRole = useCommunioStore((s) => s.setActiveRole);
@@ -77,13 +78,29 @@ export function AppShell({ children }: { children: ReactNode }) {
     pathname === '/setup-profile';
 
   useEffect(() => {
-    if (!isAuthenticated && !isPublicAuthRoute) {
+    const unsub = useCommunioStore.persist.onFinishHydration(() => {
+      setHasHydrated(true);
+    });
+    if (useCommunioStore.persist.hasHydrated()) {
+      setHasHydrated(true);
+    }
+    return () => {
+      unsub();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (hasHydrated && !isAuthenticated && !isPublicAuthRoute) {
       router.replace('/login');
     }
-  }, [isAuthenticated, isPublicAuthRoute, router]);
+  }, [hasHydrated, isAuthenticated, isPublicAuthRoute, router]);
 
   const showFirstTimeZetModal =
-    isAuthenticated && !isProfileCompleted && !isPublicAuthRoute;
+    hasHydrated &&
+    isAuthenticated &&
+    activeRole === 'zet_couple' &&
+    !isProfileCompleted &&
+    !isPublicAuthRoute;
   const pendingRegistrationsCount = communityProfiles.filter(
     (p) => p.approvalStatus === 'pending_review'
   ).length;
@@ -317,7 +334,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main Content Area (extra bottom padding only on < sm where sticky bottom bar shows) */}
       <main className="flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-6 sm:pb-10">
-        <div className="mx-auto max-w-7xl min-w-0">{children}</div>
+        <div className="mx-auto max-w-7xl min-w-0">
+          {!hasHydrated && !isPublicAuthRoute ? (
+            <div className="flex min-h-[40vh] items-center justify-center text-xs text-[#53565A]/70">
+              Loading WWME Philippines Web Portal...
+            </div>
+          ) : (
+            children
+          )}
+        </div>
       </main>
 
       {/* Subtle Footer (Unfolded Foldable Inner Screen sm+ & Desktop) */}
