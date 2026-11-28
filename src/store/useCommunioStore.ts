@@ -85,9 +85,13 @@ function addMinutesToTime(hhmm: string, deltaMinutes: number): string {
   return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
 }
 
+import { getSwitchableRolesForAuthenticatedRole } from '@/lib/rbac';
+
 interface CommunioState {
+  authenticatedRole: UserRole;
   activeRole: UserRole;
   setActiveRole: (role: UserRole) => void;
+  resetActiveRoleToAuthenticated: () => void;
 
   // Weekend Lifecycle (Pre-, On-Site, Post-)
   weekends: WeekendBatch[];
@@ -295,8 +299,15 @@ interface CommunioState {
 export const useCommunioStore = create<CommunioState>()(
   persist(
     (set, get) => ({
+      authenticatedRole: 'zet_couple',
       activeRole: 'zet_couple',
-      setActiveRole: (role) => set({ activeRole: role }),
+      setActiveRole: (role) => {
+        const allowed = getSwitchableRolesForAuthenticatedRole(get().authenticatedRole);
+        if (!allowed.includes(role)) return;
+        set({ activeRole: role });
+      },
+      resetActiveRoleToAuthenticated: () =>
+        set((state) => ({ activeRole: state.authenticatedRole })),
 
       weekends: SEED_WEEKENDS,
       activeWeekendId: 'wknd-feb-27',
@@ -661,6 +672,7 @@ export const useCommunioStore = create<CommunioState>()(
         set((state) => ({
           isAuthenticated: true,
           authEmail: email,
+          authenticatedRole: role,
           activeRole: role,
           claimedProfileId: profileId,
           communityProfiles: state.communityProfiles.map((p) =>
@@ -687,6 +699,7 @@ export const useCommunioStore = create<CommunioState>()(
         set({
           isAuthenticated: true,
           authEmail: acct.email,
+          authenticatedRole: acct.role,
           activeRole: acct.role,
           claimedProfileId: acct.profileId,
         });

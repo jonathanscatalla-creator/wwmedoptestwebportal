@@ -12,6 +12,7 @@ import {
   ClipboardList,
   Coins,
   Crown,
+  Eye,
   FolderSync,
   HeartHandshake,
   LayoutDashboard,
@@ -37,6 +38,7 @@ import {
   DEMO_BOARD_PROFILES,
   getAccessTier,
   getDefaultRouteForRole,
+  getSwitchableRolesForAuthenticatedRole,
   ROLE_METADATA,
 } from '@/lib/rbac';
 import type { ModuleKey, UserRole } from '@/types/communio';
@@ -122,8 +124,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [isOnline, setIsOnline] = useState(true);
   const [hasHydrated, setHasHydrated] = useState(false);
 
+  const authenticatedRole = useCommunioStore((s) => s.authenticatedRole);
   const activeRole = useCommunioStore((s) => s.activeRole);
   const setActiveRole = useCommunioStore((s) => s.setActiveRole);
+  const resetActiveRoleToAuthenticated = useCommunioStore((s) => s.resetActiveRoleToAuthenticated);
   const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
   const logout = useCommunioStore((s) => s.logout);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
@@ -159,6 +163,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [hasHydrated, isAuthenticated, isPublicAuthRoute, router]);
 
   const accessTier = getAccessTier(activeRole);
+  const authenticatedTier = getAccessTier(authenticatedRole);
+  const switchableRoles = getSwitchableRolesForAuthenticatedRole(authenticatedRole);
+  const canSwitchViews = switchableRoles.length > 1;
+  const isPreviewingOtherView = activeRole !== authenticatedRole;
   const visibleNavItems = getNavItemsForRole(activeRole);
   const pendingZetApprovalsCount =
     boardAccountClaims.filter((c) => c.status === 'pending').length +
@@ -339,37 +347,78 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               </div>
               <div className="flex flex-col min-w-0">
-                <label htmlFor="header-role-switcher" className="sr-only">
-                  Switch Portal Access Role
-                </label>
-                <select
-                  id="header-role-switcher"
-                  value={activeRole}
-                  onChange={(e) => {
-                    const nextRole = e.target.value as UserRole;
-                    setActiveRole(nextRole);
-                    router.push(getDefaultRouteForRole(nextRole));
-                  }}
-                  className={cn(
-                    'max-w-[145px] sm:max-w-[215px] cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
-                    activeRole === 'zet_couple'
-                      ? 'border-[#F0B323] bg-[#F0B323]/10 font-semibold text-[#53565A] ring-1 ring-[#F0B323]/40'
-                      : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50'
-                  )}
-                >
-                  {(Object.keys(ROLE_METADATA) as UserRole[]).map((r) => {
-                    const prof = DEMO_BOARD_PROFILES.find((p) => p.role === r);
-                    const prefix = r === 'zet_couple' ? '👑 ' : '';
-                    return (
-                      <option key={r} value={r}>
-                        {prefix}{prof?.coupleNickname} | {ROLE_METADATA[r].shortLabel}
-                      </option>
-                    );
-                  })}
-                </select>
-                <span className="hidden sm:block pl-3 pt-0.5 text-[10px] font-normal text-[#53565A]/70 truncate">
-                  {roleMeta.pillar}
-                </span>
+                {canSwitchViews ? (
+                  <>
+                    <label htmlFor="header-role-switcher" className="sr-only">
+                      Switch User Interface View
+                    </label>
+                    <select
+                      id="header-role-switcher"
+                      value={activeRole}
+                      onChange={(e) => {
+                        const nextRole = e.target.value as UserRole;
+                        if (!switchableRoles.includes(nextRole)) return;
+                        setActiveRole(nextRole);
+                        router.push(getDefaultRouteForRole(nextRole));
+                      }}
+                      className={cn(
+                        'max-w-[155px] sm:max-w-[235px] cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
+                        isPreviewingOtherView
+                          ? 'border-[#F0B323] bg-[#F0B323]/20 font-semibold text-[#7A5800] ring-1 ring-[#F0B323]'
+                          : activeRole === 'zet_couple'
+                          ? 'border-[#F0B323] bg-[#F0B323]/10 font-semibold text-[#53565A] ring-1 ring-[#F0B323]/40'
+                          : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50'
+                      )}
+                    >
+                      {authenticatedTier === 'zet' && (
+                        <optgroup label="ZET Super-Admin Interface">
+                          {(['zet_couple', 'zet_priest'] as UserRole[])
+                            .filter((r) => switchableRoles.includes(r))
+                            .map((r) => (
+                              <option key={r} value={r}>
+                                {r === 'zet_couple' ? '👑 ' : ''}View: {ROLE_METADATA[r].label}
+                              </option>
+                            ))}
+                        </optgroup>
+                      )}
+                      <optgroup label="Pillar Interfaces">
+                        {(
+                          [
+                            'pillar_weekend',
+                            'pillar_continuity',
+                            'pillar_finance',
+                            'pillar_secretariat',
+                            'safeguarding',
+                          ] as UserRole[]
+                        )
+                          .filter((r) => switchableRoles.includes(r))
+                          .map((r) => (
+                            <option key={r} value={r}>
+                              View: {ROLE_METADATA[r].label}
+                            </option>
+                          ))}
+                      </optgroup>
+                      <optgroup label="Member Interfaces">
+                        {(['presenting_team', 'encountered_member'] as UserRole[])
+                          .filter((r) => switchableRoles.includes(r))
+                          .map((r) => (
+                            <option key={r} value={r}>
+                              View: {ROLE_METADATA[r].label}
+                            </option>
+                          ))}
+                      </optgroup>
+                    </select>
+                    <span className="hidden sm:block pl-3 pt-0.5 text-[10px] font-normal text-[#53565A]/70 truncate">
+                      {isPreviewingOtherView
+                        ? `Previewing • Signed in as ${ROLE_METADATA[authenticatedRole].shortLabel}`
+                        : `Switch View • ${roleMeta.pillar}`}
+                    </span>
+                  </>
+                ) : (
+                  <div className="rounded-full border border-gray-200 bg-[#FAFAF8] px-3 py-1.5 text-xs font-semibold text-[#53565A]">
+                    {roleMeta.label}
+                  </div>
+                )}
               </div>
               <button
                 type="button"
@@ -390,6 +439,29 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           )}
         </div>
+
+        {/* Active View-Switch Preview Banner (when ZET or Pillar previews another interface) */}
+        {showPortalChrome && isPreviewingOtherView && (
+          <div className="border-t border-[#F0B323]/40 bg-[#F0B323]/15">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-[#7A5800] sm:px-6">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Eye className="h-3.5 w-3.5 text-[#CB333B]" />
+                Viewing <strong>{roleMeta.label}</strong> interface (signed in as{' '}
+                <strong>{ROLE_METADATA[authenticatedRole].label}</strong>)
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  resetActiveRoleToAuthenticated();
+                  router.push(getDefaultRouteForRole(authenticatedRole));
+                }}
+                className="cursor-pointer rounded-full bg-[#CB333B] px-3 py-0.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#B02A31]"
+              >
+                Return to {ROLE_METADATA[authenticatedRole].shortLabel} View
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Foldable Inner-Screen, Tablet & Compact Nav Strip (< xl) */}
         {showPortalChrome && (

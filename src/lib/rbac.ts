@@ -193,6 +193,41 @@ export function getDefaultRouteForRole(role: UserRole): string {
   return '/member-portal';
 }
 
+/**
+ * Returns the list of user-interface views an authenticated user is permitted to switch into:
+ * - ZET: All user interfaces (ZET, Pillars, Presenting Team, Encountered Member).
+ * - Pillars: All non-ZET interfaces (Pillars, Presenting Team, Encountered Member) — never ZET.
+ * - Presenting Team / Encountered Member: Only their own interface.
+ */
+export function getSwitchableRolesForAuthenticatedRole(authenticatedRole: UserRole): UserRole[] {
+  const tier = getAccessTier(authenticatedRole);
+  if (tier === 'zet') {
+    return [
+      'zet_couple',
+      'zet_priest',
+      'pillar_weekend',
+      'pillar_continuity',
+      'pillar_finance',
+      'pillar_secretariat',
+      'safeguarding',
+      'presenting_team',
+      'encountered_member',
+    ];
+  }
+  if (tier === 'pillar') {
+    return [
+      'pillar_weekend',
+      'pillar_continuity',
+      'pillar_finance',
+      'pillar_secretariat',
+      'safeguarding',
+      'presenting_team',
+      'encountered_member',
+    ];
+  }
+  return [authenticatedRole];
+}
+
 export function canAccessConfidentialVault(role: UserRole): boolean {
   return role === 'zet_priest' || role === 'safeguarding';
 }
