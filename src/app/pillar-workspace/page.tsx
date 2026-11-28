@@ -35,34 +35,28 @@ const MODULE_META: Record<
   { title: string; href: string; description: string }
 > = {
   weekend: {
-    title: 'Weekend Logistics & Pre-Weekend',
+    title: 'Pillar 1: The Weekend',
     href: '/weekend',
     description:
-      'Manage Candidate Couples, Presenting Team Rosters, Bell Ringer schedules, Rooming lists, and 24-Hour Prayer Vigil.',
+      'Candidate recruitment & inviting, Weekend staging & logistics, rooming, nametags, auxiliary service teams, and Sunday Salubong.',
   },
-  continuity: {
-    title: 'Continuity, Love Circles & Community',
-    href: '/continuity',
+  teams: {
+    title: 'Pillar 2: Weekend Presenting Teams',
+    href: '/teams',
     description:
-      'Manage Post-Weekend cohorts, Love Circles/Spirals, LCDJ enrichments, and Presenting Team Discernment.',
+      'Pre-team discernment pipeline, 2-day Deeper Weekend coordination, talk workshopping & mentoring matrix (Sets 1–3), and rookie weekend tracking.',
   },
-  finance: {
-    title: 'Finance & Stewardship',
-    href: '/finance',
+  community: {
+    title: 'Pillar 3: Community (Sunday Night Couples & Priests)',
+    href: '/community',
     description:
-      'Manage Weekend Stewardship ledgers, Love Offerings, and diocesan financial reports.',
+      'Post-Weekend 4th-Night reunions, Love Circles / Living Cells, 90-day Dialogue Journey, LCDJ enrichments, and major diocesan gatherings.',
   },
-  secretariat: {
-    title: 'Secretariat, Calendar & Drive Archive',
-    href: '/secretariat',
+  structure: {
+    title: 'Pillar 4: Structure ("The Way We Organize Our Love")',
+    href: '/structure',
     description:
-      'Manage Board Calendar, Meeting Minutes, Action Items, Attendance, and Google Drive synchronization.',
-  },
-  safeguarding: {
-    title: 'Safeguarding & Safe Environment',
-    href: '/safeguarding',
-    description:
-      'Manage Venue Safe-Environment Checklists and Confidential Safeguarding Care Vault entries.',
+      'Zone Board governance & potluck table, Financial stewardship & P&L ledgers, Secretariat & Outline Library, and Safe Environment compliance.',
   },
 };
 
@@ -202,11 +196,10 @@ export default function PillarWorkspacePage() {
                     value={selectedModule}
                     onChange={(e) => setSelectedModule(e.target.value as PillarAssignedModule)}
                   >
-                    <option value="weekend">Weekend Logistics</option>
-                    <option value="continuity">Continuity &amp; Love Circles</option>
-                    <option value="finance">Finance &amp; Stewardship</option>
-                    <option value="secretariat">Secretariat &amp; Scheduler</option>
-                    <option value="safeguarding">Safeguarding &amp; Safe Environment</option>
+                    <option value="weekend">Pillar 1: The Weekend</option>
+                    <option value="teams">Pillar 2: Teams</option>
+                    <option value="community">Pillar 3: Community</option>
+                    <option value="structure">Pillar 4: Structure</option>
                   </Select>
                 </div>
               )}

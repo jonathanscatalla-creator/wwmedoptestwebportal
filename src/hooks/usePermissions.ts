@@ -1,12 +1,27 @@
 'use client';
 
 import { useCommunioStore } from '@/store/useCommunioStore';
-import { DEMO_BOARD_PROFILES, getAccessTier } from '@/lib/rbac';
-import type { EventType, LibraryDocCategory, PillarAssignedModule, UserRole } from '@/types/communio';
+import {
+  DEMO_BOARD_PROFILES,
+  getAccessTier,
+  getCanonicalPillarLabel,
+} from '@/lib/rbac';
+import type {
+  CanonicalPillar,
+  EventType,
+  LibraryDocCategory,
+  PillarAssignedModule,
+  UserRole,
+} from '@/types/communio';
+
+export type { CanonicalPillar };
 
 export type ModuleName =
   | 'weekends'
+  | 'teams'
   | 'continuity'
+  | 'community'
+  | 'structure'
   | 'profiles'
   | 'library'
   | 'finance'
@@ -15,28 +30,29 @@ export type ModuleName =
   | 'safeguarding';
 
 export const PILLAR_OWNER_LABELS: Record<ModuleName, string> = {
-  weekends: 'Pre-Weekend / Weekend Pillar',
-  continuity: 'Post-Weekend / Continuity Pillar',
-  profiles: 'Weekend Pillar, Continuity Pillar & ZET',
-  library: 'All Board (Enrichments) • ZET Only (Weekend Mentalities)',
-  finance: 'Finance Pillar',
-  secretariat: 'Secretariat Pillar',
-  scheduler: 'Secretariat & ZET',
-  safeguarding: 'Safeguarding Officer & ZET Priest',
+  weekends: 'Pillar 1: The Weekend',
+  teams: 'Pillar 2: Teams',
+  continuity: 'Pillar 3: Community',
+  community: 'Pillar 3: Community',
+  structure: 'Pillar 4: Structure',
+  profiles: 'Pillar 1 (Weekend), Pillar 3 (Community) & ZET',
+  library: 'Pillar 4 (Structure) • ZET Only (Weekend Mentalities)',
+  finance: 'Pillar 4: Structure',
+  secretariat: 'Pillar 4: Structure',
+  scheduler: 'Pillar 4 (Structure) & ZET',
+  safeguarding: 'Pillar 4 (Structure) & ZET Priest',
 };
 
 export function getAssignedPillarModule(role: UserRole): PillarAssignedModule | null {
   switch (role) {
     case 'pillar_weekend':
       return 'weekend';
-    case 'pillar_continuity':
-      return 'continuity';
-    case 'pillar_finance':
-      return 'finance';
-    case 'pillar_secretariat':
-      return 'secretariat';
-    case 'safeguarding':
-      return 'safeguarding';
+    case 'pillar_teams':
+      return 'teams';
+    case 'pillar_community':
+      return 'community';
+    case 'pillar_structure':
+      return 'structure';
     default:
       return null;
   }
@@ -44,6 +60,7 @@ export function getAssignedPillarModule(role: UserRole): PillarAssignedModule | 
 
 export function usePermissions() {
   const role = useCommunioStore((s) => s.activeRole);
+  const authenticatedRole = useCommunioStore((s) => s.authenticatedRole);
   const profile = DEMO_BOARD_PROFILES.find((p) => p.role === role) ?? DEMO_BOARD_PROFILES[0];
 
   const accessTier = getAccessTier(role);
@@ -53,52 +70,51 @@ export function usePermissions() {
   const isEncounteredMember = accessTier === 'encountered';
   const assignedPillarModule = getAssignedPillarModule(role);
 
-  /**
-   * ZET Super-Admin Governance Capabilities
-   */
   const canApproveBoardClaims = isZET;
   const canApprovePillarSubmissions = isZET;
   const needsZetApprovalForChanges = isPillar;
 
-  /**
-   * Presenting Team capability: minor edits on assigned Weekend & participating couple details.
-   */
   const canEditAssignedWeekendMinorDetails =
-    isZET || role === 'pillar_weekend' || isPresentingTeam;
+    isZET || role === 'pillar_weekend' || role === 'pillar_teams' || isPresentingTeam;
 
-  /**
-   * Primary Profile Data-Entry Authority:
-   * ZET (Master), Weekend Pillar, and Continuity Pillar.
-   */
   const canManageProfiles =
-    isZET || role === 'pillar_weekend' || role === 'pillar_continuity';
+    isZET || role === 'pillar_weekend' || role === 'pillar_community' || role === 'pillar_structure';
 
-  /**
-   * Field-level health/dietary/mobility masking for non-authorized pillars
-   * (Finance & Secretariat see masked health fields).
-   */
   const canViewSensitiveHealth =
-    canManageProfiles || role === 'safeguarding' || isPresentingTeam;
+    canManageProfiles || isPresentingTeam;
 
-  /**
-   * Master ZET-only credential for de-linking / resetting a claimed account.
-   */
   const canResetClaim = isZET;
 
   /**
-   * Pillar-Scoped Edit permissions (ZET has full CRUD across all operational modules;
-   * Safeguarding Vault editing is strictly restricted to Safeguarding Officer & ZET Priest).
+   * Canonical Four-Pillar edit guard:
+   * ZET has full CRUD across all Four Pillars; each Pillar Coordinator edits their own Pillar.
    */
-  const canEdit = (module: ModuleName): boolean => {
+  const canEditPillar = (targetPillar: CanonicalPillar): boolean => {
+    if (isZET) return true;
+    return role === targetPillar;
+  };
+
+  /**
+   * Module-level edit check (supports both canonical Pillar names and legacy sub-module routes).
+   */
+  const canEdit = (module: ModuleName | CanonicalPillar): boolean => {
+    if (
+      module === 'pillar_weekend' ||
+      module === 'pillar_teams' ||
+      module === 'pillar_community' ||
+      module === 'pillar_structure'
+    ) {
+      return canEditPillar(module);
+    }
     if (isEncounteredMember) return false;
     if (isPresentingTeam) {
       return module === 'weekends';
     }
     if (module === 'safeguarding') {
-      return role === 'safeguarding' || role === 'zet_priest';
+      return role === 'pillar_structure' || role === 'zet_priest';
     }
     if (module === 'library') {
-      return isZET || isPillar;
+      return isZET || role === 'pillar_structure' || isPillar;
     }
     if (module === 'profiles') {
       return canManageProfiles;
@@ -108,68 +124,56 @@ export function usePermissions() {
     switch (module) {
       case 'weekends':
         return role === 'pillar_weekend';
+      case 'teams':
+        return role === 'pillar_teams';
       case 'continuity':
-        return role === 'pillar_continuity';
+      case 'community':
+        return role === 'pillar_community';
+      case 'structure':
       case 'finance':
-        return role === 'pillar_finance';
       case 'secretariat':
-        return role === 'pillar_secretariat';
+        return role === 'pillar_structure';
       case 'scheduler':
         return (
-          role === 'pillar_secretariat' ||
+          role === 'pillar_structure' ||
           role === 'pillar_weekend' ||
-          role === 'pillar_continuity'
+          role === 'pillar_teams' ||
+          role === 'pillar_community'
         );
       default:
         return false;
     }
   };
 
-  /**
-   * Two-tier Document Library access control (mirrors Supabase RLS policies):
-   * - Tier 1 ('enrichment_module'): Any authenticated Board member can view & manage.
-   * - Tier 2 ('weekend_talk_mentality'): Strictly restricted to ZET (zet_couple & zet_priest).
-   */
   const canViewLibraryCategory = (category: LibraryDocCategory): boolean => {
     if (isEncounteredMember) return false;
-    if (category === 'weekend_talk_mentality') return isZET;
+    if (category === 'weekend_talk_mentality') return isZET || role === 'pillar_teams';
     return true;
   };
 
   const canManageLibraryCategory = (category: LibraryDocCategory): boolean => {
     if (isEncounteredMember || isPresentingTeam) return false;
     if (category === 'weekend_talk_mentality') return isZET;
-    return true;
+    return isZET || role === 'pillar_structure' || isPillar;
   };
 
-  /**
-   * Scoped Scheduler edit check by EventType (mirrors Supabase RLS policy).
-   */
   const canEditEventType = (eventType: EventType): boolean => {
-    if (isZET || role === 'pillar_secretariat') return true;
+    if (isZET || role === 'pillar_structure') return true;
     if (role === 'pillar_weekend') {
-      return eventType === 'original_weekend' || eventType === 'deeper_weekend';
+      return eventType === 'original_weekend';
     }
-    if (role === 'pillar_continuity') {
-      return (
-        eventType === 'enrichment_session' ||
-        eventType === 'team_meeting' ||
-        eventType === 'family_day'
-      );
+    if (role === 'pillar_teams') {
+      return eventType === 'deeper_weekend' || eventType === 'team_meeting';
+    }
+    if (role === 'pillar_community') {
+      return eventType === 'enrichment_session' || eventType === 'family_day';
     }
     return false;
   };
 
-  /**
-   * Cross-module read visibility by Access Tier:
-   * - ZET: All operational modules (Safeguarding Confidential Vault: ZET Priest & Safeguarding only).
-   * - Pillars: Operational modules (admin on assigned module; ZET approval for entries/tasks/revisions).
-   * - Presenting Teams: Assigned Weekend & Scheduler only.
-   * - Encountered (Non-Team): Weekend schedules & own profile only.
-   */
   const canView = (module: ModuleName): boolean => {
     if (module === 'safeguarding') {
-      return role === 'safeguarding' || role === 'zet_priest' || role === 'zet_couple';
+      return role === 'pillar_structure' || role === 'zet_priest' || role === 'zet_couple';
     }
     if (isEncounteredMember) {
       return module === 'scheduler';
@@ -180,10 +184,11 @@ export function usePermissions() {
     return true;
   };
 
-  const canAccessConfidentialVault = role === 'safeguarding' || role === 'zet_priest';
+  const canAccessConfidentialVault = role === 'pillar_structure' || role === 'zet_priest';
 
   return {
     role,
+    authenticatedRole,
     profile,
     accessTier,
     isZET,
@@ -198,12 +203,14 @@ export function usePermissions() {
     canManageProfiles,
     canViewSensitiveHealth,
     canResetClaim,
+    canEditPillar,
     canEdit,
     canView,
     canEditEventType,
     canViewLibraryCategory,
     canManageLibraryCategory,
     canAccessConfidentialVault,
+    getPillarLabel: getCanonicalPillarLabel,
     getPillarOwnerLabel: (module: ModuleName) => PILLAR_OWNER_LABELS[module],
   };
 }

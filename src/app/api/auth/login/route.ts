@@ -86,7 +86,7 @@ export async function POST(request: Request) {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (!error && data.user) {
         const metaRole =
-          (data.user.user_metadata?.role as string | undefined) ?? 'pillar_continuity';
+          (data.user.user_metadata?.role as string | undefined) ?? 'encountered_member';
         return NextResponse.json({
           ok: true,
           isMasterZet: metaRole === 'zet_couple' || metaRole === 'zet_priest',
@@ -100,13 +100,13 @@ export async function POST(request: Request) {
 
     // 3. Direct portal access without forcing a profile registration wizard.
     //    If MASTER_ZET_EMAIL is not yet configured in Vercel env vars, allow
-    //    initial super-admin preview access; otherwise grant standard portal role.
+    //    initial super-admin preview access; otherwise grant standard member role.
     const isPreviewUnconfigured = !masterZetEmail;
     return NextResponse.json({
       ok: true,
       isMasterZet: isPreviewUnconfigured,
       isNewAccount: false,
-      role: isPreviewUnconfigured ? 'zet_couple' : 'pillar_continuity',
+      role: isPreviewUnconfigured ? 'zet_couple' : 'encountered_member',
       email,
       profileId: isPreviewUnconfigured ? 'cp-master-zet' : `member-${email}`,
     });

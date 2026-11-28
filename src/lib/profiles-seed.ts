@@ -137,7 +137,7 @@ export const SEED_COMMUNITY_PROFILES: CommunityProfile[] = [
     consentTimestamp: '2026-11-02T14:15:00+08:00',
     directoryOptIn: true,
     mediaOptIn: true,
-    createdByRole: 'pillar_continuity',
+    createdByRole: 'pillar_community',
     updatedAt: '2026-11-18',
   },
   {
@@ -173,7 +173,7 @@ export const SEED_COMMUNITY_PROFILES: CommunityProfile[] = [
     consentGiven: true,
     directoryOptIn: true,
     mediaOptIn: true,
-    createdByRole: 'pillar_continuity',
+    createdByRole: 'pillar_community',
     updatedAt: '2026-11-21',
   },
   {
@@ -242,7 +242,7 @@ export const SEED_COMMUNITY_PROFILES: CommunityProfile[] = [
     consentGiven: true,
     directoryOptIn: true,
     mediaOptIn: true,
-    createdByRole: 'pillar_continuity',
+    createdByRole: 'pillar_community',
     updatedAt: '2026-11-19',
   },
 
@@ -309,7 +309,7 @@ export const SEED_COMMUNITY_PROFILES: CommunityProfile[] = [
     consentGiven: true,
     directoryOptIn: true,
     mediaOptIn: true,
-    createdByRole: 'pillar_continuity',
+    createdByRole: 'pillar_community',
     updatedAt: '2026-11-10',
   },
   {

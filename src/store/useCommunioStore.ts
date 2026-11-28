@@ -29,6 +29,8 @@ import type {
   PotluckItem,
   PotluckType,
   PrayerVigilSlot,
+  PresentingTeamManifest,
+  PreTeamStatus,
   PreWeekendTask,
   PreWeekendTaskStatus,
   RegFeeStatus,
@@ -38,6 +40,7 @@ import type {
   ScheduleItem,
   ScheduleStatus,
   TeamRoleType,
+  TeamWorkshoppingLog,
   TicketAssignment,
   TicketCampaign,
   UserRole,
@@ -292,6 +295,22 @@ interface CommunioState {
       >
     >
   ) => void;
+
+  // Pillar 2: Weekend Presenting Teams (Discernment, Deeper, Workshopping, Rookie)
+  presentingTeamsManifest: PresentingTeamManifest[];
+  addPresentingTeamManifest: (
+    item: Omit<PresentingTeamManifest, 'id' | 'updatedAt'>
+  ) => void;
+  updatePresentingTeamStatus: (id: string, status: PreTeamStatus) => void;
+  updatePresentingTeamManifest: (
+    id: string,
+    patch: Partial<Omit<PresentingTeamManifest, 'id'>>
+  ) => void;
+  teamWorkshoppingLogs: TeamWorkshoppingLog[];
+  addTeamWorkshoppingLog: (
+    log: Omit<TeamWorkshoppingLog, 'id' | 'createdAt'>
+  ) => void;
+  toggleWorkshoppingApproval: (id: string) => void;
 
   resetDemoData: () => void;
 }
@@ -828,7 +847,7 @@ export const useCommunioStore = create<CommunioState>()(
               email: normalizedEmail,
               password: credentials.password,
               profileId,
-              role: 'pillar_continuity',
+              role: 'encountered_member',
             },
           ],
         }));
@@ -933,6 +952,54 @@ export const useCommunioStore = create<CommunioState>()(
           ),
         })),
 
+      // Pillar 2: Weekend Presenting Teams (Discernment, Deeper, Workshopping, Rookie)
+      presentingTeamsManifest: [],
+      addPresentingTeamManifest: (item) =>
+        set((state) => ({
+          presentingTeamsManifest: [
+            {
+              ...item,
+              id: `ptm-${Date.now()}`,
+              updatedAt: new Date().toISOString().slice(0, 10),
+            },
+            ...state.presentingTeamsManifest,
+          ],
+        })),
+      updatePresentingTeamStatus: (id, status) =>
+        set((state) => ({
+          presentingTeamsManifest: state.presentingTeamsManifest.map((m) =>
+            m.id === id
+              ? { ...m, status, updatedAt: new Date().toISOString().slice(0, 10) }
+              : m
+          ),
+        })),
+      updatePresentingTeamManifest: (id, patch) =>
+        set((state) => ({
+          presentingTeamsManifest: state.presentingTeamsManifest.map((m) =>
+            m.id === id
+              ? { ...m, ...patch, updatedAt: new Date().toISOString().slice(0, 10) }
+              : m
+          ),
+        })),
+      teamWorkshoppingLogs: [],
+      addTeamWorkshoppingLog: (log) =>
+        set((state) => ({
+          teamWorkshoppingLogs: [
+            {
+              ...log,
+              id: `twl-${Date.now()}`,
+              createdAt: new Date().toISOString(),
+            },
+            ...state.teamWorkshoppingLogs,
+          ],
+        })),
+      toggleWorkshoppingApproval: (id) =>
+        set((state) => ({
+          teamWorkshoppingLogs: state.teamWorkshoppingLogs.map((l) =>
+            l.id === id ? { ...l, isApproved: !l.isApproved } : l
+          ),
+        })),
+
       resetDemoData: () =>
         set({
           isAuthenticated: false,
@@ -966,10 +1033,12 @@ export const useCommunioStore = create<CommunioState>()(
           claimedProfileId: 'cp-master-zet',
           boardAccountClaims: [],
           pillarSubmissions: [],
+          presentingTeamsManifest: [],
+          teamWorkshoppingLogs: [],
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v15',
+      name: 'wwme-ph-portal-store-v16',
     }
   )
 );

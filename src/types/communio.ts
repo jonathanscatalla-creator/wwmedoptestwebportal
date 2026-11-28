@@ -1,11 +1,13 @@
+export type CanonicalPillar =
+  | 'pillar_weekend'
+  | 'pillar_teams'
+  | 'pillar_community'
+  | 'pillar_structure';
+
 export type UserRole =
   | 'zet_couple'
   | 'zet_priest'
-  | 'pillar_weekend'
-  | 'pillar_continuity'
-  | 'pillar_finance'
-  | 'pillar_secretariat'
-  | 'safeguarding'
+  | CanonicalPillar
   | 'presenting_team'
   | 'encountered_member';
 
@@ -16,6 +18,9 @@ export type ModuleKey =
   | 'team_portal'
   | 'member_portal'
   | 'weekend'
+  | 'teams'
+  | 'community'
+  | 'structure'
   | 'scheduler'
   | 'continuity'
   | 'profiles'
@@ -514,10 +519,9 @@ export type ApprovalState = 'pending' | 'approved' | 'rejected';
 
 export type ClaimableBoardRole =
   | 'pillar_weekend'
-  | 'pillar_continuity'
-  | 'pillar_finance'
-  | 'pillar_secretariat'
-  | 'safeguarding'
+  | 'pillar_teams'
+  | 'pillar_community'
+  | 'pillar_structure'
   | 'zet_priest';
 
 export interface BoardAccountClaim {
@@ -536,10 +540,9 @@ export interface BoardAccountClaim {
 
 export type PillarAssignedModule =
   | 'weekend'
-  | 'continuity'
-  | 'finance'
-  | 'secretariat'
-  | 'safeguarding';
+  | 'teams'
+  | 'community'
+  | 'structure';
 
 export type PillarSubmissionKind = 'new_entry' | 'task' | 'revision';
 
@@ -558,6 +561,53 @@ export interface PillarApprovalSubmission {
   reviewedAt?: string;
   reviewNotes?: string;
 }
+
+// ==============================================================================
+// Pillar 2: Weekend Presenting Teams (Discernment, Deeper, Workshopping, Rookie)
+// ==============================================================================
+export type PreTeamStatus =
+  | 'discerned'
+  | 'deeper_scheduled'
+  | 'deeper_completed'
+  | 'writing_set_1'
+  | 'writing_set_2'
+  | 'writing_set_3'
+  | 'active_presenter'
+  | 'on_leave'
+  | 'de_teamed';
+
+export type TalkSetWriting = 'none' | 'set_1' | 'set_2' | 'set_3';
+
+export interface PresentingTeamManifest {
+  id: string;
+  profileId?: string;
+  displayName: string;
+  entityType: 'couple' | 'priest';
+  homeParish: string;
+  status: PreTeamStatus;
+  deeperWeekendDate?: string;
+  deeperWeekendVenue?: string;
+  assignedWorkshopperCouple?: string;
+  currentSetWriting: TalkSetWriting;
+  talksCompletedCount: number;
+  rookieWeekendDate?: string;
+  evaluatingAdminCouple?: string;
+  notes?: string;
+  updatedAt: string;
+}
+
+export interface TeamWorkshoppingLog {
+  id: string;
+  teamManifestId: string;
+  sessionDate: string;
+  talkNumber: number;
+  talkSet: 'set_1' | 'set_2' | 'set_3';
+  workshopperName: string;
+  feedbackNotes: string;
+  isApproved: boolean;
+  createdAt: string;
+}
+
 
 
 

@@ -1,4 +1,4 @@
-import type { BoardProfile, ModuleKey, UserRole } from '@/types/communio';
+import type { BoardProfile, CanonicalPillar, ModuleKey, UserRole } from '@/types/communio';
 
 export interface RoleMeta {
   role: UserRole;
@@ -15,7 +15,8 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     label: 'ZET Couple',
     shortLabel: 'ZET Couple',
     pillar: 'Zone Ecclesial Team',
-    description: 'Full read/write across all operational modules, approvals, financial summaries, and board agendas.',
+    description:
+      'Super-admin master credentials across all Four Pillars, Board approvals, financial summaries, and spiritual direction.',
     accentClass: 'bg-[#CB333B] text-white',
   },
   zet_priest: {
@@ -23,55 +24,53 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     label: 'ZET Priest / Spiritual Director',
     shortLabel: 'ZET Priest',
     pillar: 'Zone Ecclesial Team',
-    description: 'Pastoral oversight, liturgy planner, board agendas, and exclusive access to the confidential safeguarding care vault.',
+    description:
+      'Pastoral oversight, liturgy planner, board agendas, and exclusive access to the confidential safeguarding care vault.',
     accentClass: 'bg-[#53565A] text-[#F0B323]',
   },
   pillar_weekend: {
     role: 'pillar_weekend',
-    label: 'Pre-Weekend / Weekend Pillar',
-    shortLabel: 'Weekend',
-    pillar: 'Weekend Journey',
-    description: 'Full access to Candidate Couples, Presenting Team Rosters, Bell Ringer schedules, Rooming lists, and 24-Hour Prayer Vigil.',
-    accentClass: 'bg-blue-700 text-white',
+    label: 'Pillar 1: The Weekend',
+    shortLabel: 'Pillar 1 (Weekend)',
+    pillar: 'Pillar 1: The Weekend',
+    description:
+      'Candidate recruitment & inviting, Weekend staging & logistics, rooming, nametags, auxiliary service teams, and Sunday Salubong.',
+    accentClass: 'bg-[#CB333B] text-white',
   },
-  pillar_continuity: {
-    role: 'pillar_continuity',
-    label: 'Post-Weekend / Continuity Pillar',
-    shortLabel: 'Continuity',
-    pillar: 'Community & Formation',
-    description: 'Full access to Encountered Couples directory, Love Circles/Spirals, LCDJ modules, and Presenting Team Discernment.',
+  pillar_teams: {
+    role: 'pillar_teams',
+    label: 'Pillar 2: Teams',
+    shortLabel: 'Pillar 2 (Teams)',
+    pillar: 'Pillar 2: Weekend Presenting Teams',
+    description:
+      'Pre-team discernment pipeline, Deeper Weekend coordination, talk workshopping & mentoring matrix (Sets 1–3), and rookie weekend tracking.',
+    accentClass: 'bg-[#00A3AD] text-white',
+  },
+  pillar_community: {
+    role: 'pillar_community',
+    label: 'Pillar 3: Community',
+    shortLabel: 'Pillar 3 (Community)',
+    pillar: 'Pillar 3: Community (Sunday Night)',
+    description:
+      'Post-Weekend 4th-Night reunions, Love Circles / Living Cells, 90-day Dialogue Journey, LCDJ enrichments, and major diocesan gatherings.',
     accentClass: 'bg-emerald-700 text-white',
   },
-  pillar_finance: {
-    role: 'pillar_finance',
-    label: 'Finance Pillar',
-    shortLabel: 'Finance',
-    pillar: 'Financial Stewardship',
-    description: 'Full access to Weekend Stewardship summaries, Love Offering ledgers, and financial stewardship reports.',
+  pillar_structure: {
+    role: 'pillar_structure',
+    label: 'Pillar 4: Structure',
+    shortLabel: 'Pillar 4 (Structure)',
+    pillar: 'Pillar 4: Structure ("Organize Our Love")',
+    description:
+      'Zone Board governance & potluck table, Financial stewardship & P&L ledgers, Secretariat & Outline Library, and Safe Environment compliance.',
     accentClass: 'bg-amber-700 text-white',
-  },
-  pillar_secretariat: {
-    role: 'pillar_secretariat',
-    label: 'Secretariat Pillar',
-    shortLabel: 'Secretariat',
-    pillar: 'Board Administration',
-    description: 'Full access to Board Calendar, Meeting Minutes, Attendance, Action Items, and Google Drive archive synchronization.',
-    accentClass: 'bg-slate-700 text-white',
-  },
-  safeguarding: {
-    role: 'safeguarding',
-    label: 'Safeguarding Officer',
-    shortLabel: 'Safeguarding',
-    pillar: 'Safe Environment & Vault',
-    description: 'Access to venue safe-environment checklists and strictly confidential incident logs (canonical/legal privacy).',
-    accentClass: 'bg-rose-800 text-white',
   },
   presenting_team: {
     role: 'presenting_team',
     label: 'Member (Presenting Team)',
-    shortLabel: 'Team',
+    shortLabel: 'Team Member',
     pillar: 'Assigned Weekend Team',
-    description: 'Check the status of your assigned Weekend and make minor updates to that Weekend, including participating couple details.',
+    description:
+      'Check the status of your assigned Weekend and make minor updates to that Weekend, including participating couple details.',
     accentClass: 'bg-[#00A3AD] text-white',
   },
   encountered_member: {
@@ -79,7 +78,8 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     label: 'Encountered (Non-Team)',
     shortLabel: 'Member',
     pillar: 'WWME Community Member',
-    description: 'View WWME DOP Weekend schedules and update your own conjugal or individual profile.',
+    description:
+      'View WWME DOP Weekend schedules and update your own conjugal or individual profile.',
     accentClass: 'bg-stone-600 text-white',
   },
 };
@@ -105,7 +105,7 @@ export const DEMO_BOARD_PROFILES: BoardProfile[] = [
     homeParish: 'Presentation of the Child Jesus, BF Homes',
   },
   {
-    id: 'prof-weekend',
+    id: 'prof-pillar-weekend',
     husbandName: 'Dado Villanueva',
     wifeName: 'Cory Villanueva',
     coupleNickname: 'Dado❤️Cory',
@@ -115,44 +115,34 @@ export const DEMO_BOARD_PROFILES: BoardProfile[] = [
     homeParish: 'Our Lady of Peace, San Dionisio',
   },
   {
-    id: 'prof-continuity',
-    husbandName: 'Manny Bautista',
-    wifeName: 'Tessie Bautista',
-    coupleNickname: 'Manny❤️Tessie',
-    role: 'pillar_continuity',
-    phone: '+63 917 302 5541',
-    email: 'continuity@wwmedop.org',
-    homeParish: 'St. Joseph Parish, Las Piñas',
-  },
-  {
-    id: 'prof-finance',
-    husbandName: 'Rico Santos',
-    wifeName: 'Liza Santos',
-    coupleNickname: 'Rico❤️Liza',
-    role: 'pillar_finance',
-    phone: '+63 917 654 3310',
-    email: 'finance@wwmedop.org',
+    id: 'prof-pillar-teams',
+    husbandName: 'Jun Navarro',
+    wifeName: 'Beth Navarro',
+    coupleNickname: 'Jun❤️Beth',
+    role: 'pillar_teams',
+    phone: '+63 917 411 6620',
+    email: 'teams@wwmedop.org',
     homeParish: 'San Antonio de Padua, Better Living',
   },
   {
-    id: 'prof-secretariat',
+    id: 'prof-pillar-community',
+    husbandName: 'Manny Bautista',
+    wifeName: 'Tessie Bautista',
+    coupleNickname: 'Manny❤️Tessie',
+    role: 'pillar_community',
+    phone: '+63 917 302 5541',
+    email: 'community@wwmedop.org',
+    homeParish: 'St. Joseph Parish, Las Piñas',
+  },
+  {
+    id: 'prof-pillar-structure',
     husbandName: 'Bong Reyes',
     wifeName: 'Marites Reyes',
     coupleNickname: 'Bong❤️Marites',
-    role: 'pillar_secretariat',
+    role: 'pillar_structure',
     phone: '+63 917 992 1408',
-    email: 'secretariat@wwmedop.org',
+    email: 'structure@wwmedop.org',
     homeParish: 'Resurrection of Our Lord, BF Homes',
-  },
-  {
-    id: 'prof-safeguarding',
-    husbandName: 'Atty. Noel Cruz',
-    wifeName: 'Dra. Grace Cruz',
-    coupleNickname: 'Noel❤️Grace',
-    role: 'safeguarding',
-    phone: '+63 917 770 4092',
-    email: 'safeguarding@wwmedop.org',
-    homeParish: 'Mary Queen of Apostles, San Antonio',
   },
   {
     id: 'prof-presenting-team',
@@ -186,17 +176,57 @@ export function getAccessTier(role: UserRole): AccessTier {
 }
 
 export function getDefaultRouteForRole(role: UserRole): string {
-  const tier = getAccessTier(role);
-  if (tier === 'zet') return '/';
-  if (tier === 'pillar') return '/pillar-workspace';
-  if (tier === 'presenting_team') return '/team-portal';
-  return '/member-portal';
+  switch (role) {
+    case 'zet_couple':
+    case 'zet_priest':
+      return '/';
+    case 'pillar_weekend':
+      return '/weekend';
+    case 'pillar_teams':
+      return '/teams';
+    case 'pillar_community':
+      return '/community';
+    case 'pillar_structure':
+      return '/structure';
+    case 'presenting_team':
+      return '/team-portal';
+    case 'encountered_member':
+      return '/member-portal';
+  }
 }
+
+export function getCanonicalPillarLabel(pillarRole?: string): string {
+  switch (pillarRole) {
+    case 'pillar_weekend':
+      return 'Pillar 1: The Weekend';
+    case 'pillar_teams':
+      return 'Pillar 2: Teams';
+    case 'pillar_community':
+      return 'Pillar 3: Community';
+    case 'pillar_structure':
+      return 'Pillar 4: Structure';
+    case 'zet_couple':
+      return 'Zone Ecclesial Team (Couple)';
+    case 'zet_priest':
+      return 'Zone Ecclesial Team (Priest)';
+    case 'presenting_team':
+      return 'Member (Presenting Team)';
+    default:
+      return 'Community Member';
+  }
+}
+
+export const CANONICAL_PILLARS: CanonicalPillar[] = [
+  'pillar_weekend',
+  'pillar_teams',
+  'pillar_community',
+  'pillar_structure',
+];
 
 /**
  * Returns the list of user-interface views an authenticated user is permitted to switch into:
- * - ZET: All user interfaces (ZET, Pillars, Presenting Team, Encountered Member).
- * - Pillars: All non-ZET interfaces (Pillars, Presenting Team, Encountered Member) — never ZET.
+ * - ZET: All user interfaces (ZET, the Four Pillars, Presenting Team, Encountered Member).
+ * - Pillars: All non-ZET interfaces (Four Pillars, Presenting Team, Encountered Member) — never ZET.
  * - Presenting Team / Encountered Member: Only their own interface.
  */
 export function getSwitchableRolesForAuthenticatedRole(authenticatedRole: UserRole): UserRole[] {
@@ -206,10 +236,9 @@ export function getSwitchableRolesForAuthenticatedRole(authenticatedRole: UserRo
       'zet_couple',
       'zet_priest',
       'pillar_weekend',
-      'pillar_continuity',
-      'pillar_finance',
-      'pillar_secretariat',
-      'safeguarding',
+      'pillar_teams',
+      'pillar_community',
+      'pillar_structure',
       'presenting_team',
       'encountered_member',
     ];
@@ -217,10 +246,9 @@ export function getSwitchableRolesForAuthenticatedRole(authenticatedRole: UserRo
   if (tier === 'pillar') {
     return [
       'pillar_weekend',
-      'pillar_continuity',
-      'pillar_finance',
-      'pillar_secretariat',
-      'safeguarding',
+      'pillar_teams',
+      'pillar_community',
+      'pillar_structure',
       'presenting_team',
       'encountered_member',
     ];
@@ -229,12 +257,12 @@ export function getSwitchableRolesForAuthenticatedRole(authenticatedRole: UserRo
 }
 
 export function canAccessConfidentialVault(role: UserRole): boolean {
-  return role === 'zet_priest' || role === 'safeguarding';
+  return role === 'zet_priest' || role === 'pillar_structure';
 }
 
 export function canEditModule(role: UserRole, module: ModuleKey): boolean {
   if (module === 'safeguarding') {
-    return role === 'zet_priest' || role === 'safeguarding';
+    return role === 'zet_priest' || role === 'pillar_structure';
   }
   if (module === 'zet_approvals') {
     return role === 'zet_couple' || role === 'zet_priest';
@@ -243,36 +271,32 @@ export function canEditModule(role: UserRole, module: ModuleKey): boolean {
     return true;
   }
   if (module === 'team_portal') {
-    return role === 'zet_couple' || role === 'zet_priest' || role === 'pillar_weekend' || role === 'presenting_team';
+    return role === 'zet_couple' || role === 'zet_priest' || role === 'pillar_weekend' || role === 'pillar_teams' || role === 'presenting_team';
   }
   if (module === 'pillar_workspace') {
     return getAccessTier(role) === 'zet' || getAccessTier(role) === 'pillar';
   }
-  if (role === 'zet_couple') return true;
+  if (role === 'zet_couple' || role === 'zet_priest') return true;
   switch (module) {
     case 'weekend':
-      return role === 'pillar_weekend' || role === 'zet_priest' || role === 'presenting_team';
+      return role === 'pillar_weekend' || role === 'presenting_team';
+    case 'teams':
+      return role === 'pillar_teams';
+    case 'community':
     case 'continuity':
-      return role === 'pillar_continuity' || role === 'zet_priest';
+      return role === 'pillar_community';
+    case 'structure':
     case 'finance':
-      return role === 'pillar_finance';
     case 'secretariat':
-      return role === 'pillar_secretariat' || role === 'zet_priest';
+      return role === 'pillar_structure';
     case 'scheduler':
-      return (
-        role === 'zet_priest' ||
-        role === 'pillar_secretariat' ||
-        role === 'pillar_weekend' ||
-        role === 'pillar_continuity'
-      );
+      return role === 'pillar_structure' || role === 'pillar_weekend' || role === 'pillar_teams' || role === 'pillar_community';
     case 'profiles':
-      return role === 'pillar_weekend' || role === 'pillar_continuity' || role === 'zet_priest';
+      return role === 'pillar_weekend' || role === 'pillar_community' || role === 'pillar_structure';
     case 'messenger':
-      return getAccessTier(role) === 'zet' || getAccessTier(role) === 'pillar';
     case 'library':
-      return getAccessTier(role) === 'zet' || getAccessTier(role) === 'pillar';
     case 'overview':
-      return getAccessTier(role) === 'zet' || getAccessTier(role) === 'pillar';
+      return getAccessTier(role) === 'pillar';
     default:
       return false;
   }

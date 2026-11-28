@@ -144,11 +144,10 @@ export default function EncounteredMemberPortalPage() {
                 value={claimRole}
                 onChange={(e) => setClaimRole(e.target.value as ClaimableBoardRole)}
               >
-                <option value="pillar_weekend">Pre-Weekend / Weekend Pillar</option>
-                <option value="pillar_continuity">Post-Weekend / Continuity Pillar</option>
-                <option value="pillar_finance">Finance Pillar</option>
-                <option value="pillar_secretariat">Secretariat Pillar</option>
-                <option value="safeguarding">Safeguarding Officer</option>
+                <option value="pillar_weekend">Pillar 1: The Weekend</option>
+                <option value="pillar_teams">Pillar 2: Weekend Presenting Teams</option>
+                <option value="pillar_community">Pillar 3: Community</option>
+                <option value="pillar_structure">Pillar 4: Structure</option>
                 <option value="zet_priest">ZET Priest / Spiritual Director</option>
               </Select>
               <Select

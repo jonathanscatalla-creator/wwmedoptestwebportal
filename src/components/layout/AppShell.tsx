@@ -5,21 +5,17 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Bell,
-  BookOpen,
+  Building2,
   CalendarClock,
   CalendarDays,
   ClipboardCheck,
   ClipboardList,
-  Coins,
   Crown,
   Eye,
-  FolderSync,
   HeartHandshake,
   LayoutDashboard,
   Lock,
   LogOut,
-  MessageSquareShare,
-  ShieldCheck,
   UserCog,
   UserPlus,
   Users,
@@ -55,17 +51,13 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { key: 'overview', href: '/', label: 'Overview', shortLabel: 'Home', icon: LayoutDashboard },
   { key: 'zet_approvals', href: '/zet-approvals', label: 'ZET Approvals', shortLabel: 'Approvals', icon: ClipboardCheck },
   { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Desk', shortLabel: 'Pillar', icon: ClipboardList },
+  { key: 'weekend', href: '/weekend', label: 'Pillar 1: Weekend', shortLabel: 'Weekend', icon: CalendarClock },
+  { key: 'teams', href: '/teams', label: 'Pillar 2: Teams', shortLabel: 'Teams', icon: Users },
+  { key: 'community', href: '/community', label: 'Pillar 3: Community', shortLabel: 'Community', icon: HeartHandshake },
+  { key: 'structure', href: '/structure', label: 'Pillar 4: Structure', shortLabel: 'Structure', icon: Building2 },
+  { key: 'scheduler', href: '/scheduler', label: 'Calendar', shortLabel: 'Calendar', icon: CalendarDays },
   { key: 'team_portal', href: '/team-portal', label: 'Team Portal', shortLabel: 'Team', icon: HeartHandshake },
   { key: 'member_portal', href: '/member-portal', label: 'Member Portal', shortLabel: 'Schedules', icon: CalendarDays },
-  { key: 'weekend', href: '/weekend', label: 'Weekend', shortLabel: 'Weekend', icon: CalendarClock },
-  { key: 'scheduler', href: '/scheduler', label: 'Scheduler', shortLabel: 'Calendar', icon: CalendarDays },
-  { key: 'continuity', href: '/continuity', label: 'Continuity', shortLabel: 'Community', icon: HeartHandshake },
-  { key: 'profiles', href: '/profiles', label: 'Profiles', shortLabel: 'Profiles', icon: Users },
-  { key: 'library', href: '/library', label: 'Library', shortLabel: 'Library', icon: BookOpen },
-  { key: 'finance', href: '/finance', label: 'Finance', shortLabel: 'Finance', icon: Coins },
-  { key: 'secretariat', href: '/secretariat', label: 'Secretariat', shortLabel: 'Secretariat', icon: FolderSync },
-  { key: 'messenger', href: '/messenger', label: 'Messenger', shortLabel: 'Messenger', icon: MessageSquareShare },
-  { key: 'safeguarding', href: '/safeguarding', label: 'Safeguarding', shortLabel: 'Vault', icon: ShieldCheck },
   { key: 'my_profile', href: '/my-profile', label: 'My Profile', shortLabel: 'Profile', icon: UserCog },
 ];
 
@@ -76,39 +68,24 @@ function getNavItemsForRole(role: UserRole): NavItem[] {
       'overview',
       'zet_approvals',
       'weekend',
+      'teams',
+      'community',
+      'structure',
       'scheduler',
-      'continuity',
-      'profiles',
-      'library',
-      'finance',
-      'secretariat',
-      'messenger',
-      'safeguarding',
     ];
     return keys.map((k) => ALL_NAV_ITEMS.find((i) => i.key === k)!);
   }
   if (tier === 'pillar') {
-    const assignedKey: ModuleKey =
-      role === 'pillar_weekend'
-        ? 'weekend'
-        : role === 'pillar_continuity'
-        ? 'continuity'
-        : role === 'pillar_finance'
-        ? 'finance'
-        : role === 'pillar_secretariat'
-        ? 'secretariat'
-        : 'safeguarding';
     const keys: ModuleKey[] = [
       'pillar_workspace',
-      assignedKey,
-      'overview',
+      'weekend',
+      'teams',
+      'community',
+      'structure',
       'scheduler',
-      'profiles',
-      'library',
-      'my_profile',
+      'overview',
     ];
-    const uniqueKeys = Array.from(new Set(keys));
-    return uniqueKeys.map((k) => ALL_NAV_ITEMS.find((i) => i.key === k)!);
+    return keys.map((k) => ALL_NAV_ITEMS.find((i) => i.key === k)!);
   }
   if (tier === 'presenting_team') {
     const keys: ModuleKey[] = ['team_portal', 'weekend', 'my_profile'];
@@ -381,14 +358,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                             ))}
                         </optgroup>
                       )}
-                      <optgroup label="Pillar Interfaces">
+                      <optgroup label="The Four Pillars">
                         {(
                           [
                             'pillar_weekend',
-                            'pillar_continuity',
-                            'pillar_finance',
-                            'pillar_secretariat',
-                            'safeguarding',
+                            'pillar_teams',
+                            'pillar_community',
+                            'pillar_structure',
                           ] as UserRole[]
                         )
                           .filter((r) => switchableRoles.includes(r))

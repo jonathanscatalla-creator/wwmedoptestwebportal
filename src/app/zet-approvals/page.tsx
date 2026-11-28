@@ -37,11 +37,10 @@ import { formatWeekendTitleName } from '@/lib/utils';
 import type { ClaimableBoardRole, PillarAssignedModule, PillarSubmissionKind } from '@/types/communio';
 
 const MODULE_LABELS: Record<PillarAssignedModule, string> = {
-  weekend: 'Weekend Logistics',
-  continuity: 'Continuity & Love Circles',
-  finance: 'Finance & Stewardship',
-  secretariat: 'Secretariat & Scheduler',
-  safeguarding: 'Safeguarding & Safe Environment',
+  weekend: 'Pillar 1: The Weekend',
+  teams: 'Pillar 2: Teams',
+  community: 'Pillar 3: Community',
+  structure: 'Pillar 4: Structure',
 };
 
 const KIND_LABELS: Record<PillarSubmissionKind, string> = {
@@ -230,11 +229,10 @@ export default function ZetApprovalsPage() {
                   value={claimedRole}
                   onChange={(e) => setClaimedRole(e.target.value as ClaimableBoardRole)}
                 >
-                  <option value="pillar_weekend">Pre-Weekend / Weekend Pillar</option>
-                  <option value="pillar_continuity">Post-Weekend / Continuity Pillar</option>
-                  <option value="pillar_finance">Finance Pillar</option>
-                  <option value="pillar_secretariat">Secretariat Pillar</option>
-                  <option value="safeguarding">Safeguarding Officer</option>
+                  <option value="pillar_weekend">Pillar 1: The Weekend</option>
+                  <option value="pillar_teams">Pillar 2: Weekend Presenting Teams</option>
+                  <option value="pillar_community">Pillar 3: Community</option>
+                  <option value="pillar_structure">Pillar 4: Structure</option>
                   <option value="zet_priest">ZET Priest / Spiritual Director</option>
                 </Select>
               </div>
