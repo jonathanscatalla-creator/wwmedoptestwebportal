@@ -19,7 +19,6 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 
 export default function LoginPage() {
   const router = useRouter();
-  const isProfileCompleted = useCommunioStore((s) => s.isProfileCompleted);
   const setAuthenticatedSession = useCommunioStore((s) => s.setAuthenticatedSession);
   const verifyLocalRegisteredAccount = useCommunioStore((s) => s.verifyLocalRegisteredAccount);
 
@@ -75,11 +74,7 @@ export default function LoginPage() {
         profileId: data.profileId ?? 'cp-master-zet',
       });
 
-      if (data.isMasterZet && !isProfileCompleted) {
-        router.push('/setup-profile');
-      } else {
-        router.push('/');
-      }
+      router.push('/');
     } catch {
       setError('Unable to reach authentication service. Please try again.');
     } finally {

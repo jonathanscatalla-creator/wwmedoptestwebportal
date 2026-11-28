@@ -22,7 +22,6 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { FirstTimeZETSetupModal } from '@/components/auth/FirstTimeZETSetupModal';
 import {
   cn,
   formatWeekendTitleName,
@@ -63,7 +62,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const activeRole = useCommunioStore((s) => s.activeRole);
   const setActiveRole = useCommunioStore((s) => s.setActiveRole);
   const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
-  const isProfileCompleted = useCommunioStore((s) => s.isProfileCompleted);
   const logout = useCommunioStore((s) => s.logout);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekends = useCommunioStore((s) => s.weekends);
@@ -95,12 +93,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [hasHydrated, isAuthenticated, isPublicAuthRoute, router]);
 
-  const showFirstTimeZetModal =
-    hasHydrated &&
-    isAuthenticated &&
-    activeRole === 'zet_couple' &&
-    !isProfileCompleted &&
-    !isPublicAuthRoute;
   const pendingRegistrationsCount = communityProfiles.filter(
     (p) => p.approvalStatus === 'pending_review'
   ).length;
@@ -390,8 +382,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
-      {/* First-Time Master ZET Onboarding Wizard Barrier */}
-      {showFirstTimeZetModal && <FirstTimeZETSetupModal />}
     </div>
   );
 }

@@ -591,7 +591,7 @@ export const useCommunioStore = create<CommunioState>()(
       // Auth Session & Master ZET Onboarding (Master ZET credentials verified strictly server-side via /api/auth/login)
       isAuthenticated: false,
       authEmail: '',
-      isProfileCompleted: false,
+      isProfileCompleted: true,
       registeredAccounts: [],
       setAuthenticatedSession: ({ email, role, profileId }) =>
         set((state) => ({
