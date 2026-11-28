@@ -82,7 +82,7 @@ export default function EncounteredMemberPortalPage() {
 
   // ---------------- 2. 10/10 DIALOGUE GENERATOR STATE ----------------
   const [vocation, setVocation] = useState<DialogueVocation>(
-    myProfile?.entityType === 'priest_religious' ? 'religious' : 'couple'
+    myProfile?.entityType === 'clergy_religious' ? 'religious' : 'couple'
   );
   const [selectedAspect, setSelectedAspect] = useState<string>('all');
   const [questionIndex, setQuestionIndex] = useState<number>(0);
