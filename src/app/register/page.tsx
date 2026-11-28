@@ -1,0 +1,480 @@
+'use client';
+
+import Link from 'next/link';
+import { useState, type FormEvent } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Church,
+  Heart,
+  ShieldCheck,
+  UserPlus,
+} from 'lucide-react';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Select,
+  WwmeWatermark,
+} from '@/components/ui/primitives';
+import { useCommunioStore } from '@/store/useCommunioStore';
+import { formatCoupleName } from '@/lib/utils';
+import { DOP_PARISHES, DOP_VICARIATES, isValidPhilippineMobile } from '@/lib/parishes';
+import { RELIGIOUS_VOCATION_LABELS } from '@/lib/profiles-seed';
+import type { ProfileEntityType, ReligiousVocation } from '@/types/communio';
+
+export default function PublicRegisterPage() {
+  const registerNewMember = useCommunioStore((s) => s.registerNewMember);
+
+  const [entityType, setEntityType] = useState<ProfileEntityType>('couple');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
+  // Couple fields
+  const [husbandFirst, setHusbandFirst] = useState('');
+  const [husbandLast, setHusbandLast] = useState('');
+  const [husbandNick, setHusbandNick] = useState('');
+  const [husbandPhone, setHusbandPhone] = useState('');
+
+  const [wifeFirst, setWifeFirst] = useState('');
+  const [wifeLast, setWifeLast] = useState('');
+  const [wifeNick, setWifeNick] = useState('');
+  const [wifePhone, setWifePhone] = useState('');
+
+  const [churchWeddingDate, setChurchWeddingDate] = useState('');
+  const [civilWeddingDate, setCivilWeddingDate] = useState('');
+
+  // Clergy / Religious fields
+  const [religiousTitle, setReligiousTitle] = useState('Rev. Fr.');
+  const [religiousVocation, setReligiousVocation] = useState<ReligiousVocation>('diocesan_priest');
+  const [religiousOrder, setReligiousOrder] = useState('Diocesan (DOP)');
+  const [clergyFullName, setClergyFullName] = useState('');
+  const [clergyPhone, setClergyPhone] = useState('');
+  const [ordinationDate, setOrdinationDate] = useState('');
+  const [currentAssignment, setCurrentAssignment] = useState('');
+
+  // Parish & WWME Status
+  const [homeParish, setHomeParish] = useState(DOP_PARISHES[0]);
+  const [vicariate, setVicariate] = useState(DOP_VICARIATES[0]);
+  const [homeAddress, setHomeAddress] = useState('');
+  const [wwmeTrack, setWwmeTrack] = useState<'candidate' | 'encountered'>('candidate');
+
+  // Conditional: Candidate vs Encountered
+  const [sponsoringCouple, setSponsoringCouple] = useState('');
+  const [emergencyName, setEmergencyName] = useState('');
+  const [emergencyPhone, setEmergencyPhone] = useState('');
+  const [dietaryRestrictions, setDietaryRestrictions] = useState('');
+  const [medicalMobilityNotes, setMedicalMobilityNotes] = useState('');
+  const [batchNumber, setBatchNumber] = useState('');
+  const [originalWeekendVenue, setOriginalWeekendVenue] = useState('');
+
+  // Mandatory RA 10173 consent
+  const [consentChecked, setConsentChecked] = useState(false);
+
+  const [error, setError] = useState<string | null>(null);
+  const [submittedName, setSubmittedName] = useState<string | null>(null);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    if (!consentChecked) {
+      setError('You must accept the RA 10173 Privacy Consent statement to submit your registration.');
+      return;
+    }
+
+    if (entityType === 'couple') {
+      if (!isValidPhilippineMobile(husbandPhone)) {
+        setError("Please enter a valid Philippine mobile number for Husband (e.g., +63 917 123 4567 or 09171234567).");
+        return;
+      }
+      if (!isValidPhilippineMobile(wifePhone)) {
+        setError("Please enter a valid Philippine mobile number for Wife (e.g., +63 917 123 4567 or 09171234567).");
+        return;
+      }
+    } else if (!isValidPhilippineMobile(clergyPhone)) {
+      setError('Please enter a valid Philippine mobile number (e.g., +63 917 123 4567 or 09171234567).');
+      return;
+    }
+
+    const isCouple = entityType === 'couple';
+    const hNick = husbandNick.trim() || husbandFirst.trim();
+    const wNick = wifeNick.trim() || wifeFirst.trim();
+    const displayName = isCouple
+      ? `${formatCoupleName(hNick, wNick)} ${husbandLast.trim()}`.trim()
+      : `${religiousTitle.trim()} ${clergyFullName.trim()}${
+          religiousOrder && !religiousOrder.toLowerCase().includes('diocesan')
+            ? `, ${religiousOrder.split(' ')[0]}`
+            : ''
+        }`.trim();
+
+    const result = registerNewMember(
+      {
+        entityType,
+        displayName,
+        husbandFirstName: isCouple ? husbandFirst.trim() : undefined,
+        husbandLastName: isCouple ? husbandLast.trim() : undefined,
+        husbandNickname: isCouple ? hNick : undefined,
+        husbandPhone: isCouple ? husbandPhone.trim() : undefined,
+        husbandEmail: isCouple ? email.trim() : undefined,
+        wifeFirstName: isCouple ? wifeFirst.trim() : undefined,
+        wifeLastName: isCouple ? (wifeLast.trim() || husbandLast.trim()) : undefined,
+        wifeNickname: isCouple ? wNick : undefined,
+        wifePhone: isCouple ? wifePhone.trim() : undefined,
+        wifeEmail: isCouple ? email.trim() : undefined,
+        churchWeddingDate: isCouple ? churchWeddingDate || undefined : undefined,
+        civilWeddingDate: isCouple ? civilWeddingDate || undefined : undefined,
+        religiousTitle: !isCouple ? religiousTitle.trim() : undefined,
+        religiousVocation: !isCouple ? religiousVocation : undefined,
+        religiousOrder: !isCouple ? religiousOrder.trim() : undefined,
+        clergyFullName: !isCouple ? clergyFullName.trim() : undefined,
+        clergyPhone: !isCouple ? clergyPhone.trim() : undefined,
+        clergyEmail: !isCouple ? email.trim() : undefined,
+        ordinationOrProfessionDate: !isCouple ? ordinationDate || undefined : undefined,
+        currentAssignment: !isCouple ? currentAssignment.trim() : undefined,
+        homeParish,
+        vicariate,
+        homeAddress: homeAddress.trim(),
+        memberStatus: wwmeTrack,
+        sponsoringCouple: wwmeTrack === 'candidate' ? sponsoringCouple.trim() || undefined : undefined,
+        emergencyContactName: wwmeTrack === 'candidate' ? emergencyName.trim() || undefined : undefined,
+        emergencyContactPhone: wwmeTrack === 'candidate' ? emergencyPhone.trim() || undefined : undefined,
+        dietaryRestrictions: dietaryRestrictions.trim() || 'None',
+        medicalMobilityNotes: medicalMobilityNotes.trim() || 'None',
+        batchNumber: wwmeTrack === 'encountered' && batchNumber ? Number(batchNumber) : undefined,
+        originalWeekendVenue: wwmeTrack === 'encountered' ? originalWeekendVenue.trim() || undefined : undefined,
+        isClaimed: true,
+        consentGiven: true,
+        consentTimestamp: new Date().toISOString(),
+        directoryOptIn: true,
+        mediaOptIn: true,
+      },
+      { email: email.trim(), password }
+    );
+
+    if (!result.ok) {
+      setError(result.error ?? 'Registration failed.');
+      return;
+    }
+
+    setSubmittedName(displayName);
+  };
+
+  if (submittedName) {
+    return (
+      <div className="mx-auto max-w-xl py-8">
+        <Card accentStrip="teal">
+          <CardContent className="flex flex-col items-center py-10 text-center space-y-3">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+              <CheckCircle2 className="h-8 w-8" />
+            </div>
+            <Badge variant="yellow">Submitted for Pillar Review</Badge>
+            <h1 className="font-heading text-2xl font-semibold text-[#53565A]">
+              Welcome, {submittedName}!
+            </h1>
+            <p className="max-w-md text-sm text-[#53565A]/80">
+              Your registration has been received and flagged for review by our{' '}
+              <strong>
+                {wwmeTrack === 'candidate' ? 'Weekend Pillar' : 'Continuity Pillar'}
+              </strong>{' '}
+              and <strong>Zone Ecclesial Team (ZET)</strong>.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
+              <Link
+                href="/roster?tab=pending"
+                className="inline-flex items-center justify-center rounded-full bg-[#CB333B] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#B02A31]"
+              >
+                View Pending Verification Queue
+              </Link>
+              <Link
+                href="/login"
+                className="text-xs font-semibold text-[#53565A] hover:text-[#CB333B] hover:underline"
+              >
+                Go to Sign In
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      {/* Branded Header */}
+      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
+        <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
+        <div className="relative space-y-1.5">
+          <Badge variant="red">
+            <UserPlus className="h-3.5 w-3.5" />
+            WWME Diocese of Parañaque Registration
+          </Badge>
+          <h1 className="font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
+            Create Your WWME Community Profile
+          </h1>
+          <p className="text-sm text-[#53565A]/80">
+            Married and candidate couples register together as <strong>1 unified conjugal entry</strong>; priests and consecrated religious register as <strong>1 individual entry</strong>.
+          </p>
+        </div>
+      </div>
+
+      {/* Dual Registration Selection */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => setEntityType('couple')}
+          className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-left transition-all ${
+            entityType === 'couple'
+              ? 'border-[#CB333B] bg-[#CB333B]/8 shadow-xs'
+              : 'border-gray-200 bg-white hover:border-[#CB333B]/40'
+          }`}
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CB333B]/10 text-[#CB333B]">
+            <Heart className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="font-heading text-sm font-semibold text-[#53565A]">
+              Married / Candidate Couple
+            </p>
+            <p className="text-xs text-[#53565A]/75">1 unified conjugal entry</p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setEntityType('clergy_religious')}
+          className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-left transition-all ${
+            entityType === 'clergy_religious'
+              ? 'border-[#F0B323] bg-[#F0B323]/15 shadow-xs'
+              : 'border-gray-200 bg-white hover:border-[#F0B323]/60'
+          }`}
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F0B323]/20 text-[#9A7000]">
+            <Church className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="font-heading text-sm font-semibold text-[#53565A]">
+              Priest or Consecrated Religious
+            </p>
+            <p className="text-xs text-[#53565A]/75">1 individual clergy/religious entry</p>
+          </div>
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {error && (
+          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-[#CB333B]">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Step 1: Account Credentials */}
+        <Card accentStrip="red">
+          <CardHeader>
+            <CardTitle>1. Account Credentials</CardTitle>
+            <CardDescription>
+              {entityType === 'couple'
+                ? 'Shared primary email address and password for your conjugal account.'
+                : 'Primary email address and password for your portal account.'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Input
+              type="email"
+              required
+              placeholder="Primary Email Address *"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <Input
+              type="password"
+              required
+              placeholder="Password (min. 8 chars) *"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <Input
+              type="password"
+              required
+              placeholder="Confirm Password *"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Step 2: Identities */}
+        <Card accentStrip={entityType === 'couple' ? 'red' : 'yellow'}>
+          <CardHeader>
+            <CardTitle>
+              {entityType === 'couple' ? '2. Husband & Wife Identities' : '2. Clergy / Religious Identity'}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {entityType === 'couple' ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2.5 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#CB333B]">
+                    Husband
+                  </p>
+                  <Input required placeholder="First Name *" value={husbandFirst} onChange={(e) => setHusbandFirst(e.target.value)} />
+                  <Input required placeholder="Last Name *" value={husbandLast} onChange={(e) => setHusbandLast(e.target.value)} />
+                  <Input required placeholder="Nickname *" value={husbandNick} onChange={(e) => setHusbandNick(e.target.value)} />
+                  <Input required placeholder="PH Mobile (+63 917 ...) *" value={husbandPhone} onChange={(e) => setHusbandPhone(e.target.value)} />
+                </div>
+                <div className="space-y-2.5 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#9A7000]">
+                    Wife
+                  </p>
+                  <Input required placeholder="First Name *" value={wifeFirst} onChange={(e) => setWifeFirst(e.target.value)} />
+                  <Input placeholder="Last Name" value={wifeLast} onChange={(e) => setWifeLast(e.target.value)} />
+                  <Input required placeholder="Nickname *" value={wifeNick} onChange={(e) => setWifeNick(e.target.value)} />
+                  <Input required placeholder="PH Mobile (+63 917 ...) *" value={wifePhone} onChange={(e) => setWifePhone(e.target.value)} />
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input required placeholder="Title (Rev. Fr., Msgr., Bro., Sr.) *" value={religiousTitle} onChange={(e) => setReligiousTitle(e.target.value)} />
+                <Input required placeholder="Full Legal Name *" value={clergyFullName} onChange={(e) => setClergyFullName(e.target.value)} />
+                <Select value={religiousVocation} onChange={(e) => setReligiousVocation(e.target.value as ReligiousVocation)}>
+                  {(Object.keys(RELIGIOUS_VOCATION_LABELS) as ReligiousVocation[]).map((v) => (
+                    <option key={v} value={v}>
+                      {RELIGIOUS_VOCATION_LABELS[v]}
+                    </option>
+                  ))}
+                </Select>
+                <Input placeholder="Order / Congregation (e.g., SDB, OSB, Diocesan)" value={religiousOrder} onChange={(e) => setReligiousOrder(e.target.value)} />
+                <Input required placeholder="PH Mobile (+63 917 ...) *" value={clergyPhone} onChange={(e) => setClergyPhone(e.target.value)} />
+                <Input type="date" value={ordinationDate} onChange={(e) => setOrdinationDate(e.target.value)} />
+                <div className="sm:col-span-2">
+                  <Input placeholder="Current Parish, Convent, or Seminary Assignment" value={currentAssignment} onChange={(e) => setCurrentAssignment(e.target.value)} />
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Step 3: Parish, Sacrament & WWME Status */}
+        <Card accentStrip="teal">
+          <CardHeader>
+            <CardTitle>3. Parish, Sacrament &amp; WWME Journey Status</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[#53565A]">Home Parish *</label>
+                <Select value={homeParish} onChange={(e) => setHomeParish(e.target.value)}>
+                  {DOP_PARISHES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[#53565A]">Vicariate *</label>
+                <Select value={vicariate} onChange={(e) => setVicariate(e.target.value)}>
+                  {DOP_VICARIATES.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              {entityType === 'couple' && (
+                <>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#53565A]">Church Wedding Date</label>
+                    <Input type="date" value={churchWeddingDate} onChange={(e) => setChurchWeddingDate(e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#53565A]">Civil Wedding Date</label>
+                    <Input type="date" value={civilWeddingDate} onChange={(e) => setCivilWeddingDate(e.target.value)} />
+                  </div>
+                </>
+              )}
+              <div className="sm:col-span-2 space-y-1">
+                <label className="text-xs font-semibold text-[#53565A]">Home Address</label>
+                <Input placeholder="Residential / Rectory / Convent Address" value={homeAddress} onChange={(e) => setHomeAddress(e.target.value)} />
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-gray-100 pt-4">
+              <label className="text-xs font-semibold text-[#53565A]">WWME Journey Status *</label>
+              <Select
+                value={wwmeTrack}
+                onChange={(e) => setWwmeTrack(e.target.value as 'candidate' | 'encountered')}
+              >
+                <option value="candidate">Candidate (Registering for an upcoming Weekend)</option>
+                <option value="encountered">Encountered Couple / Clergy (Joining Diocesan Directory)</option>
+              </Select>
+            </div>
+
+            {wwmeTrack === 'candidate' ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input placeholder="Sponsoring Couple (e.g., Lito❤️Cora Ramos)" value={sponsoringCouple} onChange={(e) => setSponsoringCouple(e.target.value)} />
+                <Input placeholder="Emergency Contact Name" value={emergencyName} onChange={(e) => setEmergencyName(e.target.value)} />
+                <Input placeholder="Emergency Contact Mobile" value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} />
+                <Input placeholder="Dietary Restrictions (e.g., No pork, Diabetic)" value={dietaryRestrictions} onChange={(e) => setDietaryRestrictions(e.target.value)} />
+                <div className="sm:col-span-2">
+                  <Input placeholder="Medical / Mobility / Accessibility Needs" value={medicalMobilityNotes} onChange={(e) => setMedicalMobilityNotes(e.target.value)} />
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input type="number" placeholder="Original Weekend Batch #" value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} />
+                <Input placeholder="Original Weekend Venue" value={originalWeekendVenue} onChange={(e) => setOriginalWeekendVenue(e.target.value)} />
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Step 4: Mandatory RA 10173 Privacy Consent */}
+        <Card accentStrip="yellow">
+          <CardContent className="p-5">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={consentChecked}
+                onChange={(e) => setConsentChecked(e.target.checked)}
+                className="mt-1 h-4 w-4 shrink-0 accent-[#CB333B]"
+              />
+              <span className="text-xs leading-relaxed text-[#53565A]">
+                <strong className="inline-flex items-center gap-1 text-[#CB333B]">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  RA 10173 Data Privacy Consent (Required):
+                </strong>{' '}
+                &ldquo;We consent to the collection and processing of our personal data by WWME DOP for retreat coordination and community pastoral life. Private dialogue reflections remain our inviolable property.&rdquo;
+              </span>
+            </label>
+          </CardContent>
+        </Card>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link href="/login" className="text-xs font-semibold text-[#53565A] hover:text-[#CB333B] hover:underline">
+            Already registered? Sign In →
+          </Link>
+          <Button type="submit" variant="primary" size="lg">
+            <UserPlus className="h-4 w-4 text-[#F0B323]" />
+            Submit Registration for Pillar Review
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

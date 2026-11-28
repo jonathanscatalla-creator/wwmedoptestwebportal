@@ -72,7 +72,11 @@ import {
   SEED_PRE_WEEKEND_TASKS,
 } from '@/lib/pre-weekend';
 import { SEED_LIBRARY_DOCUMENTS } from '@/lib/library-seed';
-import { generateClaimToken, SEED_COMMUNITY_PROFILES } from '@/lib/profiles-seed';
+import {
+  CLEAN_SLATE_COMMUNITY_PROFILES,
+  generateClaimToken,
+  MASTER_ZET_EMAIL,
+} from '@/lib/profiles-seed';
 
 function addMinutesToTime(hhmm: string, deltaMinutes: number): string {
   const [h, m] = hhmm.split(':').map(Number);
@@ -189,7 +193,24 @@ interface CommunioState {
   updateLibraryDocument: (id: string, patch: Partial<Omit<LibraryDocument, 'id'>>) => void;
   deleteLibraryDocument: (id: string) => void;
 
-  // Conjugal & Clergy/Religious Profiles + "Claim Your Entry"
+  // Auth Session & First-Time ZET Onboarding
+  isAuthenticated: boolean;
+  authEmail: string;
+  isProfileCompleted: boolean;
+  registeredAccounts: Array<{
+    email: string;
+    password: string;
+    profileId: string;
+    role: UserRole;
+  }>;
+  loginWithCredentials: (
+    email: string,
+    password: string
+  ) => { ok: boolean; error?: string; needsSetup?: boolean };
+  logout: () => void;
+  completeFirstTimeZetSetup: (patch: Partial<Omit<CommunityProfile, 'id'>>) => void;
+
+  // Conjugal & Clergy/Religious Profiles + "Claim Your Entry" + Registration Vetting
   communityProfiles: CommunityProfile[];
   claimedProfileId: string | null;
   setClaimedProfileId: (id: string | null) => void;
@@ -198,13 +219,19 @@ interface CommunioState {
   generateProfileClaimToken: (id: string) => string;
   claimCommunityProfile: (id: string, userId?: string) => void;
   unlinkClaimedProfile: (id: string) => void;
+  registerNewMember: (
+    profile: Omit<CommunityProfile, 'id' | 'updatedAt' | 'approvalStatus'>,
+    credentials: { email: string; password: string }
+  ) => { ok: boolean; profileId?: string; error?: string };
+  approvePendingProfile: (id: string) => void;
+  rejectPendingProfile: (id: string) => void;
 
   resetDemoData: () => void;
 }
 
 export const useCommunioStore = create<CommunioState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       activeRole: 'zet_couple',
       setActiveRole: (role) => set({ activeRole: role }),
 
@@ -243,7 +270,7 @@ export const useCommunioStore = create<CommunioState>()(
           };
         }),
 
-      candidates: SEED_CANDIDATES,
+      candidates: [],
       addCandidate: (candidate) =>
         set((state) => ({
           candidates: [{ ...candidate, id: `cand-${Date.now()}` }, ...state.candidates],
@@ -354,7 +381,7 @@ export const useCommunioStore = create<CommunioState>()(
         })),
 
       loveCircles: SEED_LOVE_CIRCLES,
-      encounteredCouples: SEED_ENCOUNTERED_COUPLES,
+      encounteredCouples: [],
       addEncounteredCouple: (couple) =>
         set((state) => ({
           encounteredCouples: [{ ...couple, id: `ec-${Date.now()}` }, ...state.encounteredCouples],
@@ -473,7 +500,7 @@ export const useCommunioStore = create<CommunioState>()(
           communityEvents: state.communityEvents.filter((e) => e.id !== id),
         })),
 
-      eventRsvps: SEED_EVENT_RSVPS,
+      eventRsvps: [],
       upsertEventRsvp: (rsvp) =>
         set((state) => {
           const existing = state.eventRsvps.find(
@@ -562,14 +589,70 @@ export const useCommunioStore = create<CommunioState>()(
           libraryDocuments: state.libraryDocuments.filter((d) => d.id !== id),
         })),
 
-      communityProfiles: SEED_COMMUNITY_PROFILES,
-      claimedProfileId: 'cp-1',
+      // Auth Session & Master ZET Onboarding
+      isAuthenticated: true,
+      authEmail: MASTER_ZET_EMAIL,
+      isProfileCompleted: false,
+      registeredAccounts: [
+        {
+          email: MASTER_ZET_EMAIL,
+          password: 'eDenlaya1!',
+          profileId: 'cp-master-zet',
+          role: 'zet_couple',
+        },
+      ],
+      loginWithCredentials: (email, password) => {
+        const normalized = email.trim().toLowerCase();
+        const acct = get().registeredAccounts.find(
+          (a) => a.email.toLowerCase() === normalized
+        );
+        if (!acct || acct.password !== password) {
+          return {
+            ok: false,
+            error: 'Invalid email or password. Please check your credentials and try again.',
+          };
+        }
+        const isMaster = normalized === MASTER_ZET_EMAIL;
+        const needsSetup = isMaster ? !get().isProfileCompleted : false;
+        set({
+          isAuthenticated: true,
+          authEmail: acct.email,
+          activeRole: acct.role,
+          claimedProfileId: acct.profileId,
+        });
+        return { ok: true, needsSetup };
+      },
+      logout: () =>
+        set({
+          isAuthenticated: false,
+          authEmail: '',
+        }),
+      completeFirstTimeZetSetup: (patch) =>
+        set((state) => ({
+          isProfileCompleted: true,
+          claimedProfileId: 'cp-master-zet',
+          communityProfiles: state.communityProfiles.map((p) =>
+            p.id === 'cp-master-zet'
+              ? {
+                  ...p,
+                  ...patch,
+                  approvalStatus: 'approved',
+                  isClaimed: true,
+                  updatedAt: new Date().toISOString().slice(0, 10),
+                }
+              : p
+          ),
+        })),
+
+      communityProfiles: CLEAN_SLATE_COMMUNITY_PROFILES,
+      claimedProfileId: 'cp-master-zet',
       setClaimedProfileId: (id) => set({ claimedProfileId: id }),
       addCommunityProfile: (profile) =>
         set((state) => ({
           communityProfiles: [
             {
               ...profile,
+              approvalStatus: profile.approvalStatus ?? 'approved',
               id: `cp-${Date.now()}`,
               updatedAt: new Date().toISOString().slice(0, 10),
             },
@@ -633,19 +716,81 @@ export const useCommunioStore = create<CommunioState>()(
               : p
           ),
         })),
+      registerNewMember: (profile, credentials) => {
+        const normalizedEmail = credentials.email.trim().toLowerCase();
+        const exists = get().registeredAccounts.some(
+          (a) => a.email.toLowerCase() === normalizedEmail
+        );
+        if (exists) {
+          return {
+            ok: false,
+            error: 'An account with this email address is already registered.',
+          };
+        }
+        const profileId = `cp-reg-${Date.now()}`;
+        const newProfile: CommunityProfile = {
+          ...profile,
+          id: profileId,
+          approvalStatus: 'pending_review',
+          isClaimed: true,
+          claimedByUserId: `usr-${profileId}`,
+          claimedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString().slice(0, 10),
+        };
+        set((state) => ({
+          communityProfiles: [newProfile, ...state.communityProfiles],
+          registeredAccounts: [
+            ...state.registeredAccounts,
+            {
+              email: normalizedEmail,
+              password: credentials.password,
+              profileId,
+              role: 'pillar_continuity',
+            },
+          ],
+        }));
+        return { ok: true, profileId };
+      },
+      approvePendingProfile: (id) =>
+        set((state) => ({
+          communityProfiles: state.communityProfiles.map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  approvalStatus: 'approved',
+                  updatedAt: new Date().toISOString().slice(0, 10),
+                }
+              : p
+          ),
+        })),
+      rejectPendingProfile: (id) =>
+        set((state) => ({
+          communityProfiles: state.communityProfiles.map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  approvalStatus: 'rejected',
+                  updatedAt: new Date().toISOString().slice(0, 10),
+                }
+              : p
+          ),
+        })),
 
       resetDemoData: () =>
         set({
+          isAuthenticated: true,
+          authEmail: MASTER_ZET_EMAIL,
+          isProfileCompleted: false,
           weekends: SEED_WEEKENDS,
           activeWeekendId: 'wknd-feb-27',
           weekendTeams: SEED_WEEKEND_TEAMS,
-          candidates: SEED_CANDIDATES,
+          candidates: [],
           scheduleItems: SEED_SCHEDULE,
           prayerVigilSlots: SEED_PRAYER_VIGIL,
           liturgyChecklist: SEED_LITURGY_CHECKLIST,
           salubongTasks: SEED_SALUBONG_TASKS,
           loveCircles: SEED_LOVE_CIRCLES,
-          encounteredCouples: SEED_ENCOUNTERED_COUPLES,
+          encounteredCouples: [],
           formationPipeline: SEED_FORMATION_PIPELINE,
           ledgerEntries: SEED_LEDGER_ENTRIES,
           boardMeetings: SEED_BOARD_MEETINGS,
@@ -653,18 +798,18 @@ export const useCommunioStore = create<CommunioState>()(
           safeguardingAudits: SEED_SAFEGUARDING_AUDITS,
           safeguardingIncidents: SEED_SAFEGUARDING_INCIDENTS,
           communityEvents: SEED_COMMUNITY_EVENTS,
-          eventRsvps: SEED_EVENT_RSVPS,
+          eventRsvps: [],
           eventRoleAssignments: SEED_EVENT_ROLES,
           preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
-          palancaManifests: SEED_PALANCA_MANIFESTS,
-          prayerCouplePairings: SEED_PRAYER_COUPLES,
+          palancaManifests: [],
+          prayerCouplePairings: [],
           libraryDocuments: SEED_LIBRARY_DOCUMENTS,
-          communityProfiles: SEED_COMMUNITY_PROFILES,
-          claimedProfileId: 'cp-1',
+          communityProfiles: CLEAN_SLATE_COMMUNITY_PROFILES,
+          claimedProfileId: 'cp-master-zet',
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v12',
+      name: 'wwme-ph-portal-store-v13',
     }
   )
 );

@@ -442,12 +442,14 @@ export interface CommunityProfile {
 
   // Conjugal Entity Fields (Couple = 1 Unified Entry)
   husbandFirstName?: string;
+  husbandMiddleName?: string;
   husbandLastName?: string;
   husbandNickname?: string;
   husbandPhone?: string;
   husbandEmail?: string;
 
   wifeFirstName?: string;
+  wifeMiddleName?: string;
   wifeLastName?: string;
   wifeNickname?: string;
   wifePhone?: string;
@@ -478,9 +480,11 @@ export interface CommunityProfile {
   // WWME Journey Milestones (Immutable to self-service users)
   batchNumber?: number;
   weekendDate?: string;
+  originalWeekendVenue?: string;
   loveCircleId?: string;
   sponsoringCouple?: string;
   memberStatus: MemberStatus;
+  approvalStatus?: 'pending_review' | 'approved' | 'rejected';
 
   // "Claim Your Entry" & Auth Linkage
   isClaimed: boolean;

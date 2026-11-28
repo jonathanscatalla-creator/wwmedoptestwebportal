@@ -1,0 +1,123 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, type FormEvent } from 'react';
+import { AlertCircle, Crown, Lock, LogIn } from 'lucide-react';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  WwmeWatermark,
+} from '@/components/ui/primitives';
+import { useCommunioStore } from '@/store/useCommunioStore';
+
+export default function LoginPage() {
+  const router = useRouter();
+  const loginWithCredentials = useCommunioStore((s) => s.loginWithCredentials);
+
+  const [email, setEmail] = useState('jonathanedenwwmedop@gmail.com');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const res = loginWithCredentials(email, password);
+    if (!res.ok) {
+      setError(res.error ?? 'Unable to sign in.');
+      return;
+    }
+    if (res.needsSetup) {
+      router.push('/setup-profile');
+    } else {
+      router.push('/');
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-md py-6 space-y-5">
+      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm text-center">
+        <WwmeWatermark className="absolute -right-8 -top-8 h-40 w-40" />
+        <img
+          src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+          alt="Worldwide Marriage Encounter"
+          className="mx-auto h-11 w-auto object-contain"
+        />
+        <div className="mt-3 flex justify-center">
+          <Badge variant="yellow">
+            <Crown className="h-3 w-3 text-[#CB333B]" />
+            Diocese of Parañaque Portal Sign-In
+          </Badge>
+        </div>
+        <h1 className="mt-2 font-heading text-xl font-semibold text-[#53565A]">
+          Welcome Back to WWME DOP
+        </h1>
+        <p className="mt-1 text-xs text-[#53565A]/75">
+          Sign in with your ZET, Board Pillar, or claimed Couple/Clergy account.
+        </p>
+      </div>
+
+      <Card accentStrip="red">
+        <CardHeader>
+          <CardTitle>Sign In</CardTitle>
+          <CardDescription>
+            First-time ZET login automatically opens your official profile setup wizard.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#CB333B]">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-[#53565A]">Email Address</label>
+              <Input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="jonathanedenwwmedop@gmail.com"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-[#53565A]">Password</label>
+              <Input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+              />
+            </div>
+
+            <Button type="submit" variant="primary" className="w-full">
+              <LogIn className="h-4 w-4" />
+              Sign In to Portal
+            </Button>
+          </form>
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-4 text-xs">
+            <Link href="/register" className="font-semibold text-[#CB333B] hover:underline">
+              New Couple / Clergy? Register →
+            </Link>
+            <Link href="/claim" className="inline-flex items-center gap-1 font-medium text-[#00A3AD] hover:underline">
+              <Lock className="h-3 w-3" />
+              Claim Pre-Registered Entry
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

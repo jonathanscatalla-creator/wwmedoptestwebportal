@@ -9,16 +9,19 @@ import {
   CalendarClock,
   CalendarDays,
   Coins,
+  Crown,
   FolderSync,
   HeartHandshake,
   LayoutDashboard,
   Lock,
   MessageSquareShare,
   ShieldCheck,
+  UserPlus,
   Users,
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { FirstTimeZETSetupModal } from '@/components/auth/FirstTimeZETSetupModal';
 import {
   cn,
   formatWeekendTitleName,
@@ -56,10 +59,24 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const activeRole = useCommunioStore((s) => s.activeRole);
   const setActiveRole = useCommunioStore((s) => s.setActiveRole);
+  const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
+  const isProfileCompleted = useCommunioStore((s) => s.isProfileCompleted);
+  const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekends = useCommunioStore((s) => s.weekends);
   const activeWeekendId = useCommunioStore((s) => s.activeWeekendId);
   const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
   const preWeekendTasks = useCommunioStore((s) => s.preWeekendTasks);
+
+  const isPublicAuthRoute =
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/claim' ||
+    pathname === '/setup-profile';
+  const showFirstTimeZetModal =
+    isAuthenticated && !isProfileCompleted && !isPublicAuthRoute;
+  const pendingRegistrationsCount = communityProfiles.filter(
+    (p) => p.approvalStatus === 'pending_review'
+  ).length;
 
   useEffect(() => {
     const syncOnline = () => setIsOnline(navigator.onLine);
@@ -170,8 +187,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          {/* Right: Notification Center Bell + Board Profile & Role Switcher */}
+          {/* Right: Pending Review + Notification Bell + Gold ZET Auth Pill / Role Switcher */}
           <div className="flex items-center gap-2 shrink-0">
+            {pendingRegistrationsCount > 0 && (
+              <Link
+                href="/roster?tab=pending"
+                title="Pending Registrations Awaiting Pillar Verification"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3 text-xs font-semibold text-[#7A5800] transition-colors hover:bg-[#F0B323]/30"
+              >
+                <UserPlus className="h-3.5 w-3.5 text-[#CB333B]" />
+                <span className="hidden sm:inline">Pending</span>
+                <span className="rounded-full bg-[#CB333B] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {pendingRegistrationsCount}
+                </span>
+              </Link>
+            )}
             {activeWeekend && (
               <Link
                 href={`/weekends/${activeWeekend.id}/pre-weekend`}
@@ -186,8 +216,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               </Link>
             )}
-            <div className="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F0B323]/20 text-xs font-semibold text-[#7A5800] ring-1 ring-[#F0B323]/50">
-              {activeProfile.coupleNickname.slice(0, 2).toUpperCase()}
+            <div
+              className={cn(
+                'hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1',
+                activeRole === 'zet_couple'
+                  ? 'bg-[#F0B323]/25 text-[#7A5800] ring-[#F0B323]'
+                  : 'bg-[#F0B323]/15 text-[#7A5800] ring-[#F0B323]/50'
+              )}
+            >
+              {activeRole === 'zet_couple' ? (
+                <Crown className="h-4 w-4 text-[#CB333B]" />
+              ) : (
+                activeProfile.coupleNickname.slice(0, 2).toUpperCase()
+              )}
             </div>
             <div className="flex flex-col min-w-0">
               <label htmlFor="header-role-switcher" className="sr-only">
@@ -197,13 +238,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                 id="header-role-switcher"
                 value={activeRole}
                 onChange={(e) => setActiveRole(e.target.value as UserRole)}
-                className="max-w-[155px] sm:max-w-[205px] cursor-pointer rounded-full border border-gray-200 bg-[#FAFAF8] px-3 py-1.5 text-xs font-medium text-[#53565A] transition-colors hover:border-[#CB333B]/50 focus:border-[#CB333B] focus:outline-none"
+                className={cn(
+                  'max-w-[165px] sm:max-w-[230px] cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
+                  activeRole === 'zet_couple'
+                    ? 'border-[#F0B323] bg-[#F0B323]/10 font-semibold text-[#53565A] ring-1 ring-[#F0B323]/40'
+                    : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50'
+                )}
               >
                 {(Object.keys(ROLE_METADATA) as UserRole[]).map((r) => {
                   const prof = DEMO_BOARD_PROFILES.find((p) => p.role === r);
+                  const prefix = r === 'zet_couple' ? '👑 ' : '';
                   return (
                     <option key={r} value={r}>
-                      {prof?.coupleNickname} ({ROLE_METADATA[r].shortLabel})
+                      {prefix}{prof?.coupleNickname} | {ROLE_METADATA[r].shortLabel}
                     </option>
                   );
                 })}
@@ -294,6 +341,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
+      {/* First-Time Master ZET Onboarding Wizard Barrier */}
+      {showFirstTimeZetModal && <FirstTimeZETSetupModal />}
     </div>
   );
 }

@@ -36,6 +36,33 @@ export function buildClaimInviteMessage(profile: CommunityProfile, baseUrl = '')
   return `${greeting},\n\nWarm WWME greetings! Your Diocese of Parañaque community profile is ready for you to review and keep up to date under RA 10173 (Data Privacy Act).\n\nClick your personal 72-hour Claim Link below or enter your registered mobile/email at /claim:\n${claimLink}\n\nClaim Code: ${token}\n\nLive your best life in love! ❤️`;
 }
 
+export const MASTER_ZET_EMAIL = 'jonathanedenwwmedop@gmail.com';
+
+export const MASTER_ZET_PROFILE: CommunityProfile = {
+  id: 'cp-master-zet',
+  entityType: 'couple',
+  displayName: 'Jonathan❤️Eden',
+  husbandFirstName: 'Jonathan',
+  husbandNickname: 'Jonathan',
+  husbandEmail: MASTER_ZET_EMAIL,
+  wifeFirstName: 'Eden',
+  wifeNickname: 'Eden',
+  homeParish: 'Diocese of Parañaque',
+  memberStatus: 'presenter',
+  approvalStatus: 'approved',
+  isClaimed: true,
+  claimedByUserId: 'usr-master-zet',
+  claimedAt: '2026-11-27T00:00:00+08:00',
+  consentGiven: true,
+  consentTimestamp: '2026-11-27T00:00:00+08:00',
+  directoryOptIn: true,
+  mediaOptIn: true,
+  createdByRole: 'zet_couple',
+  updatedAt: '2026-11-27',
+};
+
+export const CLEAN_SLATE_COMMUNITY_PROFILES: CommunityProfile[] = [MASTER_ZET_PROFILE];
+
 export const SEED_COMMUNITY_PROFILES: CommunityProfile[] = [
   // =========================================================================
   // CONJUGAL ENTRIES (Each Married / Candidate Couple = 1 Unified Entry)
