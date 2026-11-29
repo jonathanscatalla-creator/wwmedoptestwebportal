@@ -9,6 +9,7 @@ import {
 } from '@/lib/pillar-invite-token';
 import type {
   CanonicalPillar,
+  PillarInvitationStatus,
   PillarInviteDeliveryMode,
   ProfileEntityType,
 } from '@/types/communio';
@@ -116,7 +117,7 @@ export async function GET(request: Request) {
 
   // Check Supabase DB status if available (e.g., to detect revoked or already accepted invites)
   const supabase = getSupabaseAdmin();
-  let dbStatus: 'pending' | 'accepted' | 'revoked' | 'expired' = 'pending';
+  let dbStatus: PillarInvitationStatus = 'pending';
   let acceptedAt: string | undefined;
 
   if (supabase) {
@@ -127,9 +128,10 @@ export async function GET(request: Request) {
       .maybeSingle();
 
     if (data) {
-      dbStatus = data.status as typeof dbStatus;
+      const rowStatus = data.status as PillarInvitationStatus;
+      dbStatus = rowStatus;
       acceptedAt = data.accepted_at ?? undefined;
-      if (dbStatus === 'revoked') {
+      if (rowStatus === 'revoked') {
         return NextResponse.json(
           { ok: false, error: 'This Pillar invitation has been revoked by the ZET.' },
           { status: 410 }
