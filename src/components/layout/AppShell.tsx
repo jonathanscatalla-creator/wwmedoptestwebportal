@@ -209,8 +209,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Top Upcoming Weekend Countdown Strip */}
       {upcomingWeekend && countdownTitle && showPortalChrome && (
         <div className="bg-[#CB333B] text-white">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-6">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <div className="mx-auto flex min-h-[38px] max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs sm:flex-nowrap sm:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <Link
                 href={accessTier === 'encountered' ? '/member-portal' : accessTier === 'presenting_team' ? '/team-portal' : '/weekend'}
                 onClick={() => setActiveWeekendId(upcomingWeekend.id)}
@@ -223,16 +223,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {upcomingWeekend.venueName} • {upcomingWeekend.startDate}
               </span>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2.5">
               <InviteCoupleReligiousButton weekend={upcomingWeekend} variant="strip" />
-              <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-white/85">
+              <span className="hidden md:inline-flex w-[74px] shrink-0 items-center justify-end gap-1 text-[11px] text-white/85 whitespace-nowrap">
                 {isOnline ? <Wifi className="h-3 w-3 text-[#F0B323]" /> : <WifiOff className="h-3 w-3 text-amber-200" />}
                 {isOnline ? 'synced' : 'offline pwa'}
               </span>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold text-white transition-colors hover:bg-white/25 whitespace-nowrap"
+                className="inline-flex w-[86px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold text-white transition-colors hover:bg-white/25 whitespace-nowrap"
               >
                 <LogOut className="h-3 w-3 text-[#F0B323]" />
                 Log Out
@@ -244,8 +244,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Official www.wwme.ph Inspired Clean White Top Bar */}
       <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
-          {/* Left: Official WWME Horizontal Logo */}
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-[68px] sm:px-6">
+          {/* Left: Official WWME Horizontal Logo (Fixed Left Anchor) */}
           <Link
             href={showPortalChrome ? getDefaultRouteForRole(activeRole) : '/login'}
             className="flex items-center gap-2.5 shrink-0 group min-w-0"
@@ -257,172 +257,184 @@ export function AppShell({ children }: { children: ReactNode }) {
               height={50}
               className="h-8 w-auto object-contain transition-transform group-hover:scale-[1.02] sm:h-9 md:h-10"
             />
-            <span className="hidden 2xl:inline-flex items-center rounded-full border border-[#CB333B]/20 bg-[#CB333B]/6 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#CB333B] lowercase">
+            <span className="hidden 2xl:inline-flex shrink-0 items-center rounded-full border border-[#CB333B]/20 bg-[#CB333B]/6 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#CB333B] lowercase whitespace-nowrap">
               philippines web portal
             </span>
           </Link>
 
-          {/* Center: Wide Desktop Clean Navigation Links (xl+) */}
+          {/* Center: Constrained Scrollable Desktop Navigation Track (xl+) so nav count never shifts right controls */}
           {showPortalChrome && (
-            <nav className="hidden xl:flex items-center gap-0.5" aria-label="Main Portal Navigation">
-              {visibleNavItems.map((item) => {
-                const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-                const isVaultLocked = item.key === 'safeguarding' && !canAccessConfidentialVault(activeRole);
-                return (
-                  <Link
-                    key={item.key}
-                    href={item.href}
-                    className={cn(
-                      'relative inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap',
-                      active
-                        ? 'bg-[#CB333B]/8 text-[#CB333B]'
-                        : 'text-[#53565A] hover:bg-[#F5F5F3] hover:text-[#CB333B]'
-                    )}
-                  >
-                    <span>{item.label}</span>
-                    {item.key === 'zet_approvals' && pendingZetApprovalsCount > 0 && (
-                      <span className="rounded-full bg-[#CB333B] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                        {pendingZetApprovalsCount}
-                      </span>
-                    )}
-                    {isVaultLocked && (
-                      <Lock className="h-3 w-3 text-[#53565A]/50" aria-label="Confidential vault restricted" />
-                    )}
-                    {active && (
-                      <span className="absolute inset-x-3 -bottom-3 h-[3px] rounded-full bg-[#CB333B]" />
-                    )}
-                  </Link>
-                );
-              })}
+            <nav
+              className="hidden xl:flex flex-1 min-w-0 items-center overflow-x-auto no-scrollbar px-2"
+              aria-label="Main Portal Navigation"
+            >
+              <div className="mx-auto flex items-center gap-0.5">
+                {visibleNavItems.map((item) => {
+                  const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+                  const isVaultLocked = item.key === 'safeguarding' && !canAccessConfidentialVault(activeRole);
+                  return (
+                    <Link
+                      key={item.key}
+                      href={item.href}
+                      className={cn(
+                        'relative inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap',
+                        active
+                          ? 'bg-[#CB333B]/8 text-[#CB333B]'
+                          : 'text-[#53565A] hover:bg-[#F5F5F3] hover:text-[#CB333B]'
+                      )}
+                    >
+                      <span>{item.label}</span>
+                      {item.key === 'zet_approvals' && pendingZetApprovalsCount > 0 && (
+                        <span className="rounded-full bg-[#CB333B] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          {pendingZetApprovalsCount}
+                        </span>
+                      )}
+                      {isVaultLocked && (
+                        <Lock className="h-3 w-3 text-[#53565A]/50" aria-label="Confidential vault restricted" />
+                      )}
+                      {active && (
+                        <span className="absolute inset-x-3 bottom-0 h-[2.5px] rounded-full bg-[#CB333B]" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
             </nav>
           )}
 
           {/* Right: Authenticated Controls OR Sign In Link */}
           {showPortalChrome ? (
-            <div className="flex items-center gap-2 shrink-0">
-              {accessTier === 'zet' && pendingRegistrationsCount > 0 && (
-                <Link
-                  href="/roster?tab=pending"
-                  title="Pending Registrations Awaiting Pillar Verification"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3 text-xs font-semibold text-[#7A5800] transition-colors hover:bg-[#F0B323]/30"
-                >
-                  <UserPlus className="h-3.5 w-3.5 text-[#CB333B]" />
-                  <span className="hidden sm:inline">Pending</span>
-                  <span className="rounded-full bg-[#CB333B] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                    {pendingRegistrationsCount}
-                  </span>
-                </Link>
-              )}
-              {activeWeekend && (accessTier === 'zet' || accessTier === 'pillar') && (
-                <Link
-                  href={`/weekends/${activeWeekend.id}/pre-weekend`}
-                  title="Pre-Weekend Urgent Alerts & T-Minus Reminders"
-                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-[#FAFAF8] text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
-                >
-                  <Bell className="h-4 w-4" />
-                  {urgentAlertsCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[10px] font-bold text-white shadow-xs">
-                      {urgentAlertsCount}
+            <div className="flex items-center justify-end gap-2 shrink-0">
+              {/* Role-Specific Alerts Slot (positioned left of fixed anchor controls so appearing/disappearing never shifts them) */}
+              <div className="flex items-center gap-2 shrink-0">
+                {accessTier === 'zet' && pendingRegistrationsCount > 0 && (
+                  <Link
+                    href="/roster?tab=pending"
+                    title="Pending Registrations Awaiting Pillar Verification"
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3 text-xs font-semibold text-[#7A5800] transition-colors hover:bg-[#F0B323]/30 whitespace-nowrap"
+                  >
+                    <UserPlus className="h-3.5 w-3.5 text-[#CB333B]" />
+                    <span className="hidden sm:inline">Pending</span>
+                    <span className="rounded-full bg-[#CB333B] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      {pendingRegistrationsCount}
                     </span>
-                  )}
-                </Link>
-              )}
-              <div
-                className={cn(
-                  'hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1',
-                  activeRole === 'zet_couple'
-                    ? 'bg-[#F0B323]/25 text-[#7A5800] ring-[#F0B323]'
-                    : 'bg-[#F0B323]/15 text-[#7A5800] ring-[#F0B323]/50'
+                  </Link>
                 )}
-              >
-                {activeRole === 'zet_couple' ? (
-                  <Crown className="h-4 w-4 text-[#CB333B]" />
-                ) : (
-                  activeProfile.coupleNickname.slice(0, 2).toUpperCase()
+                {activeWeekend && (accessTier === 'zet' || accessTier === 'pillar') && (
+                  <Link
+                    href={`/weekends/${activeWeekend.id}/pre-weekend`}
+                    title="Pre-Weekend Urgent Alerts & T-Minus Reminders"
+                    className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-[#FAFAF8] text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                  >
+                    <Bell className="h-4 w-4" />
+                    {urgentAlertsCount > 0 && (
+                      <span className="absolute -right-1 -top-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[10px] font-bold text-white shadow-xs">
+                        {urgentAlertsCount}
+                      </span>
+                    )}
+                  </Link>
                 )}
               </div>
-              <div className="flex flex-col min-w-0">
-                {canSwitchViews ? (
-                  <>
-                    <label htmlFor="header-role-switcher" className="sr-only">
-                      Switch User Interface View
-                    </label>
-                    <select
-                      id="header-role-switcher"
-                      value={activeRole}
-                      onChange={(e) => {
-                        const nextRole = e.target.value as UserRole;
-                        if (!switchableRoles.includes(nextRole)) return;
-                        setActiveRole(nextRole);
-                        router.push(getDefaultRouteForRole(nextRole));
-                      }}
-                      className={cn(
-                        'max-w-[155px] sm:max-w-[235px] cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
-                        isPreviewingOtherView
-                          ? 'border-[#F0B323] bg-[#F0B323]/20 font-semibold text-[#7A5800] ring-1 ring-[#F0B323]'
-                          : activeRole === 'zet_couple'
-                          ? 'border-[#F0B323] bg-[#F0B323]/10 font-semibold text-[#53565A] ring-1 ring-[#F0B323]/40'
-                          : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50'
-                      )}
-                    >
-                      {authenticatedTier === 'zet' && (
-                        <optgroup label="ZET Super-Admin Interface">
-                          {(['zet_couple', 'zet_priest'] as UserRole[])
+
+              {/* Fixed Right-Edge Anchor Group: Avatar + Fixed-Width View Switcher + Fixed-Width Log Out */}
+              <div className="flex items-center gap-2 shrink-0">
+                <div
+                  className={cn(
+                    'hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1',
+                    activeRole === 'zet_couple'
+                      ? 'bg-[#F0B323]/25 text-[#7A5800] ring-[#F0B323]'
+                      : 'bg-[#F0B323]/15 text-[#7A5800] ring-[#F0B323]/50'
+                  )}
+                >
+                  {activeRole === 'zet_couple' ? (
+                    <Crown className="h-4 w-4 text-[#CB333B]" />
+                  ) : (
+                    activeProfile.coupleNickname.slice(0, 2).toUpperCase()
+                  )}
+                </div>
+                <div className="flex w-[165px] sm:w-[225px] shrink-0 flex-col">
+                  {canSwitchViews ? (
+                    <>
+                      <label htmlFor="header-role-switcher" className="sr-only">
+                        Switch User Interface View
+                      </label>
+                      <select
+                        id="header-role-switcher"
+                        value={activeRole}
+                        onChange={(e) => {
+                          const nextRole = e.target.value as UserRole;
+                          if (!switchableRoles.includes(nextRole)) return;
+                          setActiveRole(nextRole);
+                          router.push(getDefaultRouteForRole(nextRole));
+                        }}
+                        className={cn(
+                          'h-9 w-full truncate cursor-pointer rounded-full border px-3 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
+                          isPreviewingOtherView
+                            ? 'border-[#F0B323] bg-[#F0B323]/20 font-semibold text-[#7A5800] ring-1 ring-[#F0B323]'
+                            : activeRole === 'zet_couple'
+                            ? 'border-[#F0B323] bg-[#F0B323]/10 font-semibold text-[#53565A] ring-1 ring-[#F0B323]/40'
+                            : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50'
+                        )}
+                      >
+                        {authenticatedTier === 'zet' && (
+                          <optgroup label="ZET Super-Admin Interface">
+                            {(['zet_couple', 'zet_priest'] as UserRole[])
+                              .filter((r) => switchableRoles.includes(r))
+                              .map((r) => (
+                                <option key={r} value={r}>
+                                  {r === 'zet_couple' ? '👑 ' : ''}View: {ROLE_METADATA[r].label}
+                                </option>
+                              ))}
+                          </optgroup>
+                        )}
+                        <optgroup label="The Four Pillars">
+                          {(
+                            [
+                              'pillar_weekend',
+                              'pillar_teams',
+                              'pillar_community',
+                              'pillar_structure',
+                            ] as UserRole[]
+                          )
                             .filter((r) => switchableRoles.includes(r))
                             .map((r) => (
                               <option key={r} value={r}>
-                                {r === 'zet_couple' ? '👑 ' : ''}View: {ROLE_METADATA[r].label}
+                                View: {ROLE_METADATA[r].label}
                               </option>
                             ))}
                         </optgroup>
-                      )}
-                      <optgroup label="The Four Pillars">
-                        {(
-                          [
-                            'pillar_weekend',
-                            'pillar_teams',
-                            'pillar_community',
-                            'pillar_structure',
-                          ] as UserRole[]
-                        )
-                          .filter((r) => switchableRoles.includes(r))
-                          .map((r) => (
-                            <option key={r} value={r}>
-                              View: {ROLE_METADATA[r].label}
-                            </option>
-                          ))}
-                      </optgroup>
-                      <optgroup label="Member Interfaces">
-                        {(['presenting_team', 'encountered_member'] as UserRole[])
-                          .filter((r) => switchableRoles.includes(r))
-                          .map((r) => (
-                            <option key={r} value={r}>
-                              View: {ROLE_METADATA[r].label}
-                            </option>
-                          ))}
-                      </optgroup>
-                    </select>
-                    <span className="hidden sm:block pl-3 pt-0.5 text-[10px] font-normal text-[#53565A]/70 truncate">
-                      {isPreviewingOtherView
-                        ? `Previewing • Signed in as ${ROLE_METADATA[authenticatedRole].shortLabel}`
-                        : `Switch View • ${roleMeta.pillar}`}
-                    </span>
-                  </>
-                ) : (
-                  <div className="rounded-full border border-gray-200 bg-[#FAFAF8] px-3 py-1.5 text-xs font-semibold text-[#53565A]">
-                    {roleMeta.label}
-                  </div>
-                )}
+                        <optgroup label="Member Interfaces">
+                          {(['presenting_team', 'encountered_member'] as UserRole[])
+                            .filter((r) => switchableRoles.includes(r))
+                            .map((r) => (
+                              <option key={r} value={r}>
+                                View: {ROLE_METADATA[r].label}
+                              </option>
+                            ))}
+                        </optgroup>
+                      </select>
+                      <span className="hidden sm:block h-[15px] leading-[15px] pl-3 pt-0.5 text-[10px] font-normal text-[#53565A]/70 truncate">
+                        {isPreviewingOtherView
+                          ? `Previewing • Signed in as ${ROLE_METADATA[authenticatedRole].shortLabel}`
+                          : `Switch View • ${roleMeta.pillar}`}
+                      </span>
+                    </>
+                  ) : (
+                    <div className="flex h-9 w-full items-center truncate rounded-full border border-gray-200 bg-[#FAFAF8] px-3 text-xs font-semibold text-[#53565A]">
+                      <span className="truncate">{roleMeta.label}</span>
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title="Log Out"
+                  className="inline-flex h-9 w-[92px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#CB333B]/30 bg-red-50/70 px-3 text-xs font-semibold text-[#CB333B] transition-colors hover:bg-[#CB333B] hover:text-white whitespace-nowrap"
+                >
+                  <LogOut className="h-3.5 w-3.5 shrink-0" />
+                  <span>Log Out</span>
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                title="Log Out"
-                className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#CB333B]/30 bg-red-50/70 px-3 text-xs font-semibold text-[#CB333B] transition-colors hover:bg-[#CB333B] hover:text-white"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>Log Out</span>
-              </button>
             </div>
           ) : (
             <Link
