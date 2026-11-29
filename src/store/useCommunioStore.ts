@@ -177,6 +177,11 @@ interface CommunioState {
     theme?: string;
     classPhotoUrl?: string;
     presentingTeam?: Partial<Record<TeamRoleType, string>>;
+    participants?: Array<{
+      entityType: ProfileEntityType;
+      displayName: string;
+      homeParish?: string;
+    }>;
   }) => string;
   weekendTeams: WeekendTeamAssignment[];
   updateTeamAssignment: (weekendId: string, roleType: TeamRoleType, coupleOrPriestName: string, contactPhone: string) => void;
@@ -499,6 +504,27 @@ export const useCommunioStore = create<CommunioState>()(
           }
         }
 
+        const nowIso = new Date().toISOString();
+        const newProfiles: CommunityProfile[] = (payload.participants ?? [])
+          .filter((p) => p.displayName.trim().length > 0)
+          .map((p, idx) => ({
+            id: `cp-${newId}-${idx + 1}`,
+            entityType: p.entityType,
+            displayName: p.displayName.trim(),
+            homeParish: p.homeParish?.trim() || 'Diocese of Parañaque',
+            batchNumber: payload.batchNumber,
+            weekendDate: payload.startDate,
+            originalWeekendVenue: payload.venueName.trim(),
+            memberStatus: 'encountered' as const,
+            approvalStatus: 'approved' as const,
+            isClaimed: false,
+            consentGiven: true,
+            consentTimestamp: nowIso,
+            directoryOptIn: true,
+            mediaOptIn: true,
+            updatedAt: nowIso.slice(0, 10),
+          }));
+
         set((state) => {
           const auditEntry = createNextAuditEntry(
             state.auditLogs,
@@ -511,12 +537,14 @@ export const useCommunioStore = create<CommunioState>()(
               new_data: {
                 ...createdWeekend,
                 teamCount: teamEntries.length,
+                participantCount: newProfiles.length,
               },
             }
           );
           return {
             weekends: [createdWeekend, ...state.weekends],
             weekendTeams: [...state.weekendTeams, ...teamEntries],
+            communityProfiles: [...newProfiles, ...state.communityProfiles],
             activeWeekendId: newId,
             auditLogs: [...state.auditLogs, auditEntry],
           };

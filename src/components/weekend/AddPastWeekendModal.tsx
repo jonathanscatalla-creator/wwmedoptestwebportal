@@ -5,8 +5,12 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Camera,
   CheckCircle2,
+  Church,
+  Heart,
   History,
+  ListPlus,
   Plus,
+  Trash2,
   Upload,
   Users,
   X,
@@ -15,9 +19,19 @@ import {
   Badge,
   Button,
   Input,
+  Textarea,
 } from '@/components/ui/primitives';
+import { ParishSelect } from '@/components/ui/ParishSelect';
 import { useCommunioStore } from '@/store/useCommunioStore';
-import type { TeamRoleType } from '@/types/communio';
+import { DOP_PARISHES } from '@/lib/parishes';
+import type { ProfileEntityType, TeamRoleType } from '@/types/communio';
+
+interface ParticipantDraft {
+  id: string;
+  entityType: ProfileEntityType;
+  displayName: string;
+  homeParish: string;
+}
 
 interface AddPastWeekendModalProps {
   open: boolean;
@@ -37,6 +51,14 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
   const [venueName, setVenueName] = useState('Villa Silvina Retreat House, Tagaytay');
   const [venueAddress, setVenueAddress] = useState('Aguinaldo Hwy, Maitim 2nd East, Tagaytay City');
   const [classPhotoUrl, setClassPhotoUrl] = useState<string>('');
+
+  // Participating Couples & Priests/Religious
+  const [participants, setParticipants] = useState<ParticipantDraft[]>([]);
+  const [draftEntityType, setDraftEntityType] = useState<ProfileEntityType>('couple');
+  const [draftName, setDraftName] = useState('');
+  const [draftParish, setDraftParish] = useState<string>(DOP_PARISHES[0]);
+  const [showBulkPaste, setShowBulkPaste] = useState(false);
+  const [bulkText, setBulkText] = useState('');
 
   // Optional Presenting Team Tribute
   const [set1, setSet1] = useState('');
@@ -61,9 +83,68 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
     e.target.value = '';
   };
 
+  const handleAddParticipant = () => {
+    if (!draftName.trim()) return;
+    setParticipants((prev) => [
+      ...prev,
+      {
+        id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        entityType: draftEntityType,
+        displayName: draftName.trim(),
+        homeParish: draftParish,
+      },
+    ]);
+    setDraftName('');
+  };
+
+  const handleBulkAdd = () => {
+    const lines = bulkText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) return;
+
+    const added: ParticipantDraft[] = lines.map((line, idx) => {
+      const lower = line.toLowerCase();
+      const isReligious =
+        lower.startsWith('fr.') ||
+        lower.startsWith('rev.') ||
+        lower.startsWith('msgr.') ||
+        lower.startsWith('sr.') ||
+        lower.startsWith('br.') ||
+        lower.startsWith('deacon ');
+      return {
+        id: `pb-${Date.now()}-${idx}`,
+        entityType: isReligious ? 'clergy_religious' : 'couple',
+        displayName: line,
+        homeParish: draftParish,
+      };
+    });
+    setParticipants((prev) => [...prev, ...added]);
+    setBulkText('');
+    setShowBulkPaste(false);
+  };
+
+  const handleRemoveParticipant = (id: string) => {
+    setParticipants((prev) => prev.filter((p) => p.id !== id));
+  };
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!startDate || !venueName.trim()) return;
+
+    // Include any unsaved name sitting in the input box
+    const finalParticipants = draftName.trim()
+      ? [
+          ...participants,
+          {
+            id: `p-last-${Date.now()}`,
+            entityType: draftEntityType,
+            displayName: draftName.trim(),
+            homeParish: draftParish,
+          },
+        ]
+      : participants;
 
     const presentingTeam: Partial<Record<TeamRoleType, string>> = {};
     if (set1.trim()) presentingTeam.set_1 = set1.trim();
@@ -80,6 +161,11 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
       venueAddress: venueAddress.trim() || undefined,
       classPhotoUrl: classPhotoUrl || undefined,
       presentingTeam,
+      participants: finalParticipants.map(({ entityType, displayName, homeParish }) => ({
+        entityType,
+        displayName,
+        homeParish,
+      })),
     });
 
     onClose();
@@ -117,7 +203,7 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
               Retroactively Add Completed Weekend
             </h2>
             <p className="text-xs text-[#53565A]/75">
-              Archive a past WWME DOP Weekend from previous years—automatically generates its Completed Weekend Memory Page.
+              Archive a past WWME DOP Weekend from previous years—automatically generates its Completed Weekend Page with classmates &amp; team.
             </p>
           </div>
           <button
@@ -184,6 +270,145 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
                 placeholder="Tagaytay City"
               />
             </div>
+          </div>
+
+          {/* Participating Couples & Priests/Religious */}
+          <div className="rounded-xl border border-[#CB333B]/25 bg-[#FAFAF8] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Heart className="h-4 w-4 text-[#CB333B]" />
+                <span className="text-xs font-semibold text-[#53565A]">
+                  Participating Couples &amp; Priests/Religious ({participants.length})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBulkPaste((v) => !v)}
+                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#00777F] hover:underline"
+              >
+                <ListPlus className="h-3.5 w-3.5" />
+                {showBulkPaste ? 'Hide Quick Paste' : 'Quick Paste List'}
+              </button>
+            </div>
+
+            {showBulkPaste ? (
+              <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
+                <p className="text-[11px] text-[#53565A]/80">
+                  Paste one couple or priest/religious per line (e.g., <em>Juan❤️Maria Cruz</em> or <em>Fr. Marco Santos</em>):
+                </p>
+                <Textarea
+                  rows={4}
+                  value={bulkText}
+                  onChange={(e) => setBulkText(e.target.value)}
+                  placeholder={'Juan & Maria Cruz\nPedro & Ana Reyes\nFr. Marco Santos'}
+                />
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setShowBulkPaste(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="button" size="sm" variant="teal" onClick={handleBulkAdd}>
+                    Add All Lines
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                  <div className="sm:col-span-3 flex rounded-xl border border-gray-200 bg-white p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setDraftEntityType('couple')}
+                      className={`flex-1 cursor-pointer rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
+                        draftEntityType === 'couple'
+                          ? 'bg-[#CB333B] text-white'
+                          : 'text-[#53565A]'
+                      }`}
+                    >
+                      Couple
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDraftEntityType('clergy_religious')}
+                      className={`flex-1 cursor-pointer rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
+                        draftEntityType === 'clergy_religious'
+                          ? 'bg-[#00A3AD] text-white'
+                          : 'text-[#53565A]'
+                      }`}
+                    >
+                      Clergy
+                    </button>
+                  </div>
+                  <div className="sm:col-span-5">
+                    <Input
+                      value={draftName}
+                      onChange={(e) => setDraftName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddParticipant();
+                        }
+                      }}
+                      placeholder={
+                        draftEntityType === 'couple'
+                          ? 'e.g., Carlo❤️Mina Delgado'
+                          : 'e.g., Fr. Marco Santos'
+                      }
+                    />
+                  </div>
+                  <div className="sm:col-span-4 flex gap-1.5">
+                    <div className="min-w-0 flex-1">
+                      <ParishSelect value={draftParish} onChange={setDraftParish} />
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      onClick={handleAddParticipant}
+                      className="h-[42px] shrink-0 px-3"
+                      title="Add participant to batch"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {participants.length > 0 && (
+              <div className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
+                {participants.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-gray-200/80 bg-white px-3 py-1.5 text-xs"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      {p.entityType === 'clergy_religious' ? (
+                        <Church className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
+                      ) : (
+                        <Heart className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                      )}
+                      <span className="font-semibold text-[#53565A] truncate">{p.displayName}</span>
+                      <span className="hidden sm:inline text-[11px] text-[#53565A]/65 truncate">
+                        • {p.homeParish}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveParticipant(p.id)}
+                      aria-label={`Remove ${p.displayName}`}
+                      className="cursor-pointer rounded-full p-1 text-[#53565A]/60 hover:bg-red-50 hover:text-[#CB333B]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Class Photo Upload */}
