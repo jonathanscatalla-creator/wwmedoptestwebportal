@@ -168,7 +168,7 @@ export function MemberEventsCalendarModal({
     addSundayCommunityRsvp({
       weekendId: selectedEvent.linkedWeekendId,
       coupleOrMemberName: myProfile?.displayName || 'Encountered Couple',
-      contactPhone: myProfile?.husbandMobile || myProfile?.clergyMobile || undefined,
+      contactPhone: myProfile?.husbandPhone || myProfile?.clergyPhone || undefined,
       loveCircleName: myProfile?.homeParish || 'WWME DOP Community',
       isPrayerCouple: false,
       isSponsorCouple: false,
@@ -429,7 +429,7 @@ export function MemberEventsCalendarModal({
                   {selectedEvent.weekend && (
                     <InviteCoupleReligiousButton
                       weekend={selectedEvent.weekend}
-                      variant="default"
+                      variant="gold"
                     />
                   )}
                 </div>
