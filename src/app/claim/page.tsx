@@ -355,10 +355,10 @@ function ClaimEntryContent() {
                 <ArrowRight className="h-4 w-4" />
               </Button>
               <Link
-                href="/profiles"
+                href="/member-portal"
                 className="text-xs font-semibold text-[#53565A] hover:text-[#CB333B] hover:underline"
               >
-                Back to Community Directory
+                Open Member Portal
               </Link>
             </div>
           </CardContent>

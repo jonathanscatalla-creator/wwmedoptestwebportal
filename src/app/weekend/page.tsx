@@ -1517,10 +1517,10 @@ export default function WeekendLifecyclePage() {
 
               <div className="pt-2">
                 <Link
-                  href="/finance"
+                  href="/structure"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#CB333B] hover:underline"
                 >
-                  Proceed to Weekend Stewardship Summary <ArrowRight className="h-3.5 w-3.5" />
+                  Proceed to Pillar 4: Structure <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </CardContent>

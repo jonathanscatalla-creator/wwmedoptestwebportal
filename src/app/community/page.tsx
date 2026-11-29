@@ -67,15 +67,15 @@ export default function PillarCommunityPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/continuity">
+            <Link href="/library">
               <Button variant="primary" size="sm">
-                Open Love Circles &amp; Reunions <ArrowRight className="h-4 w-4 text-[#F0B323]" />
+                Enrichment Library <ArrowRight className="h-4 w-4 text-[#F0B323]" />
               </Button>
             </Link>
-            <Link href="/profiles">
+            <Link href="/roster">
               <Button variant="outline" size="sm">
                 <Users className="h-4 w-4 text-[#00A3AD]" />
-                Community Directory
+                Community Roster
               </Button>
             </Link>
           </div>
@@ -126,13 +126,13 @@ export default function PillarCommunityPage() {
               Orchestrate the 4th-Night reunion with the presenting team &amp; priest and launch each batch&apos;s 90-day Dialogue Journey.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-3">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[#53565A]/80">
               Manage reunion dates, dialogue follow-ups, and batch transition into parish Love Circles.
             </span>
-            <Link href="/continuity" className="shrink-0">
+            <Link href="/scheduler" className="shrink-0">
               <Button size="sm" variant="outline">
-                Manage <ArrowRight className="h-3.5 w-3.5" />
+                Calendar <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
           </CardContent>
@@ -157,9 +157,9 @@ export default function PillarCommunityPage() {
               ))}
             </div>
             <div className="flex justify-end">
-              <Link href="/continuity">
+              <Link href="/roster">
                 <Button size="sm" variant="outline">
-                  Open Love Circles <ArrowRight className="h-3.5 w-3.5" />
+                  View Community Roster <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </Link>
             </div>
@@ -176,7 +176,7 @@ export default function PillarCommunityPage() {
               Diocesan enrichment assemblies, Love Circle Deepen Joint (LCDJ) modules, and dialogue deepening sessions.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-3">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[#53565A]/80">
               {enrichmentDocs.length} enrichment modules available in the Formation Library.
             </span>
@@ -192,7 +192,7 @@ export default function PillarCommunityPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CalendarHeart className="h-4 w-4 text-[#D0690D]" />
-              4. Major Community Gatherings &amp; Directory
+              4. Major Community Gatherings &amp; Roster
             </CardTitle>
             <CardDescription>
               Diocesan Family Day, World Marriage Day celebrations, Jubilee rallies, and anniversary milestones.
@@ -202,15 +202,15 @@ export default function PillarCommunityPage() {
             <span className="text-xs text-[#53565A]/80">
               Coordinate diocesan fellowship schedules and maintain encountered couple records.
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Link href="/scheduler">
                 <Button size="sm" variant="outline">
                   Calendar
                 </Button>
               </Link>
-              <Link href="/profiles">
+              <Link href="/roster">
                 <Button size="sm" variant="primary">
-                  Directory
+                  Roster
                 </Button>
               </Link>
             </div>

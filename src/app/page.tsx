@@ -253,10 +253,10 @@ export default function BoardOverviewPage() {
                 </CardDescription>
               </div>
               <Link
-                href="/finance"
+                href="/structure"
                 className="inline-flex items-center gap-1 text-xs font-medium text-[#CB333B] hover:underline"
               >
-                Open Ledger <ArrowRight className="h-3.5 w-3.5" />
+                Pillar 4: Structure <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </CardHeader>
             <CardContent>
@@ -309,8 +309,8 @@ export default function BoardOverviewPage() {
                 </CardTitle>
                 <CardDescription>Silver (25th), Ruby (40th), Golden (50th)</CardDescription>
               </div>
-              <Link href="/continuity" className="text-xs font-medium text-[#CB333B] hover:underline">
-                Directory
+              <Link href="/community" className="text-xs font-medium text-[#CB333B] hover:underline">
+                Community
               </Link>
             </CardHeader>
             <CardContent className="space-y-2.5">
@@ -342,8 +342,8 @@ export default function BoardOverviewPage() {
                   </CardTitle>
                   <CardDescription>{nextMeeting.venue}</CardDescription>
                 </div>
-                <Link href="/secretariat" className="text-xs font-medium text-[#CB333B] hover:underline">
-                  Secretariat
+                <Link href="/structure" className="text-xs font-medium text-[#CB333B] hover:underline">
+                  Structure
                 </Link>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -382,50 +382,24 @@ export default function BoardOverviewPage() {
                   <ShieldAlert className="h-5 w-5 text-[#CB333B]" />
                 )}
                 <h3 className="font-heading text-sm font-semibold text-[#53565A]">
-                  Safeguarding & Canonical Privacy
+                  Safeguarding &amp; Canonical Privacy
                 </h3>
               </div>
               <p className="text-xs leading-relaxed text-[#53565A]/85">
-                Vatican Dicastery & Asian Secretariat checklists are active for {activeWeekendName}.
+                Vatican Dicastery &amp; Asian Secretariat checklists are active for {activeWeekendName}.
                 Confidential incident logs are strictly restricted via Supabase RLS to the{' '}
                 <strong className="text-[#53565A]">ZET Priest</strong> and{' '}
                 <strong className="text-[#53565A]">Safeguarding Officer</strong>.
               </p>
               <Link
-                href="/safeguarding"
+                href="/structure"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#CB333B] hover:underline"
               >
-                Open Safeguarding Vault <ArrowRight className="h-3.5 w-3.5" />
+                Open Pillar 4: Structure <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </CardContent>
           </Card>
         </div>
-      </div>
-
-      {/* Quick Pillar Matrix */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
-        {[
-          { href: '/weekend', label: 'Weekend Journey', icon: CalendarClock, color: 'text-[#CB333B]' },
-          { href: '/continuity', label: 'Continuity', icon: HeartHandshake, color: 'text-[#00A3AD]' },
-          { href: '/profiles', label: 'Profiles', icon: Users, color: 'text-[#CB333B]' },
-          { href: '/library', label: 'Doc Library', icon: BookOpen, color: 'text-[#00A3AD]' },
-          { href: '/finance', label: 'Finance', icon: Coins, color: 'text-[#F0B323]' },
-          { href: '/secretariat', label: 'Secretariat', icon: FolderSync, color: 'text-[#53565A]' },
-          { href: '/messenger', label: 'Messenger', icon: MessageSquareShare, color: 'text-[#F68D2E]' },
-          { href: '/safeguarding', label: 'Safeguarding', icon: ShieldCheck, color: 'text-[#CB333B]' },
-        ].map((p) => {
-          const Icon = p.icon;
-          return (
-            <Link
-              key={p.href}
-              href={p.href}
-              className="flex min-h-[56px] items-center gap-2 rounded-2xl border border-gray-100 bg-white px-3.5 py-3 text-xs font-semibold text-[#53565A] shadow-sm transition-all hover:border-[#CB333B]/30 hover:shadow-md"
-            >
-              <Icon className={`h-4 w-4 shrink-0 ${p.color}`} />
-              <span className="truncate">{p.label}</span>
-            </Link>
-          );
-        })}
       </div>
     </div>
   );

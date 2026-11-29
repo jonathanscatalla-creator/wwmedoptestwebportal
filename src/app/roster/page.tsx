@@ -69,13 +69,6 @@ function MemberRosterVerificationContent() {
               <UserPlus className="h-3.5 w-3.5 text-[#F0B323]" />
               Open Public /register
             </Link>
-            <Link
-              href="/profiles"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
-            >
-              <Users className="h-3.5 w-3.5" />
-              Full Profile Cards
-            </Link>
           </div>
         </div>
       </div>

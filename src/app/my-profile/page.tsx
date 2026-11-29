@@ -398,10 +398,10 @@ export default function MyProfileSelfServicePage() {
 
         <div className="flex items-center justify-between gap-3">
           <Link
-            href="/profiles"
+            href="/member-portal"
             className="text-xs font-semibold text-[#53565A] hover:text-[#CB333B] hover:underline"
           >
-            ← Back to Community Profiles
+            ← Back to Member Portal
           </Link>
           <Button type="submit" variant="primary">
             <Save className="h-4 w-4" />

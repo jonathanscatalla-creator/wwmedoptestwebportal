@@ -69,15 +69,15 @@ export default function PillarStructurePage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/secretariat">
+            <Link href="/audit-log">
               <Button variant="primary" size="sm">
-                Board &amp; Potluck <ArrowRight className="h-4 w-4 text-[#F0B323]" />
+                Audit Log <ArrowRight className="h-4 w-4 text-[#F0B323]" />
               </Button>
             </Link>
-            <Link href="/finance">
+            <Link href="/library">
               <Button variant="outline" size="sm">
-                <Coins className="h-4 w-4 text-[#CB333B]" />
-                Finance Ledger
+                <BookOpen className="h-4 w-4 text-[#CB333B]" />
+                Outline Library
               </Button>
             </Link>
           </div>
@@ -122,19 +122,19 @@ export default function PillarStructurePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <FolderSync className="h-4 w-4 text-[#9A7000]" />
-              1. Zone Board Governance &amp; Potluck Table
+              1. Zone Board Governance &amp; Calendar
             </CardTitle>
             <CardDescription>
-              Board meeting schedules, agendas, minutes archives, action item tracking, and interactive Potluck Sign-Up Table.
+              Board meeting schedules, agendas, minutes archives, and action item tracking.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-3">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[#53565A]/80">
               {boardMeetings.length} meetings archived • {openActions} open action items.
             </span>
-            <Link href="/secretariat" className="shrink-0">
+            <Link href="/scheduler" className="shrink-0">
               <Button size="sm" variant="primary">
-                Open Secretariat <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
+                Master Calendar <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
               </Button>
             </Link>
           </CardContent>
@@ -147,16 +147,16 @@ export default function PillarStructurePage() {
               2. Financial Stewardship &amp; Accountability
             </CardTitle>
             <CardDescription>
-              Annual operating budget, Weekend P&amp;L closeouts, voluntary love offerings, Jubilee raffle ticket campaigns, and diocesan rebates.
+              Annual operating budget, Weekend P&amp;L closeouts, voluntary love offerings, and diocesan stewardship.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-3">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[#53565A]/80">
-              Current recorded net balance: <strong>₱{netBalance.toLocaleString('en-PH')}</strong>.
+              Current recorded net balance: <strong>₱{netBalance.toLocaleString('en-PH')}</strong> ({ledgerEntries.length} entries).
             </span>
-            <Link href="/finance" className="shrink-0">
+            <Link href="/pillar-workspace" className="shrink-0">
               <Button size="sm" variant="outline">
-                Open Finance <ArrowRight className="h-3.5 w-3.5" />
+                Pillar Desk <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
           </CardContent>
@@ -166,20 +166,20 @@ export default function PillarStructurePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BookOpen className="h-4 w-4 text-[#D0690D]" />
-              3. Secretariat, Directory &amp; Outline Library
+              3. Secretariat, Roster &amp; Outline Library
             </CardTitle>
             <CardDescription>
-              Master community directory maintenance, official correspondence, Messenger templates, and the Google Docs Outline &amp; Mentality Library.
+              Master community roster vetting, official correspondence, and the Google Docs Outline &amp; Mentality Library.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[#53565A]/80">
               {libraryDocuments.length} official documents &amp; outlines indexed.
             </span>
-            <div className="flex gap-2">
-              <Link href="/messenger">
+            <div className="flex flex-wrap gap-2">
+              <Link href="/roster">
                 <Button size="sm" variant="outline">
-                  Messenger
+                  Member Roster
                 </Button>
               </Link>
               <Link href="/library">
@@ -195,31 +195,24 @@ export default function PillarStructurePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#CB333B]" />
-              4. Safe Environment &amp; Compliance
+              4. Safe Environment &amp; Tamper-Evident Audit Log
               {!canAccessConfidentialVault && (
                 <Lock className="h-3.5 w-3.5 text-[#53565A]/50" />
               )}
             </CardTitle>
             <CardDescription>
-              Diocesan/Asian Secretariat safeguarding protocols, venue safe-environment audits, RA 10173 data privacy compliance, and confidential reporting logs.
+              Diocesan/Asian Secretariat safeguarding protocols, venue safe-environment audits, RA 10173 data privacy compliance, and cryptographic audit logs.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[#53565A]/80">
               {passedAudits} of {safeguardingAudits.length} venue checklists verified.
             </span>
-            <div className="flex gap-2">
-              <Link href="/audit-log">
-                <Button size="sm" variant="primary">
-                  Audit Log
-                </Button>
-              </Link>
-              <Link href="/safeguarding" className="shrink-0">
-                <Button size="sm" variant="outline">
-                  Safeguarding <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-            </div>
+            <Link href="/audit-log" className="shrink-0">
+              <Button size="sm" variant="primary">
+                Open Audit Log <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
+              </Button>
+            </Link>
           </CardContent>
         </Card>
       </div>
