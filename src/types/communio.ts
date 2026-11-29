@@ -49,7 +49,7 @@ export type WeekendStatus = 'planning' | 'active' | 'completed';
 export interface WeekendBatch {
   id: string;
   batchNumber: number;
-  theme: string;
+  theme?: string;
   venueName: string;
   venueAddress: string;
   startDate: string;

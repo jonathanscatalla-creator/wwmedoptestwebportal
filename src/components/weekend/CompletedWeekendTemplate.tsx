@@ -388,9 +388,6 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
                 <h1 className="font-heading text-2xl font-bold tracking-tight text-white sm:text-3xl">
                   {titleName} Weekend
                 </h1>
-                <p className="text-sm font-medium italic text-[#F0B323]">
-                  &ldquo;{weekend.theme}&rdquo;
-                </p>
                 <p className="flex flex-wrap items-center gap-2 text-xs text-white/90">
                   <MapPin className="h-3.5 w-3.5 text-[#F0B323] shrink-0" />
                   <span>{weekend.venueName}</span>

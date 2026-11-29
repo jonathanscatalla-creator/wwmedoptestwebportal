@@ -129,7 +129,7 @@ export default function EncounteredMemberPortalPage() {
       dateStr: w.startDate,
       endDateStr: w.endDate,
       venueName: w.venueName,
-      subtitle: w.theme,
+      subtitle: '',
       eventType: 'original_weekend',
       weekend: w,
     }));

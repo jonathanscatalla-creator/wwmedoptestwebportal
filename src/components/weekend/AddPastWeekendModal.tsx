@@ -36,7 +36,6 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
   const [endDate, setEndDate] = useState('2018-09-16');
   const [venueName, setVenueName] = useState('Villa Silvina Retreat House, Tagaytay');
   const [venueAddress, setVenueAddress] = useState('Aguinaldo Hwy, Maitim 2nd East, Tagaytay City');
-  const [theme, setTheme] = useState('Love One Another As I Have Loved You');
   const [classPhotoUrl, setClassPhotoUrl] = useState<string>('');
 
   // Optional Presenting Team Tribute
@@ -79,7 +78,6 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
       endDate: endDate || startDate,
       venueName: venueName.trim(),
       venueAddress: venueAddress.trim() || undefined,
-      theme: theme.trim() || 'Live Your Best Life in Love',
       classPhotoUrl: classPhotoUrl || undefined,
       presentingTeam,
     });
@@ -166,16 +164,6 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
                 value={batchNumber}
                 onChange={(e) => setBatchNumber(e.target.value)}
                 placeholder="e.g., 119"
-              />
-            </div>
-
-            <div className="space-y-1 sm:col-span-3">
-              <label className="text-xs font-semibold text-[#53565A]">Weekend Theme *</label>
-              <Input
-                required
-                value={theme}
-                onChange={(e) => setTheme(e.target.value)}
-                placeholder="e.g., Love One Another As I Have Loved You"
               />
             </div>
 

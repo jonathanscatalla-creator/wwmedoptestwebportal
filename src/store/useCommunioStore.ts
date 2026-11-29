@@ -174,7 +174,7 @@ interface CommunioState {
     endDate: string;
     venueName: string;
     venueAddress?: string;
-    theme: string;
+    theme?: string;
     classPhotoUrl?: string;
     presentingTeam?: Partial<Record<TeamRoleType, string>>;
   }) => string;
@@ -475,7 +475,7 @@ export const useCommunioStore = create<CommunioState>()(
         const createdWeekend: WeekendBatch = {
           id: newId,
           batchNumber: payload.batchNumber,
-          theme: payload.theme.trim() || 'Live Your Best Life in Love',
+          theme: payload.theme?.trim() || undefined,
           venueName: payload.venueName.trim(),
           venueAddress: payload.venueAddress?.trim() || '',
           startDate: payload.startDate,

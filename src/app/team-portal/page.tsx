@@ -279,7 +279,7 @@ export default function PresentingTeamPortalPage() {
               Minor Weekend Updates
             </CardTitle>
             <CardDescription>
-              Update venue notes or theme details for your assigned Weekend ({formatWeekendTitleName(assignedWeekend.startDate)}).
+              Update venue and logistics details for your assigned Weekend ({formatWeekendTitleName(assignedWeekend.startDate)}).
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -290,13 +290,6 @@ export default function PresentingTeamPortalPage() {
                   Assigned Weekend details updated!
                 </div>
               )}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-[#53565A]">Weekend Theme / Note</label>
-                <Input
-                  value={themeInput}
-                  onChange={(e) => setThemeInput(e.target.value)}
-                />
-              </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-[#53565A]">Venue Name</label>
                 <Input

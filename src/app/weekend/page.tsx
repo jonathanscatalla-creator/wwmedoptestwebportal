@@ -441,7 +441,7 @@ export default function WeekendLifecyclePage() {
               endDatetime: activeWeekend.endDate,
               venueName: activeWeekend.venueName,
               venueAddress: activeWeekend.venueAddress,
-              description: activeWeekend.theme,
+              description: `${activeTitleName} Weekend at ${activeWeekend.venueName}`,
             }}
           />
           <InviteCoupleReligiousButton weekend={activeWeekend} variant="primary" />
@@ -807,7 +807,7 @@ export default function WeekendLifecyclePage() {
                       )}
                     </div>
                     <h2 className="font-heading text-lg font-semibold tracking-tight text-white sm:text-xl">
-                      {titleName} Weekend — {activeWeekend.theme}
+                      {titleName} Weekend
                     </h2>
                   </div>
 
