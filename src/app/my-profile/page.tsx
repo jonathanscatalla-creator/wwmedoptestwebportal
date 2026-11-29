@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  CalendarPlus,
   CheckCircle2,
   KeyRound,
   Lock,
@@ -24,6 +25,7 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatCoupleName } from '@/lib/utils';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
+import type { PersonalCalendarProvider } from '@/types/communio';
 
 export default function MyProfileSelfServicePage() {
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
@@ -55,6 +57,9 @@ export default function MyProfileSelfServicePage() {
   const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
   const [directoryOptIn, setDirectoryOptIn] = useState(true);
   const [mediaOptIn, setMediaOptIn] = useState(true);
+  const [preferredCalendarProvider, setPreferredCalendarProvider] =
+    useState<PersonalCalendarProvider>('google');
+  const [personalCalendarEmail, setPersonalCalendarEmail] = useState('');
   const [savedBanner, setSavedBanner] = useState(false);
 
   useEffect(() => {
@@ -77,6 +82,13 @@ export default function MyProfileSelfServicePage() {
     setEmergencyContactPhone(activeProfile.emergencyContactPhone ?? '');
     setDirectoryOptIn(activeProfile.directoryOptIn);
     setMediaOptIn(activeProfile.mediaOptIn);
+    setPreferredCalendarProvider(activeProfile.preferredCalendarProvider ?? 'google');
+    setPersonalCalendarEmail(
+      activeProfile.personalCalendarEmail ??
+        activeProfile.husbandEmail ??
+        activeProfile.clergyEmail ??
+        ''
+    );
     setSavedBanner(false);
   }, [activeProfile]);
 
@@ -137,6 +149,8 @@ export default function MyProfileSelfServicePage() {
       emergencyContactPhone: emergencyContactPhone.trim(),
       directoryOptIn,
       mediaOptIn,
+      preferredCalendarProvider,
+      personalCalendarEmail: personalCalendarEmail.trim() || undefined,
     });
     setSavedBanner(true);
     setTimeout(() => setSavedBanner(false), 3000);
@@ -393,6 +407,63 @@ export default function MyProfileSelfServicePage() {
                 </span>
               </span>
             </label>
+          </CardContent>
+        </Card>
+
+        {/* Personal Calendar Sync Preferences */}
+        <Card accentStrip="yellow">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <CalendarPlus className="h-4 w-4 text-[#CB333B]" />
+              {isCouple ? 'Our Personal Calendar Sync' : 'My Personal Calendar Sync'}
+            </CardTitle>
+            <CardDescription>
+              Choose your preferred personal calendar so every &ldquo;Add to Calendar&rdquo; button across WWME DOP schedules syncs straight to your account.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-[#53565A]">
+                Preferred Calendar App
+              </label>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    { id: 'google', label: 'Google Calendar', hint: 'Opens in your Google account' },
+                    { id: 'outlook', label: 'Microsoft Outlook', hint: 'Opens in Outlook / Office 365' },
+                    { id: 'apple_ics', label: 'Apple Calendar / .ICS', hint: 'Instant .ics file for iOS/Mac' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPreferredCalendarProvider(opt.id)}
+                    className={`cursor-pointer rounded-xl border p-3 text-left transition-colors ${
+                      preferredCalendarProvider === opt.id
+                        ? 'border-[#CB333B] bg-[#CB333B]/8 ring-1 ring-[#CB333B]/25'
+                        : 'border-gray-200 bg-[#FAFAF8] hover:border-gray-300'
+                    }`}
+                  >
+                    <p className="text-xs font-semibold text-[#53565A]">{opt.label}</p>
+                    <p className="mt-0.5 text-[11px] text-[#53565A]/70">{opt.hint}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-[#53565A]">
+                Personal Calendar Account Email
+              </label>
+              <Input
+                type="email"
+                value={personalCalendarEmail}
+                onChange={(e) => setPersonalCalendarEmail(e.target.value)}
+                placeholder="e.g., couple@gmail.com or name@outlook.com"
+              />
+              <p className="text-[11px] text-[#53565A]/70">
+                Used to target your preferred calendar account automatically when adding WWME DOP Weekends, Enrichments, and community events.
+              </p>
+            </div>
           </CardContent>
         </Card>
 

@@ -512,9 +512,15 @@ export interface CommunityProfile {
   directoryOptIn: boolean;
   mediaOptIn: boolean;
 
+  // Personal Calendar Sync Preferences
+  preferredCalendarProvider?: PersonalCalendarProvider;
+  personalCalendarEmail?: string;
+
   createdByRole?: UserRole;
   updatedAt: string;
 }
+
+export type PersonalCalendarProvider = 'google' | 'outlook' | 'apple_ics';
 
 export type ApprovalState = 'pending' | 'approved' | 'rejected';
 

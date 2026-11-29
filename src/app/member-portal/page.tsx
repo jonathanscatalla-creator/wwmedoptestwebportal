@@ -46,6 +46,7 @@ import {
 } from '@/lib/dialogue-questions';
 import { DOP_PARISHES } from '@/lib/parishes';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
+import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import {
   formatCoupleName,
   formatWeekendTitleName,
@@ -386,6 +387,17 @@ export default function EncounteredMemberPortalPage() {
                         <Badge variant={badgeMeta.variant} className="text-[10px]">
                           {badgeMeta.label}
                         </Badge>
+                        <AddToCalendarButton
+                          variant="compact"
+                          event={{
+                            id: ev.id,
+                            title: ev.title,
+                            startDatetime: ev.dateStr,
+                            endDatetime: ev.endDateStr ?? ev.dateStr,
+                            venueName: ev.venueName,
+                            description: ev.subtitle,
+                          }}
+                        />
                         {ev.weekend && (
                           <InviteCoupleReligiousButton weekend={ev.weekend} variant="compact" />
                         )}

@@ -64,6 +64,7 @@ import {
   EVENT_TAXONOMY,
   getGoogleCalendarUrl,
 } from '@/lib/scheduler';
+import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import { cn, formatWeekendName } from '@/lib/utils';
 import type {
   CommunityEvent,
@@ -597,15 +598,30 @@ export default function SchedulerPage() {
                             <MapPin className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
                             <span className="truncate">{ev.venueName}</span>
                           </p>
-                          <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-[#53565A]/70">
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              {ev.isAllDay ? 'All-Day / Multi-Day' : format(parseISO(ev.startDatetime), 'h:mm a')}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <UserCheck className="h-3 w-3 text-[#00A3AD]" />
-                              {evRsvps.length} RSVP Confirmed
-                            </span>
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#53565A]/70">
+                            <div className="flex flex-wrap items-center gap-3">
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="h-3 w-3" />
+                                {ev.isAllDay ? 'All-Day / Multi-Day' : format(parseISO(ev.startDatetime), 'h:mm a')}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <UserCheck className="h-3 w-3 text-[#00A3AD]" />
+                                {evRsvps.length} RSVP Confirmed
+                              </span>
+                            </div>
+                            <AddToCalendarButton
+                              variant="compact"
+                              event={{
+                                id: ev.id,
+                                title: ev.title,
+                                startDatetime: ev.startDatetime,
+                                endDatetime: ev.endDatetime,
+                                isAllDay: ev.isAllDay,
+                                venueName: ev.venueName,
+                                venueAddress: ev.venueAddress,
+                                description: ev.description,
+                              }}
+                            />
                           </div>
                         </div>
                       </CardContent>
@@ -839,6 +855,20 @@ export default function SchedulerPage() {
 
               {/* Calendar Sync & Messenger Announcement Bridge */}
               <div className="space-y-2.5 pt-1">
+                <AddToCalendarButton
+                  variant="default"
+                  className="w-full"
+                  event={{
+                    id: selectedEvent.id,
+                    title: selectedEvent.title,
+                    startDatetime: selectedEvent.startDatetime,
+                    endDatetime: selectedEvent.endDatetime,
+                    isAllDay: selectedEvent.isAllDay,
+                    venueName: selectedEvent.venueName,
+                    venueAddress: selectedEvent.venueAddress,
+                    description: selectedEvent.description,
+                  }}
+                />
                 <div className="grid grid-cols-2 gap-2">
                   <Button variant="outline" size="sm" onClick={() => downloadEventICS(selectedEvent)}>
                     <Download className="h-3.5 w-3.5" />

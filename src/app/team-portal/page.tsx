@@ -34,6 +34,7 @@ import {
   getDaysUntilWeekend,
 } from '@/lib/utils';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
+import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import type { CandidateCouple } from '@/types/communio';
 
@@ -219,6 +220,18 @@ export default function PresentingTeamPortalPage() {
             <Badge variant={assignedWeekend.status === 'completed' ? 'emerald' : 'red'}>
               Status: {assignedWeekend.status.toUpperCase()}
             </Badge>
+            <AddToCalendarButton
+              variant="default"
+              event={{
+                id: assignedWeekend.id,
+                title: `${formatWeekendTitleName(assignedWeekend.startDate)} Weekend`,
+                startDatetime: assignedWeekend.startDate,
+                endDatetime: assignedWeekend.endDate,
+                venueName: assignedWeekend.venueName,
+                venueAddress: assignedWeekend.venueAddress,
+                description: assignedWeekend.theme,
+              }}
+            />
             <InviteCoupleReligiousButton weekend={assignedWeekend} variant="primary" />
           </div>
         </div>

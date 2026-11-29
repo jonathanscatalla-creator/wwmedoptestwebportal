@@ -110,12 +110,32 @@ export const AUDIENCE_LABELS: Record<CommunityEvent['targetAudience'], string> =
   open_to_all: 'Open to Parish Couples',
 };
 
-function toICSDate(isoStr: string): string {
-  const d = new Date(isoStr);
+export interface CalendarEventInput {
+  id: string;
+  title: string;
+  startDatetime: string;
+  endDatetime: string;
+  isAllDay?: boolean;
+  venueName?: string;
+  venueAddress?: string;
+  description?: string;
+}
+
+function normalizeIso(str: string, endOfDay = false): string {
+  if (!str) return new Date().toISOString();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    return `${str}T${endOfDay ? '17:00:00' : '08:00:00'}+08:00`;
+  }
+  return str;
+}
+
+function toICSDate(isoStr: string, endOfDay = false): string {
+  const d = new Date(normalizeIso(isoStr, endOfDay));
   return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
 }
 
-export function downloadEventICS(event: CommunityEvent) {
+export function downloadUniversalICS(event: CalendarEventInput, calendarEmail?: string) {
+  const location = [event.venueName, event.venueAddress].filter(Boolean).join(', ');
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -124,13 +144,14 @@ export function downloadEventICS(event: CommunityEvent) {
     `UID:${event.id}@wwme.ph`,
     `DTSTAMP:${toICSDate(new Date().toISOString())}`,
     `DTSTART:${toICSDate(event.startDatetime)}`,
-    `DTEND:${toICSDate(event.endDatetime)}`,
+    `DTEND:${toICSDate(event.endDatetime, true)}`,
     `SUMMARY:${event.title}`,
-    `LOCATION:${event.venueName}${event.venueAddress ? `, ${event.venueAddress}` : ''}`,
+    location ? `LOCATION:${location}` : '',
     `DESCRIPTION:${(event.description ?? '').replace(/\n/g, '\\n')}`,
+    calendarEmail ? `ATTENDEE:mailto:${calendarEmail}` : '',
     'END:VEVENT',
     'END:VCALENDAR',
-  ];
+  ].filter(Boolean);
   const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -140,17 +161,75 @@ export function downloadEventICS(event: CommunityEvent) {
   URL.revokeObjectURL(url);
 }
 
-export function getGoogleCalendarUrl(event: CommunityEvent): string {
+export function downloadEventICS(event: CommunityEvent) {
+  downloadUniversalICS(event);
+}
+
+export function getGoogleCalendarSyncUrl(
+  event: CalendarEventInput,
+  calendarEmail?: string
+): string {
   const start = toICSDate(event.startDatetime);
-  const end = toICSDate(event.endDatetime);
+  const end = toICSDate(event.endDatetime, true);
+  const location = [event.venueName, event.venueAddress].filter(Boolean).join(', ');
   const params = new URLSearchParams({
     action: 'TEMPLATE',
     text: event.title,
     dates: `${start}/${end}`,
-    details: `${event.description ?? ''}${event.topicOrModuleTitle ? `\nTopic: ${event.topicOrModuleTitle}` : ''}`,
-    location: `${event.venueName}${event.venueAddress ? `, ${event.venueAddress}` : ''}`,
+    details: event.description ?? '',
+    location,
   });
+  if (calendarEmail?.trim()) {
+    params.set('authuser', calendarEmail.trim());
+  }
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+export function getOutlookCalendarSyncUrl(
+  event: CalendarEventInput,
+  calendarEmail?: string
+): string {
+  const startIso = new Date(normalizeIso(event.startDatetime)).toISOString();
+  const endIso = new Date(normalizeIso(event.endDatetime, true)).toISOString();
+  const location = [event.venueName, event.venueAddress].filter(Boolean).join(', ');
+  const params = new URLSearchParams({
+    path: '/calendar/action/compose',
+    rru: 'addevent',
+    subject: event.title,
+    startdt: startIso,
+    enddt: endIso,
+    body: event.description ?? '',
+    location,
+  });
+  if (calendarEmail?.trim()) {
+    params.set('login_hint', calendarEmail.trim());
+  }
+  return `https://outlook.live.com/calendar/0/deeplink/compose?${params.toString()}`;
+}
+
+export function getGoogleCalendarUrl(event: CommunityEvent): string {
+  return getGoogleCalendarSyncUrl({
+    ...event,
+    description: `${event.description ?? ''}${
+      event.topicOrModuleTitle ? `\nTopic: ${event.topicOrModuleTitle}` : ''
+    }`,
+  });
+}
+
+export function syncEventToPreferredCalendar(
+  event: CalendarEventInput,
+  provider: 'google' | 'outlook' | 'apple_ics' = 'google',
+  calendarEmail?: string
+) {
+  if (provider === 'apple_ics') {
+    downloadUniversalICS(event, calendarEmail);
+    return;
+  }
+  const url =
+    provider === 'outlook'
+      ? getOutlookCalendarSyncUrl(event, calendarEmail)
+      : getGoogleCalendarSyncUrl(event, calendarEmail);
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 export function buildMessengerAnnouncement(event: CommunityEvent): string {

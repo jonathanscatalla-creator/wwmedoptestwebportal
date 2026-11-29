@@ -38,6 +38,7 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PermissionGate, ReadOnlyBadge } from '@/components/auth/PermissionGate';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
+import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import {
   cn,
   downloadCSV,
@@ -423,6 +424,18 @@ export default function WeekendLifecyclePage() {
               </option>
             ))}
           </Select>
+          <AddToCalendarButton
+            variant="default"
+            event={{
+              id: activeWeekend.id,
+              title: `${activeTitleName} Weekend`,
+              startDatetime: activeWeekend.startDate,
+              endDatetime: activeWeekend.endDate,
+              venueName: activeWeekend.venueName,
+              venueAddress: activeWeekend.venueAddress,
+              description: activeWeekend.theme,
+            }}
+          />
           <InviteCoupleReligiousButton weekend={activeWeekend} variant="primary" />
           <Link
             href={`/weekends/${activeWeekend.id}/pre-weekend`}
