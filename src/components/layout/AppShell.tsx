@@ -59,11 +59,16 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { key: 'scheduler', href: '/scheduler', label: 'Calendar', shortLabel: 'Calendar', icon: CalendarDays },
   { key: 'team_portal', href: '/team-portal', label: 'Team Portal', shortLabel: 'Team', icon: HeartHandshake },
   { key: 'member_portal', href: '/member-portal', label: 'Member Portal', shortLabel: 'Schedules', icon: CalendarDays },
-  { key: 'my_profile', href: '/my-profile', label: 'My Profile', shortLabel: 'Profile', icon: UserCog },
+  { key: 'my_profile', href: '/my-profile', label: 'Our Profile', shortLabel: 'Our Profile', icon: UserCog },
 ];
 
-function getNavItemsForRole(role: UserRole): NavItem[] {
+function getNavItemsForRole(role: UserRole, isClergyReligious = false): NavItem[] {
   const tier = getAccessTier(role);
+  const adaptProfileItem = (item: NavItem): NavItem =>
+    item.key === 'my_profile' && isClergyReligious
+      ? { ...item, label: 'My Profile', shortLabel: 'My Profile' }
+      : item;
+
   if (tier === 'zet') {
     const keys: ModuleKey[] = [
       'overview',
@@ -74,7 +79,7 @@ function getNavItemsForRole(role: UserRole): NavItem[] {
       'structure',
       'scheduler',
     ];
-    return keys.map((k) => ALL_NAV_ITEMS.find((i) => i.key === k)!);
+    return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
   }
   if (tier === 'pillar') {
     const keys: ModuleKey[] = [
@@ -86,14 +91,14 @@ function getNavItemsForRole(role: UserRole): NavItem[] {
       'scheduler',
       'overview',
     ];
-    return keys.map((k) => ALL_NAV_ITEMS.find((i) => i.key === k)!);
+    return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
   }
   if (tier === 'presenting_team') {
     const keys: ModuleKey[] = ['team_portal', 'weekend', 'my_profile'];
-    return keys.map((k) => ALL_NAV_ITEMS.find((i) => i.key === k)!);
+    return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
   }
   const keys: ModuleKey[] = ['member_portal', 'my_profile'];
-  return keys.map((k) => ALL_NAV_ITEMS.find((i) => i.key === k)!);
+  return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -109,6 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
   const logout = useCommunioStore((s) => s.logout);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const boardAccountClaims = useCommunioStore((s) => s.boardAccountClaims);
   const pillarSubmissions = useCommunioStore((s) => s.pillarSubmissions);
   const weekends = useCommunioStore((s) => s.weekends);
@@ -145,7 +151,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const switchableRoles = getSwitchableRolesForAuthenticatedRole(authenticatedRole);
   const canSwitchViews = switchableRoles.length > 1;
   const isPreviewingOtherView = activeRole !== authenticatedRole;
-  const visibleNavItems = getNavItemsForRole(activeRole);
+  const currentClaimedProfile = communityProfiles.find((p) => p.id === claimedProfileId);
+  const isClergyReligious =
+    activeRole === 'zet_priest' || currentClaimedProfile?.entityType === 'clergy_religious';
+  const visibleNavItems = getNavItemsForRole(activeRole, isClergyReligious);
   const pendingZetApprovalsCount =
     boardAccountClaims.filter((c) => c.status === 'pending').length +
     pillarSubmissions.filter((s) => s.status === 'pending').length;

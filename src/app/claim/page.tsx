@@ -324,7 +324,9 @@ function ClaimEntryContent() {
                 onClick={() => handleCompleteClaim('password')}
               >
                 <Lock className="h-4 w-4" />
-                Claim &amp; Link My Profile
+                {matchedProfile.entityType === 'clergy_religious'
+                  ? 'Claim & Link My Profile'
+                  : 'Claim & Link Our Profile'}
               </Button>
             </div>
           </CardContent>
@@ -347,7 +349,10 @@ function ClaimEntryContent() {
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Button variant="primary" onClick={() => router.push('/my-profile')}>
-                Open My WWME Profile <ArrowRight className="h-4 w-4" />
+                {matchedProfile.entityType === 'clergy_religious'
+                  ? 'Open My WWME Profile'
+                  : 'Open Our WWME Profile'}{' '}
+                <ArrowRight className="h-4 w-4" />
               </Button>
               <Link
                 href="/profiles"

@@ -86,7 +86,7 @@ export default function PresentingTeamPortalPage() {
             </p>
             <div className="pt-2">
               <Link href={getDefaultRouteForRole(role)}>
-                <Button variant="primary">Go to My Portal</Button>
+                <Button variant="primary">Go to Our Portal</Button>
               </Link>
             </div>
           </CardContent>

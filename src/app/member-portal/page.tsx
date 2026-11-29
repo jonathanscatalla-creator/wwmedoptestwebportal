@@ -269,13 +269,13 @@ export default function EncounteredMemberPortalPage() {
               Live Your Best Life in Love
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-[#53565A]/80">
-              Practice your daily 10/10 Dialogue, view upcoming Diocese of Parañaque Weekend schedules, invite new couples, priests, and religious, and keep your own profile updated.
+              Practice your daily 10/10 Dialogue, view upcoming Diocese of Parañaque Weekend schedules, invite new couples, priests, and religious, and keep {myProfile?.entityType === 'clergy_religious' ? 'your' : 'our'} profile updated.
             </p>
           </div>
           <Link href="/my-profile">
             <Button variant="primary">
               <UserCog className="h-4 w-4 text-[#F0B323]" />
-              Change My Own Profile
+              {myProfile?.entityType === 'clergy_religious' ? 'Change My Profile' : 'Change Our Profile'}
             </Button>
           </Link>
         </div>
@@ -705,15 +705,15 @@ export default function EncounteredMemberPortalPage() {
           </CardContent>
         </Card>
 
-        {/* Right col: How to Change My Own Profile */}
+        {/* Right col: How to Change Our / My Profile */}
         <Card accentStrip="red" className="h-fit">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <UserCog className="h-4 w-4 text-[#CB333B]" />
-              Change My Own Profile
+              {myProfile?.entityType === 'clergy_religious' ? 'Change My Profile' : 'Change Our Profile'}
             </CardTitle>
             <CardDescription>
-              Keep your contact details, home parish, wedding anniversary, and privacy preferences up to date.
+              Keep {myProfile?.entityType === 'clergy_religious' ? 'your' : 'our'} contact details, home parish, wedding anniversary, and privacy preferences up to date.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -735,14 +735,21 @@ export default function EncounteredMemberPortalPage() {
             )}
 
             <ol className="space-y-2 rounded-xl border border-gray-100 bg-white p-3.5 text-xs text-[#53565A]/85 list-decimal list-inside">
-              <li>Click <strong>Open My Profile</strong> below.</li>
-              <li>Update your mobile numbers, email, home parish, dietary notes, or RA 10173 privacy opt-ins.</li>
-              <li>Click <strong>Save Profile Changes</strong> — your updates take effect immediately.</li>
+              <li>
+                Click{' '}
+                <strong>
+                  {myProfile?.entityType === 'clergy_religious' ? 'Open My Profile' : 'Open Our Profile'}
+                </strong>{' '}
+                below.
+              </li>
+              <li>Update mobile numbers, email, home parish, dietary notes, or RA 10173 privacy opt-ins.</li>
+              <li>Click <strong>Save {myProfile?.entityType === 'clergy_religious' ? 'My' : 'Our'} Profile</strong> — updates take effect immediately.</li>
             </ol>
 
             <Link href="/my-profile" className="block">
               <Button variant="primary" className="w-full">
-                Open My Profile <ArrowRight className="h-4 w-4 text-[#F0B323]" />
+                {myProfile?.entityType === 'clergy_religious' ? 'Open My Profile' : 'Open Our Profile'}{' '}
+                <ArrowRight className="h-4 w-4 text-[#F0B323]" />
               </Button>
             </Link>
           </CardContent>

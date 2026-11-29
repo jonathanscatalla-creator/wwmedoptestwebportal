@@ -382,7 +382,7 @@ export default function PreWeekendOrchestratorPage() {
           <div className="flex flex-wrap gap-1.5">
             {[
               { id: 'all' as const, label: 'All Roles' },
-              { id: 'my_pillar' as const, label: 'My Pillar' },
+              { id: 'my_pillar' as const, label: 'Our Pillar' },
               { id: 'non_pillar' as const, label: 'Non-Pillar Roles' },
               { id: 'urgent' as const, label: 'Critical / Overdue' },
             ].map((chip) => (

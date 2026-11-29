@@ -142,7 +142,7 @@ export default function CommunityProfilesPage() {
               className="inline-flex min-h-[42px] items-center gap-2 rounded-full border-2 border-[#CB333B] bg-white px-4 py-2 text-xs font-semibold text-[#CB333B] transition-colors hover:bg-red-50"
             >
               <UserCheck className="h-3.5 w-3.5" />
-              My WWME Profile
+              {role === 'zet_priest' ? 'My WWME Profile' : 'Our WWME Profile'}
             </Link>
             {canManageProfiles && (
               <Button

@@ -92,7 +92,7 @@ export default function ZetApprovalsPage() {
             </p>
             <div className="pt-2">
               <Link href={getDefaultRouteForRole(role)}>
-                <Button variant="primary">Return to My Workspace</Button>
+                <Button variant="primary">Return to Our Workspace</Button>
               </Link>
             </div>
           </CardContent>

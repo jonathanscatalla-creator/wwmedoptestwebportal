@@ -405,7 +405,7 @@ export default function MyProfileSelfServicePage() {
           </Link>
           <Button type="submit" variant="primary">
             <Save className="h-4 w-4" />
-            Save My Profile
+            {isCouple ? 'Save Our Profile' : 'Save My Profile'}
           </Button>
         </div>
       </form>
