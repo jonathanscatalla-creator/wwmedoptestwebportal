@@ -47,6 +47,7 @@ import {
 import { DOP_PARISHES } from '@/lib/parishes';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
+import { SEED_WEEKENDS } from '@/lib/seed-data';
 import {
   formatCoupleName,
   formatWeekendTitleName,
@@ -92,13 +93,25 @@ export default function EncounteredMemberPortalPage() {
   const nextUpcoming = getNextUpcomingWeekend(weekends);
   const daysToNext = nextUpcoming ? getDaysUntilWeekend(nextUpcoming.startDate) : null;
 
-  // Resolve the user's own Original Weekend (if matched by batchNumber, else most recent completed or first weekend)
+  // Resolve the user's own Original Weekend (current ZET is from March 2019 / Batch #120)
   const myOriginalWeekend = useMemo(() => {
+    const allKnown = [
+      ...weekends,
+      ...SEED_WEEKENDS.filter((sw) => !weekends.some((w) => w.id === sw.id)),
+    ];
+    if (myProfile?.id === 'cp-master-zet') {
+      const mar19 = allKnown.find((w) => w.id === 'wknd-mar-19');
+      if (mar19) return mar19;
+    }
     if (myProfile?.batchNumber) {
-      const byBatch = weekends.find((w) => w.batchNumber === myProfile.batchNumber);
+      const byBatch = allKnown.find((w) => w.batchNumber === myProfile.batchNumber);
       if (byBatch) return byBatch;
     }
-    return weekends.find((w) => w.status === 'completed') ?? weekends[0];
+    return (
+      allKnown.find((w) => w.id === 'wknd-mar-19') ??
+      allKnown.find((w) => w.status === 'completed') ??
+      allKnown[0]
+    );
   }, [weekends, myProfile]);
 
   // ---------------- 1. ALL UPCOMING DOP EVENTS (excluding completed weekends) ----------------
@@ -330,10 +343,10 @@ export default function EncounteredMemberPortalPage() {
 
   return (
     <div className="space-y-4">
-      {/* Clickable Weekend Class Picture Banner -> User's Own Weekend Page */}
+      {/* Clickable Weekend Class Picture Banner -> User's Own Completed Weekend Page */}
       {myOriginalWeekend && (
         <Link
-          href="/weekend"
+          href={`/weekends/${myOriginalWeekend.id}`}
           onClick={() => setActiveWeekendId(myOriginalWeekend.id)}
           className="group relative block h-28 sm:h-32 w-full overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 shadow-sm transition-all hover:border-[#CB333B]/50 hover:shadow-md"
         >

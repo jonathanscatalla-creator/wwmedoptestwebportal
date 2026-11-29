@@ -76,6 +76,19 @@ export const SEED_WEEKENDS: WeekendBatch[] = [
     endDate: '2027-08-22',
     status: 'planning',
   },
+  {
+    id: 'wknd-mar-19',
+    batchNumber: 120,
+    theme: 'Love One Another As I Have Loved You',
+    venueName: 'Villa Silvina Retreat House, Tagaytay',
+    venueAddress: 'Aguinaldo Hwy, Maitim 2nd East, Tagaytay City',
+    startDate: '2019-03-15',
+    endDate: '2019-03-17',
+    status: 'completed',
+    classPhotoUrl: '/images/wwme-aug26-class-photo.jpg',
+    driveFolderId: '1DOP_WWME_MAR19_m3R9',
+    driveFolderPath: '/WWME_DOP_Drive/Weekends/Mar_2019/',
+  },
 ];
 
 export const SEED_WEEKEND_TEAMS: WeekendTeamAssignment[] = [
@@ -95,6 +108,13 @@ export const SEED_WEEKEND_TEAMS: WeekendTeamAssignment[] = [
   { id: 'tm-aug-3', weekendId: 'wknd-aug-26', roleType: 'set_3_mentor', coupleOrPriestName: 'Jonathan❤️Eden Mendoza', contactPhone: '+63 917 512 8841' },
   { id: 'tm-aug-4', weekendId: 'wknd-aug-26', roleType: 'presenting_priest', coupleOrPriestName: 'Rev. Fr. Paolo Reyes, SDB', contactPhone: '+63 917 608 7731' },
   { id: 'tm-aug-5', weekendId: 'wknd-aug-26', roleType: 'coordinators', coupleOrPriestName: 'Lito❤️Cora Ramos', contactPhone: '+63 918 773 8899' },
+
+  // WWME DOP Mar '19 (Completed Historical Batch — Home Weekend of Current ZET Couple)
+  { id: 'tm-mar19-1', weekendId: 'wknd-mar-19', roleType: 'set_1', coupleOrPriestName: 'Rico❤️Liza Santos', contactPhone: '+63 917 654 3310' },
+  { id: 'tm-mar19-2', weekendId: 'wknd-mar-19', roleType: 'set_2', coupleOrPriestName: 'Manny❤️Tessie Bautista', contactPhone: '+63 917 302 5541' },
+  { id: 'tm-mar19-3', weekendId: 'wknd-mar-19', roleType: 'set_3_mentor', coupleOrPriestName: 'Art❤️Nida Gonzales', contactPhone: '+63 917 501 1122' },
+  { id: 'tm-mar19-4', weekendId: 'wknd-mar-19', roleType: 'presenting_priest', coupleOrPriestName: 'Msgr. Rolly Agustin', contactPhone: '+63 917 801 2219' },
+  { id: 'tm-mar19-5', weekendId: 'wknd-mar-19', roleType: 'coordinators', coupleOrPriestName: 'Bong❤️Marites Reyes', contactPhone: '+63 917 992 1408' },
 
   // WWME DOP Apr '27 (Planning)
   { id: 'tm-apr-1', weekendId: 'wknd-apr-27', roleType: 'set_1', coupleOrPriestName: 'Benjie❤️Susan Lim', contactPhone: '+63 917 889 0041' },
