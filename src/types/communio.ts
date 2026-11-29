@@ -330,6 +330,47 @@ export interface CommunityEvent {
   description?: string;
   driveFolderUrl?: string;
   linkedWeekendId?: string;
+  isSundaySalubong?: boolean;
+  isPreSalubongEnrichment?: boolean;
+}
+
+export interface WeekendSundayProgram {
+  id: string;
+  weekendId: string;
+  sundayDate: string; // YYYY-MM-DD
+  // 1:30 PM Enrichment Details (Pillar 3: Community)
+  enrichmentStartTime: string; // '13:30'
+  enrichmentEndTime: string;   // '15:15'
+  enrichmentTopic: string;
+  enrichmentSpeakerCouple?: string;
+  enrichmentSpeakerPriest?: string;
+  enrichmentVenueHall: string;
+  enrichmentHandoutUrl?: string;
+  // 3:30 PM Grand Salubong Details (Pillar 1: The Weekend)
+  salubongStartTime: string;   // '15:30'
+  salubongEndTime: string;     // '17:30'
+  salubongVenueHall: string;
+  salubongLeadCouple?: string;
+  meriendaPlan?: string;
+  massCelebrant?: string;
+  updatedAt: string;
+}
+
+export interface SundayCommunityRsvp {
+  id: string;
+  weekendId: string;
+  coupleOrMemberName: string;
+  contactPhone?: string;
+  loveCircleName?: string;
+  isPrayerCouple: boolean;
+  isSponsorCouple: boolean;
+  assignedCandidateId?: string;
+  assignedCandidateLabel?: string;
+  attendingEnrichment: boolean;
+  attendingSalubong: boolean;
+  headcount: number;
+  carPlateNumber?: string;
+  createdAt: string;
 }
 
 export interface EventRsvp {

@@ -42,6 +42,7 @@ import type {
   SalubongTask,
   ScheduleItem,
   ScheduleStatus,
+  SundayCommunityRsvp,
   TeamRoleType,
   TeamWorkshoppingLog,
   TicketAssignment,
@@ -49,6 +50,7 @@ import type {
   UserRole,
   WeekendBatch,
   WeekendLedgerEntry,
+  WeekendSundayProgram,
   WeekendTeamAssignment,
 } from '@/types/communio';
 import {
@@ -73,6 +75,8 @@ import {
 import {
   SEED_COMMUNITY_EVENTS,
   SEED_EVENT_ROLES,
+  SEED_SUNDAY_PROGRAMS,
+  SEED_SUNDAY_RSVPS,
 } from '@/lib/scheduler-seed';
 import {
   SEED_PRE_WEEKEND_TASKS,
@@ -260,6 +264,14 @@ interface CommunioState {
   upsertEventRsvp: (rsvp: Omit<EventRsvp, 'id'>) => void;
   eventRoleAssignments: EventRoleAssignment[];
   addEventRoleAssignment: (role: Omit<EventRoleAssignment, 'id'>) => void;
+
+  // Sunday Twin-Event Engine (Pre-Salubong Enrichment + Grand Salubong)
+  sundayPrograms: WeekendSundayProgram[];
+  sundayCommunityRsvps: SundayCommunityRsvp[];
+  upsertSundayProgram: (program: Omit<WeekendSundayProgram, 'id' | 'updatedAt'>) => void;
+  ensureSundayTwinEventsForWeekend: (weekendId: string) => void;
+  addSundayCommunityRsvp: (rsvp: Omit<SundayCommunityRsvp, 'id' | 'createdAt'>) => void;
+  deleteSundayCommunityRsvp: (id: string) => void;
 
   // Pre-Weekend Orchestration Engine
   preWeekendTasks: PreWeekendTask[];
@@ -541,10 +553,25 @@ export const useCommunioStore = create<CommunioState>()(
               },
             }
           );
+          const newSundayProgram: WeekendSundayProgram = {
+            id: `sun-prog-${newId}`,
+            weekendId: newId,
+            sundayDate: createdWeekend.endDate,
+            enrichmentStartTime: '13:30',
+            enrichmentEndTime: '15:15',
+            enrichmentTopic: 'Living the Sacramental Life',
+            enrichmentVenueHall: 'Auxiliary Conference Hall',
+            salubongStartTime: '15:30',
+            salubongEndTime: '17:30',
+            salubongVenueHall: 'Main Conference Hall / Chapel',
+            massCelebrant: payload.presentingPriest?.trim() || undefined,
+            updatedAt: nowIso,
+          };
           return {
             weekends: [createdWeekend, ...state.weekends],
             weekendTeams: [...state.weekendTeams, ...teamEntries],
             communityProfiles: [...newProfiles, ...state.communityProfiles],
+            sundayPrograms: [newSundayProgram, ...state.sundayPrograms],
             activeWeekendId: newId,
             auditLogs: [...state.auditLogs, auditEntry],
           };
@@ -892,6 +919,237 @@ export const useCommunioStore = create<CommunioState>()(
         set((state) => ({
           eventRoleAssignments: [...state.eventRoleAssignments, { ...role, id: `role-${Date.now()}` }],
         })),
+
+      sundayPrograms: SEED_SUNDAY_PROGRAMS,
+      sundayCommunityRsvps: SEED_SUNDAY_RSVPS,
+      ensureSundayTwinEventsForWeekend: (weekendId) =>
+        set((state) => {
+          const weekend = state.weekends.find((w) => w.id === weekendId);
+          if (!weekend) return state;
+
+          const nowIso = new Date().toISOString();
+          let nextPrograms = state.sundayPrograms;
+          let prog = state.sundayPrograms.find((p) => p.weekendId === weekendId);
+          if (!prog) {
+            prog = {
+              id: `sun-prog-${weekendId}`,
+              weekendId,
+              sundayDate: weekend.endDate,
+              enrichmentStartTime: '13:30',
+              enrichmentEndTime: '15:15',
+              enrichmentTopic: 'Living the Sacramental Life',
+              enrichmentVenueHall: 'Auxiliary Conference Hall',
+              salubongStartTime: '15:30',
+              salubongEndTime: '17:30',
+              salubongVenueHall: 'Main Conference Hall / Chapel',
+              updatedAt: nowIso,
+            };
+            nextPrograms = [prog, ...state.sundayPrograms];
+          }
+
+          const hasEnrichment = state.communityEvents.some(
+            (e) => e.linkedWeekendId === weekendId && e.isPreSalubongEnrichment
+          );
+          const hasSalubong = state.communityEvents.some(
+            (e) => e.linkedWeekendId === weekendId && e.isSundaySalubong
+          );
+
+          if (hasEnrichment && hasSalubong && nextPrograms === state.sundayPrograms) {
+            return state;
+          }
+
+          const additions: CommunityEvent[] = [];
+          if (!hasEnrichment) {
+            additions.push({
+              id: `evt-${weekendId}-enrichment`,
+              title: `Sunday Community Enrichment: ${prog.enrichmentTopic}`,
+              eventType: 'enrichment_session',
+              startDatetime: `${prog.sundayDate}T${prog.enrichmentStartTime}:00+08:00`,
+              endDatetime: `${prog.sundayDate}T${prog.enrichmentEndTime}:00+08:00`,
+              isAllDay: false,
+              recurrence: 'none',
+              venueName: `${weekend.venueName} — ${prog.enrichmentVenueHall}`,
+              venueAddress: weekend.venueAddress,
+              targetAudience: 'community_wide',
+              topicOrModuleTitle: prog.enrichmentTopic,
+              speakerOrFacilitator: [prog.enrichmentSpeakerCouple, prog.enrichmentSpeakerPriest]
+                .filter(Boolean)
+                .join(' + ') || 'Pillar 3 Community Enrichment Team',
+              description: `Pillar 3 Pre-Salubong Community Enrichment session for Batch #${weekend.batchNumber}.`,
+              driveFolderUrl: prog.enrichmentHandoutUrl,
+              linkedWeekendId: weekendId,
+              isPreSalubongEnrichment: true,
+            });
+          }
+          if (!hasSalubong) {
+            additions.push({
+              id: `evt-${weekendId}-salubong`,
+              title: `Batch #${weekend.batchNumber} Grand Salubong & Closing Mass`,
+              eventType: 'other',
+              startDatetime: `${prog.sundayDate}T${prog.salubongStartTime}:00+08:00`,
+              endDatetime: `${prog.sundayDate}T${prog.salubongEndTime}:00+08:00`,
+              isAllDay: false,
+              recurrence: 'none',
+              venueName: `${weekend.venueName} — ${prog.salubongVenueHall}`,
+              venueAddress: weekend.venueAddress,
+              targetAudience: 'open_to_all',
+              speakerOrFacilitator: [
+                prog.massCelebrant ? `${prog.massCelebrant} (Celebrant)` : '',
+                prog.salubongLeadCouple ? `${prog.salubongLeadCouple} (Salubong Lead)` : '',
+              ]
+                .filter(Boolean)
+                .join(' • ') || 'Pillar 1 Weekend Team',
+              description: `Pillar 1 Grand Salubong, Closing Mass, candidate graduation, and Prayer Couple reveal for Batch #${weekend.batchNumber}.`,
+              linkedWeekendId: weekendId,
+              isSundaySalubong: true,
+            });
+          }
+
+          return {
+            sundayPrograms: nextPrograms,
+            communityEvents:
+              additions.length > 0 ? [...additions, ...state.communityEvents] : state.communityEvents,
+          };
+        }),
+      upsertSundayProgram: (program) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const existing = state.sundayPrograms.find((p) => p.weekendId === program.weekendId);
+          const saved: WeekendSundayProgram = {
+            ...program,
+            id: existing?.id ?? `sun-prog-${program.weekendId}`,
+            updatedAt: nowIso,
+          };
+          const nextPrograms = existing
+            ? state.sundayPrograms.map((p) => (p.id === existing.id ? saved : p))
+            : [saved, ...state.sundayPrograms];
+
+          const weekend = state.weekends.find((w) => w.id === program.weekendId);
+          const batchLabel = weekend ? `Batch #${weekend.batchNumber}` : 'Weekend';
+          const venuePrefix = weekend?.venueName || 'Retreat House';
+
+          const enrichmentPayload: Omit<CommunityEvent, 'id'> = {
+            title: `Sunday Community Enrichment: ${saved.enrichmentTopic}`,
+            eventType: 'enrichment_session',
+            startDatetime: `${saved.sundayDate}T${saved.enrichmentStartTime}:00+08:00`,
+            endDatetime: `${saved.sundayDate}T${saved.enrichmentEndTime}:00+08:00`,
+            isAllDay: false,
+            recurrence: 'none',
+            venueName: `${venuePrefix} — ${saved.enrichmentVenueHall}`,
+            venueAddress: weekend?.venueAddress,
+            targetAudience: 'community_wide',
+            topicOrModuleTitle: saved.enrichmentTopic,
+            speakerOrFacilitator:
+              [saved.enrichmentSpeakerCouple, saved.enrichmentSpeakerPriest]
+                .filter(Boolean)
+                .join(' + ') || 'Pillar 3 Community Enrichment Team',
+            description: `Pillar 3 Pre-Salubong Community Enrichment session for ${batchLabel}.`,
+            driveFolderUrl: saved.enrichmentHandoutUrl,
+            linkedWeekendId: saved.weekendId,
+            isPreSalubongEnrichment: true,
+          };
+
+          const salubongPayload: Omit<CommunityEvent, 'id'> = {
+            title: `${batchLabel} Grand Salubong & Closing Mass`,
+            eventType: 'other',
+            startDatetime: `${saved.sundayDate}T${saved.salubongStartTime}:00+08:00`,
+            endDatetime: `${saved.sundayDate}T${saved.salubongEndTime}:00+08:00`,
+            isAllDay: false,
+            recurrence: 'none',
+            venueName: `${venuePrefix} — ${saved.salubongVenueHall}`,
+            venueAddress: weekend?.venueAddress,
+            targetAudience: 'open_to_all',
+            speakerOrFacilitator:
+              [
+                saved.massCelebrant ? `${saved.massCelebrant} (Celebrant)` : '',
+                saved.salubongLeadCouple ? `${saved.salubongLeadCouple} (Salubong Lead)` : '',
+              ]
+                .filter(Boolean)
+                .join(' • ') || 'Pillar 1 Weekend Team',
+            description: `Pillar 1 Grand Salubong, Closing Mass, candidate graduation, and Prayer Couple reveal for ${batchLabel}.`,
+            linkedWeekendId: saved.weekendId,
+            isSundaySalubong: true,
+          };
+
+          let foundEnrichment = false;
+          let foundSalubong = false;
+          const syncedEvents = state.communityEvents.map((ev) => {
+            if (ev.linkedWeekendId === saved.weekendId && ev.isPreSalubongEnrichment) {
+              foundEnrichment = true;
+              return { ...ev, ...enrichmentPayload };
+            }
+            if (ev.linkedWeekendId === saved.weekendId && ev.isSundaySalubong) {
+              foundSalubong = true;
+              return { ...ev, ...salubongPayload };
+            }
+            return ev;
+          });
+
+          if (!foundEnrichment) {
+            syncedEvents.unshift({ id: `evt-${saved.weekendId}-enrichment`, ...enrichmentPayload });
+          }
+          if (!foundSalubong) {
+            syncedEvents.unshift({ id: `evt-${saved.weekendId}-salubong`, ...salubongPayload });
+          }
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_sunday_program',
+              entry_id: saved.id,
+              action: existing ? 'UPDATE' : 'CREATE',
+              old_data: existing ?? null,
+              new_data: saved,
+            }
+          );
+
+          return {
+            sundayPrograms: nextPrograms,
+            communityEvents: syncedEvents,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      addSundayCommunityRsvp: (rsvp) =>
+        set((state) => {
+          const created: SundayCommunityRsvp = {
+            ...rsvp,
+            id: `sun-rsvp-${Date.now()}`,
+            createdAt: new Date().toISOString(),
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'sunday_community_rsvp',
+              entry_id: created.id,
+              action: 'CREATE',
+              old_data: null,
+              new_data: created,
+            }
+          );
+          return {
+            sundayCommunityRsvps: [created, ...state.sundayCommunityRsvps],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      deleteSundayCommunityRsvp: (id) =>
+        set((state) => {
+          const target = state.sundayCommunityRsvps.find((r) => r.id === id);
+          const auditEntry = target
+            ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                entity_type: 'sunday_community_rsvp',
+                entry_id: id,
+                action: 'DELETE',
+                old_data: target,
+                new_data: null,
+              })
+            : null;
+          return {
+            sundayCommunityRsvps: state.sundayCommunityRsvps.filter((r) => r.id !== id),
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
 
       preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
       updatePreWeekendTaskStatus: (id, status) =>
@@ -1628,6 +1886,8 @@ export const useCommunioStore = create<CommunioState>()(
           communityEvents: SEED_COMMUNITY_EVENTS,
           eventRsvps: [],
           eventRoleAssignments: SEED_EVENT_ROLES,
+          sundayPrograms: SEED_SUNDAY_PROGRAMS,
+          sundayCommunityRsvps: SEED_SUNDAY_RSVPS,
           preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
           palancaManifests: [],
           prayerCouplePairings: [],
@@ -1641,7 +1901,7 @@ export const useCommunioStore = create<CommunioState>()(
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v16',
+      name: 'wwme-ph-portal-store-v17',
     }
   )
 );

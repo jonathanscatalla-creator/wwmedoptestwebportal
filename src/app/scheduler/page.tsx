@@ -398,6 +398,16 @@ export default function SchedulerPage() {
                   ) : (
                     q.items.map((ev) => {
                       const meta = EVENT_TAXONOMY[ev.eventType];
+                      const chipColor = ev.isPreSalubongEnrichment
+                        ? '#00A3AD'
+                        : ev.isSundaySalubong
+                        ? '#CB333B'
+                        : meta.color;
+                      const chipLabel = ev.isPreSalubongEnrichment
+                        ? '1:30 PM 📖 Pre-Salubong Enrichment'
+                        : ev.isSundaySalubong
+                        ? '3:30 PM 💒 Grand Salubong'
+                        : meta.shortLabel;
                       return (
                         <button
                           key={ev.id}
@@ -407,7 +417,7 @@ export default function SchedulerPage() {
                         >
                           <div
                             className="mt-0.5 flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-xl text-white"
-                            style={{ backgroundColor: meta.color }}
+                            style={{ backgroundColor: chipColor }}
                           >
                             <span className="text-[9px] font-semibold uppercase leading-none">
                               {format(parseISO(ev.startDatetime), 'MMM')}
@@ -420,9 +430,9 @@ export default function SchedulerPage() {
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
                                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white"
-                                style={{ backgroundColor: meta.color }}
+                                style={{ backgroundColor: chipColor }}
                               >
-                                {meta.shortLabel}
+                                {chipLabel}
                               </span>
                               {ev.recurrence !== 'none' && (
                                 <Badge variant="slate" className="text-[10px]">
@@ -518,23 +528,34 @@ export default function SchedulerPage() {
                       {format(day, 'd')}
                     </p>
                     <div className="mt-1 space-y-1">
-                      {dayEvents.slice(0, 2).map((ev) => {
+                      {dayEvents.slice(0, 3).map((ev) => {
                         const meta = EVENT_TAXONOMY[ev.eventType];
+                        const chipColor = ev.isPreSalubongEnrichment
+                          ? '#00A3AD'
+                          : ev.isSundaySalubong
+                          ? '#CB333B'
+                          : meta.color;
+                        const chipText = ev.isPreSalubongEnrichment
+                          ? `1:30 PM | 📖 ${ev.topicOrModuleTitle || ev.title}`
+                          : ev.isSundaySalubong
+                          ? `3:30 PM | 💒 ${ev.title}`
+                          : ev.title;
                         return (
                           <button
                             key={ev.id}
                             type="button"
                             onClick={() => setSelectedEventId(ev.id)}
-                            style={{ backgroundColor: meta.color }}
+                            style={{ backgroundColor: chipColor }}
                             className="block w-full cursor-pointer truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-medium text-white shadow-2xs hover:opacity-90"
+                            title={ev.title}
                           >
-                            {ev.title}
+                            {chipText}
                           </button>
                         );
                       })}
-                      {dayEvents.length > 2 && (
+                      {dayEvents.length > 3 && (
                         <p className="text-[10px] font-semibold text-[#53565A]">
-                          +{dayEvents.length - 2} more
+                          +{dayEvents.length - 3} more
                         </p>
                       )}
                     </div>

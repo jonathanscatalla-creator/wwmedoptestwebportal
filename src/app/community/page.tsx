@@ -23,6 +23,8 @@ import {
 } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
+import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
+import { getNextUpcomingWeekend } from '@/lib/utils';
 
 export default function PillarCommunityPage() {
   const { canEditPillar } = usePermissions();
@@ -32,6 +34,9 @@ export default function PillarCommunityPage() {
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const communityEvents = useCommunioStore((s) => s.communityEvents);
   const libraryDocuments = useCommunioStore((s) => s.libraryDocuments);
+  const weekends = useCommunioStore((s) => s.weekends);
+
+  const upcomingWeekend = getNextUpcomingWeekend(weekends) ?? weekends[0];
 
   const enrichmentDocs = libraryDocuments.filter(
     (d) => d.category === 'enrichment_module'
@@ -113,6 +118,9 @@ export default function PillarCommunityPage() {
           icon={<CalendarHeart className="h-5 w-5" />}
         />
       </div>
+
+      {/* Sunday Twin-Event Engine: Pillar 3 Pre-Salubong Enrichment Ownership */}
+      {upcomingWeekend && <SundayProgramCard weekend={upcomingWeekend} compact />}
 
       {/* 4 Core Domains of Pillar 3: Community */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">

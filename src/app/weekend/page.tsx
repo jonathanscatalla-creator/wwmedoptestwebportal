@@ -43,6 +43,7 @@ import {
   AddPastWeekendModal,
   AddPastWeekendTriggerButton,
 } from '@/components/weekend/AddPastWeekendModal';
+import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
 import {
   cn,
   downloadCSV,
@@ -1625,6 +1626,9 @@ export default function WeekendLifecyclePage() {
               </CardContent>
             </Card>
           )}
+
+          {/* Sunday Afternoon Twin-Event Engine (Parallel Run-Sheet & Community Track) */}
+          <SundayProgramCard weekend={activeWeekend} />
         </div>
       )}
 
@@ -1632,7 +1636,10 @@ export default function WeekendLifecyclePage() {
       {/* PHASE 3: POST-WEEKEND SALUBONG, GRADUATION & P&L CLOSEOUT            */}
       {/* ==================================================================== */}
       {phase === 'post' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="space-y-6">
+          <SundayProgramCard weekend={activeWeekend} />
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Sunday Salubong & 4th-Night Continuity Coordination */}
           <Card accentStrip="yellow">
             <CardHeader>
@@ -1737,6 +1744,7 @@ export default function WeekendLifecyclePage() {
               })}
             </CardContent>
           </Card>
+          </div>
         </div>
       )}
     </div>

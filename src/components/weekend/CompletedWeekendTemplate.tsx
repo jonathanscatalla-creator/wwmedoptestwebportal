@@ -38,6 +38,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { SEED_WEEKEND_TEAMS, SEED_WEEKENDS } from '@/lib/seed-data';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
+import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
 import { formatWeekendTitleName, getNextUpcomingWeekend } from '@/lib/utils';
 import type { TeamRoleType } from '@/types/communio';
 
@@ -725,6 +726,9 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
           </Card>
         </div>
       </div>
+
+      {/* Sunday Afternoon Twin-Event Engine (Pre-Salubong Enrichment + Grand Salubong) */}
+      <SundayProgramCard weekend={weekend} compact />
     </div>
   );
 }
