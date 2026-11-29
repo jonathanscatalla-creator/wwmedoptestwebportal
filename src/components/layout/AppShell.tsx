@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Bell,
+  BookOpen,
   Building2,
   CalendarClock,
   CalendarDays,
@@ -56,6 +57,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { key: 'teams', href: '/teams', label: 'Pillar 2: Teams', shortLabel: 'Teams', icon: Users },
   { key: 'community', href: '/community', label: 'Pillar 3: Community', shortLabel: 'Community', icon: HeartHandshake },
   { key: 'structure', href: '/structure', label: 'Pillar 4: Structure', shortLabel: 'Structure', icon: Building2 },
+  { key: 'library', href: '/library', label: 'Library', shortLabel: 'Library', icon: BookOpen },
   { key: 'scheduler', href: '/scheduler', label: 'Calendar', shortLabel: 'Calendar', icon: CalendarDays },
   { key: 'team_portal', href: '/team-portal', label: 'Team Portal', shortLabel: 'Team', icon: HeartHandshake },
   { key: 'member_portal', href: '/member-portal', label: 'Member Portal', shortLabel: 'Schedules', icon: CalendarDays },
@@ -77,6 +79,7 @@ function getNavItemsForRole(role: UserRole, isClergyReligious = false): NavItem[
       'teams',
       'community',
       'structure',
+      'library',
       'scheduler',
     ];
     return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
@@ -88,8 +91,8 @@ function getNavItemsForRole(role: UserRole, isClergyReligious = false): NavItem[
       'teams',
       'community',
       'structure',
+      'library',
       'scheduler',
-      'overview',
     ];
     return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
   }

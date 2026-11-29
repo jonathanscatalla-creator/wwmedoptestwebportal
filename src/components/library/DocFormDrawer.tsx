@@ -19,7 +19,8 @@ interface DocFormDrawerProps {
   open: boolean;
   defaultCategory: LibraryDocCategory;
   editingDoc: LibraryDocument | null;
-  isZET: boolean;
+  canManageWeekendTalks: boolean;
+  canManageEnrichments: boolean;
   authorName: string;
   onClose: () => void;
   onSave: (
@@ -39,7 +40,8 @@ export function DocFormDrawer({
   open,
   defaultCategory,
   editingDoc,
-  isZET,
+  canManageWeekendTalks,
+  canManageEnrichments,
   authorName,
   onClose,
   onSave,
@@ -69,8 +71,10 @@ export function DocFormDrawer({
       setDescription(editingDoc.description);
     } else {
       const safeCategory: LibraryDocCategory =
-        defaultCategory === 'weekend_talk_mentality' && !isZET
+        defaultCategory === 'weekend_talk_mentality' && !canManageWeekendTalks
           ? 'enrichment_module'
+          : defaultCategory === 'enrichment_module' && !canManageEnrichments
+          ? 'weekend_talk_mentality'
           : defaultCategory;
       setCategory(safeCategory);
       setSubCategory('LCDJ Modules');
@@ -85,7 +89,7 @@ export function DocFormDrawer({
       setDescription('');
     }
     setError(null);
-  }, [open, editingDoc, defaultCategory, isZET]);
+  }, [open, editingDoc, defaultCategory, canManageWeekendTalks, canManageEnrichments]);
 
   if (!open) return null;
 
@@ -95,8 +99,16 @@ export function DocFormDrawer({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (isWeekend && !isZET) {
-      setError('Only the Zone Ecclesial Team (ZET Couple or ZET Priest) can manage Weekend Talk Mentalities.');
+    if (isWeekend && !canManageWeekendTalks) {
+      setError(
+        'Only the Zone Ecclesial Team (ZET) and Pillar 2 (Teams) have super-admin access to Weekend Talk Outlines & Mentality.'
+      );
+      return;
+    }
+    if (!isWeekend && !canManageEnrichments) {
+      setError(
+        'Only the Zone Ecclesial Team (ZET) and Pillar 3 (Community) have super-admin access to Enrichment Outlines & Mentality.'
+      );
       return;
     }
     if (!title.trim()) {
@@ -177,23 +189,29 @@ export function DocFormDrawer({
 
           {/* Document Tier / Category */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#53565A]">Document Library Tier</label>
+            <label className="text-xs font-semibold text-[#53565A]">Document Library Section</label>
             <Select
               value={category}
               onChange={(e) => setCategory(e.target.value as LibraryDocCategory)}
-              disabled={!isZET}
+              disabled={!(canManageEnrichments && canManageWeekendTalks)}
             >
-              <option value="enrichment_module">Tier 1 — Community Enrichment Module (Board-Wide)</option>
-              {isZET && (
+              {canManageEnrichments && (
+                <option value="enrichment_module">
+                  Enrichment Outlines &amp; Mentality (ZET &amp; Pillar 3: Community Super Admins)
+                </option>
+              )}
+              {canManageWeekendTalks && (
                 <option value="weekend_talk_mentality">
-                  Tier 2 — Weekend Talk Outline & Mentality (ZET Exclusive)
+                  Weekend Talk Outlines &amp; Mentality (ZET &amp; Pillar 2: Teams Super Admins)
                 </option>
               )}
             </Select>
-            {!isZET && (
+            {!(canManageEnrichments && canManageWeekendTalks) && (
               <p className="flex items-center gap-1 text-[11px] text-[#53565A]/70">
                 <Lock className="h-3 w-3" />
-                Weekend Talk Mentalities are restricted to the Zone Ecclesial Team (ZET).
+                {canManageWeekendTalks
+                  ? 'Weekend Talk Outlines & Mentality are managed by ZET and Pillar 2 (Teams).'
+                  : 'Enrichment Outlines & Mentality are managed by ZET and Pillar 3 (Community).'}
               </p>
             )}
           </div>

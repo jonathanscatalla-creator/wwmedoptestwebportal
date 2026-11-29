@@ -154,11 +154,10 @@ export default function DocumentLibraryPage() {
               Mentality & Formation Library
             </p>
             <h1 className="mt-1 font-heading text-2xl font-semibold tracking-tight text-[#53565A] sm:text-3xl">
-              Formation Outlines, LCDJ Guides & Liturgical Resources
+              Weekend Talk &amp; Enrichment Outlines and Mentality Library
             </h1>
             <p className="mt-1.5 text-sm text-[#53565A]/80">
-              Central Google Docs repository for Diocese of Parañaque community enrichments and
-              ZET-protected AO2019 Weekend talk mentalities.
+              Central Google Docs repository for Enrichment Outlines &amp; Mentality (Super Admins: ZET &amp; Pillar 3 Community) and AO2019 Weekend Talk Outlines &amp; Mentality (Super Admins: ZET &amp; Pillar 2 Teams).
             </p>
           </div>
 
@@ -175,7 +174,7 @@ export default function DocumentLibraryPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div
           role="tablist"
-          aria-label="Document Library Tiers"
+          aria-label="Document Library Sections"
           className="inline-flex flex-wrap items-center gap-2 rounded-2xl border border-gray-100 bg-white p-1.5 shadow-xs"
         >
           <button
@@ -189,7 +188,7 @@ export default function DocumentLibraryPage() {
             }`}
           >
             <BookOpen className="h-4 w-4" />
-            <span>Community Enrichments</span>
+            <span>Enrichment Outlines &amp; Mentality</span>
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
                 activeTier === 'enrichment_module'
@@ -206,27 +205,27 @@ export default function DocumentLibraryPage() {
             aria-selected={activeTier === 'weekend_talk_mentality'}
             onClick={() => setActiveTier('weekend_talk_mentality')}
             title={
-              isZET
-                ? 'ZET Exclusive Vault: AO2019 Weekend Talk Mentalities'
-                : 'Restricted to Zone Ecclesial Team (ZET Couple & ZET Priest)'
+              canManageLibraryCategory('weekend_talk_mentality')
+                ? 'Super Admin Access (ZET & Pillar 2: Teams): AO2019 Weekend Talk Outlines & Mentality'
+                : 'Restricted to Zone Ecclesial Team (ZET) & Pillar 2: Teams'
             }
             className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all ${
               activeTier === 'weekend_talk_mentality'
-                ? isZET
+                ? canViewLibraryCategory('weekend_talk_mentality')
                   ? 'bg-[#CB333B] text-white shadow-xs'
                   : 'bg-[#53565A] text-white shadow-xs'
                 : 'text-[#53565A] hover:bg-[#FAFAF8]'
             }`}
           >
             <Lock className="h-4 w-4" />
-            <span>Weekend Talk Mentalities (AO2019)</span>
-            {isZET ? (
+            <span>Weekend Talk Outlines &amp; Mentality (AO2019)</span>
+            {canViewLibraryCategory('weekend_talk_mentality') ? (
               <span className="rounded-full bg-[#F0B323] px-2 py-0.5 text-xs font-semibold text-slate-900 tabular-nums">
-                ZET • {weekendDocs.length} Talks
+                ZET &amp; Teams • {weekendDocs.length} Talks
               </span>
             ) : (
               <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-[#53565A]/75">
-                ZET Only
+                ZET &amp; Teams Only
               </span>
             )}
           </button>
@@ -236,12 +235,18 @@ export default function DocumentLibraryPage() {
           <ShieldCheck className="h-4 w-4 text-[#00A3AD]" />
           <span>
             Signed in as <strong>{profile.coupleNickname}</strong> •{' '}
-            {isZET ? 'Full Tier 1 & Tier 2 Access' : 'Tier 1 Board Access'}
+            {isZET
+              ? 'Super Admin (Weekend Talks & Enrichments)'
+              : canManageLibraryCategory('weekend_talk_mentality')
+              ? 'Super Admin (Weekend Talks • Pillar 2 Teams)'
+              : canManageLibraryCategory('enrichment_module')
+              ? 'Super Admin (Enrichments • Pillar 3 Community)'
+              : 'View-Only Access (Enrichments)'}
           </span>
         </div>
       </div>
 
-      {/* Tier 2 Locked Vault Fallback for Non-ZET Roles */}
+      {/* Tier 2 Locked Vault Fallback for Non-ZET / Non-Teams Roles */}
       {!canViewActiveTier ? (
         <Card accentStrip="red" className="bg-white">
           <CardContent className="flex flex-col items-center justify-center py-14 text-center">
@@ -249,20 +254,20 @@ export default function DocumentLibraryPage() {
               <Lock className="h-7 w-7" />
             </div>
             <Badge variant="red" className="mt-4">
-              403 • Restricted to Zone Ecclesial Team
+              403 • Restricted to ZET &amp; Pillar 2 (Teams)
             </Badge>
             <h2 className="mt-3 font-heading text-xl font-semibold text-[#53565A]">
-              Weekend Mentality & Outline Vault is Locked
+              Weekend Talk Outlines &amp; Mentality Vault is Locked
             </h2>
             <p className="mt-2 max-w-lg text-sm text-[#53565A]/80">
               Official World Council approved Asian Outline (AO2019) manuscripts and Talks 1–12
-              mentalities are strictly restricted by Supabase Row Level Security to the{' '}
-              <strong className="text-[#53565A]">ZET Couple</strong> and{' '}
-              <strong className="text-[#53565A]">ZET Priest / Spiritual Director</strong>.
+              mentalities are super-administered exclusively by the{' '}
+              <strong className="text-[#53565A]">Zone Ecclesial Team (ZET)</strong> and{' '}
+              <strong className="text-[#53565A]">Pillar 2: Weekend Presenting Teams</strong>.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Button variant="primary" onClick={() => setActiveTier('enrichment_module')}>
-                Return to Community Enrichments
+                Return to Enrichment Outlines &amp; Mentality
               </Button>
             </div>
           </CardContent>
@@ -459,7 +464,8 @@ export default function DocumentLibraryPage() {
         open={formOpen}
         defaultCategory={activeTier}
         editingDoc={editingDoc}
-        isZET={isZET}
+        canManageWeekendTalks={canManageLibraryCategory('weekend_talk_mentality')}
+        canManageEnrichments={canManageLibraryCategory('enrichment_module')}
         authorName={profile.coupleNickname}
         onClose={() => {
           setFormOpen(false);

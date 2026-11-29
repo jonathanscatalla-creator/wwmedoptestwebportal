@@ -36,7 +36,7 @@ export const PILLAR_OWNER_LABELS: Record<ModuleName, string> = {
   community: 'Pillar 3: Community',
   structure: 'Pillar 4: Structure',
   profiles: 'Pillar 1 (Weekend), Pillar 3 (Community) & ZET',
-  library: 'Pillar 4 (Structure) • ZET Only (Weekend Mentalities)',
+  library: 'ZET & Pillar 2: Teams (Weekend Talks) • ZET & Pillar 3: Community (Enrichments)',
   finance: 'Pillar 4: Structure',
   secretariat: 'Pillar 4: Structure',
   scheduler: 'Pillar 4 (Structure) & ZET',
@@ -151,10 +151,14 @@ export function usePermissions() {
     return true;
   };
 
+  /**
+   * Library Super-Admin Authority:
+   * - Weekend Talk Outlines & Mentality: ZET + Pillar 2 (Teams)
+   * - Enrichment Outlines & Mentality: ZET + Pillar 3 (Community)
+   */
   const canManageLibraryCategory = (category: LibraryDocCategory): boolean => {
-    if (isEncounteredMember || isPresentingTeam) return false;
-    if (category === 'weekend_talk_mentality') return isZET;
-    return isZET || role === 'pillar_structure' || isPillar;
+    if (category === 'weekend_talk_mentality') return isZET || role === 'pillar_teams';
+    return isZET || role === 'pillar_community';
   };
 
   const canEditEventType = (eventType: EventType): boolean => {
