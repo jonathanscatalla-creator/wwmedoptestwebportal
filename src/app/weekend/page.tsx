@@ -40,6 +40,10 @@ import { PermissionGate, ReadOnlyBadge } from '@/components/auth/PermissionGate'
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import {
+  AddPastWeekendModal,
+  AddPastWeekendTriggerButton,
+} from '@/components/weekend/AddPastWeekendModal';
+import {
   cn,
   downloadCSV,
   formatPHP,
@@ -121,6 +125,7 @@ export default function WeekendLifecyclePage() {
   const toggleLiturgyChecklist = useCommunioStore((s) => s.toggleLiturgyChecklist);
   const preWeekendTasks = useCommunioStore((s) => s.preWeekendTasks);
   const updatePreWeekendTaskStatus = useCommunioStore((s) => s.updatePreWeekendTaskStatus);
+  const [showAddPastWeekend, setShowAddPastWeekend] = useState(false);
 
   const salubongTasks = useCommunioStore((s) => s.salubongTasks);
   const toggleSalubongTask = useCommunioStore((s) => s.toggleSalubongTask);
@@ -424,6 +429,9 @@ export default function WeekendLifecyclePage() {
               </option>
             ))}
           </Select>
+          <PermissionGate module="weekends">
+            <AddPastWeekendTriggerButton onClick={() => setShowAddPastWeekend(true)} />
+          </PermissionGate>
           <AddToCalendarButton
             variant="default"
             event={{
@@ -446,6 +454,11 @@ export default function WeekendLifecyclePage() {
           </Link>
         </div>
       </div>
+
+      <AddPastWeekendModal
+        open={showAddPastWeekend}
+        onClose={() => setShowAddPastWeekend(false)}
+      />
 
       {/* TOP PRIORITY TASKS FOR UPCOMING WEEKEND (Immediately visible above the fold) */}
       <Card accentStrip="red">

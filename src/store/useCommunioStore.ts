@@ -168,6 +168,16 @@ interface CommunioState {
   setActiveWeekendId: (id: string) => void;
   updateWeekendClassPhoto: (weekendId: string, classPhotoUrl: string) => void;
   updateWeekendStatus: (weekendId: string, status: WeekendBatch['status']) => void;
+  addHistoricalCompletedWeekend: (payload: {
+    batchNumber: number;
+    startDate: string;
+    endDate: string;
+    venueName: string;
+    venueAddress?: string;
+    theme: string;
+    classPhotoUrl?: string;
+    presentingTeam?: Partial<Record<TeamRoleType, string>>;
+  }) => string;
   weekendTeams: WeekendTeamAssignment[];
   updateTeamAssignment: (weekendId: string, roleType: TeamRoleType, coupleOrPriestName: string, contactPhone: string) => void;
   candidates: CandidateCouple[];
@@ -459,6 +469,61 @@ export const useCommunioStore = create<CommunioState>()(
             auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
           };
         }),
+      addHistoricalCompletedWeekend: (payload) => {
+        const dateSlug = payload.startDate.replace(/[^0-9]/g, '').slice(0, 6) || String(Date.now());
+        const newId = `wknd-past-${dateSlug}-${Date.now().toString(36).slice(-4)}`;
+        const createdWeekend: WeekendBatch = {
+          id: newId,
+          batchNumber: payload.batchNumber,
+          theme: payload.theme.trim() || 'Live Your Best Life in Love',
+          venueName: payload.venueName.trim(),
+          venueAddress: payload.venueAddress?.trim() || '',
+          startDate: payload.startDate,
+          endDate: payload.endDate || payload.startDate,
+          status: 'completed',
+          classPhotoUrl: payload.classPhotoUrl || undefined,
+        };
+
+        const teamEntries: WeekendTeamAssignment[] = [];
+        if (payload.presentingTeam) {
+          for (const [roleKey, name] of Object.entries(payload.presentingTeam)) {
+            if (name && name.trim()) {
+              teamEntries.push({
+                id: `tm-${newId}-${roleKey}`,
+                weekendId: newId,
+                roleType: roleKey as TeamRoleType,
+                coupleOrPriestName: name.trim(),
+                contactPhone: '',
+              });
+            }
+          }
+        }
+
+        set((state) => {
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend',
+              entry_id: newId,
+              action: 'CREATE',
+              old_data: null,
+              new_data: {
+                ...createdWeekend,
+                teamCount: teamEntries.length,
+              },
+            }
+          );
+          return {
+            weekends: [createdWeekend, ...state.weekends],
+            weekendTeams: [...state.weekendTeams, ...teamEntries],
+            activeWeekendId: newId,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+
+        return newId;
+      },
 
       weekendTeams: SEED_WEEKEND_TEAMS,
       updateTeamAssignment: (weekendId, roleType, coupleOrPriestName, contactPhone) =>
