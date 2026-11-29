@@ -609,6 +609,31 @@ export interface TeamWorkshoppingLog {
   createdAt: string;
 }
 
+// ==============================================================================
+// ZET Pillar Email Invitations & Account Onboarding
+// ==============================================================================
+export type PillarInvitationStatus = 'pending' | 'accepted' | 'revoked' | 'expired';
+export type PillarInviteDeliveryMode = 'resend' | 'supabase' | 'manual_link';
+
+export interface PillarInvitation {
+  id: string;
+  token: string;
+  inviteUrl: string;
+  entityType: ProfileEntityType;
+  inviteeName: string;
+  email: string;
+  secondaryEmail?: string;
+  homeParish: string;
+  assignedRole: CanonicalPillar;
+  personalNote?: string;
+  invitedBy: string;
+  status: PillarInvitationStatus;
+  deliveryMode: PillarInviteDeliveryMode;
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt?: string;
+}
+
 
 
 

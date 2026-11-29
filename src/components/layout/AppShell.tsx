@@ -133,7 +133,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     pathname === '/login' ||
     pathname === '/register' ||
     pathname === '/claim' ||
-    pathname === '/setup-profile';
+    pathname === '/setup-profile' ||
+    pathname.startsWith('/invite');
 
   useEffect(() => {
     const unsub = useCommunioStore.persist.onFinishHydration(() => {

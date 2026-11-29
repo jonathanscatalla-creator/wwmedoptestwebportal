@@ -10,6 +10,7 @@ import type {
   CandidatePalancaManifest,
   CandidatePipelineStage,
   CandidatePrayerCouple,
+  CanonicalPillar,
   ClaimableBoardRole,
   CommunityEvent,
   CommunityProfile,
@@ -25,6 +26,7 @@ import type {
   PaymentMethod,
   PillarApprovalSubmission,
   PillarAssignedModule,
+  PillarInvitation,
   PillarSubmissionKind,
   PotluckItem,
   PotluckType,
@@ -33,6 +35,7 @@ import type {
   PreTeamStatus,
   PreWeekendTask,
   PreWeekendTaskStatus,
+  ProfileEntityType,
   RegFeeStatus,
   SafeguardingAuditItem,
   SafeguardingIncident,
@@ -332,6 +335,22 @@ interface CommunioState {
     reviewNotes: string,
     reviewedBy: string
   ) => void;
+
+  // ZET Pillar Email Invitations & Account Onboarding
+  pillarInvitations: PillarInvitation[];
+  addPillarInvitation: (invitation: PillarInvitation) => void;
+  revokePillarInvitation: (id: string) => void;
+  acceptPillarInvitation: (payload: {
+    token: string;
+    email: string;
+    password: string;
+    displayName: string;
+    homeParish: string;
+    entityType: ProfileEntityType;
+    assignedRole: CanonicalPillar;
+    phone?: string;
+    profileId?: string;
+  }) => void;
 
   // Presenting Team Assigned Weekend Scope & Minor Edits
   assignedWeekendIdForTeam: string;
@@ -1181,6 +1200,167 @@ export const useCommunioStore = create<CommunioState>()(
           return {
             pillarSubmissions: nextSubs,
             auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
+
+      // ZET Pillar Email Invitations & Account Onboarding
+      pillarInvitations: [],
+      addPillarInvitation: (invitation) =>
+        set((state) => {
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || invitation.invitedBy,
+            {
+              entity_type: 'pillar_invitation',
+              entry_id: invitation.id,
+              action: 'CREATE',
+              old_data: null,
+              new_data: {
+                inviteeName: invitation.inviteeName,
+                email: invitation.email,
+                assignedRole: invitation.assignedRole,
+                homeParish: invitation.homeParish,
+                deliveryMode: invitation.deliveryMode,
+                status: invitation.status,
+              },
+            }
+          );
+          return {
+            pillarInvitations: [invitation, ...state.pillarInvitations],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      revokePillarInvitation: (id) =>
+        set((state) => {
+          const prev = state.pillarInvitations.find((inv) => inv.id === id);
+          const nextInvites = state.pillarInvitations.map((inv) =>
+            inv.id === id ? { ...inv, status: 'revoked' as const } : inv
+          );
+          const next = nextInvites.find((inv) => inv.id === id);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || 'ZET', {
+                  entity_type: 'pillar_invitation',
+                  entry_id: id,
+                  action: 'UPDATE',
+                  old_data: { status: prev.status, inviteeName: prev.inviteeName },
+                  new_data: { status: next.status, inviteeName: next.inviteeName },
+                })
+              : null;
+          return {
+            pillarInvitations: nextInvites,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
+      acceptPillarInvitation: ({
+        token,
+        email,
+        password,
+        displayName,
+        homeParish,
+        entityType,
+        assignedRole,
+        phone,
+        profileId,
+      }) =>
+        set((state) => {
+          const normalizedEmail = email.trim().toLowerCase();
+          const nowIso = new Date().toISOString();
+          const existingAccount = state.registeredAccounts.find(
+            (a) => a.email.toLowerCase() === normalizedEmail
+          );
+          const resolvedProfileId =
+            existingAccount?.profileId ?? profileId ?? `cp-pillar-${Date.now()}`;
+
+          const nextAccounts = existingAccount
+            ? state.registeredAccounts.map((a) =>
+                a.email.toLowerCase() === normalizedEmail
+                  ? {
+                      ...a,
+                      password: password || a.password,
+                      role: assignedRole,
+                    }
+                  : a
+              )
+            : [
+                ...state.registeredAccounts,
+                {
+                  email: normalizedEmail,
+                  password,
+                  role: assignedRole,
+                  profileId: resolvedProfileId,
+                },
+              ];
+
+          const existingProfile = state.communityProfiles.find(
+            (p) =>
+              p.id === resolvedProfileId ||
+              p.husbandEmail?.toLowerCase() === normalizedEmail ||
+              p.wifeEmail?.toLowerCase() === normalizedEmail ||
+              p.clergyEmail?.toLowerCase() === normalizedEmail
+          );
+
+          const nextProfiles = existingProfile
+            ? state.communityProfiles.map((p) =>
+                p.id === existingProfile.id
+                  ? {
+                      ...p,
+                      displayName: displayName || p.displayName,
+                      homeParish: homeParish || p.homeParish,
+                      approvalStatus: 'approved' as const,
+                      isClaimed: true,
+                      updatedAt: nowIso.slice(0, 10),
+                    }
+                  : p
+              )
+            : [
+                {
+                  id: resolvedProfileId,
+                  entityType,
+                  displayName,
+                  homeParish,
+                  memberStatus: 'active_team' as const,
+                  approvalStatus: 'approved' as const,
+                  isClaimed: true,
+                  husbandEmail: entityType === 'couple' ? normalizedEmail : undefined,
+                  husbandPhone: entityType === 'couple' ? phone : undefined,
+                  clergyEmail: entityType === 'clergy_religious' ? normalizedEmail : undefined,
+                  clergyPhone: entityType === 'clergy_religious' ? phone : undefined,
+                  updatedAt: nowIso.slice(0, 10),
+                },
+                ...state.communityProfiles,
+              ];
+
+          const nextInvites = state.pillarInvitations.map((inv) =>
+            inv.token === token
+              ? { ...inv, status: 'accepted' as const, acceptedAt: nowIso }
+              : inv
+          );
+
+          const auditEntry = createNextAuditEntry(state.auditLogs, normalizedEmail, {
+            entity_type: 'pillar_invitation',
+            entry_id: resolvedProfileId,
+            action: 'UPDATE',
+            old_data: { status: 'pending', email: normalizedEmail },
+            new_data: {
+              status: 'accepted',
+              email: normalizedEmail,
+              displayName,
+              assignedRole,
+              homeParish,
+            },
+          });
+
+          return {
+            registeredAccounts: nextAccounts,
+            communityProfiles: nextProfiles,
+            pillarInvitations: nextInvites,
+            isAuthenticated: true,
+            authEmail: normalizedEmail,
+            authenticatedRole: assignedRole,
+            activeRole: assignedRole,
+            claimedProfileId: existingProfile?.id ?? resolvedProfileId,
+            auditLogs: [...state.auditLogs, auditEntry],
           };
         }),
 

@@ -8,6 +8,7 @@ import {
   Clock,
   Crown,
   FileCheck2,
+  Mail,
   Plus,
   ShieldAlert,
   ShieldCheck,
@@ -30,6 +31,7 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { ParishSelect } from '@/components/ui/ParishSelect';
+import { PillarInviteManager } from '@/components/zet/PillarInviteManager';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { ROLE_METADATA, getDefaultRouteForRole } from '@/lib/rbac';
@@ -59,13 +61,16 @@ export default function ZetApprovalsPage() {
 
   const pillarSubmissions = useCommunioStore((s) => s.pillarSubmissions);
   const reviewPillarSubmission = useCommunioStore((s) => s.reviewPillarSubmission);
+  const pillarInvitations = useCommunioStore((s) => s.pillarInvitations);
 
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekends = useCommunioStore((s) => s.weekends);
   const assignedWeekendIdForTeam = useCommunioStore((s) => s.assignedWeekendIdForTeam);
   const setAssignedWeekendIdForTeam = useCommunioStore((s) => s.setAssignedWeekendIdForTeam);
 
-  const [activeTab, setActiveTab] = useState<'board_claims' | 'pillar_submissions' | 'team_assignment'>('board_claims');
+  const [activeTab, setActiveTab] = useState<
+    'pillar_invites' | 'board_claims' | 'pillar_submissions' | 'team_assignment'
+  >('pillar_invites');
   const [notesById, setNotesById] = useState<Record<string, string>>({});
   const [showAddClaim, setShowAddClaim] = useState(false);
 
@@ -144,14 +149,18 @@ export default function ZetApprovalsPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Button variant="primary" size="sm" onClick={() => setActiveTab('pillar_invites')}>
+              <Mail className="h-4 w-4 text-[#F0B323]" />
+              Invite Pillar (Email)
+            </Button>
             <Link href="/roster?tab=pending">
               <Button variant="outline" size="sm">
                 <Users className="h-4 w-4 text-[#00A3AD]" />
                 Member Roster Vetting ({pendingMemberRegistrations.length})
               </Button>
             </Link>
-            <Button variant="primary" size="sm" onClick={() => setShowAddClaim((v) => !v)}>
-              <Plus className="h-4 w-4 text-[#F0B323]" />
+            <Button variant="ghost" size="sm" onClick={() => setShowAddClaim((v) => !v)}>
+              <Plus className="h-4 w-4 text-[#CB333B]" />
               Log Board Role Claim
             </Button>
           </div>
@@ -266,8 +275,25 @@ export default function ZetApprovalsPage() {
       <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-3">
         <button
           type="button"
+          onClick={() => setActiveTab('pillar_invites')}
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+            activeTab === 'pillar_invites'
+              ? 'bg-[#CB333B] text-white'
+              : 'bg-white text-[#53565A] border border-gray-200 hover:bg-gray-50'
+          }`}
+        >
+          <Mail className="h-4 w-4" />
+          Pillar Email Invites
+          {pillarInvitations.filter((i) => i.status === 'pending').length > 0 && (
+            <span className="rounded-full bg-[#F0B323] px-1.5 py-0.5 text-[10px] font-bold text-slate-900">
+              {pillarInvitations.filter((i) => i.status === 'pending').length}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
           onClick={() => setActiveTab('board_claims')}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
             activeTab === 'board_claims'
               ? 'bg-[#CB333B] text-white'
               : 'bg-white text-[#53565A] border border-gray-200 hover:bg-gray-50'
@@ -284,7 +310,7 @@ export default function ZetApprovalsPage() {
         <button
           type="button"
           onClick={() => setActiveTab('pillar_submissions')}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
             activeTab === 'pillar_submissions'
               ? 'bg-[#CB333B] text-white'
               : 'bg-white text-[#53565A] border border-gray-200 hover:bg-gray-50'
@@ -301,7 +327,7 @@ export default function ZetApprovalsPage() {
         <button
           type="button"
           onClick={() => setActiveTab('team_assignment')}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
             activeTab === 'team_assignment'
               ? 'bg-[#CB333B] text-white'
               : 'bg-white text-[#53565A] border border-gray-200 hover:bg-gray-50'
@@ -311,6 +337,11 @@ export default function ZetApprovalsPage() {
           Presenting Team Weekend Assignment
         </button>
       </div>
+
+      {/* TAB 0: PILLAR EMAIL INVITATIONS */}
+      {activeTab === 'pillar_invites' && (
+        <PillarInviteManager inviterLabel={reviewerLabel} />
+      )}
 
       {/* TAB 1: BOARD / PILLAR ACCOUNT CLAIMS */}
       {activeTab === 'board_claims' && (
