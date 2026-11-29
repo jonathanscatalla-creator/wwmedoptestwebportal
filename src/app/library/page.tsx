@@ -45,7 +45,6 @@ const WEEKEND_SET_CHIPS: Array<{ value: 'all_sets' | WeekendTalkSet; label: stri
   { value: 'set_1', label: 'Set 1' },
   { value: 'set_2', label: 'Set 2' },
   { value: 'set_3', label: 'Set 3 (Mentor)' },
-  { value: 'presenting_priest', label: 'Team Priest' },
   { value: 'coordinating_couple', label: 'Coordinating Couple' },
 ];
 
