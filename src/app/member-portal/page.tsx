@@ -161,12 +161,14 @@ export default function EncounteredMemberPortalPage() {
       ? COUPLE_ASPECT_LABELS[activeQuestion.aspect as CoupleDialogueAspect]
       : RELIGIOUS_ASPECT_LABELS[activeQuestion.aspect as ReligiousDialogueAspect];
 
-  // ---------------- 3. EASY INVITE A NEW COUPLE STATE ----------------
+  // ---------------- 3. EASY INVITE A COUPLE / PRIEST / RELIGIOUS STATE ----------------
+  const [inviteeType, setInviteeType] = useState<'couple' | 'religious'>('couple');
   const [inviteFriendNames, setInviteFriendNames] = useState('');
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   const [refHusband, setRefHusband] = useState('');
   const [refWife, setRefWife] = useState('');
+  const [refReligiousName, setRefReligiousName] = useState('');
   const [refContact, setRefContact] = useState('');
   const [refParish, setRefParish] = useState<string>(DOP_PARISHES[0]);
   const [referralSaved, setReferralSaved] = useState(false);
@@ -174,8 +176,13 @@ export default function EncounteredMemberPortalPage() {
   const upcomingTitle = nextUpcoming
     ? formatWeekendTitleName(nextUpcoming.startDate)
     : 'WWME DOP';
-  const greetingName = inviteFriendNames.trim() || 'Dear Friends';
-  const inviteMessage = `Hi ${greetingName}! ❤️ We would love to invite you to the upcoming ${upcomingTitle} Marriage Encounter Weekend (${nextUpcoming?.startDate ?? 'upcoming dates'} at ${nextUpcoming?.venueName ?? 'our diocesan retreat venue'}). It was such a gift to our marriage—just the two of you, no group sharing, only deeper love and honest communication. You can register or inquire easily here: /register — Love, ${myProfile?.displayName ?? 'Your WWME Friends'}`;
+  const greetingName =
+    inviteFriendNames.trim() ||
+    (inviteeType === 'couple' ? 'Dear Friends' : 'Dear Father / Sister / Brother');
+  const inviteMessage =
+    inviteeType === 'couple'
+      ? `Hi ${greetingName}! ❤️ We would love to invite you to the upcoming ${upcomingTitle} Marriage Encounter Weekend (${nextUpcoming?.startDate ?? 'upcoming dates'} at ${nextUpcoming?.venueName ?? 'our diocesan retreat venue'}). It was such a gift to our marriage—just the two of you, no group sharing, only deeper love and honest communication. You can register or inquire easily here: /register — Love, ${myProfile?.displayName ?? 'Your WWME Friends'}`
+      : `Peace be with you, ${greetingName}! ❤️ We warmly invite you to experience the upcoming ${upcomingTitle} Worldwide Marriage Encounter Weekend (${nextUpcoming?.startDate ?? 'upcoming dates'} at ${nextUpcoming?.venueName ?? 'our diocesan retreat venue'}). WWME deeply enriches the relationship of priests and consecrated religious with the People of God. You can register or inquire easily here: /register — Gratefully, ${myProfile?.displayName ?? 'Your WWME Community'}`;
 
   const handleCopyInvite = async () => {
     try {
@@ -187,33 +194,61 @@ export default function EncounteredMemberPortalPage() {
     }
   };
 
-  const handleReferCouple = (e: FormEvent) => {
+  const handleReferInvitee = (e: FormEvent) => {
     e.preventDefault();
-    if (!refHusband.trim() || !refWife.trim() || !nextUpcoming) return;
-    addCandidate({
-      weekendId: nextUpcoming.id,
-      husbandName: refHusband.trim(),
-      husbandNickname: refHusband.trim(),
-      wifeName: refWife.trim(),
-      wifeNickname: refWife.trim(),
-      contactNumber: refContact.trim(),
-      homeParish: refParish,
-      weddingAnniversary: '',
-      dietaryRestrictions: 'None',
-      medicalMobilityNotes: 'None',
-      roomNumber: 'TBD',
-      regFeeStatus: 'pending',
-      amountPaid: 0,
-      palancaReceived: false,
-      pipelineStage: 'invited_sponsor',
-      sponsorCouple: myProfile?.displayName ?? authEmail ?? 'Encountered Member',
-      loveLetterCount: 0,
-      checkedIn: false,
-      nametagIssued: false,
-      roomKeyIssued: false,
-    });
-    setRefHusband('');
-    setRefWife('');
+    if (!nextUpcoming) return;
+    if (inviteeType === 'couple') {
+      if (!refHusband.trim() || !refWife.trim()) return;
+      addCandidate({
+        weekendId: nextUpcoming.id,
+        husbandName: refHusband.trim(),
+        husbandNickname: refHusband.trim(),
+        wifeName: refWife.trim(),
+        wifeNickname: refWife.trim(),
+        contactNumber: refContact.trim(),
+        homeParish: refParish,
+        weddingAnniversary: '',
+        dietaryRestrictions: 'None',
+        medicalMobilityNotes: 'None',
+        roomNumber: 'TBD',
+        regFeeStatus: 'pending',
+        amountPaid: 0,
+        palancaReceived: false,
+        pipelineStage: 'invited_sponsor',
+        sponsorCouple: myProfile?.displayName ?? authEmail ?? 'Encountered Member',
+        loveLetterCount: 0,
+        checkedIn: false,
+        nametagIssued: false,
+        roomKeyIssued: false,
+      });
+      setRefHusband('');
+      setRefWife('');
+    } else {
+      if (!refReligiousName.trim()) return;
+      addCandidate({
+        weekendId: nextUpcoming.id,
+        husbandName: refReligiousName.trim(),
+        husbandNickname: refReligiousName.trim(),
+        wifeName: '(Clergy / Religious)',
+        wifeNickname: 'Clergy/Religious',
+        contactNumber: refContact.trim(),
+        homeParish: refParish,
+        weddingAnniversary: '',
+        dietaryRestrictions: 'None',
+        medicalMobilityNotes: 'Priest / Consecrated Religious invitee',
+        roomNumber: 'TBD',
+        regFeeStatus: 'pending',
+        amountPaid: 0,
+        palancaReceived: false,
+        pipelineStage: 'invited_sponsor',
+        sponsorCouple: myProfile?.displayName ?? authEmail ?? 'Encountered Member',
+        loveLetterCount: 0,
+        checkedIn: false,
+        nametagIssued: false,
+        roomKeyIssued: false,
+      });
+      setRefReligiousName('');
+    }
     setRefContact('');
     setReferralSaved(true);
     setTimeout(() => setReferralSaved(false), 4000);
@@ -234,7 +269,7 @@ export default function EncounteredMemberPortalPage() {
               Live Your Best Life in Love
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-[#53565A]/80">
-              Practice your daily 10/10 Dialogue, view upcoming Diocese of Parañaque Weekend schedules, invite new couples, and keep your own profile updated.
+              Practice your daily 10/10 Dialogue, view upcoming Diocese of Parañaque Weekend schedules, invite new couples, priests, and religious, and keep your own profile updated.
             </p>
           </div>
           <Link href="/my-profile">
@@ -520,18 +555,48 @@ export default function EncounteredMemberPortalPage() {
         </Card>
       </div>
 
-      {/* SECONDARY SPLIT: EASY INVITE NEW COUPLES + CHANGE MY OWN PROFILE */}
+      {/* SECONDARY SPLIT: EASY INVITE NEW COUPLES / PRIESTS / RELIGIOUS + CHANGE MY OWN PROFILE */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left 2 cols: Easy Way to Invite New Couples */}
+        {/* Left 2 cols: Easy Way to Invite Couples, Priests, or Religious */}
         <Card accentStrip="teal" className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <UserPlus className="h-5 w-5 text-[#00A3AD]" />
-              Invite a New Couple to a WWME Weekend
-            </CardTitle>
-            <CardDescription>
-              Share the gift of a Marriage Encounter Weekend in seconds — copy a ready-to-send personal invite or refer a couple directly to Pillar 1 (The Weekend).
-            </CardDescription>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <UserPlus className="h-5 w-5 text-[#00A3AD]" />
+                  Invite a Couple, Priest, or Religious to a WWME Weekend
+                </CardTitle>
+                <CardDescription>
+                  Share the gift of a WWME Weekend in seconds — send a personal invite or refer a couple, priest, or consecrated religious directly to Pillar 1 (The Weekend).
+                </CardDescription>
+              </div>
+              <div className="inline-flex rounded-full border border-gray-200 bg-[#FAFAF8] p-1 self-start shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setInviteeType('couple')}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                    inviteeType === 'couple'
+                      ? 'bg-[#CB333B] text-white shadow-xs'
+                      : 'text-[#53565A] hover:text-[#CB333B]'
+                  }`}
+                >
+                  <Heart className="h-3.5 w-3.5" />
+                  Couple
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInviteeType('religious')}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                    inviteeType === 'religious'
+                      ? 'bg-[#00A3AD] text-white shadow-xs'
+                      : 'text-[#53565A] hover:text-[#00A3AD]'
+                  }`}
+                >
+                  <Church className="h-3.5 w-3.5" />
+                  Priest / Religious
+                </button>
+              </div>
+            </div>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {/* Option 1: 1-Click Shareable Personal Invite */}
@@ -542,7 +607,11 @@ export default function EncounteredMemberPortalPage() {
               <Input
                 value={inviteFriendNames}
                 onChange={(e) => setInviteFriendNames(e.target.value)}
-                placeholder="Friends' names (e.g., Mark & Joy) — optional"
+                placeholder={
+                  inviteeType === 'couple'
+                    ? "Friends' names (e.g., Mark & Joy) — optional"
+                    : 'Name (e.g., Fr. Marco or Sr. Maria) — optional'
+                }
               />
               <p className="rounded-xl border border-gray-200 bg-white p-3 text-xs leading-relaxed text-[#53565A]">
                 {inviteMessage}
@@ -572,7 +641,7 @@ export default function EncounteredMemberPortalPage() {
                   </Button>
                 </a>
                 <a
-                  href={`mailto:?subject=${encodeURIComponent(`Invitation to ${upcomingTitle} Marriage Encounter Weekend`)}&body=${encodeURIComponent(inviteMessage)}`}
+                  href={`mailto:?subject=${encodeURIComponent(`Invitation to ${upcomingTitle} WWME Weekend`)}&body=${encodeURIComponent(inviteMessage)}`}
                 >
                   <Button size="sm" variant="outline">
                     Email
@@ -581,32 +650,41 @@ export default function EncounteredMemberPortalPage() {
               </div>
             </div>
 
-            {/* Option 2: 10-Second Couple Referral to Pillar 1 */}
+            {/* Option 2: 10-Second Direct Referral to Pillar 1 */}
             <div className="space-y-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
               <h3 className="font-heading text-sm font-semibold text-[#53565A]">
-                Option 2: Refer a Couple ({upcomingTitle})
+                Option 2: Refer {inviteeType === 'couple' ? 'a Couple' : 'a Priest / Religious'} ({upcomingTitle})
               </h3>
               {referralSaved && (
                 <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  Thank you! Your invited couple has been added to Pillar 1&apos;s invitation list with you as Sponsor.
+                  Thank you! Your referral has been added to Pillar 1&apos;s invitation list with you as Sponsor.
                 </div>
               )}
-              <form onSubmit={handleReferCouple} className="space-y-3">
-                <div className="grid grid-cols-2 gap-2">
+              <form onSubmit={handleReferInvitee} className="space-y-3">
+                {inviteeType === 'couple' ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      required
+                      value={refHusband}
+                      onChange={(e) => setRefHusband(e.target.value)}
+                      placeholder="Husband's Name *"
+                    />
+                    <Input
+                      required
+                      value={refWife}
+                      onChange={(e) => setRefWife(e.target.value)}
+                      placeholder="Wife's Name *"
+                    />
+                  </div>
+                ) : (
                   <Input
                     required
-                    value={refHusband}
-                    onChange={(e) => setRefHusband(e.target.value)}
-                    placeholder="Husband's Name *"
+                    value={refReligiousName}
+                    onChange={(e) => setRefReligiousName(e.target.value)}
+                    placeholder="Priest / Religious Name (e.g., Fr. Marco Reyes) *"
                   />
-                  <Input
-                    required
-                    value={refWife}
-                    onChange={(e) => setRefWife(e.target.value)}
-                    placeholder="Wife's Name *"
-                  />
-                </div>
+                )}
                 <Input
                   value={refContact}
                   onChange={(e) => setRefContact(e.target.value)}
@@ -625,8 +703,10 @@ export default function EncounteredMemberPortalPage() {
                 <Button type="submit" variant="primary" size="sm" className="w-full">
                   <UserPlus className="h-4 w-4 text-[#F0B323]" />
                   Submit Referral
-                  {refHusband && refWife
+                  {inviteeType === 'couple' && refHusband && refWife
                     ? ` (${formatCoupleName(refHusband, refWife)})`
+                    : inviteeType === 'religious' && refReligiousName
+                    ? ` (${refReligiousName})`
                     : ''}
                 </Button>
               </form>
