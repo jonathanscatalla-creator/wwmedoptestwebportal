@@ -1099,8 +1099,8 @@ export const useCommunioStore = create<CommunioState>()(
               entity_type: 'weekend_sunday_program',
               entry_id: saved.id,
               action: existing ? 'UPDATE' : 'CREATE',
-              old_data: existing ?? null,
-              new_data: saved,
+              old_data: existing ? { ...existing } : null,
+              new_data: { ...saved },
             }
           );
 
@@ -1125,7 +1125,7 @@ export const useCommunioStore = create<CommunioState>()(
               entry_id: created.id,
               action: 'CREATE',
               old_data: null,
-              new_data: created,
+              new_data: { ...created },
             }
           );
           return {
@@ -1141,7 +1141,7 @@ export const useCommunioStore = create<CommunioState>()(
                 entity_type: 'sunday_community_rsvp',
                 entry_id: id,
                 action: 'DELETE',
-                old_data: target,
+                old_data: { ...target },
                 new_data: null,
               })
             : null;

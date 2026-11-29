@@ -109,13 +109,12 @@ export function SundayProgramCard({ weekend, compact = false }: SundayProgramCar
     [candidates, weekend.id]
   );
 
-  // Permissions: ZET can edit both; Pillar 3 edits Enrichment; Pillar 1 edits Salubong
-  const canEditEnrichment = activeRole === 'zet' || activeRole === 'pillar_community';
-  const canEditSalubong = activeRole === 'zet' || activeRole === 'pillar_weekend';
+  // Permissions: ZET (Couple/Priest) can edit both; Pillar 3 edits Enrichment; Pillar 1 edits Salubong
+  const isZet = activeRole === 'zet_couple' || activeRole === 'zet_priest';
+  const canEditEnrichment = isZet || activeRole === 'pillar_community';
+  const canEditSalubong = isZet || activeRole === 'pillar_weekend';
   const canManageRsvps =
-    activeRole === 'zet' ||
-    activeRole === 'pillar_weekend' ||
-    activeRole === 'pillar_community';
+    isZet || activeRole === 'pillar_weekend' || activeRole === 'pillar_community';
 
   // Logistics tallies
   const stats = useMemo(() => {
