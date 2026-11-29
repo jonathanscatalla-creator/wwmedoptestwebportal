@@ -522,7 +522,7 @@ export const SEED_FORMATION_PIPELINE: FormationCandidate[] = [
     talkOutlineVerified: true,
     priestTheologyReview: true,
     targetBatch: 149,
-    notes: 'Cleared by Msgr. Rolly; ready for Rookie 1st Set debut in Batch 149.',
+    notes: "Cleared by Msgr. Rolly; ready for Rookie 1st Set debut in WWME DOP FEB '27.",
   },
   {
     id: 'fp-4',
@@ -743,7 +743,7 @@ export const SEED_SAFEGUARDING_INCIDENTS: SafeguardingIncident[] = [
     severity: 'advisory',
     encryptedPayload: 'U2FsdGVkX19k39sA8xK2pL0mN4qR7vT9wZ1bC5eF8hJ2kM4nP6qS8uV0xY2zA4cE6gI8kM0oQ2sU4wY6=',
     encryptionIv: 'v8K2mP9qL1nR4tX7',
-    decryptedPreview: 'Advisory note: Venue hallway lighting near Wing B needed repair during Batch 147; resolved with retreat house admin prior to Batch 148.',
+    decryptedPreview: "Advisory note: Venue hallway lighting near Wing B needed repair during WWME DOP FEB '26; resolved with retreat house admin prior to WWME DOP AUG '26.",
     status: 'resolved_archived',
     reportedBy: 'Noel❤️Grace Cruz',
   },

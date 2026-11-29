@@ -39,7 +39,7 @@ import { SEED_WEEKEND_TEAMS, SEED_WEEKENDS } from '@/lib/seed-data';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
-import { formatWeekendTitleName, getNextUpcomingWeekend } from '@/lib/utils';
+import { formatWeekendName, formatWeekendTitleName, getNextUpcomingWeekend } from '@/lib/utils';
 import type { TeamRoleType } from '@/types/communio';
 
 interface BatchClassmate {
@@ -339,7 +339,7 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
           >
             {completedWeekends.map((cw) => (
               <option key={cw.id} value={cw.id}>
-                {formatWeekendTitleName(cw.startDate)} Weekend (Batch #{cw.batchNumber})
+                {formatWeekendName(cw.startDate)}
               </option>
             ))}
           </Select>
@@ -377,7 +377,7 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00A3AD] px-3 py-0.5 text-xs font-semibold text-white">
                     <Camera className="h-3.5 w-3.5" />
-                    Batch #{weekend.batchNumber} • Completed Weekend
+                    {formatWeekendName(weekend.startDate)} • Completed Weekend
                   </span>
                   {weekend.id === 'wknd-mar-19' && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#CB333B] px-3 py-0.5 text-xs font-semibold text-white">
@@ -404,11 +404,11 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
                   variant="default"
                   event={{
                     id: `reunion-${weekend.id}-${nextReunionYear}`,
-                    title: `${titleName} Batch #${weekend.batchNumber} Annual Reunion`,
+                    title: `${formatWeekendName(weekend.startDate)} Annual Reunion`,
                     startDatetime: nextReunionDate,
                     endDatetime: nextReunionDate,
                     venueName: weekend.venueName,
-                    description: `Annual WWME DOP Batch Reunion for ${titleName} Weekend!`,
+                    description: `Annual Reunion for ${formatWeekendName(weekend.startDate)}!`,
                   }}
                 />
                 {canEdit && (
@@ -666,7 +666,7 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
                 Batch Milestones &amp; Reunions
               </CardTitle>
               <CardDescription>
-                Key chapters of our Batch #{weekend.batchNumber} journey.
+                Key chapters of our {formatWeekendName(weekend.startDate)} journey.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -679,7 +679,7 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
                 },
                 {
                   date: `${startYear} (1 Week Later)`,
-                  title: '4th-Night / 1st Batch Reunion',
+                  title: '4th-Night / 1st Reunion',
                   note: 'Reconnected with our Presenting Team & launched our 90-Day Dialogue Journey',
                   done: true,
                 },
@@ -691,7 +691,7 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
                 },
                 {
                   date: nextReunionDate,
-                  title: `Next Annual Batch #${weekend.batchNumber} Reunion`,
+                  title: `Next Annual ${formatWeekendName(weekend.startDate)} Reunion`,
                   note: 'Potluck fellowship & 10/10 dialogue renewal',
                   done: false,
                 },
@@ -714,11 +714,11 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
                   className="w-full"
                   event={{
                     id: `reunion-card-${weekend.id}-${nextReunionYear}`,
-                    title: `${titleName} Batch #${weekend.batchNumber} Annual Reunion`,
+                    title: `${formatWeekendName(weekend.startDate)} Annual Reunion`,
                     startDatetime: nextReunionDate,
                     endDatetime: nextReunionDate,
                     venueName: weekend.venueName,
-                    description: `Annual WWME DOP Batch Reunion for ${titleName} Weekend!`,
+                    description: `Annual Reunion for ${formatWeekendName(weekend.startDate)}!`,
                   }}
                 />
               </div>

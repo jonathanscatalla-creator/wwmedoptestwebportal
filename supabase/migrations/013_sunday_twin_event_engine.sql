@@ -160,7 +160,7 @@ BEGIN
     is_sunday_salubong
   )
   VALUES (
-    'Batch ' || NEW.batch_number::TEXT || ' Grand Salubong & Closing Mass',
+    'WWME DOP ' || UPPER(TO_CHAR(NEW.start_date, 'MON')) || ' ''' || TO_CHAR(NEW.start_date, 'YY') || ' Grand Salubong & Closing Mass',
     'original_weekend',
     (v_sunday_date::TEXT || 'T15:30:00+08:00')::TIMESTAMPTZ,
     (v_sunday_date::TEXT || 'T17:30:00+08:00')::TIMESTAMPTZ,

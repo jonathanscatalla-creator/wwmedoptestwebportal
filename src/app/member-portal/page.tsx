@@ -364,7 +364,6 @@ export default function EncounteredMemberPortalPage() {
                   {myProfile?.entityType === 'clergy_religious'
                     ? 'My Original Weekend'
                     : 'Our Original Weekend'}
-                  {myProfile?.batchNumber ? ` • Batch #${myProfile.batchNumber}` : ''}
                 </span>
                 <span className="hidden sm:inline text-[11px] font-medium text-white/85">
                   {myOriginalWeekend.venueName} • {myOriginalWeekend.startDate}

@@ -54,14 +54,14 @@ export const SEED_COMMUNITY_EVENTS: CommunityEvent[] = [
     topicOrModuleTitle: 'Living the Sacramental Life (LCDJ Module 2)',
     speakerOrFacilitator: 'Manny❤️Tessie Bautista + Rev. Fr. Paolo Reyes, SDB',
     description:
-      'Pillar 3 Pre-Salubong Community Enrichment session for encountered couples, priests, religious, and Love Circles arriving early for the Batch #149 Salubong.',
+      "Pillar 3 Pre-Salubong Community Enrichment session for encountered couples, priests, religious, and Love Circles arriving early for the WWME DOP FEB '27 Salubong.",
     driveFolderUrl: 'https://drive.google.com/drive/folders/WWME_LCDJ_Modules',
     linkedWeekendId: 'wknd-feb-27',
     isPreSalubongEnrichment: true,
   },
   {
     id: 'evt-wknd-feb-27-salubong',
-    title: 'Batch #149 Grand Salubong & Closing Mass',
+    title: "WWME DOP FEB '27 Grand Salubong & Closing Mass",
     eventType: 'other',
     startDatetime: '2027-02-28T15:30:00+08:00',
     endDatetime: '2027-02-28T17:30:00+08:00',
@@ -73,7 +73,7 @@ export const SEED_COMMUNITY_EVENTS: CommunityEvent[] = [
     targetAudience: 'open_to_all',
     speakerOrFacilitator: 'Msgr. Rolly Agustin (Celebrant) • Dado❤️Cory Villanueva (Salubong Lead)',
     description:
-      'Pillar 1 Grand Salubong, Closing Mass, candidate graduation, and Prayer Couple reveal for WWME DOP Batch #149.',
+      "Pillar 1 Grand Salubong, Closing Mass, candidate graduation, and Prayer Couple reveal for WWME DOP FEB '27.",
     linkedWeekendId: 'wknd-feb-27',
     isSundaySalubong: true,
   },

@@ -96,6 +96,7 @@ function addMinutesToTime(hhmm: string, deltaMinutes: number): string {
 }
 
 import { getSwitchableRolesForAuthenticatedRole } from '@/lib/rbac';
+import { formatWeekendName } from '@/lib/utils';
 import {
   computeAuditRecordHash,
   type AuditAction,
@@ -975,7 +976,7 @@ export const useCommunioStore = create<CommunioState>()(
               speakerOrFacilitator: [prog.enrichmentSpeakerCouple, prog.enrichmentSpeakerPriest]
                 .filter(Boolean)
                 .join(' + ') || 'Pillar 3 Community Enrichment Team',
-              description: `Pillar 3 Pre-Salubong Community Enrichment session for Batch #${weekend.batchNumber}.`,
+              description: `Pillar 3 Pre-Salubong Community Enrichment session for ${formatWeekendName(weekend.startDate)}.`,
               driveFolderUrl: prog.enrichmentHandoutUrl,
               linkedWeekendId: weekendId,
               isPreSalubongEnrichment: true,
@@ -984,7 +985,7 @@ export const useCommunioStore = create<CommunioState>()(
           if (!hasSalubong) {
             additions.push({
               id: `evt-${weekendId}-salubong`,
-              title: `Batch #${weekend.batchNumber} Grand Salubong & Closing Mass`,
+              title: `${formatWeekendName(weekend.startDate)} Grand Salubong & Closing Mass`,
               eventType: 'other',
               startDatetime: `${prog.sundayDate}T${prog.salubongStartTime}:00+08:00`,
               endDatetime: `${prog.sundayDate}T${prog.salubongEndTime}:00+08:00`,
@@ -999,7 +1000,7 @@ export const useCommunioStore = create<CommunioState>()(
               ]
                 .filter(Boolean)
                 .join(' • ') || 'Pillar 1 Weekend Team',
-              description: `Pillar 1 Grand Salubong, Closing Mass, candidate graduation, and Prayer Couple reveal for Batch #${weekend.batchNumber}.`,
+              description: `Pillar 1 Grand Salubong, Closing Mass, candidate graduation, and Prayer Couple reveal for ${formatWeekendName(weekend.startDate)}.`,
               linkedWeekendId: weekendId,
               isSundaySalubong: true,
             });
@@ -1025,7 +1026,7 @@ export const useCommunioStore = create<CommunioState>()(
             : [saved, ...state.sundayPrograms];
 
           const weekend = state.weekends.find((w) => w.id === program.weekendId);
-          const batchLabel = weekend ? `Batch #${weekend.batchNumber}` : 'Weekend';
+          const batchLabel = weekend ? formatWeekendName(weekend.startDate) : 'WWME DOP Weekend';
           const venuePrefix = weekend?.venueName || 'Retreat House';
 
           const enrichmentPayload: Omit<CommunityEvent, 'id'> = {
@@ -1901,7 +1902,7 @@ export const useCommunioStore = create<CommunioState>()(
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v17',
+      name: 'wwme-ph-portal-store-v18',
     }
   )
 );

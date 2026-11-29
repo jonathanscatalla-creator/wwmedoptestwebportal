@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
+import { formatWeekendName } from '@/lib/utils';
 import type { WeekendBatch, WeekendSundayProgram } from '@/types/communio';
 
 interface SundayProgramCardProps {
@@ -261,6 +262,8 @@ export function SundayProgramCard({ weekend, compact = false }: SundayProgramCar
     setShowRsvpModal(false);
   };
 
+  const weekendCode = formatWeekendName(weekend.startDate);
+
   // Messenger / Viber Broadcast Copy
   const broadcastCopy = useMemo(() => {
     const mapsLink = `https://maps.google.com/?q=${encodeURIComponent(
@@ -271,7 +274,7 @@ export function SundayProgramCard({ weekend, compact = false }: SundayProgramCar
         ? `${window.location.origin}/weekends/${weekend.id}`
         : `https://portal.wwme.ph/weekends/${weekend.id}`;
 
-    return `🎉 INVITATION: BATCH ${weekend.batchNumber} ENRICHMENT & SALUBONG! 🎉
+    return `🎉 INVITATION: ${weekendCode} ENRICHMENT & SALUBONG! 🎉
 
 Dearest WWME Community, Priests, Religious & Love Circles,
 
@@ -288,7 +291,7 @@ Join us as we welcome our new lovers into the community this Sunday at ${weekend
 💌 Special callout to all SPONSORS and PRAYER COUPLES: Your presence is a visible sign of God's love to our candidates!
 
 Please confirm your attendance here: ${rsvpLink}`;
-  }, [weekend, program]);
+  }, [weekend, program, weekendCode]);
 
   const handleCopyBroadcast = async () => {
     try {
@@ -303,7 +306,7 @@ Please confirm your attendance here: ${rsvpLink}`;
   const sundayCalendarEvent = useMemo(
     () => ({
       id: `sunday-twin-${weekend.id}`,
-      title: `WWME Batch #${weekend.batchNumber}: Pre-Salubong Enrichment & Grand Salubong`,
+      title: `${weekendCode}: Pre-Salubong Enrichment & Grand Salubong`,
       startDatetime: `${program.sundayDate}T${program.enrichmentStartTime}:00+08:00`,
       endDatetime: `${program.sundayDate}T${program.salubongEndTime}:00+08:00`,
       isAllDay: false,
@@ -311,7 +314,7 @@ Please confirm your attendance here: ${rsvpLink}`;
       venueAddress: weekend.venueAddress,
       description: `1:30 PM Pre-Salubong Enrichment: "${program.enrichmentTopic}" (${program.enrichmentVenueHall}) followed by 3:30 PM Grand Salubong & Closing Mass (${program.salubongVenueHall}).`,
     }),
-    [weekend, program]
+    [weekend, program, weekendCode]
   );
 
   return (
@@ -635,8 +638,8 @@ Please confirm your attendance here: ${rsvpLink}`;
               Consolidated Community RSVP &amp; Logistics Tracker
             </h3>
             <p className="text-[11px] text-slate-500">
-              Real-time gatekeeper car count, merienda headcount, and Prayer Couple coverage for
-              Batch #{weekend.batchNumber}.
+              Real-time gatekeeper car count, merienda headcount, and Prayer Couple coverage for{' '}
+              {weekendCode}.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -658,8 +661,7 @@ Please confirm your attendance here: ${rsvpLink}`;
         {rsvps.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center">
             <p className="text-xs text-slate-600">
-              No community RSVPs logged yet for Batch #{weekend.batchNumber}&apos;s Sunday
-              afternoon program.
+              No community RSVPs logged yet for {weekendCode}&apos;s Sunday afternoon program.
             </p>
             <button
               type="button"
@@ -1015,7 +1017,7 @@ Please confirm your attendance here: ${rsvpLink}`;
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">
-                  Sunday Afternoon Community RSVP — Batch #{weekend.batchNumber}
+                  Sunday Afternoon Community RSVP — {weekendCode}
                 </h3>
                 <p className="text-[11px] text-slate-500">
                   Confirm attendance for encountered couples, priests, religious, sponsors &amp;
