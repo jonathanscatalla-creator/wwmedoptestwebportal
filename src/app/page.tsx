@@ -403,7 +403,7 @@ export default function BoardOverviewPage() {
       </div>
 
       {/* Quick Pillar Matrix */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
         {[
           { href: '/weekend', label: 'Weekend Journey', icon: CalendarClock, color: 'text-[#CB333B]' },
           { href: '/continuity', label: 'Continuity', icon: HeartHandshake, color: 'text-[#00A3AD]' },
@@ -419,10 +419,10 @@ export default function BoardOverviewPage() {
             <Link
               key={p.href}
               href={p.href}
-              className="flex min-h-[60px] items-center gap-2.5 rounded-2xl border border-gray-100 bg-white px-4 py-3 text-xs font-semibold text-[#53565A] shadow-sm transition-all hover:border-[#CB333B]/30 hover:shadow-md"
+              className="flex min-h-[56px] items-center gap-2 rounded-2xl border border-gray-100 bg-white px-3.5 py-3 text-xs font-semibold text-[#53565A] shadow-sm transition-all hover:border-[#CB333B]/30 hover:shadow-md"
             >
-              <Icon className={`h-4 w-4 ${p.color}`} />
-              <span>{p.label}</span>
+              <Icon className={`h-4 w-4 shrink-0 ${p.color}`} />
+              <span className="truncate">{p.label}</span>
             </Link>
           );
         })}

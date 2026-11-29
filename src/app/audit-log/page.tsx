@@ -373,7 +373,7 @@ export default function AdminAuditLogPage() {
                       {/* Field-Level Before & After Diff */}
                       {diffs.length > 0 && (
                         <div className="overflow-hidden rounded-lg border border-gray-200">
-                          <div className="grid grid-cols-3 border-b border-gray-100 bg-gray-50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/70">
+                          <div className="hidden grid-cols-3 gap-2 border-b border-gray-100 bg-gray-50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/70 sm:grid">
                             <span>Changed Field</span>
                             <span>Old Value</span>
                             <span>New Value</span>
@@ -382,17 +382,20 @@ export default function AdminAuditLogPage() {
                             {diffs.map((d) => (
                               <div
                                 key={d.field}
-                                className="grid grid-cols-3 items-start gap-2 px-3 py-2 text-xs"
+                                className="grid grid-cols-1 items-start gap-1 px-3 py-2 text-xs sm:grid-cols-3 sm:gap-2"
                               >
-                                <span className="font-mono text-[11px] font-semibold text-[#53565A] break-all">
+                                <span className="min-w-0 font-mono text-[11px] font-semibold text-[#53565A] break-all">
                                   {d.field}
                                 </span>
-                                <span className="text-[#CB333B]/80 line-through break-words">
+                                <span className="min-w-0 text-[#CB333B]/80 line-through break-words">
+                                  <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/60 no-underline sm:hidden">
+                                    Old:
+                                  </span>
                                   {formatAuditValue(d.oldValue)}
                                 </span>
-                                <span className="inline-flex items-start gap-1 font-medium text-emerald-700 break-words">
+                                <span className="inline-flex min-w-0 items-start gap-1 font-medium text-emerald-700 break-words">
                                   <ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-[#53565A]/40" />
-                                  {formatAuditValue(d.newValue)}
+                                  <span className="min-w-0">{formatAuditValue(d.newValue)}</span>
                                 </span>
                               </div>
                             ))}

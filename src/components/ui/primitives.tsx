@@ -31,7 +31,7 @@ export function Card({
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex flex-col gap-1 border-b border-gray-100 px-5 py-4', className)} {...props} />;
+  return <div className={cn('flex flex-col gap-1 border-b border-gray-100 px-4 py-3.5 sm:px-5 sm:py-4', className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
@@ -43,7 +43,7 @@ export function CardDescription({ className, ...props }: React.HTMLAttributes<HT
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('p-5', className)} {...props} />;
+  return <div className={cn('p-4 sm:p-5', className)} {...props} />;
 }
 
 interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -199,14 +199,14 @@ export function StatCard({
     amber: 'orange',
   };
   return (
-    <Card accentStrip={stripMap[accent]} className="p-5">
+    <Card accentStrip={stripMap[accent]} className="h-full p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wider text-[#53565A]/75">{label}</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-[#53565A]/75 truncate">{label}</p>
           <p className="mt-1.5 font-heading text-2xl font-semibold text-slate-800 tabular-nums">{value}</p>
-          {subtext && <p className="mt-1 text-xs font-light text-[#53565A]/80 sm:font-normal">{subtext}</p>}
+          {subtext && <p className="mt-1 text-xs font-light text-[#53565A]/80 sm:font-normal break-words">{subtext}</p>}
         </div>
-        <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', iconBg[accent])}>
+        <div className={cn('flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl', iconBg[accent])}>
           {icon}
         </div>
       </div>

@@ -162,11 +162,11 @@ export function DocFormDrawer({
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className={`flex items-center justify-between border-b border-gray-100 px-6 py-4 ${
+          className={`flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6 ${
             isWeekend ? 'border-t-[4px] border-t-[#CB333B]' : 'border-t-[4px] border-t-[#00A3AD]'
           }`}
         >
-          <div>
+          <div className="min-w-0">
             <h2 id="doc-form-title" className="font-heading text-lg font-semibold text-[#53565A]">
               {editingDoc ? 'Edit / Replace Library Document' : 'Add Document to Library'}
             </h2>
@@ -174,12 +174,12 @@ export function DocFormDrawer({
               Link an official Google Doc outline with version tagging and presenter targeting.
             </p>
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose} className="h-9 w-9 p-0" aria-label="Close">
+          <Button variant="ghost" size="sm" onClick={onClose} className="h-9 w-9 shrink-0 p-0" aria-label="Close">
             <X className="h-4 w-4" />
           </Button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto space-y-4 px-6 py-5">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto overscroll-contain space-y-4 px-4 py-5 sm:px-6">
           {error && (
             <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#CB333B]">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />

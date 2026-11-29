@@ -488,13 +488,13 @@ export default function SchedulerPage() {
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="p-3 sm:p-5">
-            <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase text-[#53565A]/70 pb-2">
+          <CardContent className="p-2.5 sm:p-5">
+            <div className="grid grid-cols-7 gap-1 text-center text-[10px] sm:text-xs font-semibold uppercase text-[#53565A]/70 pb-2">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
                 <div key={d} className="py-1">{d}</div>
               ))}
             </div>
-            <div className="grid grid-cols-7 gap-1.5">
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
               {monthDays.map((day) => {
                 const inMonth = isSameMonth(day, currentMonth);
                 const dayEvents = filteredEvents.filter((ev) =>
@@ -504,13 +504,13 @@ export default function SchedulerPage() {
                   <div
                     key={day.toISOString()}
                     className={cn(
-                      'min-h-[86px] sm:min-h-[108px] rounded-xl border p-1.5 transition-colors',
+                      'min-h-[64px] sm:min-h-[104px] rounded-lg sm:rounded-xl border p-1 sm:p-1.5 transition-colors min-w-0',
                       inMonth ? 'border-gray-100 bg-white' : 'border-transparent bg-[#FAFAF8]/60 opacity-50'
                     )}
                   >
                     <p
                       className={cn(
-                        'text-right text-xs font-semibold tabular-nums',
+                        'text-right text-[11px] sm:text-xs font-semibold tabular-nums',
                         dayEvents.length > 0 ? 'text-[#CB333B]' : 'text-[#53565A]/70'
                       )}
                     >
@@ -628,9 +628,9 @@ export default function SchedulerPage() {
           aria-labelledby="event-drawer-title"
           className="fixed inset-0 z-50 flex items-end justify-end bg-slate-900/45 backdrop-blur-xs sm:items-stretch"
         >
-          <div className="flex max-h-[90vh] w-full flex-col overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:max-h-full sm:max-w-lg sm:rounded-none sm:rounded-l-3xl">
+          <div className="flex max-h-[90dvh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl safe-pb sm:max-h-full sm:max-w-lg sm:rounded-none sm:rounded-l-3xl">
             {/* Drawer Header */}
-            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-gray-100 bg-white px-6 py-5">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-gray-100 bg-white px-4 py-4 sm:px-6 sm:py-5">
               <div className="space-y-1.5">
                 <span
                   className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-white"
@@ -881,7 +881,7 @@ export default function SchedulerPage() {
           aria-labelledby="create-event-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
         >
-          <Card className="max-h-[90vh] w-full max-w-2xl overflow-y-auto shadow-2xl" accentStrip="red">
+          <Card className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain shadow-2xl" accentStrip="red">
             <CardHeader className="flex-row items-center justify-between">
               <div>
                 <CardTitle id="create-event-title">Schedule New Community / Diocesan Event</CardTitle>

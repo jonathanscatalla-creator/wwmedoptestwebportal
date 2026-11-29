@@ -232,7 +232,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex w-[86px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold text-white transition-colors hover:bg-white/25 whitespace-nowrap"
+                className="hidden sm:inline-flex w-[86px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold text-white transition-colors hover:bg-white/25 whitespace-nowrap"
               >
                 <LogOut className="h-3 w-3 text-[#F0B323]" />
                 Log Out
@@ -410,7 +410,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Row 2: Dedicated Full-Width Navigation Tab Bar (all Pillar & Portal tabs unobstructed on every screen size) */}
         {showPortalChrome && (
-          <div className="border-t border-gray-100 bg-[#FAFAF8]/95">
+          <div
+            className={cn(
+              visibleNavItems.length <= 5 && 'hidden sm:block',
+              'border-t border-gray-100 bg-[#FAFAF8]/95'
+            )}
+          >
             <nav
               aria-label="Main Portal Navigation"
               className="mx-auto flex h-[46px] max-w-7xl items-center gap-1.5 overflow-x-auto no-scrollbar px-4 sm:px-6"

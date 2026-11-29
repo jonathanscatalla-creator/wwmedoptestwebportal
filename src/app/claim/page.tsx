@@ -152,7 +152,7 @@ function ClaimEntryContent() {
       </div>
 
       {/* Stepper */}
-      <div className="grid grid-cols-3 gap-2 text-center text-xs">
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-center text-[11px] sm:text-xs">
         {[
           { k: 'lookup', label: '1. Find Entry' },
           { k: 'otp', label: '2. Verify Code' },
@@ -164,7 +164,7 @@ function ClaimEntryContent() {
           return (
             <div
               key={s.k}
-              className={`rounded-xl border px-3 py-2 font-semibold ${
+              className={`rounded-xl border px-2 py-2 sm:px-3 font-semibold ${
                 active
                   ? 'border-[#CB333B] bg-[#CB333B]/10 text-[#CB333B]'
                   : completed
@@ -251,9 +251,9 @@ function ClaimEntryContent() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="rounded-xl border border-[#F0B323]/50 bg-[#F0B323]/15 p-3.5 text-xs text-[#7A5800] flex items-center justify-between gap-2">
+            <div className="rounded-xl border border-[#F0B323]/50 bg-[#F0B323]/15 p-3.5 text-xs text-[#7A5800] flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5">
-                <Mail className="h-4 w-4" />
+                <Mail className="h-4 w-4 shrink-0" />
                 Demo OTP Code (simulated SMS/Email):
               </span>
               <span className="font-mono text-base font-bold tracking-widest text-[#53565A]">

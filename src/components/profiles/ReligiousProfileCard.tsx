@@ -49,7 +49,7 @@ export function ReligiousProfileCard({
     : 'Clergy / Religious';
 
   return (
-    <Card accentStrip="yellow" className="flex flex-col justify-between p-5">
+    <Card accentStrip="yellow" className="flex h-full flex-col justify-between p-4 sm:p-5">
       <div className="space-y-3.5">
         {/* Header: Ecclesiastical Title & Congregation Badge */}
         <div className="flex flex-wrap items-start justify-between gap-2">

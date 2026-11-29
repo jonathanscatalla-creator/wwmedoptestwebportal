@@ -44,7 +44,7 @@ export function CoupleProfileCard({
   const milestoneInfo = weddingDate ? getWeddingMilestone(weddingDate) : null;
 
   return (
-    <Card accentStrip="red" className="flex flex-col justify-between p-5">
+    <Card accentStrip="red" className="flex h-full flex-col justify-between p-4 sm:p-5">
       <div className="space-y-4">
         {/* Header: Conjugal Display Name + Milestone & Status */}
         <div className="flex flex-wrap items-start justify-between gap-2">
