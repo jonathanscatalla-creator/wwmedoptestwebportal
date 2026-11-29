@@ -245,305 +245,32 @@ export default function EncounteredMemberPortalPage() {
         </div>
       </div>
 
-      {/* SECTION 1: 10/10 DIALOGUE QUESTION GENERATOR (FEATURED) */}
-      <Card accentStrip="red">
-        <CardHeader>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <MessageCircleHeart className="h-5 w-5 text-[#CB333B]" />
-                10/10 Daily Dialogue Question Generator
-              </CardTitle>
-              <CardDescription>
-                Choose Married Couple or Priest / Religious, pick a relationship aspect, and begin your 10 minutes of writing + 10 minutes of sharing.
-              </CardDescription>
-            </div>
-            {/* Vocation Toggle */}
-            <div className="inline-flex rounded-full border border-gray-200 bg-[#FAFAF8] p-1 self-start">
-              <button
-                type="button"
-                onClick={() => handleVocationSwitch('couple')}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  vocation === 'couple'
-                    ? 'bg-[#CB333B] text-white shadow-xs'
-                    : 'text-[#53565A] hover:text-[#CB333B]'
-                }`}
-              >
-                <Heart className="h-3.5 w-3.5" />
-                Married Couple
-              </button>
-              <button
-                type="button"
-                onClick={() => handleVocationSwitch('religious')}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  vocation === 'religious'
-                    ? 'bg-[#00A3AD] text-white shadow-xs'
-                    : 'text-[#53565A] hover:text-[#00A3AD]'
-                }`}
-              >
-                <Church className="h-3.5 w-3.5" />
-                Priest / Religious
-              </button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          {/* Aspect Filter Pills */}
-          <div className="space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/70">
-              {vocation === 'couple'
-                ? 'Filter by Aspect of Couple Relationship'
-                : 'Filter by Relationship with the People of God'}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedAspect('all');
-                  setQuestionIndex(0);
-                }}
-                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  selectedAspect === 'all'
-                    ? 'bg-[#53565A] text-white'
-                    : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
-                }`}
-              >
-                All Aspects
-              </button>
-              {Object.entries(aspectLabels).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    setSelectedAspect(key);
-                    setQuestionIndex(0);
-                  }}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                    selectedAspect === key
-                      ? vocation === 'couple'
-                        ? 'bg-[#CB333B] text-white'
-                        : 'bg-[#00A3AD] text-white'
-                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Generated Question Spotlight Card */}
-          <div className="rounded-2xl border border-[#F0B323]/40 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={vocation === 'couple' ? 'red' : 'teal'}>
-                  <Sparkles className="h-3 w-3" />
-                  {currentAspectLabel}
+      {/* PRIMARY 50/50 SPLIT LAYOUT: WEEKEND SCHEDULES & 10/10 DIALOGUE GENERATOR */}
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 items-stretch">
+        {/* LEFT HALF: WWME DOP WEEKEND SCHEDULES */}
+        <Card accentStrip="yellow" className="flex flex-col">
+          <CardHeader>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <CalendarDays className="h-5 w-5 text-[#CB333B]" />
+                  WWME DOP Weekend Schedules
+                </CardTitle>
+                <CardDescription>
+                  Upcoming &amp; past Diocese of Parañaque Marriage Encounter Weekends and AO2019 prayer schedule.
+                </CardDescription>
+              </div>
+              {nextUpcoming && daysToNext !== null && (
+                <Badge variant="yellow">
+                  <CalendarClock className="h-3.5 w-3.5 text-[#CB333B]" />
+                  {daysToNext} days to {formatWeekendTitleName(nextUpcoming.startDate)}
                 </Badge>
-                <Badge variant="yellow">10/10 Feeling-Centered Prompt</Badge>
-              </div>
-              <span className="text-[11px] text-[#53565A]/65">
-                {filteredQuestions.length} prompts in this focus
-              </span>
+              )}
             </div>
-
-            <blockquote className="font-heading text-lg font-semibold leading-relaxed text-[#53565A] sm:text-xl">
-              &ldquo;{activeQuestion.question}&rdquo;
-            </blockquote>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F0B323]/30 pt-4">
-              <div className="flex flex-wrap gap-2">
-                <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
-                  <Shuffle className="h-4 w-4 text-[#F0B323]" />
-                  New 10/10 Question
-                </Button>
-                <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
-                  {copiedQuestion ? (
-                    <>
-                      <Check className="h-4 w-4 text-emerald-600" />
-                      Copied!
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-4 w-4" />
-                      Copy Prompt
-                    </>
-                  )}
-                </Button>
-              </div>
-
-              {/* Compact Built-in 10/10 Timer */}
-              <div className="flex flex-wrap items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs">
-                <Timer className="h-3.5 w-3.5 text-[#CB333B]" />
-                <span className="font-semibold text-[#53565A]">
-                  {timerPhase === 'writing' ? '10m Writing' : '10m Sharing'}:
-                </span>
-                <span className="font-mono font-bold text-[#CB333B] tabular-nums">
-                  {formatTimer(secondsLeft)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setTimerRunning((r) => !r)}
-                  className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-[#CB333B] text-white hover:bg-[#B02A31]"
-                  title={timerRunning ? 'Pause Timer' : 'Start 10/10 Timer'}
-                >
-                  {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTimerRunning(false);
-                    setTimerPhase('writing');
-                    setSecondsLeft(TEN_MINUTES_SECONDS);
-                  }}
-                  className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-gray-200 text-[#53565A] hover:text-[#CB333B]"
-                  title="Reset Timer"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* SECTION 2: EASY WAY TO INVITE NEW COUPLES */}
-      <Card accentStrip="teal">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5 text-[#00A3AD]" />
-            Invite a New Couple to a WWME Weekend
-          </CardTitle>
-          <CardDescription>
-            Share the gift of a Marriage Encounter Weekend in seconds — copy a ready-to-send personal invite or refer a couple directly to Pillar 1 (The Weekend).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Left: 1-Click Shareable Personal Invite */}
-          <div className="space-y-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
-            <h3 className="font-heading text-sm font-semibold text-[#53565A]">
-              Option 1: Send a Quick Personal Invite Message
-            </h3>
-            <Input
-              value={inviteFriendNames}
-              onChange={(e) => setInviteFriendNames(e.target.value)}
-              placeholder="Friends' names (e.g., Mark & Joy) — optional"
-            />
-            <p className="rounded-xl border border-gray-200 bg-white p-3 text-xs leading-relaxed text-[#53565A]">
-              {inviteMessage}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="primary" onClick={handleCopyInvite}>
-                {copiedInvite ? (
-                  <>
-                    <Check className="h-4 w-4 text-[#F0B323]" />
-                    Invite Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4 text-[#F0B323]" />
-                    Copy Invite Message
-                  </>
-                )}
-              </Button>
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(inviteMessage)}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Button size="sm" variant="teal">
-                  <Send className="h-3.5 w-3.5" />
-                  Share via WhatsApp
-                </Button>
-              </a>
-              <a
-                href={`mailto:?subject=${encodeURIComponent(`Invitation to ${upcomingTitle} Marriage Encounter Weekend`)}&body=${encodeURIComponent(inviteMessage)}`}
-              >
-                <Button size="sm" variant="outline">
-                  Send via Email
-                </Button>
-              </a>
-            </div>
-          </div>
-
-          {/* Right: 10-Second Couple Referral to Pillar 1 */}
-          <div className="space-y-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
-            <h3 className="font-heading text-sm font-semibold text-[#53565A]">
-              Option 2: Refer a Couple Directly ({upcomingTitle} Weekend)
-            </h3>
-            {referralSaved && (
-              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                Thank you! Your invited couple has been added to Pillar 1&apos;s invitation list with you as Sponsor.
-              </div>
-            )}
-            <form onSubmit={handleReferCouple} className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <Input
-                  required
-                  value={refHusband}
-                  onChange={(e) => setRefHusband(e.target.value)}
-                  placeholder="Husband's Name *"
-                />
-                <Input
-                  required
-                  value={refWife}
-                  onChange={(e) => setRefWife(e.target.value)}
-                  placeholder="Wife's Name *"
-                />
-              </div>
-              <Input
-                value={refContact}
-                onChange={(e) => setRefContact(e.target.value)}
-                placeholder="Mobile Number or Email (+63...)"
-              />
-              <Select
-                value={refParish}
-                onChange={(e) => setRefParish(e.target.value)}
-              >
-                {DOP_PARISHES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </Select>
-              <Button type="submit" variant="primary" size="sm" className="w-full">
-                <UserPlus className="h-4 w-4 text-[#F0B323]" />
-                Submit Couple Referral
-                {refHusband && refWife
-                  ? ` (${formatCoupleName(refHusband, refWife)})`
-                  : ''}
-              </Button>
-            </form>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* SECTION 3 & 4: WEEKEND SCHEDULES + HOW TO CHANGE MY OWN PROFILE */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left 2 cols: WWME DOP Weekend Schedules */}
-        <div className="space-y-4 lg:col-span-2">
-          <Card accentStrip="yellow">
-            <CardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <CalendarDays className="h-4 w-4 text-[#CB333B]" />
-                    WWME DOP Weekend Schedules
-                  </CardTitle>
-                  <CardDescription>
-                    Upcoming and past Diocese of Parañaque Marriage Encounter Weekends.
-                  </CardDescription>
-                </div>
-                {nextUpcoming && daysToNext !== null && (
-                  <Badge variant="yellow">
-                    <CalendarClock className="h-3.5 w-3.5 text-[#CB333B]" />
-                    {daysToNext} days to {formatWeekendTitleName(nextUpcoming.startDate)}
-                  </Badge>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
+          </CardHeader>
+          <CardContent className="flex flex-1 flex-col gap-4">
+            {/* Weekend Cards Selector */}
+            <div className="space-y-2.5">
               {weekends.map((w) => {
                 const isSelected = w.id === selectedWeekend?.id;
                 return (
@@ -551,14 +278,14 @@ export default function EncounteredMemberPortalPage() {
                     key={w.id}
                     type="button"
                     onClick={() => setSelectedWeekendId(w.id)}
-                    className={`w-full cursor-pointer rounded-xl border p-4 text-left transition-colors ${
+                    className={`w-full cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
                       isSelected
-                        ? 'border-[#CB333B] bg-red-50/40'
+                        ? 'border-[#CB333B] bg-red-50/40 ring-1 ring-[#CB333B]/15'
                         : 'border-gray-100 bg-[#FAFAF8] hover:border-gray-300'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-heading text-base font-semibold text-[#53565A]">
+                      <h3 className="font-heading text-sm font-semibold text-[#53565A] sm:text-base">
                         {formatWeekendTitleName(w.startDate)} Weekend
                       </h3>
                       <Badge variant={w.status === 'completed' ? 'emerald' : 'yellow'}>
@@ -566,58 +293,335 @@ export default function EncounteredMemberPortalPage() {
                       </Badge>
                     </div>
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-[#53565A]/80">
-                      <MapPin className="h-3.5 w-3.5 text-[#CB333B]" />
-                      {w.venueName} • {w.startDate} to {w.endDate}
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                      <span>
+                        {w.venueName} • {w.startDate} to {w.endDate}
+                      </span>
                     </p>
-                    <p className="mt-1 text-xs text-[#53565A]/70">{w.theme}</p>
+                    <p className="mt-0.5 text-xs text-[#53565A]/70">{w.theme}</p>
                   </button>
                 );
               })}
-            </CardContent>
-          </Card>
+            </div>
 
-          {selectedWeekend && (
-            <Card accentStrip="teal">
-              <CardHeader>
-                <CardTitle>
-                  Weekend Prayer &amp; Talk Schedule — {formatWeekendTitleName(selectedWeekend.startDate)}
-                </CardTitle>
-                <CardDescription>
-                  Read-only AO2019 schedule highlights so you can pray along with the Weekend.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
+            {/* Selected Weekend Prayer & Talk Schedule */}
+            {selectedWeekend && (
+              <div className="flex flex-1 flex-col rounded-2xl border border-[#00A3AD]/25 bg-[#FAFAF8] p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#00777F]">
+                    Prayer &amp; Talk Schedule — {formatWeekendTitleName(selectedWeekend.startDate)}
+                  </p>
+                  <Badge variant="teal">AO2019 Schedule</Badge>
+                </div>
                 {selectedSchedule.length === 0 ? (
-                  <p className="text-xs text-[#53565A]/70">
+                  <p className="py-4 text-xs text-[#53565A]/70">
                     Detailed talk schedule for this Weekend will be posted closer to the Weekend dates.
                   </p>
                 ) : (
-                  selectedSchedule.slice(0, 12).map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 bg-[#FAFAF8] px-3 py-2 text-xs"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Badge variant="slate">Day {item.dayNumber}</Badge>
-                        <span className="font-semibold text-[#CB333B] shrink-0">
-                          {item.scheduledTime}
-                        </span>
-                        <span className="truncate font-medium text-[#53565A]">
-                          {item.activityTitle}
-                        </span>
+                  <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+                    {selectedSchedule.slice(0, 14).map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 bg-white px-3 py-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Badge variant="slate">D{item.dayNumber}</Badge>
+                          <span className="font-semibold text-[#CB333B] shrink-0">
+                            {item.scheduledTime}
+                          </span>
+                          <span className="truncate font-medium text-[#53565A]">
+                            {item.activityTitle}
+                          </span>
+                        </div>
+                        {item.dialogueMinutes > 0 && (
+                          <span className="shrink-0 text-[11px] text-[#00A3AD]">
+                            {item.dialogueMinutes}m
+                          </span>
+                        )}
                       </div>
-                      {item.dialogueMinutes > 0 && (
-                        <span className="shrink-0 text-[11px] text-[#00A3AD]">
-                          {item.dialogueMinutes}m dialogue
-                        </span>
-                      )}
-                    </div>
-                  ))
+                    ))}
+                  </div>
                 )}
-              </CardContent>
-            </Card>
-          )}
-        </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* RIGHT HALF: 10/10 DAILY DIALOGUE QUESTION GENERATOR */}
+        <Card accentStrip="red" className="flex flex-col">
+          <CardHeader>
+            <div className="flex flex-col gap-3">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <MessageCircleHeart className="h-5 w-5 text-[#CB333B]" />
+                  10/10 Daily Dialogue Question Generator
+                </CardTitle>
+                <CardDescription>
+                  Choose Married Couple or Priest / Religious, pick a relationship aspect, and begin your 10/10 dialogue.
+                </CardDescription>
+              </div>
+              {/* Vocation Toggle */}
+              <div className="inline-flex rounded-full border border-gray-200 bg-[#FAFAF8] p-1 self-start">
+                <button
+                  type="button"
+                  onClick={() => handleVocationSwitch('couple')}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    vocation === 'couple'
+                      ? 'bg-[#CB333B] text-white shadow-xs'
+                      : 'text-[#53565A] hover:text-[#CB333B]'
+                  }`}
+                >
+                  <Heart className="h-3.5 w-3.5" />
+                  Married Couple
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleVocationSwitch('religious')}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    vocation === 'religious'
+                      ? 'bg-[#00A3AD] text-white shadow-xs'
+                      : 'text-[#53565A] hover:text-[#00A3AD]'
+                  }`}
+                >
+                  <Church className="h-3.5 w-3.5" />
+                  Priest / Religious
+                </button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-1 flex-col justify-between gap-4">
+            {/* Aspect Filter Pills */}
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/70">
+                {vocation === 'couple'
+                  ? 'Filter by Aspect of Couple Relationship'
+                  : 'Filter by Relationship with the People of God'}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedAspect('all');
+                    setQuestionIndex(0);
+                  }}
+                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    selectedAspect === 'all'
+                      ? 'bg-[#53565A] text-white'
+                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                  }`}
+                >
+                  All Aspects
+                </button>
+                {Object.entries(aspectLabels).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setSelectedAspect(key);
+                      setQuestionIndex(0);
+                    }}
+                    className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                      selectedAspect === key
+                        ? vocation === 'couple'
+                          ? 'bg-[#CB333B] text-white'
+                          : 'bg-[#00A3AD] text-white'
+                        : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Generated Question Spotlight Card */}
+            <div className="flex flex-1 flex-col justify-between rounded-2xl border border-[#F0B323]/40 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-5 space-y-4">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Badge variant={vocation === 'couple' ? 'red' : 'teal'}>
+                    <Sparkles className="h-3 w-3" />
+                    {currentAspectLabel}
+                  </Badge>
+                  <span className="text-[11px] text-[#53565A]/65">
+                    {filteredQuestions.length} prompts
+                  </span>
+                </div>
+
+                <blockquote className="font-heading text-base font-semibold leading-relaxed text-[#53565A] sm:text-lg">
+                  &ldquo;{activeQuestion.question}&rdquo;
+                </blockquote>
+              </div>
+
+              <div className="space-y-3 border-t border-[#F0B323]/30 pt-4">
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
+                    <Shuffle className="h-4 w-4 text-[#F0B323]" />
+                    New 10/10 Question
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                    {copiedQuestion ? (
+                      <>
+                        <Check className="h-4 w-4 text-emerald-600" />
+                        Copied!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-4 w-4" />
+                        Copy Prompt
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                {/* Built-in 10/10 Timer */}
+                <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs">
+                  <Timer className="h-3.5 w-3.5 text-[#CB333B]" />
+                  <span className="font-semibold text-[#53565A]">
+                    {timerPhase === 'writing' ? '10m Writing' : '10m Sharing'}:
+                  </span>
+                  <span className="font-mono font-bold text-[#CB333B] tabular-nums">
+                    {formatTimer(secondsLeft)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTimerRunning((r) => !r)}
+                    className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-[#CB333B] text-white hover:bg-[#B02A31]"
+                    title={timerRunning ? 'Pause Timer' : 'Start 10/10 Timer'}
+                  >
+                    {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTimerRunning(false);
+                      setTimerPhase('writing');
+                      setSecondsLeft(TEN_MINUTES_SECONDS);
+                    }}
+                    className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-gray-200 text-[#53565A] hover:text-[#CB333B]"
+                    title="Reset Timer"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* SECONDARY SPLIT: EASY INVITE NEW COUPLES + CHANGE MY OWN PROFILE */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Left 2 cols: Easy Way to Invite New Couples */}
+        <Card accentStrip="teal" className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <UserPlus className="h-5 w-5 text-[#00A3AD]" />
+              Invite a New Couple to a WWME Weekend
+            </CardTitle>
+            <CardDescription>
+              Share the gift of a Marriage Encounter Weekend in seconds — copy a ready-to-send personal invite or refer a couple directly to Pillar 1 (The Weekend).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {/* Option 1: 1-Click Shareable Personal Invite */}
+            <div className="space-y-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
+              <h3 className="font-heading text-sm font-semibold text-[#53565A]">
+                Option 1: Quick Personal Invite Message
+              </h3>
+              <Input
+                value={inviteFriendNames}
+                onChange={(e) => setInviteFriendNames(e.target.value)}
+                placeholder="Friends' names (e.g., Mark & Joy) — optional"
+              />
+              <p className="rounded-xl border border-gray-200 bg-white p-3 text-xs leading-relaxed text-[#53565A]">
+                {inviteMessage}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="primary" onClick={handleCopyInvite}>
+                  {copiedInvite ? (
+                    <>
+                      <Check className="h-4 w-4 text-[#F0B323]" />
+                      Invite Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4 text-[#F0B323]" />
+                      Copy Invite
+                    </>
+                  )}
+                </Button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(inviteMessage)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Button size="sm" variant="teal">
+                    <Send className="h-3.5 w-3.5" />
+                    WhatsApp
+                  </Button>
+                </a>
+                <a
+                  href={`mailto:?subject=${encodeURIComponent(`Invitation to ${upcomingTitle} Marriage Encounter Weekend`)}&body=${encodeURIComponent(inviteMessage)}`}
+                >
+                  <Button size="sm" variant="outline">
+                    Email
+                  </Button>
+                </a>
+              </div>
+            </div>
+
+            {/* Option 2: 10-Second Couple Referral to Pillar 1 */}
+            <div className="space-y-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
+              <h3 className="font-heading text-sm font-semibold text-[#53565A]">
+                Option 2: Refer a Couple ({upcomingTitle})
+              </h3>
+              {referralSaved && (
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  Thank you! Your invited couple has been added to Pillar 1&apos;s invitation list with you as Sponsor.
+                </div>
+              )}
+              <form onSubmit={handleReferCouple} className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    required
+                    value={refHusband}
+                    onChange={(e) => setRefHusband(e.target.value)}
+                    placeholder="Husband's Name *"
+                  />
+                  <Input
+                    required
+                    value={refWife}
+                    onChange={(e) => setRefWife(e.target.value)}
+                    placeholder="Wife's Name *"
+                  />
+                </div>
+                <Input
+                  value={refContact}
+                  onChange={(e) => setRefContact(e.target.value)}
+                  placeholder="Mobile Number or Email (+63...)"
+                />
+                <Select
+                  value={refParish}
+                  onChange={(e) => setRefParish(e.target.value)}
+                >
+                  {DOP_PARISHES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </Select>
+                <Button type="submit" variant="primary" size="sm" className="w-full">
+                  <UserPlus className="h-4 w-4 text-[#F0B323]" />
+                  Submit Referral
+                  {refHusband && refWife
+                    ? ` (${formatCoupleName(refHusband, refWife)})`
+                    : ''}
+                </Button>
+              </form>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Right col: How to Change My Own Profile */}
         <Card accentStrip="red" className="h-fit">
