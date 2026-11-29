@@ -480,6 +480,27 @@ export default function EncounteredMemberPortalPage() {
               </div>
             </div>
 
+            {/* Primary Action Buttons: Immediately Below Filter Pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
+                <Shuffle className="h-4 w-4 text-[#F0B323]" />
+                New 10/10 Question
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                {copiedQuestion ? (
+                  <>
+                    <Check className="h-4 w-4 text-emerald-600" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4" />
+                    Copy Prompt
+                  </>
+                )}
+              </Button>
+            </div>
+
             {/* Generated Question Spotlight Card */}
             <div className="flex flex-1 flex-col justify-between rounded-2xl border border-[#F0B323]/40 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-5 space-y-4">
               <div className="space-y-3">
@@ -498,27 +519,7 @@ export default function EncounteredMemberPortalPage() {
                 </blockquote>
               </div>
 
-              <div className="space-y-3 border-t border-[#F0B323]/30 pt-4">
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
-                    <Shuffle className="h-4 w-4 text-[#F0B323]" />
-                    New 10/10 Question
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
-                    {copiedQuestion ? (
-                      <>
-                        <Check className="h-4 w-4 text-emerald-600" />
-                        Copied!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-4 w-4" />
-                        Copy Prompt
-                      </>
-                    )}
-                  </Button>
-                </div>
-
+              <div className="border-t border-[#F0B323]/30 pt-4">
                 {/* Built-in 10/10 Timer */}
                 <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs">
                   <Timer className="h-3.5 w-3.5 text-[#CB333B]" />
