@@ -61,9 +61,26 @@ function formatTimer(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+const EVENT_TYPE_BADGE: Record<
+  string,
+  { label: string; variant: 'red' | 'yellow' | 'teal' | 'orange' | 'emerald' | 'slate' }
+> = {
+  original_weekend: { label: 'Weekend', variant: 'yellow' },
+  deeper_weekend: { label: 'Deeper Weekend', variant: 'teal' },
+  enrichment_session: { label: 'Enrichment', variant: 'emerald' },
+  world_marriage_day: { label: 'World Marriage Day', variant: 'red' },
+  family_day: { label: 'Family Day', variant: 'orange' },
+  team_convention: { label: 'Convention', variant: 'teal' },
+  priest_convention: { label: 'Clergy Conv.', variant: 'yellow' },
+  board_meeting: { label: 'Board Meeting', variant: 'slate' },
+  team_meeting: { label: 'Team Meeting', variant: 'slate' },
+  other: { label: 'DOP Event', variant: 'slate' },
+};
+
 export default function EncounteredMemberPortalPage() {
   const weekends = useCommunioStore((s) => s.weekends);
-  const scheduleItems = useCommunioStore((s) => s.scheduleItems);
+  const communityEvents = useCommunioStore((s) => s.communityEvents);
+  const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const authEmail = useCommunioStore((s) => s.authEmail);
@@ -74,12 +91,57 @@ export default function EncounteredMemberPortalPage() {
   const nextUpcoming = getNextUpcomingWeekend(weekends);
   const daysToNext = nextUpcoming ? getDaysUntilWeekend(nextUpcoming.startDate) : null;
 
-  // ---------------- 1. WEEKEND SCHEDULES STATE ----------------
-  const [selectedWeekendId, setSelectedWeekendId] = useState<string>(
-    nextUpcoming?.id ?? weekends[0]?.id ?? ''
-  );
-  const selectedWeekend = weekends.find((w) => w.id === selectedWeekendId) ?? weekends[0];
-  const selectedSchedule = scheduleItems.filter((s) => s.weekendId === selectedWeekend?.id);
+  // Resolve the user's own Original Weekend (if matched by batchNumber, else most recent completed or first weekend)
+  const myOriginalWeekend = useMemo(() => {
+    if (myProfile?.batchNumber) {
+      const byBatch = weekends.find((w) => w.batchNumber === myProfile.batchNumber);
+      if (byBatch) return byBatch;
+    }
+    return weekends.find((w) => w.status === 'completed') ?? weekends[0];
+  }, [weekends, myProfile]);
+
+  // ---------------- 1. ALL UPCOMING DOP EVENTS (excluding completed weekends) ----------------
+  const upcomingDopEvents = useMemo(() => {
+    const upcomingWeekends = weekends.filter((w) => w.status !== 'completed');
+    const upcomingWeekendIds = new Set(upcomingWeekends.map((w) => w.id));
+    const completedWeekendIds = new Set(
+      weekends.filter((w) => w.status === 'completed').map((w) => w.id)
+    );
+
+    const weekendEntries = upcomingWeekends.map((w) => ({
+      id: `wknd-${w.id}`,
+      kind: 'weekend' as const,
+      title: `${formatWeekendTitleName(w.startDate)} Weekend`,
+      dateStr: w.startDate,
+      endDateStr: w.endDate,
+      venueName: w.venueName,
+      subtitle: w.theme,
+      eventType: 'original_weekend',
+      weekend: w,
+    }));
+
+    const otherEvents = communityEvents
+      .filter((ev) => {
+        if (ev.linkedWeekendId && completedWeekendIds.has(ev.linkedWeekendId)) return false;
+        if (ev.linkedWeekendId && upcomingWeekendIds.has(ev.linkedWeekendId)) return false;
+        return true;
+      })
+      .map((ev) => ({
+        id: ev.id,
+        kind: 'event' as const,
+        title: ev.title,
+        dateStr: ev.startDatetime.slice(0, 10),
+        endDateStr: ev.endDatetime ? ev.endDatetime.slice(0, 10) : undefined,
+        venueName: ev.venueName,
+        subtitle: ev.topicOrModuleTitle || ev.description || '',
+        eventType: ev.eventType,
+        weekend: undefined,
+      }));
+
+    return [...weekendEntries, ...otherEvents].sort((a, b) =>
+      a.dateStr.localeCompare(b.dateStr)
+    );
+  }, [weekends, communityEvents]);
 
   // ---------------- 2. 10/10 DIALOGUE GENERATOR STATE ----------------
   const [vocation, setVocation] = useState<DialogueVocation>(
@@ -281,15 +343,15 @@ export default function EncounteredMemberPortalPage() {
         </div>
       </div>
 
-      {/* PRIMARY 50/50 SPLIT LAYOUT: WEEKEND SCHEDULES & 10/10 DIALOGUE GENERATOR */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 items-stretch">
-        {/* LEFT HALF: WWME DOP WEEKEND SCHEDULES */}
-        <Card accentStrip="yellow" className="flex flex-col">
-          <CardHeader className="py-3 sm:py-3.5">
+      {/* PRIMARY 50/50 SPLIT LAYOUT: ALL UPCOMING DOP EVENTS & 10/10 DIALOGUE GENERATOR (Fits within 1 viewport) */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 items-start">
+        {/* LEFT HALF: ALL UPCOMING WWME DOP EVENTS (Excluding Completed Weekends) */}
+        <Card accentStrip="yellow" className="flex flex-col md:max-h-[430px]">
+          <CardHeader className="py-3 sm:py-3.5 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
                 <CalendarDays className="h-4 w-4 text-[#CB333B] shrink-0" />
-                WWME DOP Weekend Schedules
+                Upcoming WWME DOP Events
               </CardTitle>
               {nextUpcoming && daysToNext !== null && (
                 <Badge variant="yellow">
@@ -299,194 +361,154 @@ export default function EncounteredMemberPortalPage() {
               )}
             </div>
           </CardHeader>
-          <CardContent className="flex flex-1 flex-col gap-3 p-4">
-            {/* Weekend Cards Selector */}
-            <div className="space-y-2.5">
-              {weekends.map((w) => {
-                const isSelected = w.id === selectedWeekend?.id;
+          <CardContent className="flex-1 overflow-y-auto overscroll-contain p-3.5 sm:p-4 space-y-2">
+            {upcomingDopEvents.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-gray-200 bg-[#FAFAF8] p-5 text-center text-xs text-[#53565A]/75">
+                No upcoming WWME DOP events scheduled yet.
+              </div>
+            ) : (
+              upcomingDopEvents.map((ev) => {
+                const badgeMeta = EVENT_TYPE_BADGE[ev.eventType] ?? EVENT_TYPE_BADGE.other;
                 return (
                   <div
-                    key={w.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setSelectedWeekendId(w.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedWeekendId(w.id);
-                      }
-                    }}
-                    className={`w-full cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
-                      isSelected
-                        ? 'border-[#CB333B] bg-red-50/40 ring-1 ring-[#CB333B]/15'
-                        : 'border-gray-100 bg-[#FAFAF8] hover:border-gray-300'
+                    key={ev.id}
+                    className={`rounded-xl border p-3 transition-colors ${
+                      ev.kind === 'weekend'
+                        ? 'border-[#CB333B]/30 bg-red-50/35'
+                        : 'border-gray-100 bg-[#FAFAF8] hover:border-gray-200'
                     }`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-heading text-sm font-semibold text-[#53565A] sm:text-base">
-                        {formatWeekendTitleName(w.startDate)} Weekend
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <h3 className="font-heading text-xs font-semibold text-[#53565A] sm:text-sm">
+                        {ev.title}
                       </h3>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant={w.status === 'completed' ? 'emerald' : 'yellow'}>
-                          {w.status === 'completed' ? 'Completed' : 'Upcoming'}
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <Badge variant={badgeMeta.variant} className="text-[10px]">
+                          {badgeMeta.label}
                         </Badge>
-                        <InviteCoupleReligiousButton weekend={w} variant="compact" />
-                      </div>
-                    </div>
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-[#53565A]/80">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
-                      <span>
-                        {w.venueName} • {w.startDate} to {w.endDate}
-                      </span>
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#53565A]/70">{w.theme}</p>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Selected Weekend Prayer & Talk Schedule */}
-            {selectedWeekend && (
-              <div className="flex flex-1 flex-col rounded-2xl border border-[#00A3AD]/25 bg-[#FAFAF8] p-4 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#00777F]">
-                    Prayer &amp; Talk Schedule — {formatWeekendTitleName(selectedWeekend.startDate)}
-                  </p>
-                  <Badge variant="teal">AO2019 Schedule</Badge>
-                </div>
-                {selectedSchedule.length === 0 ? (
-                  <p className="py-4 text-xs text-[#53565A]/70">
-                    Detailed talk schedule for this Weekend will be posted closer to the Weekend dates.
-                  </p>
-                ) : (
-                  <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
-                    {selectedSchedule.slice(0, 14).map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 bg-white px-3 py-2 text-xs"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Badge variant="slate">D{item.dayNumber}</Badge>
-                          <span className="font-semibold text-[#CB333B] shrink-0">
-                            {item.scheduledTime}
-                          </span>
-                          <span className="truncate font-medium text-[#53565A]">
-                            {item.activityTitle}
-                          </span>
-                        </div>
-                        {item.dialogueMinutes > 0 && (
-                          <span className="shrink-0 text-[11px] text-[#00A3AD]">
-                            {item.dialogueMinutes}m
-                          </span>
+                        {ev.weekend && (
+                          <InviteCoupleReligiousButton weekend={ev.weekend} variant="compact" />
                         )}
                       </div>
-                    ))}
+                    </div>
+                    <p className="mt-1 flex items-center gap-1.5 text-[11px] text-[#53565A]/80">
+                      <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                      <span className="truncate">
+                        {ev.venueName} • {ev.dateStr}
+                        {ev.endDateStr && ev.endDateStr !== ev.dateStr ? ` to ${ev.endDateStr}` : ''}
+                      </span>
+                    </p>
+                    {ev.subtitle && (
+                      <p className="mt-0.5 line-clamp-1 text-[11px] text-[#53565A]/70">
+                        {ev.subtitle}
+                      </p>
+                    )}
                   </div>
-                )}
-              </div>
+                );
+              })
             )}
           </CardContent>
         </Card>
 
-        {/* RIGHT HALF: 10/10 DAILY DIALOGUE QUESTION GENERATOR */}
-        <Card accentStrip="red" className="flex flex-col">
-          <CardHeader className="py-3 sm:py-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <MessageCircleHeart className="h-4 w-4 text-[#CB333B] shrink-0" />
-                10/10 Daily Dialogue
-              </CardTitle>
-              {/* Vocation Toggle */}
-              <div className="inline-flex shrink-0 rounded-full border border-gray-200 bg-[#FAFAF8] p-0.5">
-                <button
-                  type="button"
-                  onClick={() => handleVocationSwitch('couple')}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
-                    vocation === 'couple'
-                      ? 'bg-[#CB333B] text-white shadow-xs'
-                      : 'text-[#53565A] hover:text-[#CB333B]'
-                  }`}
-                >
-                  <Heart className="h-3 w-3" />
-                  Married Couple
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleVocationSwitch('religious')}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
-                    vocation === 'religious'
-                      ? 'bg-[#00A3AD] text-white shadow-xs'
-                      : 'text-[#53565A] hover:text-[#00A3AD]'
-                  }`}
-                >
-                  <Church className="h-3 w-3" />
-                  Priest / Religious
-                </button>
+        {/* RIGHT HALF: 10/10 DAILY DIALOGUE QUESTION GENERATOR (Compact height matching screen) */}
+        <div className="flex flex-col gap-3">
+          <Card accentStrip="red" className="flex flex-col">
+            <CardHeader className="py-3 sm:py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <MessageCircleHeart className="h-4 w-4 text-[#CB333B] shrink-0" />
+                  10/10 Daily Dialogue
+                </CardTitle>
+                {/* Vocation Toggle */}
+                <div className="inline-flex shrink-0 rounded-full border border-gray-200 bg-[#FAFAF8] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => handleVocationSwitch('couple')}
+                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                      vocation === 'couple'
+                        ? 'bg-[#CB333B] text-white shadow-xs'
+                        : 'text-[#53565A] hover:text-[#CB333B]'
+                    }`}
+                  >
+                    <Heart className="h-3 w-3" />
+                    Married Couple
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleVocationSwitch('religious')}
+                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                      vocation === 'religious'
+                        ? 'bg-[#00A3AD] text-white shadow-xs'
+                        : 'text-[#53565A] hover:text-[#00A3AD]'
+                    }`}
+                  >
+                    <Church className="h-3 w-3" />
+                    Priest / Religious
+                  </button>
+                </div>
               </div>
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-1 flex-col gap-3 p-4">
-            {/* Aspect Filter Pills (compact single scrollable row so question stays above the fold) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedAspect('all');
-                  setQuestionIndex(0);
-                }}
-                className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                  selectedAspect === 'all'
-                    ? 'bg-[#53565A] text-white'
-                    : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
-                }`}
-              >
-                All Aspects
-              </button>
-              {Object.entries(aspectLabels).map(([key, label]) => (
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2.5 p-3.5 sm:p-4">
+              {/* Aspect Filter Pills (compact single scrollable row) */}
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                 <button
-                  key={key}
                   type="button"
                   onClick={() => {
-                    setSelectedAspect(key);
+                    setSelectedAspect('all');
                     setQuestionIndex(0);
                   }}
                   className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                    selectedAspect === key
-                      ? vocation === 'couple'
-                        ? 'bg-[#CB333B] text-white'
-                        : 'bg-[#00A3AD] text-white'
+                    selectedAspect === 'all'
+                      ? 'bg-[#53565A] text-white'
                       : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
                   }`}
                 >
-                  {label}
+                  All Aspects
                 </button>
-              ))}
-            </div>
+                {Object.entries(aspectLabels).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setSelectedAspect(key);
+                      setQuestionIndex(0);
+                    }}
+                    className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                      selectedAspect === key
+                        ? vocation === 'couple'
+                          ? 'bg-[#CB333B] text-white'
+                          : 'bg-[#00A3AD] text-white'
+                        : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
 
-            {/* Primary Action Buttons: Immediately Below Filter Pills */}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
-                <Shuffle className="h-4 w-4 text-[#F0B323]" />
-                New 10/10 Question
-              </Button>
-              <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
-                {copiedQuestion ? (
-                  <>
-                    <Check className="h-4 w-4 text-emerald-600" />
-                    Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4" />
-                    Copy Prompt
-                  </>
-                )}
-              </Button>
-            </div>
+              {/* Primary Action Buttons: Immediately Below Filter Pills */}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
+                  <Shuffle className="h-4 w-4 text-[#F0B323]" />
+                  New 10/10 Question
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                  {copiedQuestion ? (
+                    <>
+                      <Check className="h-4 w-4 text-emerald-600" />
+                      Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" />
+                      Copy Prompt
+                    </>
+                  )}
+                </Button>
+              </div>
 
-            {/* Generated Question Spotlight Card */}
-            <div className="flex flex-1 flex-col justify-between rounded-2xl border border-[#F0B323]/40 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-4 sm:p-5 space-y-3">
-              <div className="space-y-3">
+              {/* Compact Generated Question Spotlight Card (hugs content cleanly) */}
+              <div className="rounded-2xl border border-[#F0B323]/40 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3.5 sm:p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant={vocation === 'couple' ? 'red' : 'teal'}>
                     <Sparkles className="h-3 w-3" />
@@ -497,46 +519,75 @@ export default function EncounteredMemberPortalPage() {
                   </span>
                 </div>
 
-                <blockquote className="font-heading text-base font-semibold leading-relaxed text-[#53565A] sm:text-lg">
+                <blockquote className="font-heading text-sm font-semibold leading-relaxed text-[#53565A] sm:text-base">
                   &ldquo;{activeQuestion.question}&rdquo;
                 </blockquote>
-              </div>
 
-              <div className="border-t border-[#F0B323]/30 pt-4">
-                {/* Built-in 10/10 Timer */}
-                <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs">
-                  <Timer className="h-3.5 w-3.5 text-[#CB333B]" />
-                  <span className="font-semibold text-[#53565A]">
-                    {timerPhase === 'writing' ? '10m Writing' : '10m Sharing'}:
-                  </span>
-                  <span className="font-mono font-bold text-[#CB333B] tabular-nums">
-                    {formatTimer(secondsLeft)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setTimerRunning((r) => !r)}
-                    className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-[#CB333B] text-white hover:bg-[#B02A31]"
-                    title={timerRunning ? 'Pause Timer' : 'Start 10/10 Timer'}
-                  >
-                    {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTimerRunning(false);
-                      setTimerPhase('writing');
-                      setSecondsLeft(TEN_MINUTES_SECONDS);
-                    }}
-                    className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-gray-200 text-[#53565A] hover:text-[#CB333B]"
-                    title="Reset Timer"
-                  >
-                    <RotateCcw className="h-3 w-3" />
-                  </button>
+                <div className="border-t border-[#F0B323]/30 pt-2.5">
+                  {/* Built-in 10/10 Timer */}
+                  <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs">
+                    <Timer className="h-3.5 w-3.5 text-[#CB333B]" />
+                    <span className="font-semibold text-[#53565A]">
+                      {timerPhase === 'writing' ? '10m Writing' : '10m Sharing'}:
+                    </span>
+                    <span className="font-mono font-bold text-[#CB333B] tabular-nums">
+                      {formatTimer(secondsLeft)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setTimerRunning((r) => !r)}
+                      className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-[#CB333B] text-white hover:bg-[#B02A31]"
+                      title={timerRunning ? 'Pause Timer' : 'Start 10/10 Timer'}
+                    >
+                      {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTimerRunning(false);
+                        setTimerPhase('writing');
+                        setSecondsLeft(TEN_MINUTES_SECONDS);
+                      }}
+                      className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-gray-200 text-[#53565A] hover:text-[#CB333B]"
+                      title="Reset Timer"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+
+          {/* Compact Mini-Banner Leading to User's Own Original Weekend Page */}
+          {myOriginalWeekend && (
+            <Link
+              href="/weekend"
+              onClick={() => setActiveWeekendId(myOriginalWeekend.id)}
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-[#00A3AD]/30 bg-gradient-to-r from-[#00A3AD]/10 via-white to-[#F0B323]/12 px-4 py-3 shadow-xs transition-all hover:border-[#00A3AD]/60 hover:shadow-sm"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#00A3AD]/15 text-[#00777F]">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#53565A] truncate">
+                    {myProfile?.entityType === 'clergy_religious'
+                      ? 'My Original Weekend'
+                      : 'Our Original Weekend'}
+                    {myProfile?.batchNumber ? ` • Batch #${myProfile.batchNumber}` : ` • ${formatWeekendTitleName(myOriginalWeekend.startDate)}`}
+                  </p>
+                  <p className="text-[11px] text-[#53565A]/75 truncate">
+                    View class photo, batch theme &amp; memories from {formatWeekendTitleName(myOriginalWeekend.startDate)} Weekend
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#00A3AD] px-3 py-1 text-[11px] font-semibold text-white transition-colors group-hover:bg-[#00868F]">
+                Open <ArrowRight className="h-3 w-3" />
+              </span>
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* SECONDARY SPLIT: EASY INVITE NEW COUPLES / PRIESTS / RELIGIOUS + CHANGE MY OWN PROFILE */}
