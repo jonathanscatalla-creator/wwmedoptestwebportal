@@ -564,7 +564,7 @@ export const useCommunioStore = create<CommunioState>()(
             salubongStartTime: '15:30',
             salubongEndTime: '17:30',
             salubongVenueHall: 'Main Conference Hall / Chapel',
-            massCelebrant: payload.presentingPriest?.trim() || undefined,
+            massCelebrant: payload.presentingTeam?.presenting_priest?.trim() || undefined,
             updatedAt: nowIso,
           };
           return {
