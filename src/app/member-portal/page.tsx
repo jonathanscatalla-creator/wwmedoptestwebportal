@@ -121,10 +121,21 @@ export default function EncounteredMemberPortalPage() {
       weekend: w,
     }));
 
+    const EXCLUDED_MEMBER_EVENT_TYPES = new Set([
+      'board_meeting',
+      'team_meeting',
+      'team_convention',
+    ]);
+
     const otherEvents = communityEvents
       .filter((ev) => {
         if (ev.linkedWeekendId && completedWeekendIds.has(ev.linkedWeekendId)) return false;
         if (ev.linkedWeekendId && upcomingWeekendIds.has(ev.linkedWeekendId)) return false;
+        if (EXCLUDED_MEMBER_EVENT_TYPES.has(ev.eventType)) return false;
+        if (ev.targetAudience === 'board_only' || ev.targetAudience === 'teams_only') return false;
+        if (ev.eventType === 'priest_convention' && myProfile?.entityType !== 'clergy_religious') {
+          return false;
+        }
         return true;
       })
       .map((ev) => ({
@@ -142,7 +153,7 @@ export default function EncounteredMemberPortalPage() {
     return [...weekendEntries, ...otherEvents].sort((a, b) =>
       a.dateStr.localeCompare(b.dateStr)
     );
-  }, [weekends, communityEvents]);
+  }, [weekends, communityEvents, myProfile?.entityType]);
 
   // ---------------- 2. 10/10 DIALOGUE GENERATOR STATE ----------------
   const [vocation, setVocation] = useState<DialogueVocation>(
