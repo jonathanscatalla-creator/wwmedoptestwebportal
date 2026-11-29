@@ -255,26 +255,26 @@ export default function EncounteredMemberPortalPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Warm Encountered Member Header */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
-        <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <Badge variant="yellow">
-              <Heart className="h-3.5 w-3.5 text-[#CB333B]" />
-              WWME DOP Encountered Community
+    <div className="space-y-4">
+      {/* Compact Encountered Member Strip (keeps 50/50 split prominent above the fold) */}
+      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white px-4 py-2.5 shadow-sm sm:px-5 sm:py-3">
+        <WwmeWatermark className="absolute -right-6 -top-10 h-32 w-32 opacity-40" />
+        <div className="relative flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+            <Badge variant="yellow" className="shrink-0">
+              <Heart className="h-3 w-3 text-[#CB333B]" />
+              WWME DOP
             </Badge>
-            <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
+            <h1 className="font-heading text-base font-semibold text-[#53565A] sm:text-lg">
               Live Your Best Life in Love
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-[#53565A]/80">
-              Practice your daily 10/10 Dialogue, view upcoming Diocese of Parañaque Weekend schedules, invite new couples, priests, and religious, and keep {myProfile?.entityType === 'clergy_religious' ? 'your' : 'our'} profile updated.
-            </p>
+            <span className="hidden lg:inline text-xs text-[#53565A]/70 truncate">
+              • Daily 10/10 Dialogue, Weekend schedules &amp; inviting
+            </span>
           </div>
-          <Link href="/my-profile">
-            <Button variant="primary">
-              <UserCog className="h-4 w-4 text-[#F0B323]" />
+          <Link href="/my-profile" className="shrink-0">
+            <Button variant="primary" size="sm">
+              <UserCog className="h-3.5 w-3.5 text-[#F0B323]" />
               {myProfile?.entityType === 'clergy_religious' ? 'Change My Profile' : 'Change Our Profile'}
             </Button>
           </Link>
@@ -282,20 +282,15 @@ export default function EncounteredMemberPortalPage() {
       </div>
 
       {/* PRIMARY 50/50 SPLIT LAYOUT: WEEKEND SCHEDULES & 10/10 DIALOGUE GENERATOR */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 items-stretch">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 items-stretch">
         {/* LEFT HALF: WWME DOP WEEKEND SCHEDULES */}
         <Card accentStrip="yellow" className="flex flex-col">
-          <CardHeader>
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <CalendarDays className="h-5 w-5 text-[#CB333B]" />
-                  WWME DOP Weekend Schedules
-                </CardTitle>
-                <CardDescription>
-                  Upcoming &amp; past Diocese of Parañaque Marriage Encounter Weekends and AO2019 prayer schedule.
-                </CardDescription>
-              </div>
+          <CardHeader className="py-3 sm:py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <CalendarDays className="h-4 w-4 text-[#CB333B] shrink-0" />
+                WWME DOP Weekend Schedules
+              </CardTitle>
               {nextUpcoming && daysToNext !== null && (
                 <Badge variant="yellow">
                   <CalendarClock className="h-3.5 w-3.5 text-[#CB333B]" />
@@ -304,7 +299,7 @@ export default function EncounteredMemberPortalPage() {
               )}
             </div>
           </CardHeader>
-          <CardContent className="flex flex-1 flex-col gap-4">
+          <CardContent className="flex flex-1 flex-col gap-3 p-4">
             {/* Weekend Cards Selector */}
             <div className="space-y-2.5">
               {weekends.map((w) => {
@@ -395,89 +390,77 @@ export default function EncounteredMemberPortalPage() {
 
         {/* RIGHT HALF: 10/10 DAILY DIALOGUE QUESTION GENERATOR */}
         <Card accentStrip="red" className="flex flex-col">
-          <CardHeader>
-            <div className="flex flex-col gap-3">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <MessageCircleHeart className="h-5 w-5 text-[#CB333B]" />
-                  10/10 Daily Dialogue Question Generator
-                </CardTitle>
-                <CardDescription>
-                  Choose Married Couple or Priest / Religious, pick a relationship aspect, and begin your 10/10 dialogue.
-                </CardDescription>
-              </div>
+          <CardHeader className="py-3 sm:py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <MessageCircleHeart className="h-4 w-4 text-[#CB333B] shrink-0" />
+                10/10 Daily Dialogue
+              </CardTitle>
               {/* Vocation Toggle */}
-              <div className="inline-flex rounded-full border border-gray-200 bg-[#FAFAF8] p-1 self-start">
+              <div className="inline-flex shrink-0 rounded-full border border-gray-200 bg-[#FAFAF8] p-0.5">
                 <button
                   type="button"
                   onClick={() => handleVocationSwitch('couple')}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
                     vocation === 'couple'
                       ? 'bg-[#CB333B] text-white shadow-xs'
                       : 'text-[#53565A] hover:text-[#CB333B]'
                   }`}
                 >
-                  <Heart className="h-3.5 w-3.5" />
+                  <Heart className="h-3 w-3" />
                   Married Couple
                 </button>
                 <button
                   type="button"
                   onClick={() => handleVocationSwitch('religious')}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
                     vocation === 'religious'
                       ? 'bg-[#00A3AD] text-white shadow-xs'
                       : 'text-[#53565A] hover:text-[#00A3AD]'
                   }`}
                 >
-                  <Church className="h-3.5 w-3.5" />
+                  <Church className="h-3 w-3" />
                   Priest / Religious
                 </button>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="flex flex-1 flex-col justify-between gap-4">
-            {/* Aspect Filter Pills */}
-            <div className="space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/70">
-                {vocation === 'couple'
-                  ? 'Filter by Aspect of Couple Relationship'
-                  : 'Filter by Relationship with the People of God'}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
+          <CardContent className="flex flex-1 flex-col gap-3 p-4">
+            {/* Aspect Filter Pills (compact single scrollable row so question stays above the fold) */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedAspect('all');
+                  setQuestionIndex(0);
+                }}
+                className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                  selectedAspect === 'all'
+                    ? 'bg-[#53565A] text-white'
+                    : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                }`}
+              >
+                All Aspects
+              </button>
+              {Object.entries(aspectLabels).map(([key, label]) => (
                 <button
+                  key={key}
                   type="button"
                   onClick={() => {
-                    setSelectedAspect('all');
+                    setSelectedAspect(key);
                     setQuestionIndex(0);
                   }}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                    selectedAspect === 'all'
-                      ? 'bg-[#53565A] text-white'
+                  className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                    selectedAspect === key
+                      ? vocation === 'couple'
+                        ? 'bg-[#CB333B] text-white'
+                        : 'bg-[#00A3AD] text-white'
                       : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
                   }`}
                 >
-                  All Aspects
+                  {label}
                 </button>
-                {Object.entries(aspectLabels).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => {
-                      setSelectedAspect(key);
-                      setQuestionIndex(0);
-                    }}
-                    className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                      selectedAspect === key
-                        ? vocation === 'couple'
-                          ? 'bg-[#CB333B] text-white'
-                          : 'bg-[#00A3AD] text-white'
-                        : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
 
             {/* Primary Action Buttons: Immediately Below Filter Pills */}
@@ -502,7 +485,7 @@ export default function EncounteredMemberPortalPage() {
             </div>
 
             {/* Generated Question Spotlight Card */}
-            <div className="flex flex-1 flex-col justify-between rounded-2xl border border-[#F0B323]/40 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-5 space-y-4">
+            <div className="flex flex-1 flex-col justify-between rounded-2xl border border-[#F0B323]/40 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-4 sm:p-5 space-y-3">
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant={vocation === 'couple' ? 'red' : 'teal'}>
