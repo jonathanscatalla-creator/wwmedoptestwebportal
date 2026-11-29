@@ -33,6 +33,7 @@ import {
   formatWeekendTitleName,
   getDaysUntilWeekend,
 } from '@/lib/utils';
+import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import type { CandidateCouple } from '@/types/communio';
 
 export default function PresentingTeamPortalPage() {
@@ -217,6 +218,7 @@ export default function PresentingTeamPortalPage() {
             <Badge variant={assignedWeekend.status === 'completed' ? 'emerald' : 'red'}>
               Status: {assignedWeekend.status.toUpperCase()}
             </Badge>
+            <InviteCoupleReligiousButton weekend={assignedWeekend} variant="primary" />
           </div>
         </div>
       </div>

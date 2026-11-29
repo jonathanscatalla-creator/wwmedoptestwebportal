@@ -36,6 +36,7 @@ import {
   getWeddingMilestone,
 } from '@/lib/utils';
 import { canAccessConfidentialVault, ROLE_METADATA } from '@/lib/rbac';
+import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 
 export default function BoardOverviewPage() {
   const activeRole = useCommunioStore((s) => s.activeRole);
@@ -96,14 +97,21 @@ export default function BoardOverviewPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             {upcomingWeekend && daysUntilUpcoming !== null && (
-              <Link
-                href="/weekend"
-                onClick={() => setActiveWeekendId(upcomingWeekend.id)}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#F0B323] px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition-all hover:bg-[#D89E1A] hover:shadow"
-              >
-                <CalendarClock className="h-4 w-4 text-[#CB333B]" />
-                {daysUntilUpcoming} {daysUntilUpcoming === 1 ? 'day' : 'days'} to {formatWeekendTitleName(upcomingWeekend.startDate)} Weekend
-              </Link>
+              <>
+                <Link
+                  href="/weekend"
+                  onClick={() => setActiveWeekendId(upcomingWeekend.id)}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#F0B323] px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition-all hover:bg-[#D89E1A] hover:shadow"
+                >
+                  <CalendarClock className="h-4 w-4 text-[#CB333B]" />
+                  {daysUntilUpcoming} {daysUntilUpcoming === 1 ? 'day' : 'days'} to {formatWeekendTitleName(upcomingWeekend.startDate)} Weekend
+                </Link>
+                <InviteCoupleReligiousButton
+                  weekend={upcomingWeekend}
+                  variant="outline"
+                  className="min-h-[44px] px-4 py-2.5 text-sm"
+                />
+              </>
             )}
             <Link
               href={`/weekends/${activeWeekend.id}/pre-weekend`}

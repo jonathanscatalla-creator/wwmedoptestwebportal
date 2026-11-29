@@ -37,6 +37,7 @@ import {
   getSwitchableRolesForAuthenticatedRole,
   ROLE_METADATA,
 } from '@/lib/rbac';
+import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import type { ModuleKey, UserRole } from '@/types/communio';
 
 interface NavItem {
@@ -206,7 +207,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {upcomingWeekend.venueName} • {upcomingWeekend.startDate}
               </span>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
+              <InviteCoupleReligiousButton weekend={upcomingWeekend} variant="strip" />
               <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-white/85">
                 {isOnline ? <Wifi className="h-3 w-3 text-[#F0B323]" /> : <WifiOff className="h-3 w-3 text-amber-200" />}
                 {isOnline ? 'synced' : 'offline pwa'}

@@ -37,6 +37,7 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PermissionGate, ReadOnlyBadge } from '@/components/auth/PermissionGate';
+import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import {
   cn,
   downloadCSV,
@@ -661,8 +662,9 @@ export default function WeekendLifecyclePage() {
                     </p>
                   </div>
 
-                  {/* Class Photo Upload & Status Controls */}
+                  {/* Invite, Class Photo Upload & Status Controls */}
                   <div className="flex flex-wrap items-center gap-2">
+                    <InviteCoupleReligiousButton weekend={activeWeekend} variant="primary" />
                     <input
                       ref={classPhotoInputRef}
                       type="file"

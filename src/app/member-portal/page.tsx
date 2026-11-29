@@ -45,6 +45,7 @@ import {
   type ReligiousDialogueAspect,
 } from '@/lib/dialogue-questions';
 import { DOP_PARISHES } from '@/lib/parishes';
+import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import {
   formatCoupleName,
   formatWeekendTitleName,
@@ -274,10 +275,17 @@ export default function EncounteredMemberPortalPage() {
               {weekends.map((w) => {
                 const isSelected = w.id === selectedWeekend?.id;
                 return (
-                  <button
+                  <div
                     key={w.id}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setSelectedWeekendId(w.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedWeekendId(w.id);
+                      }
+                    }}
                     className={`w-full cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
                       isSelected
                         ? 'border-[#CB333B] bg-red-50/40 ring-1 ring-[#CB333B]/15'
@@ -288,9 +296,12 @@ export default function EncounteredMemberPortalPage() {
                       <h3 className="font-heading text-sm font-semibold text-[#53565A] sm:text-base">
                         {formatWeekendTitleName(w.startDate)} Weekend
                       </h3>
-                      <Badge variant={w.status === 'completed' ? 'emerald' : 'yellow'}>
-                        {w.status === 'completed' ? 'Completed' : 'Upcoming'}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant={w.status === 'completed' ? 'emerald' : 'yellow'}>
+                          {w.status === 'completed' ? 'Completed' : 'Upcoming'}
+                        </Badge>
+                        <InviteCoupleReligiousButton weekend={w} variant="compact" />
+                      </div>
                     </div>
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-[#53565A]/80">
                       <MapPin className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
@@ -299,7 +310,7 @@ export default function EncounteredMemberPortalPage() {
                       </span>
                     </p>
                     <p className="mt-0.5 text-xs text-[#53565A]/70">{w.theme}</p>
-                  </button>
+                  </div>
                 );
               })}
             </div>
