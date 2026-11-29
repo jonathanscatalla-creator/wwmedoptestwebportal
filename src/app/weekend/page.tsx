@@ -118,6 +118,8 @@ export default function WeekendLifecyclePage() {
 
   const liturgyChecklist = useCommunioStore((s) => s.liturgyChecklist);
   const toggleLiturgyChecklist = useCommunioStore((s) => s.toggleLiturgyChecklist);
+  const preWeekendTasks = useCommunioStore((s) => s.preWeekendTasks);
+  const updatePreWeekendTaskStatus = useCommunioStore((s) => s.updatePreWeekendTaskStatus);
 
   const salubongTasks = useCommunioStore((s) => s.salubongTasks);
   const toggleSalubongTask = useCommunioStore((s) => s.toggleSalubongTask);
@@ -363,30 +365,57 @@ export default function WeekendLifecyclePage() {
     setTimeout(() => setRippleNote(null), 4500);
   }
 
+  const weekendTasks = useMemo(() => {
+    const urgencyRank: Record<string, number> = {
+      overdue: 0,
+      critical: 1,
+      warning: 2,
+      on_track: 3,
+    };
+    return preWeekendTasks
+      .filter((t) => t.weekendId === activeWeekend.id)
+      .sort((a, b) => {
+        const doneDiff = (a.status === 'completed' ? 1 : 0) - (b.status === 'completed' ? 1 : 0);
+        if (doneDiff !== 0) return doneDiff;
+        const urgDiff = (urgencyRank[a.urgency] ?? 3) - (urgencyRank[b.urgency] ?? 3);
+        if (urgDiff !== 0) return urgDiff;
+        return b.targetTMinusDays - a.targetTMinusDays;
+      });
+  }, [preWeekendTasks, activeWeekend.id]);
+
+  const completedWeekendTasksCount = weekendTasks.filter((t) => t.status === 'completed').length;
+  const openWeekendTasksCount = weekendTasks.length - completedWeekendTasksCount;
+  const topPriorityTasks = weekendTasks.slice(0, 6);
+  const activeDaysUntil = getDaysUntilWeekend(activeWeekend.startDate);
+  const activeTitleName = formatWeekendTitleName(activeWeekend.startDate);
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-medium tracking-wide text-[#CB333B] lowercase">
-            weekend journey • pre-weekend, weekend experience & post-weekend
-          </p>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="mt-1 font-heading text-2xl font-medium tracking-tight text-[#53565A] lowercase sm:text-3xl">
-              weekend journey & ao2019 run-sheet
+    <div className="space-y-5">
+      {/* Compact Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-heading text-xl font-semibold tracking-tight text-[#53565A] sm:text-2xl">
+              Pillar 1: {activeTitleName} Weekend
             </h1>
             <ReadOnlyBadge module="weekends" />
+            {activeWeekend.status !== 'completed' && (
+              <Badge variant="yellow">
+                <Clock className="h-3 w-3 text-[#CB333B]" />
+                {activeDaysUntil} {activeDaysUntil === 1 ? 'day' : 'days'} to go
+              </Badge>
+            )}
           </div>
-          <p className="text-sm font-light text-[#53565A]/85 sm:font-normal">
+          <p className="text-xs text-[#53565A]/80 sm:text-sm">
             {activeWeekend.venueName} • {activeWeekend.startDate} to {activeWeekend.endDate}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Select
             aria-label="Select Weekend"
             value={activeWeekend.id}
             onChange={(e) => setActiveWeekendId(e.target.value)}
-            className="w-auto min-w-[215px]"
+            className="w-auto min-w-[205px] text-xs"
           >
             {weekends.map((w) => (
               <option key={w.id} value={w.id}>
@@ -394,35 +423,147 @@ export default function WeekendLifecyclePage() {
               </option>
             ))}
           </Select>
+          <InviteCoupleReligiousButton weekend={activeWeekend} variant="primary" />
           <Link
             href={`/weekends/${activeWeekend.id}/pre-weekend`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#CB333B] px-4 text-xs font-medium text-white shadow-sm hover:bg-[#B02A31]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#CB333B] px-3.5 text-xs font-medium text-white shadow-sm hover:bg-[#B02A31]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[#F0B323]" />
-            7-Track Pre-Weekend Preparation
+            Full 7-Track Prep
           </Link>
-          <Button variant="outline" size="sm" onClick={handleExportNametagsCSV}>
-            <Download className="h-3.5 w-3.5" />
-            Nametag CSV
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleExportRoomingCSV}>
-            <Hotel className="h-3.5 w-3.5" />
-            Rooming List
-          </Button>
         </div>
       </div>
 
-      {/* Find a Weekend: Fuzzy Search Bar & Criteria Filters */}
-      <Card className="p-4 space-y-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          {/* Fuzzy Search Input */}
+      {/* TOP PRIORITY TASKS FOR UPCOMING WEEKEND (Immediately visible above the fold) */}
+      <Card accentStrip="red">
+        <CardHeader className="py-3 sm:py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <ClipboardCheck className="h-4 w-4 text-[#CB333B] shrink-0" />
+                Top Tasks for {activeTitleName} Weekend
+              </CardTitle>
+              <CardDescription>
+                {openWeekendTasksCount} open priority {openWeekendTasksCount === 1 ? 'task' : 'tasks'} • {completedWeekendTasksCount} of {weekendTasks.length} completed • Click any task to mark done
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" onClick={handleExportNametagsCSV}>
+                <Download className="h-3.5 w-3.5" />
+                Nametag CSV
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleExportRoomingCSV}>
+                <Hotel className="h-3.5 w-3.5" />
+                Rooming List
+              </Button>
+              <Link
+                href={`/weekends/${activeWeekend.id}/pre-weekend`}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#CB333B] hover:underline"
+              >
+                All {weekendTasks.length} Tasks <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-4">
+          {topPriorityTasks.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-gray-200 bg-[#FAFAF8] p-5 text-center text-xs text-[#53565A]/75">
+              No pre-weekend tasks logged for this Weekend yet. Open the{' '}
+              <Link
+                href={`/weekends/${activeWeekend.id}/pre-weekend`}
+                className="font-semibold text-[#CB333B] hover:underline"
+              >
+                7-Track Pre-Weekend Preparation Board
+              </Link>{' '}
+              to add tasks.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              {topPriorityTasks.map((task) => {
+                const isDone = task.status === 'completed';
+                const urgencyVariant =
+                  isDone
+                    ? 'emerald'
+                    : task.urgency === 'overdue' || task.urgency === 'critical'
+                      ? 'crimson'
+                      : task.urgency === 'warning'
+                        ? 'yellow'
+                        : 'teal';
+                const urgencyLabel = isDone
+                  ? 'Completed'
+                  : task.urgency === 'overdue'
+                    ? 'Overdue'
+                    : task.urgency === 'critical'
+                      ? 'Critical'
+                      : task.urgency === 'warning'
+                        ? 'Due Soon'
+                        : 'On Track';
+
+                return (
+                  <button
+                    key={task.id}
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() =>
+                      updatePreWeekendTaskStatus(task.id, isDone ? 'pending' : 'completed')
+                    }
+                    className={cn(
+                      'flex w-full items-start gap-2.5 rounded-xl border p-3 text-left transition-colors',
+                      canEdit ? 'cursor-pointer' : 'cursor-default',
+                      isDone
+                        ? 'border-emerald-200/70 bg-emerald-50/40'
+                        : task.urgency === 'overdue' || task.urgency === 'critical'
+                          ? 'border-[#CB333B]/30 bg-red-50/30 hover:bg-red-50/60'
+                          : 'border-gray-100 bg-[#FAFAF8] hover:border-[#CB333B]/35 hover:bg-white'
+                    )}
+                  >
+                    {isDone ? (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    ) : (
+                      <Circle className="mt-0.5 h-4 w-4 shrink-0 text-[#CB333B]/70" />
+                    )}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <p
+                          className={cn(
+                            'text-xs font-semibold sm:text-sm',
+                            isDone ? 'text-[#53565A]/60 line-through' : 'text-[#53565A]'
+                          )}
+                        >
+                          {task.title}
+                        </p>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Badge variant="slate" className="text-[10px]">
+                            T-{task.targetTMinusDays}d
+                          </Badge>
+                          <Badge variant={urgencyVariant} className="text-[10px]">
+                            {urgencyLabel}
+                          </Badge>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-[#53565A]/75 line-clamp-1">
+                        Assigned: <strong className="text-[#53565A]">{task.assignedCoupleName}</strong>
+                        {task.nonPillarRole ? ` (${task.nonPillarRole})` : ''}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Find a Weekend: Compact Fuzzy Search & Filters */}
+      <Card className="p-3.5 space-y-3">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#53565A]/50" />
             <Input
               aria-label="Fuzzy search Weekends by couple name, presenting team, or presenting priest"
               value={weekendSearch}
               onChange={(e) => setWeekendSearch(e.target.value)}
-              placeholder="Search Weekends (fuzzy): couple name, presenting team, presenting priest, month, or venue..."
+              placeholder="Search Weekends (fuzzy): couple name, presenting team, priest, month, or venue..."
               className="pl-10 pr-9"
             />
             {weekendSearch && (
@@ -436,8 +577,6 @@ export default function WeekendLifecyclePage() {
               </button>
             )}
           </div>
-
-          {/* Criteria Filters */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
             <span className="hidden xl:inline-flex items-center gap-1 text-xs font-medium text-[#53565A]/75">
               <Filter className="h-3.5 w-3.5 text-[#CB333B]" />
@@ -458,12 +597,11 @@ export default function WeekendLifecyclePage() {
               <option value="completed">Completed</option>
               <option value="planning">Planning</option>
             </Select>
-
             <Select
               aria-label="Filter Weekends by Presenting Team"
               value={weekendTeamFilter}
               onChange={(e) => setWeekendTeamFilter(e.target.value)}
-              className="w-full lg:w-auto lg:min-w-[185px] text-xs"
+              className="w-full lg:w-auto lg:min-w-[180px] text-xs"
             >
               <option value="all">All Presenting Teams</option>
               {presentingTeamOptions.map((teamName) => (
@@ -472,12 +610,11 @@ export default function WeekendLifecyclePage() {
                 </option>
               ))}
             </Select>
-
             <Select
               aria-label="Filter Weekends by Presenting Priest"
               value={weekendPriestFilter}
               onChange={(e) => setWeekendPriestFilter(e.target.value)}
-              className="w-full lg:w-auto lg:min-w-[185px] text-xs"
+              className="w-full lg:w-auto lg:min-w-[180px] text-xs"
             >
               <option value="all">All Presenting Priests</option>
               {presentingPriestOptions.map((priestName) => (
@@ -486,7 +623,6 @@ export default function WeekendLifecyclePage() {
                 </option>
               ))}
             </Select>
-
             {hasActiveWeekendFilter && (
               <Button
                 variant="ghost"
@@ -506,7 +642,6 @@ export default function WeekendLifecyclePage() {
           </div>
         </div>
 
-        {/* Matching Weekends Strip (shown whenever search or filters are active) */}
         {hasActiveWeekendFilter && (
           <div className="border-t border-gray-100 pt-3">
             <div className="mb-2 flex items-center justify-between text-xs text-[#53565A]/75">
@@ -585,7 +720,7 @@ export default function WeekendLifecyclePage() {
         )}
       </Card>
 
-      {/* Weekend Splash Banner: Filipino Couple (Upcoming) vs. Class Photo (Completed) */}
+      {/* Weekend Splash Banner (Compact, positioned below Priority Tasks) */}
       {(() => {
         const isCompleted = activeWeekend.status === 'completed';
         const daysUntil = getDaysUntilWeekend(activeWeekend.startDate);
@@ -609,7 +744,7 @@ export default function WeekendLifecyclePage() {
 
         return (
           <Card accentStrip={isCompleted ? 'teal' : 'red'} className="overflow-hidden">
-            <div className="relative h-56 w-full bg-[#F5F5F3] sm:h-64 md:h-72 lg:h-80">
+            <div className="relative h-44 w-full bg-[#F5F5F3] sm:h-52">
               {displayPhoto ? (
                 <img
                   src={displayPhoto}
@@ -622,49 +757,35 @@ export default function WeekendLifecyclePage() {
                 />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center">
-                  <Camera className="h-10 w-10 text-[#53565A]/40" />
-                  <p className="font-heading text-base font-semibold text-[#53565A]">
+                  <Camera className="h-8 w-8 text-[#53565A]/40" />
+                  <p className="font-heading text-sm font-semibold text-[#53565A]">
                     No Class Photo Loaded Yet for {titleName}
-                  </p>
-                  <p className="text-xs text-[#53565A]/75">
-                    Click &ldquo;Load Class Photo&rdquo; below to upload the batch group photo for this completed Weekend.
                   </p>
                 </div>
               )}
 
-              {/* Subtle bottom gradient overlay for crisp text legibility */}
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-900/80 via-slate-900/35 to-transparent p-5 text-white sm:p-6">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                  <div className="space-y-1">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-900/80 via-slate-900/35 to-transparent p-4 text-white sm:p-5">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                  <div className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                       {isCompleted ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00A3AD] px-3 py-0.5 text-xs font-semibold text-white shadow-xs">
-                          <Camera className="h-3.5 w-3.5" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00A3AD] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                          <Camera className="h-3 w-3" />
                           Weekend Completed • Class Photo
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0B323] px-3 py-0.5 text-xs font-semibold text-slate-900 shadow-xs">
-                          <Clock className="h-3.5 w-3.5 text-[#CB333B]" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0B323] px-2.5 py-0.5 text-[11px] font-semibold text-slate-900">
+                          <Clock className="h-3 w-3 text-[#CB333B]" />
                           {daysUntil} {daysUntil === 1 ? 'day' : 'days'} to {titleName} Weekend
                         </span>
                       )}
-                      {!isCompleted && activeWeekend.classPhotoUrl && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-xs">
-                          Class photo pre-loaded (displays once completed)
-                        </span>
-                      )}
                     </div>
-                    <h2 className="font-heading text-xl font-semibold tracking-tight text-white sm:text-2xl">
+                    <h2 className="font-heading text-lg font-semibold tracking-tight text-white sm:text-xl">
                       {titleName} Weekend — {activeWeekend.theme}
                     </h2>
-                    <p className="text-xs text-white/90">
-                      {activeWeekend.venueName} • {activeWeekend.startDate} to {activeWeekend.endDate}
-                    </p>
                   </div>
 
-                  {/* Invite, Class Photo Upload & Status Controls */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <InviteCoupleReligiousButton weekend={activeWeekend} variant="primary" />
                     <input
                       ref={classPhotoInputRef}
                       type="file"
