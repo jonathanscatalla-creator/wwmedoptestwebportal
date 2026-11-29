@@ -14,6 +14,7 @@ import {
   Unlink,
 } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui/primitives';
+import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { getWeddingMilestone } from '@/lib/utils';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
 import type { CommunityProfile } from '@/types/communio';
@@ -191,6 +192,7 @@ export function CoupleProfileCard({
         )}
 
         <div className="flex flex-wrap items-center gap-2">
+          <ChangeHistoryButton entryId={profile.id} entryLabel={profile.displayName} />
           {!profile.isClaimed && canEdit && (
             <Button
               size="sm"

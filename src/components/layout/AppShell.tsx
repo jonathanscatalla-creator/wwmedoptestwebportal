@@ -14,6 +14,7 @@ import {
   Crown,
   Eye,
   HeartHandshake,
+  History,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -58,6 +59,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { key: 'community', href: '/community', label: 'Pillar 3: Community', shortLabel: 'Community', icon: HeartHandshake },
   { key: 'structure', href: '/structure', label: 'Pillar 4: Structure', shortLabel: 'Structure', icon: Building2 },
   { key: 'library', href: '/library', label: 'Library', shortLabel: 'Library', icon: BookOpen },
+  { key: 'audit_log', href: '/audit-log', label: 'Audit Log', shortLabel: 'Audit', icon: History },
   { key: 'scheduler', href: '/scheduler', label: 'Calendar', shortLabel: 'Calendar', icon: CalendarDays },
   { key: 'team_portal', href: '/team-portal', label: 'Team Portal', shortLabel: 'Team', icon: HeartHandshake },
   { key: 'member_portal', href: '/member-portal', label: 'Member Portal', shortLabel: 'Schedules', icon: CalendarDays },
@@ -80,6 +82,7 @@ function getNavItemsForRole(role: UserRole, isClergyReligious = false): NavItem[
       'community',
       'structure',
       'library',
+      'audit_log',
       'scheduler',
     ];
     return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
@@ -92,6 +95,7 @@ function getNavItemsForRole(role: UserRole, isClergyReligious = false): NavItem[
       'community',
       'structure',
       'library',
+      ...(role === 'pillar_structure' ? (['audit_log'] as ModuleKey[]) : []),
       'scheduler',
     ];
     return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));

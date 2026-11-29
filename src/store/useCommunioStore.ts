@@ -89,12 +89,75 @@ function addMinutesToTime(hhmm: string, deltaMinutes: number): string {
 }
 
 import { getSwitchableRolesForAuthenticatedRole } from '@/lib/rbac';
+import {
+  computeAuditRecordHash,
+  type AuditAction,
+  type AuditLogEntry,
+} from '@/lib/audit-chain';
+
+function createNextAuditEntry(
+  existingLogs: AuditLogEntry[],
+  actor: string,
+  params: {
+    entity_type: string;
+    entry_id: string;
+    action: AuditAction;
+    old_data: Record<string, unknown> | null;
+    new_data: Record<string, unknown> | null;
+  }
+): AuditLogEntry {
+  const lastLog = existingLogs[existingLogs.length - 1];
+  const sequence_num = lastLog ? lastLog.sequence_num + 1 : 1;
+  const prev_hash = lastLog ? lastLog.record_hash : 'GENESIS';
+  const changed_at = new Date().toISOString();
+  const old_data = params.action === 'CREATE' ? null : params.old_data;
+  const new_data = params.action === 'DELETE' ? null : params.new_data;
+  const record_hash = computeAuditRecordHash({
+    sequence_num,
+    entry_id: params.entry_id,
+    action: params.action,
+    changed_by: actor,
+    changed_at,
+    old_data,
+    new_data,
+    prev_hash,
+  });
+
+  const entry: AuditLogEntry = {
+    id: `audit-${sequence_num}-${Date.now()}`,
+    sequence_num,
+    entity_type: params.entity_type,
+    entry_id: params.entry_id,
+    action: params.action,
+    changed_by: actor,
+    changed_at,
+    old_data,
+    new_data,
+    prev_hash,
+    record_hash,
+  };
+
+  if (typeof window !== 'undefined') {
+    fetch('/api/audit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    }).catch(() => {
+      // Offline PWA mode: hash-chained record remains persisted locally
+    });
+  }
+
+  return entry;
+}
 
 interface CommunioState {
   authenticatedRole: UserRole;
   activeRole: UserRole;
   setActiveRole: (role: UserRole) => void;
   resetActiveRoleToAuthenticated: () => void;
+
+  // Append-Only Tamper-Evident Cryptographic Audit Log (INSERT & SELECT only)
+  auditLogs: AuditLogEntry[];
 
   // Weekend Lifecycle (Pre-, On-Site, Post-)
   weekends: WeekendBatch[];
@@ -328,21 +391,55 @@ export const useCommunioStore = create<CommunioState>()(
       resetActiveRoleToAuthenticated: () =>
         set((state) => ({ activeRole: state.authenticatedRole })),
 
+      auditLogs: [],
+
       weekends: SEED_WEEKENDS,
       activeWeekendId: 'wknd-feb-27',
       setActiveWeekendId: (id) => set({ activeWeekendId: id }),
       updateWeekendClassPhoto: (weekendId, classPhotoUrl) =>
-        set((state) => ({
-          weekends: state.weekends.map((w) =>
+        set((state) => {
+          const prev = state.weekends.find((w) => w.id === weekendId);
+          const nextWeekends = state.weekends.map((w) =>
             w.id === weekendId ? { ...w, classPhotoUrl } : w
-          ),
-        })),
+          );
+          const next = nextWeekends.find((w) => w.id === weekendId);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                  entity_type: 'weekend',
+                  entry_id: weekendId,
+                  action: 'UPDATE',
+                  old_data: prev as unknown as Record<string, unknown>,
+                  new_data: next as unknown as Record<string, unknown>,
+                })
+              : null;
+          return {
+            weekends: nextWeekends,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
       updateWeekendStatus: (weekendId, status) =>
-        set((state) => ({
-          weekends: state.weekends.map((w) =>
+        set((state) => {
+          const prev = state.weekends.find((w) => w.id === weekendId);
+          const nextWeekends = state.weekends.map((w) =>
             w.id === weekendId ? { ...w, status } : w
-          ),
-        })),
+          );
+          const next = nextWeekends.find((w) => w.id === weekendId);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                  entity_type: 'weekend',
+                  entry_id: weekendId,
+                  action: 'UPDATE',
+                  old_data: prev as unknown as Record<string, unknown>,
+                  new_data: next as unknown as Record<string, unknown>,
+                })
+              : null;
+          return {
+            weekends: nextWeekends,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
 
       weekendTeams: SEED_WEEKEND_TEAMS,
       updateTeamAssignment: (weekendId, roleType, coupleOrPriestName, contactPhone) =>
@@ -365,15 +462,46 @@ export const useCommunioStore = create<CommunioState>()(
 
       candidates: [],
       addCandidate: (candidate) =>
-        set((state) => ({
-          candidates: [{ ...candidate, id: `cand-${Date.now()}` }, ...state.candidates],
-        })),
+        set((state) => {
+          const created: CandidateCouple = { ...candidate, id: `cand-${Date.now()}` };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'candidate',
+              entry_id: created.id,
+              action: 'CREATE',
+              old_data: null,
+              new_data: created as unknown as Record<string, unknown>,
+            }
+          );
+          return {
+            candidates: [created, ...state.candidates],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
       updateCandidatePayment: (id, regFeeStatus, amountPaid) =>
-        set((state) => ({
-          candidates: state.candidates.map((c) =>
+        set((state) => {
+          const prev = state.candidates.find((c) => c.id === id);
+          const nextCandidates = state.candidates.map((c) =>
             c.id === id ? { ...c, regFeeStatus, amountPaid } : c
-          ),
-        })),
+          );
+          const next = nextCandidates.find((c) => c.id === id);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                  entity_type: 'candidate',
+                  entry_id: id,
+                  action: 'UPDATE',
+                  old_data: prev as unknown as Record<string, unknown>,
+                  new_data: next as unknown as Record<string, unknown>,
+                })
+              : null;
+          return {
+            candidates: nextCandidates,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
       toggleCandidatePalanca: (id) =>
         set((state) => ({
           candidates: state.candidates.map((c) =>
@@ -387,13 +515,49 @@ export const useCommunioStore = create<CommunioState>()(
           ),
         })),
       updateCandidateRoom: (id, roomNumber) =>
-        set((state) => ({
-          candidates: state.candidates.map((c) => (c.id === id ? { ...c, roomNumber } : c)),
-        })),
+        set((state) => {
+          const prev = state.candidates.find((c) => c.id === id);
+          const nextCandidates = state.candidates.map((c) =>
+            c.id === id ? { ...c, roomNumber } : c
+          );
+          const next = nextCandidates.find((c) => c.id === id);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                  entity_type: 'candidate',
+                  entry_id: id,
+                  action: 'UPDATE',
+                  old_data: prev as unknown as Record<string, unknown>,
+                  new_data: next as unknown as Record<string, unknown>,
+                })
+              : null;
+          return {
+            candidates: nextCandidates,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
       updateCandidatePipelineStage: (id, pipelineStage) =>
-        set((state) => ({
-          candidates: state.candidates.map((c) => (c.id === id ? { ...c, pipelineStage } : c)),
-        })),
+        set((state) => {
+          const prev = state.candidates.find((c) => c.id === id);
+          const nextCandidates = state.candidates.map((c) =>
+            c.id === id ? { ...c, pipelineStage } : c
+          );
+          const next = nextCandidates.find((c) => c.id === id);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                  entity_type: 'candidate',
+                  entry_id: id,
+                  action: 'UPDATE',
+                  old_data: prev as unknown as Record<string, unknown>,
+                  new_data: next as unknown as Record<string, unknown>,
+                })
+              : null;
+          return {
+            candidates: nextCandidates,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
       toggleCandidateCheckIn: (id, field) =>
         set((state) => ({
           candidates: state.candidates.map((c) => (c.id === id ? { ...c, [field]: !c[field] } : c)),
@@ -659,28 +823,69 @@ export const useCommunioStore = create<CommunioState>()(
 
       libraryDocuments: SEED_LIBRARY_DOCUMENTS,
       addLibraryDocument: (doc) =>
-        set((state) => ({
-          libraryDocuments: [
+        set((state) => {
+          const created: LibraryDocument = {
+            ...doc,
+            id: `lib-${Date.now()}`,
+            updatedAt: new Date().toISOString().slice(0, 10),
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
             {
-              ...doc,
-              id: `lib-${Date.now()}`,
-              updatedAt: new Date().toISOString().slice(0, 10),
-            },
-            ...state.libraryDocuments,
-          ],
-        })),
+              entity_type: 'library_document',
+              entry_id: created.id,
+              action: 'CREATE',
+              old_data: null,
+              new_data: created as unknown as Record<string, unknown>,
+            }
+          );
+          return {
+            libraryDocuments: [created, ...state.libraryDocuments],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
       updateLibraryDocument: (id, patch) =>
-        set((state) => ({
-          libraryDocuments: state.libraryDocuments.map((d) =>
+        set((state) => {
+          const prev = state.libraryDocuments.find((d) => d.id === id);
+          const nextDocs = state.libraryDocuments.map((d) =>
             d.id === id
               ? { ...d, ...patch, updatedAt: new Date().toISOString().slice(0, 10) }
               : d
-          ),
-        })),
+          );
+          const next = nextDocs.find((d) => d.id === id);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                  entity_type: 'library_document',
+                  entry_id: id,
+                  action: 'UPDATE',
+                  old_data: prev as unknown as Record<string, unknown>,
+                  new_data: next as unknown as Record<string, unknown>,
+                })
+              : null;
+          return {
+            libraryDocuments: nextDocs,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
       deleteLibraryDocument: (id) =>
-        set((state) => ({
-          libraryDocuments: state.libraryDocuments.filter((d) => d.id !== id),
-        })),
+        set((state) => {
+          const prev = state.libraryDocuments.find((d) => d.id === id);
+          const auditEntry = prev
+            ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                entity_type: 'library_document',
+                entry_id: id,
+                action: 'DELETE',
+                old_data: prev as unknown as Record<string, unknown>,
+                new_data: null,
+              })
+            : null;
+          return {
+            libraryDocuments: state.libraryDocuments.filter((d) => d.id !== id),
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
 
       // Auth Session & Master ZET Onboarding (Master ZET credentials verified strictly server-side via /api/auth/login)
       isAuthenticated: false,
@@ -750,25 +955,53 @@ export const useCommunioStore = create<CommunioState>()(
       claimedProfileId: 'cp-master-zet',
       setClaimedProfileId: (id) => set({ claimedProfileId: id }),
       addCommunityProfile: (profile) =>
-        set((state) => ({
-          communityProfiles: [
+        set((state) => {
+          const created: CommunityProfile = {
+            ...profile,
+            approvalStatus: profile.approvalStatus ?? 'approved',
+            id: `cp-${Date.now()}`,
+            updatedAt: new Date().toISOString().slice(0, 10),
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
             {
-              ...profile,
-              approvalStatus: profile.approvalStatus ?? 'approved',
-              id: `cp-${Date.now()}`,
-              updatedAt: new Date().toISOString().slice(0, 10),
-            },
-            ...state.communityProfiles,
-          ],
-        })),
+              entity_type: 'community_profile',
+              entry_id: created.id,
+              action: 'CREATE',
+              old_data: null,
+              new_data: created as unknown as Record<string, unknown>,
+            }
+          );
+          return {
+            communityProfiles: [created, ...state.communityProfiles],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
       updateCommunityProfile: (id, patch) =>
-        set((state) => ({
-          communityProfiles: state.communityProfiles.map((p) =>
+        set((state) => {
+          const prev = state.communityProfiles.find((p) => p.id === id);
+          const nextProfiles = state.communityProfiles.map((p) =>
             p.id === id
               ? { ...p, ...patch, updatedAt: new Date().toISOString().slice(0, 10) }
               : p
-          ),
-        })),
+          );
+          const next = nextProfiles.find((p) => p.id === id);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                  entity_type: 'community_profile',
+                  entry_id: id,
+                  action: 'UPDATE',
+                  old_data: prev as unknown as Record<string, unknown>,
+                  new_data: next as unknown as Record<string, unknown>,
+                })
+              : null;
+          return {
+            communityProfiles: nextProfiles,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
       generateProfileClaimToken: (id) => {
         const token = generateClaimToken();
         const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
@@ -921,8 +1154,9 @@ export const useCommunioStore = create<CommunioState>()(
           ],
         })),
       reviewPillarSubmission: (id, decision, reviewNotes, reviewedBy) =>
-        set((state) => ({
-          pillarSubmissions: state.pillarSubmissions.map((sub) =>
+        set((state) => {
+          const prev = state.pillarSubmissions.find((sub) => sub.id === id);
+          const nextSubs = state.pillarSubmissions.map((sub) =>
             sub.id === id
               ? {
                   ...sub,
@@ -932,55 +1166,146 @@ export const useCommunioStore = create<CommunioState>()(
                   reviewedAt: new Date().toISOString(),
                 }
               : sub
-          ),
-        })),
+          );
+          const next = nextSubs.find((sub) => sub.id === id);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || reviewedBy, {
+                  entity_type: 'pillar_submission',
+                  entry_id: id,
+                  action: 'UPDATE',
+                  old_data: prev as unknown as Record<string, unknown>,
+                  new_data: next as unknown as Record<string, unknown>,
+                })
+              : null;
+          return {
+            pillarSubmissions: nextSubs,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
 
       // Presenting Team Assigned Weekend Scope & Minor Edits
       assignedWeekendIdForTeam: 'wknd-feb-27',
       setAssignedWeekendIdForTeam: (weekendId) =>
         set({ assignedWeekendIdForTeam: weekendId }),
       updateWeekendMinorDetails: (weekendId, patch) =>
-        set((state) => ({
-          weekends: state.weekends.map((w) =>
+        set((state) => {
+          const prev = state.weekends.find((w) => w.id === weekendId);
+          const nextWeekends = state.weekends.map((w) =>
             w.id === weekendId ? { ...w, ...patch } : w
-          ),
-        })),
+          );
+          const next = nextWeekends.find((w) => w.id === weekendId);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                  entity_type: 'weekend',
+                  entry_id: weekendId,
+                  action: 'UPDATE',
+                  old_data: prev as unknown as Record<string, unknown>,
+                  new_data: next as unknown as Record<string, unknown>,
+                })
+              : null;
+          return {
+            weekends: nextWeekends,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
       updateCandidateMinorDetails: (candidateId, patch) =>
-        set((state) => ({
-          candidates: state.candidates.map((c) =>
+        set((state) => {
+          const prev = state.candidates.find((c) => c.id === candidateId);
+          const nextCandidates = state.candidates.map((c) =>
             c.id === candidateId ? { ...c, ...patch } : c
-          ),
-        })),
+          );
+          const next = nextCandidates.find((c) => c.id === candidateId);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                  entity_type: 'candidate',
+                  entry_id: candidateId,
+                  action: 'UPDATE',
+                  old_data: prev as unknown as Record<string, unknown>,
+                  new_data: next as unknown as Record<string, unknown>,
+                })
+              : null;
+          return {
+            candidates: nextCandidates,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
 
       // Pillar 2: Weekend Presenting Teams (Discernment, Deeper, Workshopping, Rookie)
       presentingTeamsManifest: [],
       addPresentingTeamManifest: (item) =>
-        set((state) => ({
-          presentingTeamsManifest: [
+        set((state) => {
+          const created: PresentingTeamManifest = {
+            ...item,
+            id: `ptm-${Date.now()}`,
+            updatedAt: new Date().toISOString().slice(0, 10),
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
             {
-              ...item,
-              id: `ptm-${Date.now()}`,
-              updatedAt: new Date().toISOString().slice(0, 10),
-            },
-            ...state.presentingTeamsManifest,
-          ],
-        })),
+              entity_type: 'presenting_team',
+              entry_id: created.id,
+              action: 'CREATE',
+              old_data: null,
+              new_data: created as unknown as Record<string, unknown>,
+            }
+          );
+          return {
+            presentingTeamsManifest: [created, ...state.presentingTeamsManifest],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
       updatePresentingTeamStatus: (id, status) =>
-        set((state) => ({
-          presentingTeamsManifest: state.presentingTeamsManifest.map((m) =>
+        set((state) => {
+          const prev = state.presentingTeamsManifest.find((m) => m.id === id);
+          const nextManifest = state.presentingTeamsManifest.map((m) =>
             m.id === id
               ? { ...m, status, updatedAt: new Date().toISOString().slice(0, 10) }
               : m
-          ),
-        })),
+          );
+          const next = nextManifest.find((m) => m.id === id);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                  entity_type: 'presenting_team',
+                  entry_id: id,
+                  action: 'UPDATE',
+                  old_data: prev as unknown as Record<string, unknown>,
+                  new_data: next as unknown as Record<string, unknown>,
+                })
+              : null;
+          return {
+            presentingTeamsManifest: nextManifest,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
       updatePresentingTeamManifest: (id, patch) =>
-        set((state) => ({
-          presentingTeamsManifest: state.presentingTeamsManifest.map((m) =>
+        set((state) => {
+          const prev = state.presentingTeamsManifest.find((m) => m.id === id);
+          const nextManifest = state.presentingTeamsManifest.map((m) =>
             m.id === id
               ? { ...m, ...patch, updatedAt: new Date().toISOString().slice(0, 10) }
               : m
-          ),
-        })),
+          );
+          const next = nextManifest.find((m) => m.id === id);
+          const auditEntry =
+            prev && next
+              ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                  entity_type: 'presenting_team',
+                  entry_id: id,
+                  action: 'UPDATE',
+                  old_data: prev as unknown as Record<string, unknown>,
+                  new_data: next as unknown as Record<string, unknown>,
+                })
+              : null;
+          return {
+            presentingTeamsManifest: nextManifest,
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
       teamWorkshoppingLogs: [],
       addTeamWorkshoppingLog: (log) =>
         set((state) => ({

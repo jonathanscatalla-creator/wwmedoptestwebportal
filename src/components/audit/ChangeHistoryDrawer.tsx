@@ -1,0 +1,182 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  ArrowRight,
+  Clock,
+  Hash,
+  History,
+  ShieldCheck,
+  User,
+  X,
+} from 'lucide-react';
+import { Badge, Button } from '@/components/ui/primitives';
+import { useCommunioStore } from '@/store/useCommunioStore';
+import {
+  computeFieldDiffs,
+  formatAuditValue,
+  type AuditAction,
+} from '@/lib/audit-chain';
+
+interface ChangeHistoryButtonProps {
+  entryId: string;
+  entryLabel: string;
+  className?: string;
+}
+
+const ACTION_BADGE: Record<AuditAction, 'emerald' | 'yellow' | 'crimson'> = {
+  CREATE: 'emerald',
+  UPDATE: 'yellow',
+  DELETE: 'crimson',
+};
+
+export function ChangeHistoryButton({
+  entryId,
+  entryLabel,
+  className,
+}: ChangeHistoryButtonProps) {
+  const [open, setOpen] = useState(false);
+  const auditLogs = useCommunioStore((s) => s.auditLogs);
+
+  const entryLogs = auditLogs
+    .filter((l) => l.entry_id === entryId)
+    .sort((a, b) => b.sequence_num - a.sequence_num);
+
+  return (
+    <>
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen(true);
+        }}
+        title={`View cryptographic change history for ${entryLabel}`}
+        className={className}
+      >
+        <History className="h-3.5 w-3.5 text-[#00A3AD]" />
+        <span>History{entryLogs.length > 0 ? ` (${entryLogs.length})` : ''}</span>
+      </Button>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-xs"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Drawer Header */}
+            <div className="flex items-start justify-between gap-3 border-b border-gray-100 bg-[#FAFAF8] px-5 py-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Badge variant="teal">
+                    <ShieldCheck className="h-3 w-3" />
+                    SHA-256 Hash-Chained History
+                  </Badge>
+                  <Badge variant="slate">{entryLogs.length} changes</Badge>
+                </div>
+                <h2 className="mt-1.5 font-heading text-lg font-semibold text-[#53565A]">
+                  Change History — {entryLabel}
+                </h2>
+                <p className="text-xs text-[#53565A]/70 font-mono">
+                  entry_id: {entryId}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close Change History"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white text-[#53565A] hover:text-[#CB333B]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Chronological Diff Timeline */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              {entryLogs.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center">
+                  <History className="mx-auto h-8 w-8 text-[#53565A]/35" />
+                  <p className="mt-2 text-sm font-semibold text-[#53565A]">
+                    No recorded mutations yet
+                  </p>
+                  <p className="mt-1 text-xs text-[#53565A]/70">
+                    Every future create, edit, or delete on this entry will be recorded here with a before-and-after diff and cryptographic SHA-256 hash link.
+                  </p>
+                </div>
+              ) : (
+                entryLogs.map((log) => {
+                  const diffs = computeFieldDiffs(log.old_data, log.new_data);
+                  return (
+                    <div
+                      key={log.id}
+                      className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-4 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={ACTION_BADGE[log.action]}>{log.action}</Badge>
+                          <Badge variant="slate">Seq #{log.sequence_num}</Badge>
+                        </div>
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[#53565A]/75">
+                          <Clock className="h-3 w-3" />
+                          {new Date(log.changed_at).toUTCString()}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#53565A]/80">
+                        <span className="inline-flex items-center gap-1.5 font-medium">
+                          <User className="h-3.5 w-3.5 text-[#CB333B]" />
+                          {log.changed_by}
+                        </span>
+                        <span
+                          title={log.record_hash}
+                          className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 font-mono text-[10px] text-[#00777F] border border-gray-200"
+                        >
+                          <Hash className="h-2.5 w-2.5" />
+                          {log.record_hash.slice(0, 14)}…
+                        </span>
+                      </div>
+
+                      {/* Before & After Field Diff Table */}
+                      {diffs.length > 0 && (
+                        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+                          <div className="grid grid-cols-3 border-b border-gray-100 bg-gray-50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/70">
+                            <span>Field</span>
+                            <span>Before</span>
+                            <span>After</span>
+                          </div>
+                          <div className="divide-y divide-gray-100">
+                            {diffs.map((d) => (
+                              <div
+                                key={d.field}
+                                className="grid grid-cols-3 items-start gap-2 px-3 py-2 text-xs"
+                              >
+                                <span className="font-mono text-[11px] font-semibold text-[#53565A] break-all">
+                                  {d.field}
+                                </span>
+                                <span className="text-[#CB333B]/80 line-through break-words">
+                                  {formatAuditValue(d.oldValue)}
+                                </span>
+                                <span className="inline-flex items-start gap-1 font-medium text-emerald-700 break-words">
+                                  <ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-[#53565A]/40" />
+                                  {formatAuditValue(d.newValue)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

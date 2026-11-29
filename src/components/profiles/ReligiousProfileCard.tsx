@@ -12,6 +12,7 @@ import {
   Unlink,
 } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui/primitives';
+import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import {
   MEMBER_STATUS_LABELS,
   RELIGIOUS_VOCATION_LABELS,
@@ -150,6 +151,7 @@ export function ReligiousProfileCard({
               Edit
             </button>
           )}
+          <ChangeHistoryButton entryId={profile.id} entryLabel={profile.displayName} />
         </div>
       </div>
     </Card>

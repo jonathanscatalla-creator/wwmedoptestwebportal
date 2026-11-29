@@ -204,15 +204,22 @@ export default function PillarStructurePage() {
               Diocesan/Asian Secretariat safeguarding protocols, venue safe-environment audits, RA 10173 data privacy compliance, and confidential reporting logs.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-3">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[#53565A]/80">
               {passedAudits} of {safeguardingAudits.length} venue checklists verified.
             </span>
-            <Link href="/safeguarding" className="shrink-0">
-              <Button size="sm" variant="outline">
-                Open Safeguarding <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
+            <div className="flex gap-2">
+              <Link href="/audit-log">
+                <Button size="sm" variant="primary">
+                  Audit Log
+                </Button>
+              </Link>
+              <Link href="/safeguarding" className="shrink-0">
+                <Button size="sm" variant="outline">
+                  Safeguarding <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </div>

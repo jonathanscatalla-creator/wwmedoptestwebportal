@@ -29,6 +29,7 @@ export type ModuleKey =
   | 'secretariat'
   | 'messenger'
   | 'safeguarding'
+  | 'audit_log'
   | 'my_profile';
 
 export interface BoardProfile {

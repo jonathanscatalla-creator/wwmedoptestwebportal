@@ -34,6 +34,7 @@ import {
   getDaysUntilWeekend,
 } from '@/lib/utils';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
+import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import type { CandidateCouple } from '@/types/communio';
 
 export default function PresentingTeamPortalPage() {
@@ -403,14 +404,20 @@ export default function PresentingTeamPortalPage() {
                               {c.homeParish} {c.contactNumber ? `• ${c.contactNumber}` : ''}
                             </p>
                           </div>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => startEditingCouple(c)}
-                          >
-                            <Edit3 className="h-3.5 w-3.5" />
-                            Edit Details
-                          </Button>
+                          <div className="flex items-center gap-1.5">
+                            <ChangeHistoryButton
+                              entryId={c.id}
+                              entryLabel={formatCoupleName(c.husbandNickname, c.wifeNickname)}
+                            />
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => startEditingCouple(c)}
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                              Edit Details
+                            </Button>
+                          </div>
                         </div>
                         <div className="grid grid-cols-1 gap-2 text-xs text-[#53565A]/80 sm:grid-cols-3">
                           <p>

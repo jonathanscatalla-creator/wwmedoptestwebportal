@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/primitives';
 import { DocViewerModal } from '@/components/library/DocViewerModal';
 import { DocFormDrawer } from '@/components/library/DocFormDrawer';
+import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import {
@@ -425,6 +426,8 @@ export default function DocumentLibraryPage() {
                         >
                           <Download className="h-3.5 w-3.5" />
                         </a>
+
+                        <ChangeHistoryButton entryId={doc.id} entryLabel={doc.title} />
 
                         {canManageLibraryCategory(doc.category) && (
                           <>
