@@ -47,9 +47,14 @@ import {
 import { DOP_PARISHES } from '@/lib/parishes';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
+import {
+  MemberEventsCalendarModal,
+  type MemberPortalEventItem,
+} from '@/components/calendar/MemberEventsCalendarModal';
 import { SEED_WEEKENDS } from '@/lib/seed-data';
 import {
   formatCoupleName,
+  formatWeekendName,
   formatWeekendTitleName,
   getDaysUntilWeekend,
   getNextUpcomingWeekend,
@@ -87,13 +92,30 @@ export default function EncounteredMemberPortalPage() {
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const authEmail = useCommunioStore((s) => s.authEmail);
   const addCandidate = useCommunioStore((s) => s.addCandidate);
+  const ensureSundayTwinEventsForWeekend = useCommunioStore(
+    (s) => s.ensureSundayTwinEventsForWeekend
+  );
+
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarFocusEventId, setCalendarFocusEventId] = useState<string | null>(null);
+
+  const openCalendarPopup = (eventId?: string) => {
+    setCalendarFocusEventId(eventId ?? null);
+    setCalendarOpen(true);
+  };
+
+  // Ensure every upcoming Weekend has its linked 1:30 PM Pre-Salubong Enrichment & 3:30 PM Grand Salubong provisioned
+  useEffect(() => {
+    const upcoming = weekends.filter((w) => w.status !== 'completed');
+    upcoming.forEach((w) => ensureSundayTwinEventsForWeekend(w.id));
+  }, [weekends, ensureSundayTwinEventsForWeekend]);
 
   const myProfile =
     communityProfiles.find((p) => p.id === claimedProfileId) ?? communityProfiles[0];
   const nextUpcoming = getNextUpcomingWeekend(weekends);
   const daysToNext = nextUpcoming ? getDaysUntilWeekend(nextUpcoming.startDate) : null;
 
-  // Resolve the user's own Original Weekend (current ZET is from March 2019 / Batch #120)
+  // Resolve the user's own Original Weekend (current ZET is from WWME DOP MAR '19)
   const myOriginalWeekend = useMemo(() => {
     const allKnown = [
       ...weekends,
@@ -114,23 +136,26 @@ export default function EncounteredMemberPortalPage() {
     );
   }, [weekends, myProfile]);
 
-  // ---------------- 1. ALL UPCOMING DOP EVENTS (excluding completed weekends) ----------------
-  const upcomingDopEvents = useMemo(() => {
+  // ---------------- 1. ALL UPCOMING DOP EVENTS (including Pre-Salubong Enrichment & Grand Salubong) ----------------
+  const upcomingDopEvents = useMemo<MemberPortalEventItem[]>(() => {
     const upcomingWeekends = weekends.filter((w) => w.status !== 'completed');
     const upcomingWeekendIds = new Set(upcomingWeekends.map((w) => w.id));
     const completedWeekendIds = new Set(
       weekends.filter((w) => w.status === 'completed').map((w) => w.id)
     );
 
-    const weekendEntries = upcomingWeekends.map((w) => ({
+    const weekendEntries: MemberPortalEventItem[] = upcomingWeekends.map((w) => ({
       id: `wknd-${w.id}`,
-      kind: 'weekend' as const,
-      title: `${formatWeekendTitleName(w.startDate)} Weekend`,
+      kind: 'weekend',
+      title: `${formatWeekendName(w.startDate)} Weekend`,
       dateStr: w.startDate,
       endDateStr: w.endDate,
+      startDatetime: `${w.startDate}T08:00:00+08:00`,
+      endDatetime: `${w.endDate}T17:30:00+08:00`,
       venueName: w.venueName,
       subtitle: '',
       eventType: 'original_weekend',
+      linkedWeekendId: w.id,
       weekend: w,
     }));
 
@@ -140,10 +165,19 @@ export default function EncounteredMemberPortalPage() {
       'team_convention',
     ]);
 
-    const otherEvents = communityEvents
+    const otherEvents: MemberPortalEventItem[] = communityEvents
       .filter((ev) => {
         if (ev.linkedWeekendId && completedWeekendIds.has(ev.linkedWeekendId)) return false;
-        if (ev.linkedWeekendId && upcomingWeekendIds.has(ev.linkedWeekendId)) return false;
+        // Deduplicate only the parent original_weekend record; ALWAYS keep Sunday Pre-Salubong Enrichment & Grand Salubong!
+        if (
+          ev.eventType === 'original_weekend' &&
+          !ev.isPreSalubongEnrichment &&
+          !ev.isSundaySalubong &&
+          ev.linkedWeekendId &&
+          upcomingWeekendIds.has(ev.linkedWeekendId)
+        ) {
+          return false;
+        }
         if (EXCLUDED_MEMBER_EVENT_TYPES.has(ev.eventType)) return false;
         if (ev.targetAudience === 'board_only' || ev.targetAudience === 'teams_only') return false;
         if (ev.eventType === 'priest_convention' && myProfile?.entityType !== 'clergy_religious') {
@@ -153,19 +187,32 @@ export default function EncounteredMemberPortalPage() {
       })
       .map((ev) => ({
         id: ev.id,
-        kind: 'event' as const,
+        kind: 'event',
         title: ev.title,
         dateStr: ev.startDatetime.slice(0, 10),
         endDateStr: ev.endDatetime ? ev.endDatetime.slice(0, 10) : undefined,
+        startDatetime: ev.startDatetime,
+        endDatetime: ev.endDatetime || ev.startDatetime,
+        timeLabel: ev.isPreSalubongEnrichment
+          ? '1:30 PM – 3:15 PM'
+          : ev.isSundaySalubong
+          ? '3:30 PM – 5:30 PM'
+          : undefined,
         venueName: ev.venueName,
         subtitle: ev.topicOrModuleTitle || ev.description || '',
+        speakerOrFacilitator: ev.speakerOrFacilitator,
         eventType: ev.eventType,
+        linkedWeekendId: ev.linkedWeekendId,
+        isPreSalubongEnrichment: ev.isPreSalubongEnrichment,
+        isSundaySalubong: ev.isSundaySalubong,
         weekend: undefined,
       }));
 
-    return [...weekendEntries, ...otherEvents].sort((a, b) =>
-      a.dateStr.localeCompare(b.dateStr)
-    );
+    return [...weekendEntries, ...otherEvents].sort((a, b) => {
+      const dateCmp = a.dateStr.localeCompare(b.dateStr);
+      if (dateCmp !== 0) return dateCmp;
+      return a.startDatetime.localeCompare(b.startDatetime);
+    });
   }, [weekends, communityEvents, myProfile?.entityType]);
 
   // ---------------- 2. 10/10 DIALOGUE GENERATOR STATE ----------------
@@ -393,12 +440,22 @@ export default function EncounteredMemberPortalPage() {
                 <CalendarDays className="h-4 w-4 text-[#CB333B] shrink-0" />
                 Upcoming WWME DOP Events
               </CardTitle>
-              {nextUpcoming && daysToNext !== null && (
-                <Badge variant="yellow">
-                  <CalendarClock className="h-3.5 w-3.5 text-[#CB333B]" />
-                  {daysToNext} days to {formatWeekendTitleName(nextUpcoming.startDate)}
-                </Badge>
-              )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {nextUpcoming && daysToNext !== null && (
+                  <Badge variant="yellow">
+                    <CalendarClock className="h-3.5 w-3.5 text-[#CB333B]" />
+                    {daysToNext}d to {formatWeekendName(nextUpcoming.startDate)}
+                  </Badge>
+                )}
+                <button
+                  type="button"
+                  onClick={() => openCalendarPopup()}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#00A3AD]/40 bg-[#00A3AD]/10 px-2.5 py-1 text-[11px] font-semibold text-[#007a82] hover:bg-[#00A3AD]/20 transition-colors"
+                >
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  Month Calendar
+                </button>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto overscroll-contain p-3.5 sm:p-4 space-y-2">
@@ -408,31 +465,52 @@ export default function EncounteredMemberPortalPage() {
               </div>
             ) : (
               upcomingDopEvents.map((ev) => {
-                const badgeMeta = EVENT_TYPE_BADGE[ev.eventType] ?? EVENT_TYPE_BADGE.other;
+                const badgeMeta = ev.isPreSalubongEnrichment
+                  ? { label: '1:30 PM 📖 Pre-Salubong Enrichment', variant: 'teal' as const }
+                  : ev.isSundaySalubong
+                  ? { label: '3:30 PM 💒 Grand Salubong', variant: 'red' as const }
+                  : EVENT_TYPE_BADGE[ev.eventType] ?? EVENT_TYPE_BADGE.other;
+                const cardClass = ev.isPreSalubongEnrichment
+                  ? 'border-[#00A3AD]/35 bg-[#00A3AD]/[0.06] hover:border-[#00A3AD]/60'
+                  : ev.isSundaySalubong
+                  ? 'border-[#CB333B]/35 bg-amber-50/45 hover:border-[#CB333B]/60'
+                  : ev.kind === 'weekend'
+                  ? 'border-[#CB333B]/30 bg-red-50/35'
+                  : 'border-gray-100 bg-[#FAFAF8] hover:border-gray-200';
+
                 return (
                   <div
                     key={ev.id}
-                    className={`rounded-xl border p-3 transition-colors ${
-                      ev.kind === 'weekend'
-                        ? 'border-[#CB333B]/30 bg-red-50/35'
-                        : 'border-gray-100 bg-[#FAFAF8] hover:border-gray-200'
-                    }`}
+                    className={`rounded-xl border p-3 transition-colors ${cardClass}`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <h3 className="font-heading text-xs font-semibold text-[#53565A] sm:text-sm">
+                      <button
+                        type="button"
+                        onClick={() => openCalendarPopup(ev.id)}
+                        className="text-left font-heading text-xs font-semibold text-[#53565A] hover:text-[#CB333B] sm:text-sm cursor-pointer"
+                      >
                         {ev.title}
-                      </h3>
+                      </button>
                       <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                         <Badge variant={badgeMeta.variant} className="text-[10px]">
                           {badgeMeta.label}
                         </Badge>
+                        {(ev.isPreSalubongEnrichment || ev.isSundaySalubong) && (
+                          <button
+                            type="button"
+                            onClick={() => openCalendarPopup(ev.id)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#CB333B] px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-[#a82830] transition-colors"
+                          >
+                            RSVP
+                          </button>
+                        )}
                         <AddToCalendarButton
                           variant="compact"
                           event={{
                             id: ev.id,
                             title: ev.title,
-                            startDatetime: ev.dateStr,
-                            endDatetime: ev.endDateStr ?? ev.dateStr,
+                            startDatetime: ev.startDatetime,
+                            endDatetime: ev.endDatetime,
                             venueName: ev.venueName,
                             description: ev.subtitle,
                           }}
@@ -447,6 +525,7 @@ export default function EncounteredMemberPortalPage() {
                       <span className="truncate">
                         {ev.venueName} • {ev.dateStr}
                         {ev.endDateStr && ev.endDateStr !== ev.dateStr ? ` to ${ev.endDateStr}` : ''}
+                        {ev.timeLabel ? ` • ${ev.timeLabel}` : ''}
                       </span>
                     </p>
                     {ev.subtitle && (
@@ -812,6 +891,14 @@ export default function EncounteredMemberPortalPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Floating Interactive Month Calendar Pop-Up */}
+      <MemberEventsCalendarModal
+        open={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+        events={upcomingDopEvents}
+        initialEventId={calendarFocusEventId}
+      />
     </div>
   );
 }
