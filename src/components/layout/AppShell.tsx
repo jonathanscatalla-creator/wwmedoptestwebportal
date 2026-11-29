@@ -10,7 +10,6 @@ import {
   CalendarClock,
   CalendarDays,
   ClipboardCheck,
-  ClipboardList,
   Crown,
   Eye,
   HeartHandshake,
@@ -53,7 +52,6 @@ interface NavItem {
 const ALL_NAV_ITEMS: NavItem[] = [
   { key: 'overview', href: '/', label: 'Overview', shortLabel: 'Home', icon: LayoutDashboard },
   { key: 'zet_approvals', href: '/zet-approvals', label: 'ZET Approvals', shortLabel: 'Approvals', icon: ClipboardCheck },
-  { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Desk', shortLabel: 'Pillar', icon: ClipboardList },
   { key: 'weekend', href: '/weekend', label: 'Pillar 1: Weekend', shortLabel: 'Weekend', icon: CalendarClock },
   { key: 'teams', href: '/teams', label: 'Pillar 2: Teams', shortLabel: 'Teams', icon: Users },
   { key: 'community', href: '/community', label: 'Pillar 3: Community', shortLabel: 'Community', icon: HeartHandshake },
@@ -89,7 +87,7 @@ function getNavItemsForRole(role: UserRole, isClergyReligious = false): NavItem[
   }
   if (tier === 'pillar') {
     const keys: ModuleKey[] = [
-      'pillar_workspace',
+      'overview',
       'weekend',
       'teams',
       'community',

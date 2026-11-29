@@ -154,9 +154,9 @@ export default function PillarStructurePage() {
             <span className="text-xs text-[#53565A]/80">
               Current recorded net balance: <strong>₱{netBalance.toLocaleString('en-PH')}</strong> ({ledgerEntries.length} entries).
             </span>
-            <Link href="/pillar-workspace" className="shrink-0">
+            <Link href="/" className="shrink-0">
               <Button size="sm" variant="outline">
-                Pillar Desk <ArrowRight className="h-3.5 w-3.5" />
+                Overview <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
           </CardContent>
