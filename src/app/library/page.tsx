@@ -44,8 +44,7 @@ const WEEKEND_SET_CHIPS: Array<{ value: 'all_sets' | WeekendTalkSet; label: stri
   { value: 'all_sets', label: 'All Talks (1–12)' },
   { value: 'set_1', label: 'Set 1' },
   { value: 'set_2', label: 'Set 2' },
-  { value: 'set_3', label: 'Set 3 (Mentor)' },
-  { value: 'coordinating_couple', label: 'Coordinating Couple' },
+  { value: 'set_3', label: 'Set 3' },
 ];
 
 export default function DocumentLibraryPage() {
@@ -96,7 +95,10 @@ export default function DocumentLibraryPage() {
         if (doc.subCategory !== enrichmentFilter) return false;
       }
       if (activeTier === 'weekend_talk_mentality' && weekendSetFilter !== 'all_sets') {
-        if (doc.targetSet !== weekendSetFilter) return false;
+        const isTalk12CoPresented =
+          doc.talkNumber === 12 &&
+          (weekendSetFilter === 'set_2' || weekendSetFilter === 'set_3');
+        if (doc.targetSet !== weekendSetFilter && !isTalk12CoPresented) return false;
       }
       if (!q) return true;
       return (

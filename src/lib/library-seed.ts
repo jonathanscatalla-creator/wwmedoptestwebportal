@@ -16,7 +16,7 @@ export const TARGET_SET_LABELS: Record<WeekendTalkSet, string> = {
   all: 'Community-Wide / Love Circle (LCDJ)',
   set_1: 'Set 1 Presenting Couple',
   set_2: 'Set 2 Presenting Couple',
-  set_3: 'Set 3 (Mentor Team)',
+  set_3: 'Set 3 Presenting Couple',
   presenting_priest: 'Team Priest / Spiritual Director',
   coordinating_couple: 'Coordinating Couple & Community',
 };
