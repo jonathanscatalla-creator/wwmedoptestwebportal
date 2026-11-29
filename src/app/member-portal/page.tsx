@@ -330,30 +330,46 @@ export default function EncounteredMemberPortalPage() {
 
   return (
     <div className="space-y-4">
-      {/* Compact Encountered Member Strip (keeps 50/50 split prominent above the fold) */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white px-4 py-2.5 shadow-sm sm:px-5 sm:py-3">
-        <WwmeWatermark className="absolute -right-6 -top-10 h-32 w-32 opacity-40" />
-        <div className="relative flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-            <Badge variant="yellow" className="shrink-0">
-              <Heart className="h-3 w-3 text-[#CB333B]" />
-              WWME DOP
-            </Badge>
-            <h1 className="font-heading text-base font-semibold text-[#53565A] sm:text-lg">
-              Live Your Best Life in Love
-            </h1>
-            <span className="hidden lg:inline text-xs text-[#53565A]/70 truncate">
-              • Daily 10/10 Dialogue, Weekend schedules &amp; inviting
+      {/* Clickable Weekend Class Picture Banner -> User's Own Weekend Page */}
+      {myOriginalWeekend && (
+        <Link
+          href="/weekend"
+          onClick={() => setActiveWeekendId(myOriginalWeekend.id)}
+          className="group relative block h-28 sm:h-32 w-full overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 shadow-sm transition-all hover:border-[#CB333B]/50 hover:shadow-md"
+        >
+          <img
+            src={myOriginalWeekend.classPhotoUrl || '/images/wwme-aug26-class-photo.jpg'}
+            alt={`${formatWeekendTitleName(myOriginalWeekend.startDate)} Weekend Class Photo`}
+            className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-900/45 to-slate-950/60" />
+          <div className="absolute inset-0 flex items-end justify-between gap-3 p-3.5 sm:items-center sm:p-5 text-white">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#F0B323] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-900 shadow-xs">
+                  <Heart className="h-3 w-3 text-[#CB333B]" />
+                  {myProfile?.entityType === 'clergy_religious'
+                    ? 'My Original Weekend'
+                    : 'Our Original Weekend'}
+                  {myProfile?.batchNumber ? ` • Batch #${myProfile.batchNumber}` : ''}
+                </span>
+                <span className="hidden sm:inline text-[11px] font-medium text-white/85">
+                  {myOriginalWeekend.venueName} • {myOriginalWeekend.startDate}
+                </span>
+              </div>
+              <h1 className="font-heading text-base font-semibold tracking-tight text-white truncate sm:text-xl">
+                {formatWeekendTitleName(myOriginalWeekend.startDate)} Weekend — Live Your Best Life in Love
+              </h1>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#CB333B] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors group-hover:bg-[#B02A31]">
+              {myProfile?.entityType === 'clergy_religious'
+                ? 'My Weekend Page'
+                : 'Our Weekend Page'}
+              <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
             </span>
           </div>
-          <Link href="/my-profile" className="shrink-0">
-            <Button variant="primary" size="sm">
-              <UserCog className="h-3.5 w-3.5 text-[#F0B323]" />
-              {myProfile?.entityType === 'clergy_religious' ? 'Change My Profile' : 'Change Our Profile'}
-            </Button>
-          </Link>
-        </div>
-      </div>
+        </Link>
+      )}
 
       {/* PRIMARY 50/50 SPLIT LAYOUT: ALL UPCOMING DOP EVENTS & 10/10 DIALOGUE GENERATOR (Fits within 1 viewport) */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 items-start">
@@ -581,35 +597,6 @@ export default function EncounteredMemberPortalPage() {
               </div>
             </CardContent>
           </Card>
-
-          {/* Compact Mini-Banner Leading to User's Own Original Weekend Page */}
-          {myOriginalWeekend && (
-            <Link
-              href="/weekend"
-              onClick={() => setActiveWeekendId(myOriginalWeekend.id)}
-              className="group flex items-center justify-between gap-3 rounded-2xl border border-[#00A3AD]/30 bg-gradient-to-r from-[#00A3AD]/10 via-white to-[#F0B323]/12 px-4 py-3 shadow-xs transition-all hover:border-[#00A3AD]/60 hover:shadow-sm"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#00A3AD]/15 text-[#00777F]">
-                  <Sparkles className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#53565A] truncate">
-                    {myProfile?.entityType === 'clergy_religious'
-                      ? 'My Original Weekend'
-                      : 'Our Original Weekend'}
-                    {myProfile?.batchNumber ? ` • Batch #${myProfile.batchNumber}` : ` • ${formatWeekendTitleName(myOriginalWeekend.startDate)}`}
-                  </p>
-                  <p className="text-[11px] text-[#53565A]/75 truncate">
-                    View class photo, batch theme &amp; memories from {formatWeekendTitleName(myOriginalWeekend.startDate)} Weekend
-                  </p>
-                </div>
-              </div>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#00A3AD] px-3 py-1 text-[11px] font-semibold text-white transition-colors group-hover:bg-[#00868F]">
-                Open <ArrowRight className="h-3 w-3" />
-              </span>
-            </Link>
-          )}
         </div>
       </div>
 
