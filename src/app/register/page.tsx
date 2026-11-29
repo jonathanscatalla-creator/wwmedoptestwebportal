@@ -23,6 +23,7 @@ import {
   Select,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { ParishSelect } from '@/components/ui/ParishSelect';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatCoupleName } from '@/lib/utils';
 import { DOP_PARISHES, DOP_VICARIATES, isValidPhilippineMobile } from '@/lib/parishes';
@@ -392,13 +393,7 @@ function PublicRegisterContent() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-[#53565A]">Home Parish *</label>
-                <Select value={homeParish} onChange={(e) => setHomeParish(e.target.value)}>
-                  {DOP_PARISHES.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </Select>
+                <ParishSelect value={homeParish} onChange={setHomeParish} />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-[#53565A]">Vicariate *</label>

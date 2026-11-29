@@ -29,6 +29,7 @@ import {
   Textarea,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { ParishSelect } from '@/components/ui/ParishSelect';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { ROLE_METADATA, getDefaultRouteForRole } from '@/lib/rbac';
@@ -238,16 +239,7 @@ export default function ZetApprovalsPage() {
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-[#53565A]">Home Parish</label>
-                <Select
-                  value={applicantParish}
-                  onChange={(e) => setApplicantParish(e.target.value)}
-                >
-                  {DOP_PARISHES.map((parish) => (
-                    <option key={parish} value={parish}>
-                      {parish}
-                    </option>
-                  ))}
-                </Select>
+                <ParishSelect value={applicantParish} onChange={setApplicantParish} />
               </div>
               <div className="space-y-1 sm:col-span-2">
                 <label className="text-xs font-semibold text-[#53565A]">Appointment / Verification Notes</label>

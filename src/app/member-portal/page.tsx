@@ -32,9 +32,9 @@ import {
   CardHeader,
   CardTitle,
   Input,
-  Select,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { ParishSelect } from '@/components/ui/ParishSelect';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   COUPLE_ASPECT_LABELS,
@@ -690,16 +690,7 @@ export default function EncounteredMemberPortalPage() {
                   onChange={(e) => setRefContact(e.target.value)}
                   placeholder="Mobile Number or Email (+63...)"
                 />
-                <Select
-                  value={refParish}
-                  onChange={(e) => setRefParish(e.target.value)}
-                >
-                  {DOP_PARISHES.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </Select>
+                <ParishSelect value={refParish} onChange={setRefParish} />
                 <Button type="submit" variant="primary" size="sm" className="w-full">
                   <UserPlus className="h-4 w-4 text-[#F0B323]" />
                   Submit Referral

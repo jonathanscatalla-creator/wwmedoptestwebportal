@@ -13,7 +13,6 @@ export const DOP_PARISHES: string[] = [
   'Our Lady of the Abandoned Parish, Muntinlupa',
   'St. Jerome Emiliani & Sta. Susana Parish, Ayala Alabang',
   'St. James the Great Parish, Ayala Alabang',
-  'Other Parish (Outside Diocese of Parañaque)',
 ];
 
 export const DOP_VICARIATES: string[] = [

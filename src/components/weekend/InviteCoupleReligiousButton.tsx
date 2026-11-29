@@ -16,8 +16,8 @@ import {
   Badge,
   Button,
   Input,
-  Select,
 } from '@/components/ui/primitives';
+import { ParishSelect } from '@/components/ui/ParishSelect';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { DOP_PARISHES } from '@/lib/parishes';
 import { cn, formatCoupleName, formatWeekendTitleName } from '@/lib/utils';
@@ -314,16 +314,7 @@ export function InviteCoupleReligiousButton({
                     onChange={(e) => setContactInfo(e.target.value)}
                     placeholder="Mobile Number or Email (+63...)"
                   />
-                  <Select
-                    value={homeParish}
-                    onChange={(e) => setHomeParish(e.target.value)}
-                  >
-                    {DOP_PARISHES.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </Select>
+                  <ParishSelect value={homeParish} onChange={setHomeParish} />
                   <Button type="submit" variant="primary" size="sm" className="w-full">
                     <UserPlus className="h-4 w-4 text-[#F0B323]" />
                     Submit Referral

@@ -27,6 +27,7 @@ import {
   Textarea,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { ParishSelect } from '@/components/ui/ParishSelect';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { DOP_PARISHES } from '@/lib/parishes';
@@ -256,13 +257,7 @@ export default function PillarTeamsPage() {
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-[#53565A]">Home Parish</label>
-                <Select value={homeParish} onChange={(e) => setHomeParish(e.target.value)}>
-                  {DOP_PARISHES.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </Select>
+                <ParishSelect value={homeParish} onChange={setHomeParish} />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-[#53565A]">Formation Stage</label>
