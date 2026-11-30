@@ -681,6 +681,41 @@ export interface PillarInvitation {
   acceptedAt?: string;
 }
 
+// ==============================================================================
+// NET, ZET & Pillar Leadership Mandates & Historical/Pioneer Tenure Registry
+// ==============================================================================
+export type EcclesialLevel = 'NET' | 'ZET' | 'PILLAR';
+
+export type EcclesialPositionType =
+  | 'net_couple'
+  | 'net_priest'
+  | 'zet_couple'
+  | 'zet_priest'
+  | 'pillar_weekend'
+  | 'pillar_teams'
+  | 'pillar_community'
+  | 'pillar_structure';
+
+export interface EcclesialMandate {
+  id: string;
+  profileId: string;
+  leaderDisplayName: string; // Denormalized fallback for historical/pioneer entries
+  entityType: ProfileEntityType;
+  level: EcclesialLevel;
+  position: EcclesialPositionType;
+  zoneName: string; // e.g., 'Diocese of Parañaque' or 'National Secretariat (Philippines)'
+  termLabel: string; // e.g., '2024–2027 Current Mandate' or '1983–1986 Pioneer Mandate'
+  startDate: string; // YYYY-MM-DD
+  endDate?: string; // Undefined or future date => active
+  isPioneer: boolean;
+  isInMemoriam: boolean;
+  historicalNotes?: string;
+  recordedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+
 
 
 

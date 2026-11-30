@@ -4,12 +4,16 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import {
+  Award,
   CheckCircle2,
   Clock,
+  Crown,
+  Plus,
+  Search,
   ShieldCheck,
   UserCheck,
   UserPlus,
-  Users,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -21,85 +25,221 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
+import {
+  ECCLESIAL_POSITION_META,
+  isMandateCurrentlyActive,
+} from '@/lib/leadership-seed';
+import { ProfileDossierModal } from '@/components/leadership/ProfileDossierModal';
+import { EcclesialMandateModal } from '@/components/leadership/EcclesialMandateModal';
+import { formatWeekendName, fuzzyMatch } from '@/lib/utils';
+import type { CommunityProfile, EcclesialMandate } from '@/types/communio';
+
+type LeadershipFilter = 'all' | 'NET' | 'ZET' | 'PILLAR' | 'PIONEER_MEMORIAM';
 
 function MemberRosterVerificationContent() {
   const searchParams = useSearchParams();
   const initialTab = searchParams.get('tab') === 'pending' ? 'pending' : 'approved';
   const [tab, setTab] = useState<'approved' | 'pending'>(initialTab);
+  const [leadershipFilter, setLeadershipFilter] = useState<LeadershipFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [dossierProfile, setDossierProfile] = useState<CommunityProfile | null>(null);
+  const [historicalModalOpen, setHistoricalModalOpen] = useState(false);
 
   useEffect(() => {
     if (searchParams.get('tab') === 'pending') setTab('pending');
   }, [searchParams]);
 
   const { canManageProfiles, role } = usePermissions();
+  const activeRole = useCommunioStore((s) => s.activeRole);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
   const approvePendingProfile = useCommunioStore((s) => s.approvePendingProfile);
   const rejectPendingProfile = useCommunioStore((s) => s.rejectPendingProfile);
+
+  const canManageLeadership =
+    activeRole === 'zet_couple' ||
+    activeRole === 'zet_priest' ||
+    activeRole === 'pillar_structure';
+
+  const getMandatesForProfile = (p: CommunityProfile): EcclesialMandate[] =>
+    ecclesialMandates
+      .filter(
+        (m) =>
+          m.profileId === p.id ||
+          m.leaderDisplayName.toLowerCase() === p.displayName.toLowerCase()
+      )
+      .sort((a, b) => b.startDate.localeCompare(a.startDate));
 
   const pendingProfiles = useMemo(
     () => communityProfiles.filter((p) => p.approvalStatus === 'pending_review'),
     [communityProfiles]
   );
-  const approvedProfiles = useMemo(
-    () => communityProfiles.filter((p) => p.approvalStatus !== 'pending_review' && p.approvalStatus !== 'rejected'),
-    [communityProfiles]
-  );
+
+  const approvedProfiles = useMemo(() => {
+    return communityProfiles.filter((p) => {
+      if (p.approvalStatus === 'pending_review' || p.approvalStatus === 'rejected') {
+        return false;
+      }
+
+      const mandates = ecclesialMandates.filter(
+        (m) =>
+          m.profileId === p.id ||
+          m.leaderDisplayName.toLowerCase() === p.displayName.toLowerCase()
+      );
+
+      if (leadershipFilter === 'NET' && !mandates.some((m) => m.level === 'NET')) return false;
+      if (leadershipFilter === 'ZET' && !mandates.some((m) => m.level === 'ZET')) return false;
+      if (leadershipFilter === 'PILLAR' && !mandates.some((m) => m.level === 'PILLAR')) return false;
+      if (
+        leadershipFilter === 'PIONEER_MEMORIAM' &&
+        !mandates.some((m) => m.isPioneer || m.isInMemoriam)
+      ) {
+        return false;
+      }
+
+      if (searchQuery.trim()) {
+        const mandateText = mandates
+          .map(
+            (m) =>
+              `${ECCLESIAL_POSITION_META[m.position].label} ${m.zoneName} ${m.termLabel}`
+          )
+          .join(' ');
+        const haystack = `${p.displayName} ${p.homeParish} ${p.vicariate ?? ''} ${
+          p.originalWeekendDate ? formatWeekendName(p.originalWeekendDate) : ''
+        } ${mandateText}`;
+        if (!fuzzyMatch(haystack, searchQuery)) return false;
+      }
+
+      return true;
+    });
+  }, [communityProfiles, ecclesialMandates, leadershipFilter, searchQuery]);
 
   return (
     <div className="space-y-6">
       <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
         <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#CB333B]">
-              Diocese of Parañaque Member Roster &amp; Vetting
+              Diocese of Parañaque Member Roster, Vetting &amp; Leadership
             </p>
             <h1 className="mt-1 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
-              Community Roster &amp; Registration Review
+              Community Roster &amp; Leadership Directory
             </h1>
-            <p className="mt-1 text-sm text-[#53565A]/80">
-              Weekend Pillar reviews incoming Candidates; Continuity Pillar reviews Encountered Couples &amp; Clergy; ZET holds master approval authority.
+            <p className="mt-1 max-w-2xl text-sm text-[#53565A]/80">
+              Review incoming registrations and manage NET, ZET, Pillar Coordinator, and Pioneer leadership mandates for couples, priests, and religious.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
+              href="/leadership/hall-of-servants"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-4 py-2 text-xs font-bold text-amber-950 hover:bg-[#F0B323]/30 transition-colors"
+            >
+              <Crown className="h-3.5 w-3.5 text-[#CB333B]" />
+              Hall of Servants
+            </Link>
+            {canManageLeadership && (
+              <button
+                type="button"
+                onClick={() => setHistoricalModalOpen(true)}
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full bg-[#00A3AD] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#00868f] transition-colors"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Record Historical Leader / Pioneer
+              </button>
+            )}
+            <Link
               href="/register"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#CB333B] px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#B02A31]"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#CB333B] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#B02A31]"
             >
               <UserPlus className="h-3.5 w-3.5 text-[#F0B323]" />
-              Open Public /register
+              Public /register
             </Link>
           </div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setTab('pending')}
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
-            tab === 'pending'
-              ? 'bg-[#CB333B] text-white shadow-xs'
-              : 'border border-gray-200 bg-white text-[#53565A]'
-          }`}
-        >
-          <Clock className="h-3.5 w-3.5" />
-          Pending Verification ({pendingProfiles.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('approved')}
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
-            tab === 'approved'
-              ? 'bg-[#00A3AD] text-white shadow-xs'
-              : 'border border-gray-200 bg-white text-[#53565A]'
-          }`}
-        >
-          <UserCheck className="h-3.5 w-3.5" />
-          Verified Community Roster ({approvedProfiles.length})
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTab('approved')}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+              tab === 'approved'
+                ? 'bg-[#00A3AD] text-white shadow-xs'
+                : 'border border-gray-200 bg-white text-[#53565A]'
+            }`}
+          >
+            <UserCheck className="h-3.5 w-3.5" />
+            Verified Community Roster ({approvedProfiles.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('pending')}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+              tab === 'pending'
+                ? 'bg-[#CB333B] text-white shadow-xs'
+                : 'border border-gray-200 bg-white text-[#53565A]'
+            }`}
+          >
+            <Clock className="h-3.5 w-3.5" />
+            Pending Verification ({pendingProfiles.length})
+          </button>
+        </div>
+
+        {/* Leadership Quick Filters on Verified Tab */}
+        {tab === 'approved' && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'all', label: 'All Members' },
+                { id: 'ZET', label: '⛪ ZET' },
+                { id: 'NET', label: '🇵🇭 NET' },
+                { id: 'PILLAR', label: '🏛️ Pillars' },
+                { id: 'PIONEER_MEMORIAM', label: '🌟 Pioneers' },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setLeadershipFilter(f.id)}
+                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                  leadershipFilter === f.id
+                    ? 'bg-[#CB333B] text-white'
+                    : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+
+      {/* Fuzzy Search Bar (Verified Tab) */}
+      {tab === 'approved' && (
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search roster by couple or priest name, parish, NET/ZET/Pillar role, or Weekend..."
+            className="w-full rounded-xl border border-gray-200 bg-white pl-10 pr-9 py-2.5 text-xs shadow-2xs focus:border-[#00A3AD] focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#CB333B]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      )}
 
       {tab === 'pending' ? (
         pendingProfiles.length === 0 ? (
@@ -109,14 +249,14 @@ function MemberRosterVerificationContent() {
               No pending registrations awaiting review
             </p>
             <p className="text-xs text-[#53565A]/75">
-              When new couples, priests, or religious register at <code>/register</code>, they appear here for Weekend Pillar, Continuity Pillar, or ZET approval.
+              When new couples, priests, or religious register at <code>/register</code>, they appear here for Weekend Pillar, Community Pillar, or ZET approval.
             </p>
           </Card>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {pendingProfiles.map((p) => {
               const reviewerPillar =
-                p.memberStatus === 'candidate' ? 'Weekend Pillar' : 'Continuity Pillar';
+                p.memberStatus === 'candidate' ? 'Weekend Pillar' : 'Community Pillar';
               return (
                 <Card key={p.id} accentStrip="orange" className="p-5 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -134,7 +274,9 @@ function MemberRosterVerificationContent() {
                   <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3 text-xs space-y-1 text-[#53565A]/85">
                     <p>
                       <strong>Status:</strong> {MEMBER_STATUS_LABELS[p.memberStatus]}
-                      {p.batchNumber ? ` • Batch ${p.batchNumber}` : ''}
+                      {p.originalWeekendDate
+                        ? ` • ${formatWeekendName(p.originalWeekendDate)}`
+                        : ''}
                     </p>
                     <p>
                       <strong>Contact:</strong>{' '}
@@ -172,7 +314,7 @@ function MemberRosterVerificationContent() {
                     </div>
                   ) : (
                     <p className="text-[11px] text-[#53565A]/65">
-                      Signed in as <strong>{role}</strong> — approval is restricted to Weekend Pillar, Continuity Pillar, or ZET.
+                      Signed in as <strong>{role}</strong> — approval is restricted to Weekend Pillar, Community Pillar, or ZET.
                     </p>
                   )}
                 </Card>
@@ -180,27 +322,106 @@ function MemberRosterVerificationContent() {
             })}
           </div>
         )
+      ) : approvedProfiles.length === 0 ? (
+        <Card className="p-10 text-center space-y-2">
+          <Award className="mx-auto h-10 w-10 text-slate-300" />
+          <p className="font-heading text-sm font-semibold text-[#53565A]">
+            No verified members match this leadership filter or search.
+          </p>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {approvedProfiles.map((p) => (
-            <Card key={p.id} accentStrip="teal" className="p-5 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-heading text-base font-semibold text-[#53565A]">
-                  {p.displayName}
-                </h3>
-                <Badge variant="emerald">Verified</Badge>
-              </div>
-              <p className="text-xs text-[#53565A]/75">
-                {p.homeParish} {p.vicariate ? `• ${p.vicariate}` : ''}
-              </p>
-              <p className="text-xs text-[#00A3AD] font-medium">
-                {MEMBER_STATUS_LABELS[p.memberStatus]}
-                {p.batchNumber ? ` • Batch ${p.batchNumber}` : ''}
-              </p>
-            </Card>
-          ))}
+          {approvedProfiles.map((p) => {
+            const mandates = getMandatesForProfile(p);
+            return (
+              <Card key={p.id} accentStrip="teal" className="p-5 flex flex-col justify-between gap-3">
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-heading text-base font-semibold text-[#53565A]">
+                        {p.displayName}
+                      </h3>
+                      <p className="text-xs text-[#53565A]/75">
+                        {p.entityType === 'couple' ? 'Couple' : 'Priest / Religious'} • {p.homeParish}
+                        {p.vicariate ? ` (${p.vicariate})` : ''}
+                      </p>
+                    </div>
+                    <Badge variant="emerald">Verified</Badge>
+                  </div>
+
+                  {/* NET / ZET / Pillar / Pioneer / In Memoriam Badges */}
+                  {mandates.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      {mandates.slice(0, 3).map((m) => {
+                        const meta = ECCLESIAL_POSITION_META[m.position];
+                        const active = isMandateCurrentlyActive(m);
+                        const yr = `${m.startDate.slice(0, 4)}–${
+                          m.endDate ? m.endDate.slice(0, 4) : 'Now'
+                        }`;
+                        return (
+                          <span
+                            key={m.id}
+                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeBg} ${meta.badgeText}`}
+                          >
+                            {meta.icon} {active ? 'Active' : 'Past'} {meta.shortLabel} ({yr})
+                          </span>
+                        );
+                      })}
+                      {mandates.some((m) => m.isPioneer) && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-2 py-0.5 text-[10px] font-bold text-amber-950">
+                          🌟 Pioneer
+                        </span>
+                      )}
+                      {mandates.some((m) => m.isInMemoriam) && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-semibold text-purple-900">
+                          🕊️ In Loving Memory
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <p className="text-xs text-[#00A3AD] font-medium">
+                    {MEMBER_STATUS_LABELS[p.memberStatus]}
+                    {p.originalWeekendDate
+                      ? ` • ${formatWeekendName(p.originalWeekendDate)}`
+                      : ''}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
+                  <span className="text-[11px] text-slate-500">
+                    {mandates.length === 0
+                      ? 'No leadership mandates tagged'
+                      : `${mandates.length} leadership ${mandates.length === 1 ? 'mandate' : 'mandates'} recorded`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setDossierProfile(p)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#CB333B]/30 bg-red-50/50 px-3 py-1.5 text-[11px] font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
+                  >
+                    <Crown className="h-3.5 w-3.5" />
+                    {canManageLeadership ? 'Leadership & Mandates' : 'View Leadership Dossier'}
+                  </button>
+                </div>
+              </Card>
+            );
+          })}
         </div>
       )}
+
+      {/* Member Leadership Dossier Modal */}
+      <ProfileDossierModal
+        open={Boolean(dossierProfile)}
+        onClose={() => setDossierProfile(null)}
+        profile={dossierProfile}
+      />
+
+      {/* Record Historical Leader / Pioneer Modal */}
+      <EcclesialMandateModal
+        open={historicalModalOpen}
+        onClose={() => setHistoricalModalOpen(false)}
+        historicalMode
+      />
     </div>
   );
 }
@@ -218,4 +439,3 @@ export default function MemberRosterVerificationPage() {
     </Suspense>
   );
 }
-

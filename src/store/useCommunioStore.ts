@@ -82,6 +82,12 @@ import {
   SEED_PRE_WEEKEND_TASKS,
 } from '@/lib/pre-weekend';
 import { SEED_LIBRARY_DOCUMENTS } from '@/lib/library-seed';
+import type {
+  EcclesialLevel,
+  EcclesialMandate,
+  EcclesialPositionType,
+} from '@/types/communio';
+import { SEED_ECCLESIAL_MANDATES } from '@/lib/leadership-seed';
 import {
   CLEAN_SLATE_COMMUNITY_PROFILES,
   generateClaimToken,
@@ -273,6 +279,46 @@ interface CommunioState {
   ensureSundayTwinEventsForWeekend: (weekendId: string) => void;
   addSundayCommunityRsvp: (rsvp: Omit<SundayCommunityRsvp, 'id' | 'createdAt'>) => void;
   deleteSundayCommunityRsvp: (id: string) => void;
+
+  // NET, ZET & Pillar Leadership Mandates & Historical/Pioneer Tenure Registry
+  ecclesialMandates: EcclesialMandate[];
+  addEcclesialMandate: (mandate: Omit<EcclesialMandate, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateEcclesialMandate: (
+    id: string,
+    patch: Partial<Omit<EcclesialMandate, 'id' | 'createdAt'>>
+  ) => void;
+  deleteEcclesialMandate: (id: string) => void;
+  recordHistoricalLeader: (payload: {
+    displayName: string;
+    entityType: ProfileEntityType;
+    homeParish: string;
+    encounteredYear?: string;
+    level: EcclesialLevel;
+    position: EcclesialPositionType;
+    zoneName: string;
+    termLabel: string;
+    startDate: string;
+    endDate?: string;
+    isPioneer: boolean;
+    isInMemoriam: boolean;
+    historicalNotes?: string;
+  }) => string;
+  bulkImportEcclesialMandates: (
+    rows: Array<{
+      displayName: string;
+      entityType: ProfileEntityType;
+      homeParish?: string;
+      level: EcclesialLevel;
+      position: EcclesialPositionType;
+      zoneName: string;
+      termLabel: string;
+      startDate: string;
+      endDate?: string;
+      isPioneer: boolean;
+      isInMemoriam: boolean;
+      historicalNotes?: string;
+    }>
+  ) => number;
 
   // Pre-Weekend Orchestration Engine
   preWeekendTasks: PreWeekendTask[];
@@ -1152,6 +1198,223 @@ export const useCommunioStore = create<CommunioState>()(
           };
         }),
 
+      ecclesialMandates: SEED_ECCLESIAL_MANDATES,
+      addEcclesialMandate: (mandate) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const created: EcclesialMandate = {
+            ...mandate,
+            id: `mand-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            recordedBy: mandate.recordedBy || state.authEmail || state.activeRole,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'ecclesial_mandate',
+              entry_id: created.id,
+              action: 'CREATE',
+              old_data: null,
+              new_data: { ...created },
+            }
+          );
+          return {
+            ecclesialMandates: [created, ...state.ecclesialMandates],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      updateEcclesialMandate: (id, patch) =>
+        set((state) => {
+          const existing = state.ecclesialMandates.find((m) => m.id === id);
+          if (!existing) return state;
+          const updated: EcclesialMandate = {
+            ...existing,
+            ...patch,
+            updatedAt: new Date().toISOString(),
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'ecclesial_mandate',
+              entry_id: id,
+              action: 'UPDATE',
+              old_data: { ...existing },
+              new_data: { ...updated },
+            }
+          );
+          return {
+            ecclesialMandates: state.ecclesialMandates.map((m) => (m.id === id ? updated : m)),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      deleteEcclesialMandate: (id) =>
+        set((state) => {
+          const target = state.ecclesialMandates.find((m) => m.id === id);
+          const auditEntry = target
+            ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
+                entity_type: 'ecclesial_mandate',
+                entry_id: id,
+                action: 'DELETE',
+                old_data: { ...target },
+                new_data: null,
+              })
+            : null;
+          return {
+            ecclesialMandates: state.ecclesialMandates.filter((m) => m.id !== id),
+            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+          };
+        }),
+      recordHistoricalLeader: (payload) => {
+        const nowIso = new Date().toISOString();
+        const profileId = `cp-hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const mandateId = `mand-hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+        set((state) => {
+          const existingProfile = state.communityProfiles.find(
+            (p) => p.displayName.toLowerCase() === payload.displayName.trim().toLowerCase()
+          );
+          const resolvedProfileId = existingProfile?.id ?? profileId;
+
+          const newProfile: CommunityProfile | null = existingProfile
+            ? null
+            : {
+                id: resolvedProfileId,
+                entityType: payload.entityType,
+                displayName: payload.displayName.trim(),
+                homeParish: payload.homeParish.trim() || 'Diocese of Parañaque',
+                originalWeekendDate: payload.encounteredYear
+                  ? `${payload.encounteredYear}-01-01`
+                  : undefined,
+                memberStatus: payload.isInMemoriam ? 'inactive' : 'encountered',
+                isClaimed: false,
+                consentGiven: true,
+                consentTimestamp: nowIso,
+                directoryOptIn: true,
+                mediaOptIn: true,
+                updatedAt: nowIso.slice(0, 10),
+              };
+
+          const createdMandate: EcclesialMandate = {
+            id: mandateId,
+            profileId: resolvedProfileId,
+            leaderDisplayName: payload.displayName.trim(),
+            entityType: payload.entityType,
+            level: payload.level,
+            position: payload.position,
+            zoneName: payload.zoneName.trim() || 'Diocese of Parañaque',
+            termLabel: payload.termLabel.trim(),
+            startDate: payload.startDate,
+            endDate: payload.endDate?.trim() || undefined,
+            isPioneer: payload.isPioneer,
+            isInMemoriam: payload.isInMemoriam,
+            historicalNotes: payload.historicalNotes?.trim() || undefined,
+            recordedBy: state.authEmail || state.activeRole,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          };
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'ecclesial_mandate',
+              entry_id: mandateId,
+              action: 'CREATE',
+              old_data: null,
+              new_data: { ...createdMandate, historicalOnboarding: true },
+            }
+          );
+
+          return {
+            communityProfiles: newProfile
+              ? [newProfile, ...state.communityProfiles]
+              : state.communityProfiles,
+            ecclesialMandates: [createdMandate, ...state.ecclesialMandates],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+
+        return mandateId;
+      },
+      bulkImportEcclesialMandates: (rows) => {
+        if (rows.length === 0) return 0;
+        const nowIso = new Date().toISOString();
+        let importedCount = 0;
+
+        set((state) => {
+          const nextProfiles = [...state.communityProfiles];
+          const addedMandates: EcclesialMandate[] = [];
+
+          rows.forEach((row, idx) => {
+            const name = row.displayName.trim();
+            if (!name) return;
+
+            let profile = nextProfiles.find(
+              (p) => p.displayName.toLowerCase() === name.toLowerCase()
+            );
+            if (!profile) {
+              profile = {
+                id: `cp-imp-${Date.now()}-${idx}`,
+                entityType: row.entityType,
+                displayName: name,
+                homeParish: row.homeParish?.trim() || row.zoneName || 'Diocese of Parañaque',
+                memberStatus: row.isInMemoriam ? 'inactive' : 'encountered',
+                isClaimed: false,
+                consentGiven: true,
+                consentTimestamp: nowIso,
+                directoryOptIn: true,
+                mediaOptIn: true,
+                updatedAt: nowIso.slice(0, 10),
+              };
+              nextProfiles.unshift(profile);
+            }
+
+            addedMandates.push({
+              id: `mand-imp-${Date.now()}-${idx}`,
+              profileId: profile.id,
+              leaderDisplayName: name,
+              entityType: row.entityType,
+              level: row.level,
+              position: row.position,
+              zoneName: row.zoneName.trim() || 'Diocese of Parañaque',
+              termLabel: row.termLabel.trim() || `${row.startDate.slice(0, 4)} Mandate`,
+              startDate: row.startDate,
+              endDate: row.endDate?.trim() || undefined,
+              isPioneer: row.isPioneer,
+              isInMemoriam: row.isInMemoriam,
+              historicalNotes: row.historicalNotes?.trim() || undefined,
+              recordedBy: state.authEmail || state.activeRole,
+              createdAt: nowIso,
+              updatedAt: nowIso,
+            });
+            importedCount += 1;
+          });
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'ecclesial_mandate_bulk_import',
+              entry_id: `bulk-${Date.now()}`,
+              action: 'CREATE',
+              old_data: null,
+              new_data: { importedCount },
+            }
+          );
+
+          return {
+            communityProfiles: nextProfiles,
+            ecclesialMandates: [...addedMandates, ...state.ecclesialMandates],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+
+        return importedCount;
+      },
+
       preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
       updatePreWeekendTaskStatus: (id, status) =>
         set((state) => ({
@@ -1889,6 +2152,7 @@ export const useCommunioStore = create<CommunioState>()(
           eventRoleAssignments: SEED_EVENT_ROLES,
           sundayPrograms: SEED_SUNDAY_PROGRAMS,
           sundayCommunityRsvps: SEED_SUNDAY_RSVPS,
+          ecclesialMandates: SEED_ECCLESIAL_MANDATES,
           preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
           palancaManifests: [],
           prayerCouplePairings: [],
@@ -1902,7 +2166,7 @@ export const useCommunioStore = create<CommunioState>()(
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v18',
+      name: 'wwme-ph-portal-store-v19',
     }
   )
 );

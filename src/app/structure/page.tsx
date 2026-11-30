@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
+import { HistoricalMandatesCsvImportCard } from '@/components/leadership/HistoricalMandatesCsvImportCard';
 
 export default function PillarStructurePage() {
   const { canEditPillar, canAccessConfidentialVault } = usePermissions();
@@ -69,6 +70,11 @@ export default function PillarStructurePage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link href="/leadership/hall-of-servants">
+              <Button variant="outline" size="sm">
+                Hall of Servants <ArrowRight className="h-3.5 w-3.5 text-[#CB333B]" />
+              </Button>
+            </Link>
             <Link href="/audit-log">
               <Button variant="primary" size="sm">
                 Audit Log <ArrowRight className="h-4 w-4 text-[#F0B323]" />
@@ -216,6 +222,9 @@ export default function PillarStructurePage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Retroactive NET, ZET & Pillar Leadership CSV Bulk Import */}
+      <HistoricalMandatesCsvImportCard canManage={canManage} />
     </div>
   );
 }

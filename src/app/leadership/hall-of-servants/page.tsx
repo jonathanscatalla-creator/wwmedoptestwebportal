@@ -1,0 +1,394 @@
+'use client';
+
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  Award,
+  Calendar,
+  Crown,
+  Edit3,
+  MapPin,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
+import { useCommunioStore } from '@/store/useCommunioStore';
+import {
+  ECCLESIAL_POSITION_META,
+  isMandateCurrentlyActive,
+} from '@/lib/leadership-seed';
+import { EcclesialMandateModal } from '@/components/leadership/EcclesialMandateModal';
+import { fuzzyMatch } from '@/lib/utils';
+import type { EcclesialMandate } from '@/types/communio';
+
+type RegistryTab = 'NET' | 'ZET' | 'PILLAR' | 'PIONEER_MEMORIAM';
+
+export default function HallOfServantsPage() {
+  const activeRole = useCommunioStore((s) => s.activeRole);
+  const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
+  const deleteEcclesialMandate = useCommunioStore((s) => s.deleteEcclesialMandate);
+
+  const [activeTab, setActiveTab] = useState<RegistryTab>('ZET');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [zoneFilter, setZoneFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'alumnus'>('all');
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingMandate, setEditingMandate] = useState<EcclesialMandate | null>(null);
+
+  const canManage =
+    activeRole === 'zet_couple' ||
+    activeRole === 'zet_priest' ||
+    activeRole === 'pillar_structure';
+
+  const zoneOptions = useMemo(() => {
+    const zones = new Set<string>();
+    ecclesialMandates.forEach((m) => {
+      if (m.zoneName.trim()) zones.add(m.zoneName.trim());
+    });
+    return Array.from(zones).sort();
+  }, [ecclesialMandates]);
+
+  const tabCounts = useMemo(
+    () => ({
+      NET: ecclesialMandates.filter((m) => m.level === 'NET').length,
+      ZET: ecclesialMandates.filter((m) => m.level === 'ZET').length,
+      PILLAR: ecclesialMandates.filter((m) => m.level === 'PILLAR').length,
+      PIONEER_MEMORIAM: ecclesialMandates.filter((m) => m.isPioneer || m.isInMemoriam).length,
+    }),
+    [ecclesialMandates]
+  );
+
+  const filteredMandates = useMemo(() => {
+    return ecclesialMandates
+      .filter((m) => {
+        if (activeTab === 'NET' && m.level !== 'NET') return false;
+        if (activeTab === 'ZET' && m.level !== 'ZET') return false;
+        if (activeTab === 'PILLAR' && m.level !== 'PILLAR') return false;
+        if (activeTab === 'PIONEER_MEMORIAM' && !m.isPioneer && !m.isInMemoriam) return false;
+
+        if (zoneFilter !== 'all' && m.zoneName !== zoneFilter) return false;
+
+        const active = isMandateCurrentlyActive(m);
+        if (statusFilter === 'active' && !active) return false;
+        if (statusFilter === 'alumnus' && active) return false;
+
+        if (searchQuery.trim()) {
+          const meta = ECCLESIAL_POSITION_META[m.position];
+          const haystack = `${m.leaderDisplayName} ${meta.label} ${m.zoneName} ${m.termLabel} ${m.startDate} ${m.endDate ?? ''} ${m.historicalNotes ?? ''}`;
+          if (!fuzzyMatch(haystack, searchQuery)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.startDate.localeCompare(a.startDate));
+  }, [ecclesialMandates, activeTab, zoneFilter, statusFilter, searchQuery]);
+
+  // Helper to show multi-term journey on cards (e.g., ZET 1995-1998 -> NET 2004-2007)
+  const getOtherMandatesForLeader = (mandate: EcclesialMandate) => {
+    return ecclesialMandates.filter(
+      (other) =>
+        other.id !== mandate.id &&
+        (other.profileId === mandate.profileId ||
+          other.leaderDisplayName.toLowerCase() === mandate.leaderDisplayName.toLowerCase())
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Commemorative Header */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#CB333B]/20 bg-gradient-to-br from-[#CB333B] via-[#b52c34] to-[#8f1f26] p-6 text-white shadow-md sm:p-8">
+        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-2 max-w-3xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/roster"
+                className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white hover:bg-white/25 transition-colors"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Directory
+              </Link>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0B323] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-950">
+                <Crown className="h-3.5 w-3.5 text-[#CB333B]" />
+                WWME Philippines • Historical Tenure Registry
+              </span>
+            </div>
+            <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+              Hall of Servants — NET, ZET &amp; Pillar Leadership
+            </h1>
+            <p className="text-xs sm:text-sm text-white/90 leading-relaxed">
+              Honoring the married couples and ecclesial priests who answered the call to servant
+              leadership across National Ecclesial Teams (NET), Zone Ecclesial Teams (ZET), and
+              Diocesan Pillar Ministries — from our 1970s pioneers to today&apos;s active mandate.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingMandate(null);
+                  setModalOpen(true);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#F0B323] hover:bg-[#dfa419] px-4 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition-colors"
+              >
+                <Plus className="h-4 w-4 text-[#CB333B]" />
+                Record Historical Leader / Pioneer
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Segmented Tabs */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            { id: 'ZET', label: '⛪ Zone Ecclesial Teams (ZET - DOP)', count: tabCounts.ZET },
+            { id: 'NET', label: '🇵🇭 National Ecclesial Teams (NET)', count: tabCounts.NET },
+            { id: 'PILLAR', label: '🏛️ Pillar Coordinators', count: tabCounts.PILLAR },
+            {
+              id: 'PIONEER_MEMORIAM',
+              label: '🌟 Pioneer Circle & In Memoriam',
+              count: tabCounts.PIONEER_MEMORIAM,
+            },
+          ] as const
+        ).map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all ${
+                active
+                  ? 'bg-[#CB333B] text-white shadow-sm'
+                  : 'border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/40 hover:bg-red-50/30'
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  active ? 'bg-white/20 text-[#F0B323]' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Search & Filter Bar */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs flex flex-col gap-2.5 lg:flex-row lg:items-center">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search servant leaders by couple/priest name, mandate year, zone, or milestone..."
+            className="w-full rounded-xl border border-slate-200 bg-[#FAFAF8] pl-10 pr-9 py-2 text-xs focus:border-[#CB333B] focus:bg-white focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#CB333B]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={zoneFilter}
+            onChange={(e) => setZoneFilter(e.target.value)}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-[#53565A]"
+          >
+            <option value="all">All Zones / Jurisdictions</option>
+            {zoneOptions.map((z) => (
+              <option key={z} value={z}>
+                {z}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'alumnus')}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-[#53565A]"
+          >
+            <option value="all">All Mandates (Active &amp; Past)</option>
+            <option value="active">Currently Serving</option>
+            <option value="alumnus">Completed / Past Mandates</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Chronological Commemorative Cards */}
+      {filteredMandates.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <Award className="mx-auto h-10 w-10 text-slate-300 mb-2" />
+          <p className="text-sm font-semibold text-[#53565A]">
+            No leadership mandates match this filter yet.
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Try clearing a filter or record a historical leader or pioneer mandate.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {filteredMandates.map((m) => {
+            const meta = ECCLESIAL_POSITION_META[m.position];
+            const active = isMandateCurrentlyActive(m);
+            const otherTerms = getOtherMandatesForLeader(m);
+
+            return (
+              <article
+                key={m.id}
+                className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
+              >
+                {/* Passionate Red Top Ribbon with Joyful Yellow Mandate Label */}
+                <div className="flex items-center justify-between gap-2 bg-[#CB333B] px-4 py-2.5">
+                  <span className="font-heading text-xs font-bold tracking-wide text-[#F0B323]">
+                    Mandate: {m.termLabel}
+                  </span>
+                  {active ? (
+                    <span className="rounded-full bg-emerald-400/20 border border-emerald-300/40 px-2 py-0.5 text-[10px] font-bold text-emerald-100">
+                      Active
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white/90">
+                      Alumnus
+                    </span>
+                  )}
+                </div>
+
+                {/* Card Body */}
+                <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
+                  <div className="space-y-2.5">
+                    <div>
+                      <h2 className="font-heading text-base font-bold text-[#53565A]">
+                        {m.leaderDisplayName}
+                      </h2>
+                      <p className="mt-0.5 text-xs font-semibold text-[#CB333B]">
+                        {meta.icon} {meta.label}
+                      </p>
+                    </div>
+
+                    {/* Special Pioneer & In Memoriam Chips */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {m.isPioneer && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-950">
+                          🌟 Pioneer Leader
+                        </span>
+                      )}
+                      {m.isInMemoriam && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-purple-300 bg-purple-50 px-2.5 py-0.5 text-[10px] font-semibold text-purple-900">
+                          🕊️ In Loving Memory
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="space-y-1 text-[11px] text-slate-600">
+                      <p className="flex items-center gap-1.5">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
+                        <span>{m.zoneName}</span>
+                      </p>
+                      <p className="flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        <span>
+                          {m.startDate} to {m.endDate ?? 'Present'}
+                        </span>
+                      </p>
+                    </div>
+
+                    {m.historicalNotes && (
+                      <blockquote className="rounded-xl border-l-3 border-[#F0B323] bg-[#FAFAF8] px-3 py-2 text-xs italic leading-relaxed text-slate-700">
+                        &ldquo;{m.historicalNotes}&rdquo;
+                      </blockquote>
+                    )}
+
+                    {otherTerms.length > 0 && (
+                      <div className="rounded-lg bg-[#00A3AD]/8 border border-[#00A3AD]/20 px-2.5 py-1.5 text-[11px] text-[#007a82]">
+                        <span className="font-semibold inline-flex items-center gap-1">
+                          <Sparkles className="h-3 w-3" />
+                          Multi-Term Service:
+                        </span>{' '}
+                        {otherTerms
+                          .map(
+                            (o) =>
+                              `${ECCLESIAL_POSITION_META[o.position].shortLabel} (${o.startDate.slice(
+                                0,
+                                4
+                              )}–${o.endDate ? o.endDate.slice(0, 4) : 'Present'})`
+                          )
+                          .join(' ➔ ')}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Admin Footer */}
+                  {canManage && (
+                    <div className="flex items-center justify-end gap-1.5 border-t border-slate-100 pt-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingMandate(m);
+                          setModalOpen(true);
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:border-[#00A3AD] hover:text-[#007a82]"
+                      >
+                        <Edit3 className="h-3 w-3" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteEcclesialMandate(m.id)}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-500 hover:border-[#CB333B] hover:text-[#CB333B]"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Footer Cross-Link */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+        <span className="inline-flex items-center gap-1.5">
+          <Users className="h-4 w-4 text-[#00A3AD]" />
+          Need to tag an active couple or priest from the Community Directory?
+        </span>
+        <Link
+          href="/roster"
+          className="font-semibold text-[#CB333B] hover:underline"
+        >
+          Open Member Directory (/roster) →
+        </Link>
+      </div>
+
+      {/* Add / Edit Historical Leader Modal */}
+      <EcclesialMandateModal
+        open={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingMandate(null);
+        }}
+        editingMandate={editingMandate}
+        historicalMode={!editingMandate}
+      />
+    </div>
+  );
+}
