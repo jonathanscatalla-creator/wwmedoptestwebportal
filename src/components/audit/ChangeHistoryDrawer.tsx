@@ -39,7 +39,7 @@ export function ChangeHistoryButton({
   const auditLogs = useCommunioStore((s) => s.auditLogs);
 
   const entryLogs = auditLogs
-    .filter((l) => l.entry_id === entryId)
+    .filter((l) => l.entry_id === entryId || l.parent_record_id === entryId)
     .sort((a, b) => b.sequence_num - a.sequence_num);
 
   return (
@@ -56,7 +56,7 @@ export function ChangeHistoryButton({
         className={className}
       >
         <History className="h-3.5 w-3.5 text-[#00A3AD]" />
-        <span>History{entryLogs.length > 0 ? ` (${entryLogs.length})` : ''}</span>
+        <span>Change History{entryLogs.length > 0 ? ` (${entryLogs.length})` : ''}</span>
       </Button>
 
       {open && (
@@ -82,7 +82,7 @@ export function ChangeHistoryButton({
                   Change History — {entryLabel}
                 </h2>
                 <p className="break-all font-mono text-xs text-[#53565A]/70">
-                  entry_id: {entryId}
+                  record_id: {entryId}
                 </p>
               </div>
               <button
@@ -104,12 +104,13 @@ export function ChangeHistoryButton({
                     No recorded mutations yet
                   </p>
                   <p className="mt-1 break-words text-xs text-[#53565A]/70">
-                    Every future create, edit, or delete on this entry will be recorded here with a before-and-after diff and cryptographic SHA-256 hash link.
+                    Every create, update, or delete on this entry (including roster additions and removals) will be recorded here with a before-and-after diff and SHA-256 hash link.
                   </p>
                 </div>
               ) : (
                 entryLogs.map((log) => {
                   const diffs = computeFieldDiffs(log.old_data, log.new_data);
+                  const tabLabel = log.tab_name ?? log.entity_type;
                   return (
                     <div
                       key={log.id}
@@ -118,6 +119,10 @@ export function ChangeHistoryButton({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Badge variant={ACTION_BADGE[log.action]}>{log.action}</Badge>
+                          <Badge variant="slate">{tabLabel}</Badge>
+                          {log.parent_record_id === entryId && (
+                            <Badge variant="teal">Roster Change</Badge>
+                          )}
                           <Badge variant="slate">Seq #{log.sequence_num}</Badge>
                         </div>
                         <span className="inline-flex min-w-0 items-center gap-1 break-words text-[11px] text-[#53565A]/75">

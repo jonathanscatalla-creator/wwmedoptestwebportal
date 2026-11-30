@@ -4,7 +4,9 @@ export interface AuditLogEntry {
   id: string;
   sequence_num: number;
   entity_type: string;
+  tab_name?: string;
   entry_id: string;
+  parent_record_id?: string | null;
   action: AuditAction;
   changed_by: string;
   changed_at: string; // UTC ISO-8601 timestamp
@@ -47,10 +49,15 @@ export function canonicalJson(value: unknown): string {
 
 /**
  * Builds the exact pipe-delimited canonical pre-image for SHA-256 hashing.
+ * Includes sequence_num, tab_name, record_id (entry_id), parent_record_id, action,
+ * changed_by, changed_at, canonical JSON of old_data & new_data, and prev_hash.
  */
 export function buildAuditHashPayload(fields: {
   sequence_num: number;
+  tab_name?: string;
+  entity_type?: string;
   entry_id: string;
+  parent_record_id?: string | null;
   action: AuditAction;
   changed_by: string;
   changed_at: string;
@@ -60,7 +67,9 @@ export function buildAuditHashPayload(fields: {
 }): string {
   return [
     String(fields.sequence_num),
+    fields.tab_name ?? fields.entity_type ?? '',
     fields.entry_id,
+    fields.parent_record_id ?? '',
     fields.action,
     fields.changed_by,
     fields.changed_at,
@@ -167,7 +176,10 @@ export function sha256Hex(message: string): string {
 
 export function computeAuditRecordHash(fields: {
   sequence_num: number;
+  tab_name?: string;
+  entity_type?: string;
   entry_id: string;
+  parent_record_id?: string | null;
   action: AuditAction;
   changed_by: string;
   changed_at: string;
@@ -187,6 +199,17 @@ export function verifyAuditChain(
 
   for (let i = 0; i < sorted.length; i++) {
     const row = sorted[i];
+    const expectedSeq = i + 1;
+    if (row.sequence_num !== expectedSeq) {
+      return {
+        isIntact: false,
+        totalRecords: sorted.length,
+        brokenSequenceNum: row.sequence_num,
+        reason: `Missing or reordered sequence detected: expected #${expectedSeq}, found #${row.sequence_num}.`,
+        verifiedAt: new Date().toISOString(),
+      };
+    }
+
     if (row.prev_hash !== expectedPrevHash) {
       return {
         isIntact: false,

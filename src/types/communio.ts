@@ -46,18 +46,44 @@ export interface BoardProfile {
 
 export type WeekendStatus = 'planning' | 'active' | 'completed';
 
+export type WeekendFormat = 'Live-in 3-Day' | 'Compressed 2-Day' | 'Non-Live-in';
+export type WeekendSheetStatus = 'Planned' | 'Open' | 'Completed' | 'Cancelled';
+export type WeekendRosterRole =
+  | 'Team Couple'
+  | 'Team Priest'
+  | 'Head Couple'
+  | 'Presenting Couple'
+  | 'Weekender';
+export type WeekendRosterAttendance = 'Confirmed' | 'Pending' | 'Attended' | 'Cancelled';
+
 export interface WeekendBatch {
   id: string;
   batchNumber: number;
+  title?: string;
+  format?: WeekendFormat;
+  sheetStatus?: WeekendSheetStatus;
   theme?: string;
   venueName: string;
   venueAddress: string;
   startDate: string;
   endDate: string;
   status: WeekendStatus;
+  notes?: string;
+  createdAt?: string;
   classPhotoUrl?: string;
   driveFolderId?: string;
   driveFolderPath?: string;
+}
+
+export interface WeekendRosterEntry {
+  rosterId: string;
+  weekendId: string;
+  participantType: 'Couple' | 'Priest';
+  participantId: string;
+  participantName: string;
+  role: WeekendRosterRole;
+  attendanceStatus: WeekendRosterAttendance;
+  updatedAt: string;
 }
 
 export type TeamRoleType =

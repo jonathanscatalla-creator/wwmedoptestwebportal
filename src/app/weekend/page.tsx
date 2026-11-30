@@ -44,6 +44,7 @@ import {
   AddPastWeekendTriggerButton,
 } from '@/components/weekend/AddPastWeekendModal';
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
+import { WeekendSheetManager } from '@/components/weekend/WeekendSheetManager';
 import {
   cn,
   downloadCSV,
@@ -896,6 +897,9 @@ export default function WeekendLifecyclePage() {
           </div>
         )}
       </Card>
+
+      {/* Connected Google Sheet Weekends & Weekend_Rosters Manager + Change History */}
+      <WeekendSheetManager weekend={activeWeekend} canEdit={canEdit} />
 
       {/* Weekend Splash Banner (Compact, positioned below Priority Tasks) */}
       {(() => {

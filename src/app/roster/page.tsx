@@ -31,6 +31,7 @@ import {
 } from '@/lib/leadership-seed';
 import { ProfileDossierModal } from '@/components/leadership/ProfileDossierModal';
 import { EcclesialMandateModal } from '@/components/leadership/EcclesialMandateModal';
+import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { formatWeekendName, fuzzyMatch } from '@/lib/utils';
 import type { CommunityProfile, EcclesialMandate } from '@/types/communio';
 
@@ -389,11 +390,7 @@ function MemberRosterVerificationContent() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
-                  <span className="text-[11px] text-slate-500">
-                    {mandates.length === 0
-                      ? 'No leadership mandates tagged'
-                      : `${mandates.length} leadership ${mandates.length === 1 ? 'mandate' : 'mandates'} recorded`}
-                  </span>
+                  <ChangeHistoryButton entryId={p.id} entryLabel={p.displayName} />
                   <button
                     type="button"
                     onClick={() => setDossierProfile(p)}

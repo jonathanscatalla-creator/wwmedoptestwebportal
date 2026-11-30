@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { verifyAuditChain, type AuditLogEntry } from '@/lib/audit-chain';
 import {
-  verifyAuditChain,
-  type AuditLogEntry,
-} from '@/lib/audit-chain';
+  getSheetsConfig,
+  readAuditLogsFromSheet,
+} from '@/lib/google-sheets-server';
 
 function nodeSha256(payload: string): string {
   return createHash('sha256').update(payload, 'utf8').digest('hex');
@@ -12,20 +13,31 @@ function nodeSha256(payload: string): string {
 
 /**
  * POST /api/audit/verify
- * Recomputes the entire SHA-256 cryptographic hash chain on the server using node:crypto.
- * Flags the exact sequence_num if any historical record was tampered with or deleted.
+ * Recalculates the entire SHA-256 hash chain on the server using node:crypto.
+ * Reads directly from Google Sheets Audit_Logs when configured (or verifies submitted chain),
+ * confirming whether all records are intact or highlighting the exact tampered sequence_num.
  */
 export async function POST(request: Request) {
   try {
     const body = (await request.json().catch(() => ({}))) as {
       logs?: AuditLogEntry[];
+      preferSheet?: boolean;
       preferSupabase?: boolean;
     };
 
     let logsToVerify: AuditLogEntry[] = Array.isArray(body.logs) ? body.logs : [];
-    let source: 'supabase' | 'client_chain' = 'client_chain';
+    let source: 'google_sheets' | 'supabase' | 'client_chain' = 'client_chain';
 
-    if (body.preferSupabase && logsToVerify.length === 0) {
+    const { isConfigured } = getSheetsConfig();
+    if ((body.preferSheet || logsToVerify.length === 0) && isConfigured) {
+      const sheetLogs = await readAuditLogsFromSheet();
+      if (sheetLogs && sheetLogs.length > 0) {
+        logsToVerify = sheetLogs;
+        source = 'google_sheets';
+      }
+    }
+
+    if (source === 'client_chain' && body.preferSupabase && logsToVerify.length === 0) {
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
       const key =
         process.env.SUPABASE_SERVICE_ROLE_KEY ||

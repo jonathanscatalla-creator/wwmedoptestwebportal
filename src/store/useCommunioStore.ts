@@ -86,6 +86,11 @@ import type {
   EcclesialLevel,
   EcclesialMandate,
   EcclesialPositionType,
+  WeekendFormat,
+  WeekendRosterAttendance,
+  WeekendRosterEntry,
+  WeekendRosterRole,
+  WeekendSheetStatus,
 } from '@/types/communio';
 import { SEED_ECCLESIAL_MANDATES } from '@/lib/leadership-seed';
 import {
@@ -109,12 +114,47 @@ import {
   type AuditLogEntry,
 } from '@/lib/audit-chain';
 
+const SEED_WEEKEND_ROSTERS: WeekendRosterEntry[] = [
+  {
+    rosterId: 'ros-feb27-1',
+    weekendId: 'wknd-feb-27',
+    participantType: 'Couple',
+    participantId: 'cp-master-zet',
+    participantName: 'Jonathan❤️Eden',
+    role: 'Head Couple',
+    attendanceStatus: 'Confirmed',
+    updatedAt: '2026-11-30T08:00:00+08:00',
+  },
+  {
+    rosterId: 'ros-feb27-2',
+    weekendId: 'wknd-feb-27',
+    participantType: 'Priest',
+    participantId: 'cp-zet-priest',
+    participantName: 'Msgr. Rolly Agustin',
+    role: 'Team Priest',
+    attendanceStatus: 'Confirmed',
+    updatedAt: '2026-11-30T08:00:00+08:00',
+  },
+  {
+    rosterId: 'ros-mar19-1',
+    weekendId: 'wknd-mar-19',
+    participantType: 'Couple',
+    participantId: 'cp-master-zet',
+    participantName: 'Jonathan❤️Eden',
+    role: 'Weekender',
+    attendanceStatus: 'Attended',
+    updatedAt: '2019-03-17T18:00:00+08:00',
+  },
+];
+
 function createNextAuditEntry(
   existingLogs: AuditLogEntry[],
   actor: string,
   params: {
     entity_type: string;
+    tab_name?: string;
     entry_id: string;
+    parent_record_id?: string | null;
     action: AuditAction;
     old_data: Record<string, unknown> | null;
     new_data: Record<string, unknown> | null;
@@ -124,11 +164,16 @@ function createNextAuditEntry(
   const sequence_num = lastLog ? lastLog.sequence_num + 1 : 1;
   const prev_hash = lastLog ? lastLog.record_hash : 'GENESIS';
   const changed_at = new Date().toISOString();
+  const tab_name = params.tab_name ?? params.entity_type;
+  const parent_record_id = params.parent_record_id ?? null;
   const old_data = params.action === 'CREATE' ? null : params.old_data;
   const new_data = params.action === 'DELETE' ? null : params.new_data;
   const record_hash = computeAuditRecordHash({
     sequence_num,
+    tab_name,
+    entity_type: params.entity_type,
     entry_id: params.entry_id,
+    parent_record_id,
     action: params.action,
     changed_by: actor,
     changed_at,
@@ -141,7 +186,9 @@ function createNextAuditEntry(
     id: `audit-${sequence_num}-${Date.now()}`,
     sequence_num,
     entity_type: params.entity_type,
+    tab_name,
     entry_id: params.entry_id,
+    parent_record_id,
     action: params.action,
     changed_by: actor,
     changed_at,
@@ -319,6 +366,45 @@ interface CommunioState {
       historicalNotes?: string;
     }>
   ) => number;
+
+  // Connected Google Sheet Weekends & Weekend_Rosters Engine
+  weekendRosters: WeekendRosterEntry[];
+  createManagedWeekend: (payload: {
+    title: string;
+    format: WeekendFormat;
+    startDate: string;
+    endDate: string;
+    venueName: string;
+    venueAddress: string;
+    sheetStatus: WeekendSheetStatus;
+    notes?: string;
+  }) => string;
+  updateManagedWeekend: (
+    weekendId: string,
+    patch: Partial<{
+      title: string;
+      format: WeekendFormat;
+      startDate: string;
+      endDate: string;
+      venueName: string;
+      venueAddress: string;
+      sheetStatus: WeekendSheetStatus;
+      notes: string;
+    }>
+  ) => void;
+  assignWeekendRosterMember: (payload: {
+    weekendId: string;
+    participantType: 'Couple' | 'Priest';
+    participantId: string;
+    participantName: string;
+    role: WeekendRosterRole;
+    attendanceStatus: WeekendRosterAttendance;
+  }) => void;
+  updateWeekendRosterMember: (
+    rosterId: string,
+    patch: Partial<Pick<WeekendRosterEntry, 'role' | 'attendanceStatus'>>
+  ) => void;
+  removeWeekendRosterMember: (rosterId: string) => void;
 
   // Pre-Weekend Orchestration Engine
   preWeekendTasks: PreWeekendTask[];
@@ -1415,6 +1501,243 @@ export const useCommunioStore = create<CommunioState>()(
         return importedCount;
       },
 
+      weekendRosters: SEED_WEEKEND_ROSTERS,
+      createManagedWeekend: (payload) => {
+        const nowIso = new Date().toISOString();
+        const weekendId = `wknd-${Date.now()}`;
+        const weekendCode = formatWeekendName(payload.startDate);
+        const mappedStatus: WeekendBatch['status'] =
+          payload.sheetStatus === 'Completed'
+            ? 'completed'
+            : payload.sheetStatus === 'Open'
+            ? 'active'
+            : 'planning';
+
+        const created: WeekendBatch = {
+          id: weekendId,
+          batchNumber: Math.max(153, Date.now() % 10000),
+          title: payload.title.trim() || `${weekendCode} Weekend`,
+          format: payload.format,
+          sheetStatus: payload.sheetStatus,
+          venueName: payload.venueName.trim() || 'Venue TBA',
+          venueAddress: payload.venueAddress.trim() || 'Diocese of Parañaque / Tagaytay',
+          startDate: payload.startDate,
+          endDate: payload.endDate,
+          status: mappedStatus,
+          notes: payload.notes?.trim() || undefined,
+          createdAt: nowIso,
+        };
+
+        set((state) => {
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'Weekends',
+              tab_name: 'Weekends',
+              entry_id: weekendId,
+              parent_record_id: null,
+              action: 'CREATE',
+              old_data: null,
+              new_data: {
+                weekend_id: weekendId,
+                weekend_code: weekendCode,
+                title: created.title,
+                format: created.format,
+                start_date: created.startDate,
+                end_date: created.endDate,
+                venue_name: created.venueName,
+                venue_address: created.venueAddress,
+                status: payload.sheetStatus,
+                notes: created.notes ?? '',
+                created_at: nowIso,
+              },
+            }
+          );
+
+          return {
+            weekends: [created, ...state.weekends],
+            activeWeekendId: weekendId,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+
+        if (typeof window !== 'undefined') {
+          fetch('/api/sheets/weekends', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              operation: 'weekend_mutation',
+              action: 'CREATE',
+              record_id: weekendId,
+              weekendRow: {
+                weekend_id: weekendId,
+                weekend_code: weekendCode,
+                title: created.title ?? weekendCode,
+                format: payload.format,
+                start_date: payload.startDate,
+                end_date: payload.endDate,
+                venue_name: created.venueName,
+                venue_address: created.venueAddress,
+                status: payload.sheetStatus,
+                notes: created.notes ?? '',
+                created_at: nowIso,
+              },
+              new_data: { ...created, weekend_code: weekendCode },
+            }),
+          }).catch(() => {});
+        }
+
+        return weekendId;
+      },
+      updateManagedWeekend: (weekendId, patch) =>
+        set((state) => {
+          const existing = state.weekends.find((w) => w.id === weekendId);
+          if (!existing) return state;
+
+          const nextSheetStatus = patch.sheetStatus ?? existing.sheetStatus;
+          const nextStatus: WeekendBatch['status'] = nextSheetStatus
+            ? nextSheetStatus === 'Completed'
+              ? 'completed'
+              : nextSheetStatus === 'Open'
+              ? 'active'
+              : 'planning'
+            : existing.status;
+
+          const updated: WeekendBatch = {
+            ...existing,
+            ...patch,
+            status: nextStatus,
+          };
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'Weekends',
+              tab_name: 'Weekends',
+              entry_id: weekendId,
+              parent_record_id: null,
+              action: 'UPDATE',
+              old_data: { ...existing },
+              new_data: { ...updated },
+            }
+          );
+
+          return {
+            weekends: state.weekends.map((w) => (w.id === weekendId ? updated : w)),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      assignWeekendRosterMember: (payload) => {
+        const nowIso = new Date().toISOString();
+        const rosterId = `ros-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const entry: WeekendRosterEntry = {
+          rosterId,
+          weekendId: payload.weekendId,
+          participantType: payload.participantType,
+          participantId: payload.participantId,
+          participantName: payload.participantName,
+          role: payload.role,
+          attendanceStatus: payload.attendanceStatus,
+          updatedAt: nowIso,
+        };
+
+        set((state) => {
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'Weekend_Rosters',
+              tab_name: 'Weekend_Rosters',
+              entry_id: rosterId,
+              parent_record_id: payload.weekendId,
+              action: 'CREATE',
+              old_data: null,
+              new_data: { ...entry },
+            }
+          );
+          return {
+            weekendRosters: [entry, ...state.weekendRosters],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+
+        if (typeof window !== 'undefined') {
+          fetch('/api/sheets/weekends', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              operation: 'roster_mutation',
+              action: 'CREATE',
+              record_id: rosterId,
+              parent_record_id: payload.weekendId,
+              rosterRow: {
+                roster_id: rosterId,
+                weekend_id: payload.weekendId,
+                participant_type: payload.participantType,
+                participant_id: payload.participantId,
+                role: payload.role,
+                attendance_status: payload.attendanceStatus,
+                updated_at: nowIso,
+              },
+              new_data: { ...entry },
+            }),
+          }).catch(() => {});
+        }
+      },
+      updateWeekendRosterMember: (rosterId, patch) =>
+        set((state) => {
+          const existing = state.weekendRosters.find((r) => r.rosterId === rosterId);
+          if (!existing) return state;
+          const updated: WeekendRosterEntry = {
+            ...existing,
+            ...patch,
+            updatedAt: new Date().toISOString(),
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'Weekend_Rosters',
+              tab_name: 'Weekend_Rosters',
+              entry_id: rosterId,
+              parent_record_id: existing.weekendId,
+              action: 'UPDATE',
+              old_data: { ...existing },
+              new_data: { ...updated },
+            }
+          );
+          return {
+            weekendRosters: state.weekendRosters.map((r) =>
+              r.rosterId === rosterId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      removeWeekendRosterMember: (rosterId) =>
+        set((state) => {
+          const target = state.weekendRosters.find((r) => r.rosterId === rosterId);
+          if (!target) return state;
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'Weekend_Rosters',
+              tab_name: 'Weekend_Rosters',
+              entry_id: rosterId,
+              parent_record_id: target.weekendId,
+              action: 'DELETE',
+              old_data: { ...target },
+              new_data: null,
+            }
+          );
+          return {
+            weekendRosters: state.weekendRosters.filter((r) => r.rosterId !== rosterId),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+
       preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
       updatePreWeekendTaskStatus: (id, status) =>
         set((state) => ({
@@ -2153,6 +2476,7 @@ export const useCommunioStore = create<CommunioState>()(
           sundayPrograms: SEED_SUNDAY_PROGRAMS,
           sundayCommunityRsvps: SEED_SUNDAY_RSVPS,
           ecclesialMandates: SEED_ECCLESIAL_MANDATES,
+          weekendRosters: SEED_WEEKEND_ROSTERS,
           preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
           palancaManifests: [],
           prayerCouplePairings: [],
@@ -2166,7 +2490,7 @@ export const useCommunioStore = create<CommunioState>()(
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v19',
+      name: 'wwme-ph-portal-store-v20',
     }
   )
 );

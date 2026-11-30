@@ -39,6 +39,7 @@ import { SEED_WEEKEND_TEAMS, SEED_WEEKENDS } from '@/lib/seed-data';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
+import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { formatWeekendName, formatWeekendTitleName, getNextUpcomingWeekend } from '@/lib/utils';
 import type { TeamRoleType } from '@/types/communio';
 
@@ -343,6 +344,11 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
               </option>
             ))}
           </Select>
+          <ChangeHistoryButton
+            entryId={weekend.id}
+            entryLabel={formatWeekendName(weekend.startDate)}
+            className="border border-[#00A3AD]/35 bg-[#00A3AD]/10 text-[#007a82]"
+          />
           <Button size="sm" variant="outline" onClick={handleCopyShareLink}>
             {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
             {copiedLink ? 'Link Copied!' : 'Share Page'}

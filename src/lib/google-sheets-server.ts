@@ -1,0 +1,376 @@
+import { createHash, createSign } from 'node:crypto';
+import {
+  buildAuditHashPayload,
+  canonicalJson,
+  type AuditAction,
+  type AuditLogEntry,
+} from '@/lib/audit-chain';
+
+export const DEFAULT_SPREADSHEET_ID = '1tC1xQafdNBzkeD7PRVjUK5OjXYob3QVsbBBuv4rfCM8';
+
+export const REQUIRED_TABS: Record<string, string[]> = {
+  Weekends: [
+    'weekend_id',
+    'weekend_code',
+    'title',
+    'format',
+    'start_date',
+    'end_date',
+    'venue_name',
+    'venue_address',
+    'status',
+    'notes',
+    'created_at',
+  ],
+  Weekend_Rosters: [
+    'roster_id',
+    'weekend_id',
+    'participant_type',
+    'participant_id',
+    'role',
+    'attendance_status',
+    'updated_at',
+  ],
+  Audit_Logs: [
+    'sequence_num',
+    'tab_name',
+    'record_id',
+    'parent_record_id',
+    'action',
+    'changed_by',
+    'changed_at',
+    'old_data',
+    'new_data',
+    'prev_hash',
+    'record_hash',
+  ],
+};
+
+function base64UrlEncode(input: string | Buffer): string {
+  return Buffer.from(input)
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
+}
+
+export function nodeSha256Hex(payload: string): string {
+  return createHash('sha256').update(payload, 'utf8').digest('hex');
+}
+
+export function getSheetsConfig() {
+  const spreadsheetId =
+    process.env.GOOGLE_SHEETS_SPREADSHEET_ID || DEFAULT_SPREADSHEET_ID;
+  const serviceEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || '';
+  const privateKey = (process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || '').replace(
+    /\\n/g,
+    '\n'
+  );
+  const isConfigured = Boolean(spreadsheetId && serviceEmail && privateKey);
+  return { spreadsheetId, serviceEmail, privateKey, isConfigured };
+}
+
+async function getGoogleAccessToken(): Promise<string | null> {
+  const { serviceEmail, privateKey, isConfigured } = getSheetsConfig();
+  if (!isConfigured) return null;
+
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = base64UrlEncode(
+    JSON.stringify({
+      iss: serviceEmail,
+      scope: 'https://www.googleapis.com/auth/spreadsheets',
+      aud: 'https://oauth2.googleapis.com/token',
+      exp: now + 3600,
+      iat: now,
+    })
+  );
+
+  const unsigned = `${header}.${claim}`;
+  const signer = createSign('RSA-SHA256');
+  signer.update(unsigned);
+  signer.end();
+  const signature = base64UrlEncode(signer.sign(privateKey));
+  const assertion = `${unsigned}.${signature}`;
+
+  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }),
+  });
+
+  if (!tokenRes.ok) return null;
+  const json = (await tokenRes.json()) as { access_token?: string };
+  return json.access_token ?? null;
+}
+
+async function sheetsFetch<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<T | null> {
+  const token = await getGoogleAccessToken();
+  if (!token) return null;
+
+  const { spreadsheetId } = getSheetsConfig();
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}${path}`;
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      ...(options.headers ?? {}),
+    },
+  });
+
+  if (!res.ok) return null;
+  return (await res.json()) as T;
+}
+
+/**
+ * Ensures Weekends, Weekend_Rosters, and Audit_Logs tabs exist in the connected Sheet
+ * with their exact header rows, leaving existing Couples/Priests tabs untouched.
+ */
+export async function ensureRequiredSheetTabs(): Promise<{
+  synced: boolean;
+  createdTabs: string[];
+}> {
+  const meta = await sheetsFetch<{
+    sheets?: Array<{ properties?: { title?: string } }>;
+  }>('?fields=sheets.properties.title');
+
+  if (!meta) return { synced: false, createdTabs: [] };
+
+  const existingTitles = new Set(
+    (meta.sheets ?? []).map((s) => s.properties?.title ?? '').filter(Boolean)
+  );
+  const missingTabs = Object.keys(REQUIRED_TABS).filter((t) => !existingTitles.has(t));
+
+  if (missingTabs.length > 0) {
+    await sheetsFetch(':batchUpdate', {
+      method: 'POST',
+      body: JSON.stringify({
+        requests: missingTabs.map((title) => ({
+          addSheet: { properties: { title } },
+        })),
+      }),
+    });
+
+    for (const tab of missingTabs) {
+      const headers = REQUIRED_TABS[tab];
+      await sheetsFetch(
+        `/values/${encodeURIComponent(`${tab}!A1`)}?valueInputOption=RAW`,
+        {
+          method: 'PUT',
+          body: JSON.stringify({ values: [headers] }),
+        }
+      );
+    }
+  }
+
+  return { synced: true, createdTabs: missingTabs };
+}
+
+/**
+ * Reads all rows from the append-only Audit_Logs tab in Google Sheets.
+ */
+export async function readAuditLogsFromSheet(): Promise<AuditLogEntry[] | null> {
+  const res = await sheetsFetch<{ values?: string[][] }>(
+    `/values/${encodeURIComponent('Audit_Logs!A2:K')}`
+  );
+  if (!res) return null;
+  const rows = res.values ?? [];
+
+  return rows
+    .filter((r) => r.length >= 11 && r[0])
+    .map((r) => {
+      let oldData: Record<string, unknown> | null = null;
+      let newData: Record<string, unknown> | null = null;
+      try {
+        oldData = r[7] && r[7] !== 'null' ? (JSON.parse(r[7]) as Record<string, unknown>) : null;
+      } catch {
+        oldData = null;
+      }
+      try {
+        newData = r[8] && r[8] !== 'null' ? (JSON.parse(r[8]) as Record<string, unknown>) : null;
+      } catch {
+        newData = null;
+      }
+      const seq = Number(r[0]);
+      return {
+        id: `sheet-audit-${seq}`,
+        sequence_num: seq,
+        tab_name: r[1],
+        entity_type: r[1],
+        entry_id: r[2],
+        parent_record_id: r[3] || null,
+        action: (r[4] as AuditAction) || 'UPDATE',
+        changed_by: r[5] || 'unknown',
+        changed_at: r[6] || '',
+        old_data: oldData,
+        new_data: newData,
+        prev_hash: r[9] || 'GENESIS',
+        record_hash: r[10] || '',
+      };
+    });
+}
+
+/**
+ * STRICTLY APPEND-ONLY: Appends a hash-chained row to Audit_Logs in Google Sheets.
+ * Never edits or deletes any existing Audit_Logs row.
+ */
+export async function appendAuditLogToSheet(params: {
+  tab_name: string;
+  record_id: string;
+  parent_record_id?: string | null;
+  action: AuditAction;
+  changed_by: string;
+  old_data: Record<string, unknown> | null;
+  new_data: Record<string, unknown> | null;
+  changed_at?: string;
+}): Promise<AuditLogEntry | null> {
+  const existingLogs = await readAuditLogsFromSheet();
+  if (!existingLogs) return null;
+
+  const sorted = [...existingLogs].sort((a, b) => a.sequence_num - b.sequence_num);
+  const last = sorted[sorted.length - 1];
+  const sequence_num = last ? last.sequence_num + 1 : 1;
+  const prev_hash = last ? last.record_hash : 'GENESIS';
+  const changed_at = params.changed_at ?? new Date().toISOString();
+  const old_data = params.action === 'CREATE' ? null : params.old_data;
+  const new_data = params.action === 'DELETE' ? null : params.new_data;
+
+  const record_hash = nodeSha256Hex(
+    buildAuditHashPayload({
+      sequence_num,
+      tab_name: params.tab_name,
+      entity_type: params.tab_name,
+      entry_id: params.record_id,
+      parent_record_id: params.parent_record_id ?? null,
+      action: params.action,
+      changed_by: params.changed_by,
+      changed_at,
+      old_data,
+      new_data,
+      prev_hash,
+    })
+  );
+
+  const rowValues = [
+    String(sequence_num),
+    params.tab_name,
+    params.record_id,
+    params.parent_record_id ?? '',
+    params.action,
+    params.changed_by,
+    changed_at,
+    canonicalJson(old_data),
+    canonicalJson(new_data),
+    prev_hash,
+    record_hash,
+  ];
+
+  const appended = await sheetsFetch(
+    `/values/${encodeURIComponent('Audit_Logs!A:K')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ values: [rowValues] }),
+    }
+  );
+
+  if (!appended) return null;
+
+  return {
+    id: `sheet-audit-${sequence_num}`,
+    sequence_num,
+    tab_name: params.tab_name,
+    entity_type: params.tab_name,
+    entry_id: params.record_id,
+    parent_record_id: params.parent_record_id ?? null,
+    action: params.action,
+    changed_by: params.changed_by,
+    changed_at,
+    old_data,
+    new_data,
+    prev_hash,
+    record_hash,
+  };
+}
+
+/**
+ * Appends a Weekend row to the Weekends tab in Google Sheets.
+ */
+export async function appendWeekendRowToSheet(row: {
+  weekend_id: string;
+  weekend_code: string;
+  title: string;
+  format: string;
+  start_date: string;
+  end_date: string;
+  venue_name: string;
+  venue_address: string;
+  status: string;
+  notes: string;
+  created_at: string;
+}): Promise<boolean> {
+  const res = await sheetsFetch(
+    `/values/${encodeURIComponent('Weekends!A:K')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        values: [
+          [
+            row.weekend_id,
+            row.weekend_code,
+            row.title,
+            row.format,
+            row.start_date,
+            row.end_date,
+            row.venue_name,
+            row.venue_address,
+            row.status,
+            row.notes,
+            row.created_at,
+          ],
+        ],
+      }),
+    }
+  );
+  return Boolean(res);
+}
+
+/**
+ * Appends a Weekend Roster assignment row to the Weekend_Rosters tab in Google Sheets.
+ */
+export async function appendWeekendRosterRowToSheet(row: {
+  roster_id: string;
+  weekend_id: string;
+  participant_type: string;
+  participant_id: string;
+  role: string;
+  attendance_status: string;
+  updated_at: string;
+}): Promise<boolean> {
+  const res = await sheetsFetch(
+    `/values/${encodeURIComponent('Weekend_Rosters!A:G')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        values: [
+          [
+            row.roster_id,
+            row.weekend_id,
+            row.participant_type,
+            row.participant_id,
+            row.role,
+            row.attendance_status,
+            row.updated_at,
+          ],
+        ],
+      }),
+    }
+  );
+  return Boolean(res);
+}
