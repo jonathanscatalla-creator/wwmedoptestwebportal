@@ -1285,7 +1285,7 @@ export const useCommunioStore = create<CommunioState>()(
                 entityType: payload.entityType,
                 displayName: payload.displayName.trim(),
                 homeParish: payload.homeParish.trim() || 'Diocese of Parañaque',
-                originalWeekendDate: payload.encounteredYear
+                weekendDate: payload.encounteredYear
                   ? `${payload.encounteredYear}-01-01`
                   : undefined,
                 memberStatus: payload.isInMemoriam ? 'inactive' : 'encountered',

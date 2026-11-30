@@ -106,7 +106,7 @@ function MemberRosterVerificationContent() {
           )
           .join(' ');
         const haystack = `${p.displayName} ${p.homeParish} ${p.vicariate ?? ''} ${
-          p.originalWeekendDate ? formatWeekendName(p.originalWeekendDate) : ''
+          p.weekendDate ? formatWeekendName(p.weekendDate) : ''
         } ${mandateText}`;
         if (!fuzzyMatch(haystack, searchQuery)) return false;
       }
@@ -274,8 +274,8 @@ function MemberRosterVerificationContent() {
                   <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3 text-xs space-y-1 text-[#53565A]/85">
                     <p>
                       <strong>Status:</strong> {MEMBER_STATUS_LABELS[p.memberStatus]}
-                      {p.originalWeekendDate
-                        ? ` • ${formatWeekendName(p.originalWeekendDate)}`
+                      {p.weekendDate
+                        ? ` • ${formatWeekendName(p.weekendDate)}`
                         : ''}
                     </p>
                     <p>
@@ -382,8 +382,8 @@ function MemberRosterVerificationContent() {
 
                   <p className="text-xs text-[#00A3AD] font-medium">
                     {MEMBER_STATUS_LABELS[p.memberStatus]}
-                    {p.originalWeekendDate
-                      ? ` • ${formatWeekendName(p.originalWeekendDate)}`
+                    {p.weekendDate
+                      ? ` • ${formatWeekendName(p.weekendDate)}`
                       : ''}
                   </p>
                 </div>
