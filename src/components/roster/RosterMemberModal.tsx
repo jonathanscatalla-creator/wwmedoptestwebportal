@@ -155,9 +155,9 @@ export function RosterMemberModal({ open, onClose, editingProfile }: RosterMembe
       if (!clergyNickname.trim() && !clergyFirstName.trim()) return;
       const displayName = formatClergyDisplayName({
         religiousTitle: religiousTitle.trim() || 'Fr.',
-        clergyNickname: clergyNickname.trim() || clergyFirstName.trim(),
-        clergyFirstName: clergyFirstName.trim() || undefined,
+        clergyFirstName: clergyNickname.trim() || clergyFirstName.trim() || undefined,
         clergyLastName: clergyLastName.trim() || undefined,
+        fallback: clergyNickname.trim() || clergyFirstName.trim(),
       });
       const payload = {
         entityType: 'clergy_religious' as const,
