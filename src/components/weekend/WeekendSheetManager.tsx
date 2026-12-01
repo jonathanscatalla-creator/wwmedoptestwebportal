@@ -17,6 +17,7 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { VenueSelect } from '@/components/weekend/VenueSelect';
+import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
 import { formatWeekendName } from '@/lib/utils';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import type {
@@ -63,8 +64,10 @@ interface WeekendSheetManagerProps {
 export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerProps) {
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekendRosters = useCommunioStore((s) => s.weekendRosters);
+  const weekendTeams = useCommunioStore((s) => s.weekendTeams);
   const createManagedWeekend = useCommunioStore((s) => s.createManagedWeekend);
   const updateManagedWeekend = useCommunioStore((s) => s.updateManagedWeekend);
+  const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
   const assignWeekendRosterMember = useCommunioStore((s) => s.assignWeekendRosterMember);
   const updateWeekendRosterMember = useCommunioStore((s) => s.updateWeekendRosterMember);
   const removeWeekendRosterMember = useCommunioStore((s) => s.removeWeekendRosterMember);
@@ -74,6 +77,9 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
     () => weekendRosters.filter((r) => r.weekendId === weekend.id),
     [weekendRosters, weekend.id]
   );
+
+  const getTeamMember = (roleType: 'set_1' | 'set_2' | 'set_3_mentor' | 'presenting_priest') =>
+    weekendTeams.find((t) => t.weekendId === weekend.id && t.roleType === roleType);
 
   const [modalMode, setModalMode] = useState<'create' | 'edit' | null>(null);
   const [formState, setFormState] = useState({
@@ -90,6 +96,14 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
     venueName: weekend.venueName,
     venueAddress: weekend.venueAddress,
     notes: weekend.notes ?? '',
+    set1: '',
+    set1Phone: '',
+    set2: '',
+    set2Phone: '',
+    set3: '',
+    set3Phone: '',
+    presentingPriest: '',
+    presentingPriestPhone: '',
   });
 
   // Roster assignment form
@@ -106,11 +120,23 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
         sheetStatus: 'Planned',
         startDate: '2027-10-23',
         endDate: '2027-10-24',
-        venueName: 'Villa Silvina Retreat House, Tagaytay',
-        venueAddress: 'Aguinaldo Hwy, Maitim 2nd East, Tagaytay City',
+        venueName: 'Villa Silvina Retreat House',
+        venueAddress: 'Aguinaldo Hwy, Maitim 2nd East, Tagaytay City, Cavite',
         notes: '',
+        set1: '',
+        set1Phone: '',
+        set2: '',
+        set2Phone: '',
+        set3: '',
+        set3Phone: '',
+        presentingPriest: '',
+        presentingPriestPhone: '',
       });
     } else {
+      const t1 = getTeamMember('set_1');
+      const t2 = getTeamMember('set_2');
+      const t3 = getTeamMember('set_3_mentor');
+      const tp = getTeamMember('presenting_priest');
       setFormState({
         title: weekend.title || `${weekendCode} Weekend`,
         format: (weekend.format ?? 'Compressed 2-Day') as WeekendFormat,
@@ -125,6 +151,14 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
         venueName: weekend.venueName,
         venueAddress: weekend.venueAddress,
         notes: weekend.notes ?? '',
+        set1: t1?.coupleOrPriestName ?? '',
+        set1Phone: t1?.contactPhone ?? '',
+        set2: t2?.coupleOrPriestName ?? '',
+        set2Phone: t2?.contactPhone ?? '',
+        set3: t3?.coupleOrPriestName ?? '',
+        set3Phone: t3?.contactPhone ?? '',
+        presentingPriest: tp?.coupleOrPriestName ?? '',
+        presentingPriestPhone: tp?.contactPhone ?? '',
       });
     }
     setModalMode(mode);
@@ -132,8 +166,9 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
 
   const handleSaveWeekend = (e: FormEvent) => {
     e.preventDefault();
+    let targetWeekendId = weekend.id;
     if (modalMode === 'create') {
-      createManagedWeekend({
+      targetWeekendId = createManagedWeekend({
         title: formState.title || `${formatWeekendName(formState.startDate)} Weekend`,
         format: formState.format,
         sheetStatus: formState.sheetStatus,
@@ -155,6 +190,17 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
         notes: formState.notes,
       });
     }
+
+    updateTeamAssignment(targetWeekendId, 'set_1', formState.set1, formState.set1Phone);
+    updateTeamAssignment(targetWeekendId, 'set_2', formState.set2, formState.set2Phone);
+    updateTeamAssignment(targetWeekendId, 'set_3_mentor', formState.set3, formState.set3Phone);
+    updateTeamAssignment(
+      targetWeekendId,
+      'presenting_priest',
+      formState.presentingPriest,
+      formState.presentingPriestPhone
+    );
+
     setModalMode(null);
   };
 
@@ -572,6 +618,70 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                   onChange={(e) => setFormState({ ...formState, venueAddress: e.target.value })}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                 />
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-2.5">
+                <div>
+                  <p className="font-semibold text-[#53565A] text-xs">
+                    Presenting Team (Couples &amp; Priest)
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Start typing a name to look up and pick from the Community Roster.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <RosterNameAutocomplete
+                    label="1st Set Presenting Couple"
+                    entityFilter="couple"
+                    value={formState.set1}
+                    placeholder="Type couple name (e.g., Dado, Jonathan)..."
+                    onChange={(name, phone) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        set1: name,
+                        set1Phone: phone ?? prev.set1Phone,
+                      }))
+                    }
+                  />
+                  <RosterNameAutocomplete
+                    label="2nd Set Presenting Couple"
+                    entityFilter="couple"
+                    value={formState.set2}
+                    placeholder="Type couple name..."
+                    onChange={(name, phone) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        set2: name,
+                        set2Phone: phone ?? prev.set2Phone,
+                      }))
+                    }
+                  />
+                  <RosterNameAutocomplete
+                    label="3rd Set Presenting Couple (Mentor)"
+                    entityFilter="couple"
+                    value={formState.set3}
+                    placeholder="Type mentor couple name..."
+                    onChange={(name, phone) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        set3: name,
+                        set3Phone: phone ?? prev.set3Phone,
+                      }))
+                    }
+                  />
+                  <RosterNameAutocomplete
+                    label="Presenting Priest"
+                    entityFilter="clergy_religious"
+                    value={formState.presentingPriest}
+                    placeholder="Type priest name (e.g., Fr. Edgar, Fr. Ricky)..."
+                    onChange={(name, phone) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        presentingPriest: name,
+                        presentingPriestPhone: phone ?? prev.presentingPriestPhone,
+                      }))
+                    }
+                  />
+                </div>
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Notes</label>

@@ -22,6 +22,7 @@ import {
   Textarea,
 } from '@/components/ui/primitives';
 import { ParishSelect } from '@/components/ui/ParishSelect';
+import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { DOP_PARISHES } from '@/lib/parishes';
 import type { ProfileEntityType, TeamRoleType } from '@/types/communio';
@@ -457,30 +458,40 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
               </span>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Input
+              <RosterNameAutocomplete
+                label="1st Set Presenting Couple"
+                entityFilter="couple"
                 value={set1}
-                onChange={(e) => setSet1(e.target.value)}
-                placeholder="1st Set Couple (e.g., Rico❤️Liza Santos)"
+                onChange={(name) => setSet1(name)}
+                placeholder="Type couple name (e.g., Dado, Jonathan)..."
               />
-              <Input
+              <RosterNameAutocomplete
+                label="2nd Set Presenting Couple"
+                entityFilter="couple"
                 value={set2}
-                onChange={(e) => setSet2(e.target.value)}
-                placeholder="2nd Set Couple (e.g., Manny❤️Tessie Bautista)"
+                onChange={(name) => setSet2(name)}
+                placeholder="Type couple name..."
               />
-              <Input
+              <RosterNameAutocomplete
+                label="3rd Set Presenting Couple (Mentor)"
+                entityFilter="couple"
                 value={set3}
-                onChange={(e) => setSet3(e.target.value)}
-                placeholder="3rd Set Mentor Couple"
+                onChange={(name) => setSet3(name)}
+                placeholder="Type mentor couple name..."
               />
-              <Input
+              <RosterNameAutocomplete
+                label="Presenting Priest"
+                entityFilter="clergy_religious"
                 value={priest}
-                onChange={(e) => setPriest(e.target.value)}
-                placeholder="Presenting Priest (e.g., Msgr. Rolly Agustin)"
+                onChange={(name) => setPriest(name)}
+                placeholder="Type priest name (e.g., Fr. Edgar, Fr. Ricky)..."
               />
-              <Input
+              <RosterNameAutocomplete
+                label="Coordinating Couple (Optional)"
+                entityFilter="couple"
                 value={coordinators}
-                onChange={(e) => setCoordinators(e.target.value)}
-                placeholder="Coordinating Couple (Optional)"
+                onChange={(name) => setCoordinators(name)}
+                placeholder="Type coordinating couple name..."
                 className="sm:col-span-2"
               />
             </div>

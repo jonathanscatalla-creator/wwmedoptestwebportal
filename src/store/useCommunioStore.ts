@@ -788,18 +788,25 @@ export const useCommunioStore = create<CommunioState>()(
       weekendTeams: SEED_WEEKEND_TEAMS,
       updateTeamAssignment: (weekendId, roleType, coupleOrPriestName, contactPhone) =>
         set((state) => {
+          const trimmed = coupleOrPriestName.trim();
           const exists = state.weekendTeams.find((t) => t.weekendId === weekendId && t.roleType === roleType);
+          if (!trimmed) {
+            if (!exists) return state;
+            return {
+              weekendTeams: state.weekendTeams.filter((t) => t.id !== exists.id),
+            };
+          }
           if (exists) {
             return {
               weekendTeams: state.weekendTeams.map((t) =>
-                t.id === exists.id ? { ...t, coupleOrPriestName, contactPhone } : t
+                t.id === exists.id ? { ...t, coupleOrPriestName: trimmed, contactPhone } : t
               ),
             };
           }
           return {
             weekendTeams: [
               ...state.weekendTeams,
-              { id: `tm-${Date.now()}`, weekendId, roleType, coupleOrPriestName, contactPhone },
+              { id: `tm-${Date.now()}-${roleType}`, weekendId, roleType, coupleOrPriestName: trimmed, contactPhone },
             ],
           };
         }),
