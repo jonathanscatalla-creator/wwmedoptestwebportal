@@ -17,6 +17,7 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { formatWeekendName } from '@/lib/utils';
+import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import type {
   WeekendBatch,
   WeekendFormat,
@@ -180,74 +181,81 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
       ? 'Open'
       : 'Planned');
 
+  const conductedModeMeta = WEEKEND_MODE_META[resolveWeekendMode(weekend)];
+
   return (
     <section className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
       {/* Header */}
-      <div className="flex flex-col gap-3 border-b border-slate-200 bg-gradient-to-r from-[#53565A]/8 via-white to-[#00A3AD]/10 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800">
-              <FileSpreadsheet className="h-3 w-3" />
-              Google Sheets Synced • Weekends &amp; Weekend_Rosters
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700">
-              {displayFormat}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F0B323]/25 px-2.5 py-0.5 text-[10px] font-bold text-amber-950">
-              Status: {displayStatus}
-            </span>
+      <div className="flex flex-col gap-3 border-b border-slate-200 bg-gradient-to-r from-[#53565A]/8 via-white to-[#00A3AD]/10 px-5 py-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                <FileSpreadsheet className="h-3 w-3" />
+                Google Sheets Synced • Weekends &amp; Weekend_Rosters
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${conductedModeMeta.badgeClasses}`}
+              >
+                {conductedModeMeta.badgeLabel}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F0B323]/25 px-2.5 py-0.5 text-[10px] font-bold text-amber-950">
+                Status: {displayStatus}
+              </span>
+            </div>
+            <h2 className="mt-1.5 font-heading text-base font-semibold text-[#53565A]">
+              {weekendCode} — Weekend Sheet &amp; Roster Assignments
+            </h2>
+            <p className="text-xs text-slate-500">
+              Conducted Mode (<code className="font-mono text-[11px] text-[#007a82]">conducted_mode</code>),
+              edits, and roster assignments sync to the Master Directory Sheet &amp;{' '}
+              <code className="font-mono text-[11px] text-[#007a82]">Audit_Logs</code>.
+            </p>
           </div>
-          <h2 className="mt-1.5 font-heading text-base font-semibold text-[#53565A]">
-            {weekendCode} — Weekend Sheet &amp; Roster Assignments
-          </h2>
-          <p className="text-xs text-slate-500">
-            Every create, edit, and roster assignment appends a SHA-256 hash-chained row to{' '}
-            <code className="font-mono text-[11px] text-[#007a82]">Audit_Logs</code>.
-          </p>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <ChangeHistoryButton
-            entryId={weekend.id}
-            entryLabel={weekendCode}
-            className="border border-[#00A3AD]/35 bg-[#00A3AD]/10 text-[#007a82] hover:bg-[#00A3AD]/20"
-          />
-          <Link
-            href="/audit-log"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#53565A] hover:bg-slate-50"
-          >
-            <ShieldCheck className="h-3.5 w-3.5 text-[#CB333B]" />
-            Verify Audit Log
-          </Link>
-          <a
-            href="https://docs.google.com/spreadsheets/d/1tC1xQafdNBzkeD7PRVjUK5OjXYob3QVsbBBuv4rfCM8/edit"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
-          >
-            Open Sheet
-            <ExternalLink className="h-3 w-3" />
-          </a>
-          {canEdit && (
-            <>
-              <button
-                type="button"
-                onClick={() => openModal('edit')}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40"
-              >
-                <Edit3 className="h-3.5 w-3.5 text-[#CB333B]" />
-                Edit Weekend
-              </button>
-              <button
-                type="button"
-                onClick={() => openModal('create')}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#CB333B] hover:bg-[#a82830] px-3 py-1.5 text-xs font-semibold text-white shadow-xs"
-              >
-                <CalendarPlus className="h-3.5 w-3.5 text-[#F0B323]" />
-                New Weekend
-              </button>
-            </>
-          )}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <ChangeHistoryButton
+              entryId={weekend.id}
+              entryLabel={weekendCode}
+              className="h-8 border border-[#00A3AD]/35 bg-[#00A3AD]/10 text-[#007a82] hover:bg-[#00A3AD]/20"
+            />
+            <Link
+              href="/audit-log"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:bg-slate-50 whitespace-nowrap"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-[#CB333B]" />
+              Verify Audit Log
+            </Link>
+            <a
+              href="https://docs.google.com/spreadsheets/d/1tC1xQafdNBzkeD7PRVjUK5OjXYob3QVsbBBuv4rfCM8/edit"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 whitespace-nowrap"
+            >
+              Open Sheet
+              <ExternalLink className="h-3 w-3" />
+            </a>
+            {canEdit && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openModal('edit')}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40 whitespace-nowrap"
+                >
+                  <Edit3 className="h-3.5 w-3.5 text-[#CB333B]" />
+                  Edit Weekend
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openModal('create')}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-[#CB333B] hover:bg-[#a82830] px-3 text-xs font-semibold text-white shadow-xs whitespace-nowrap"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5 text-[#F0B323]" />
+                  New Weekend
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 

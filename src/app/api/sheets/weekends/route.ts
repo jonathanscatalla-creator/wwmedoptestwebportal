@@ -5,6 +5,7 @@ import {
   appendWeekendRowToSheet,
   ensureRequiredSheetTabs,
   getSheetsConfig,
+  updateWeekendModeInSheet,
 } from '@/lib/google-sheets-server';
 import type { AuditAction } from '@/lib/audit-chain';
 
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
         status: string;
         notes: string;
         created_at: string;
+        conducted_mode?: string;
       };
       rosterRow?: {
         roster_id: string;
@@ -73,9 +75,11 @@ export async function POST(request: Request) {
       });
     }
 
-    if (body.operation === 'weekend_mutation' && body.weekendRow && body.action && body.record_id) {
-      if (body.action === 'CREATE') {
+    if (body.operation === 'weekend_mutation' && body.action && body.record_id) {
+      if (body.action === 'CREATE' && body.weekendRow) {
         await appendWeekendRowToSheet(body.weekendRow);
+      } else if (body.action === 'UPDATE' && body.weekendRow?.conducted_mode) {
+        await updateWeekendModeInSheet(body.record_id, body.weekendRow.conducted_mode);
       }
       const auditRecord = await appendAuditLogToSheet({
         tab_name: 'Weekends',

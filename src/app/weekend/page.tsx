@@ -477,100 +477,113 @@ export default function WeekendLifecyclePage() {
 
   return (
     <div className="space-y-5">
-      {/* Compact Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-heading text-xl font-semibold tracking-tight text-[#53565A] sm:text-2xl">
-              Pillar 1: {activeTitleName} Weekend
-            </h1>
-            <span
-              className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
-                modeMeta.badgeClasses
+      {/* Structured 2-Tier Pillar 1 Header */}
+      <div className="rounded-2xl border border-gray-200/80 bg-white p-4 sm:p-5 shadow-2xs space-y-4">
+        {/* Tier 1: Title, Status Badges, Weekend Switcher & Primary CTA */}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-heading text-xl font-semibold tracking-tight text-[#53565A] sm:text-2xl">
+                Pillar 1: {activeTitleName} Weekend
+              </h1>
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                  modeMeta.badgeClasses
+                )}
+              >
+                {modeMeta.badgeLabel}
+              </span>
+              <ReadOnlyBadge module="weekends" />
+              {activeWeekend.status !== 'completed' && (
+                <Badge variant="yellow">
+                  <Clock className="h-3 w-3 text-[#CB333B]" />
+                  {activeDaysUntil} {activeDaysUntil === 1 ? 'day' : 'days'} to go
+                </Badge>
               )}
-            >
-              {modeMeta.badgeLabel}
-            </span>
-            <ReadOnlyBadge module="weekends" />
-            {activeWeekend.status !== 'completed' && (
-              <Badge variant="yellow">
-                <Clock className="h-3 w-3 text-[#CB333B]" />
-                {activeDaysUntil} {activeDaysUntil === 1 ? 'day' : 'days'} to go
-              </Badge>
-            )}
+            </div>
+            <p className="text-xs text-[#53565A]/80 sm:text-sm">
+              {modeMeta.isVirtual
+                ? `Virtual Video Conference • ${activeWeekend.startDate} to ${activeWeekend.endDate}`
+                : `${activeWeekend.venueName} • ${activeWeekend.startDate} to ${activeWeekend.endDate}`}
+            </p>
           </div>
-          <p className="text-xs text-[#53565A]/80 sm:text-sm">
-            {modeMeta.isVirtual
-              ? `Virtual Video Conference • ${activeWeekend.startDate} to ${activeWeekend.endDate}`
-              : `${activeWeekend.venueName} • ${activeWeekend.startDate} to ${activeWeekend.endDate}`}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Select
-            aria-label="Select Weekend"
-            value={activeWeekend.id}
-            onChange={(e) => setActiveWeekendId(e.target.value)}
-            className="w-auto min-w-[205px] text-xs"
-          >
-            {weekends.map((w) => (
-              <option key={w.id} value={w.id}>
-                {formatWeekendName(w.startDate)} ({w.status.toUpperCase()})
-              </option>
-            ))}
-          </Select>
-          <PermissionGate module="weekends">
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Select
-              aria-label="Weekend Conducted Mode"
-              value={activeMode}
-              onChange={(e) =>
-                updateWeekendModeConfig(activeWeekend.id, {
-                  mode: e.target.value as WeekendMode,
-                })
-              }
-              className="w-auto min-w-[185px] text-xs"
+              aria-label="Select Weekend"
+              value={activeWeekend.id}
+              onChange={(e) => setActiveWeekendId(e.target.value)}
+              className="h-10 w-full sm:w-auto min-w-[215px] py-0 text-xs font-semibold"
             >
-              {(Object.keys(WEEKEND_MODE_META) as WeekendMode[]).map((m) => (
-                <option key={m} value={m}>
-                  {WEEKEND_MODE_META[m].badgeLabel}
+              {weekends.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {formatWeekendName(w.startDate)} ({w.status.toUpperCase()})
                 </option>
               ))}
             </Select>
             <Link
-              href="/weekend-scheduler"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#00A3AD] bg-[#00A3AD]/10 px-3.5 text-xs font-semibold text-[#006b73] hover:bg-[#00A3AD]/20 transition-colors"
+              href={`/weekends/${activeWeekend.id}/pre-weekend`}
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#CB333B] px-4 text-xs font-semibold text-white shadow-xs hover:bg-[#B02A31] transition-colors whitespace-nowrap"
             >
-              Weekend Scheduler
+              <Sparkles className="h-3.5 w-3.5 text-[#F0B323]" />
+              Full 7-Track Prep
             </Link>
-            <Link
-              href="/weekend/new"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#00A3AD] px-3.5 text-xs font-semibold text-white shadow-xs hover:bg-[#00868F] transition-colors"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              New Weekend (6 Modes)
-            </Link>
-            <AddPastWeekendTriggerButton onClick={() => setShowAddPastWeekend(true)} />
-          </PermissionGate>
-          <AddToCalendarButton
-            variant="default"
-            event={{
-              id: activeWeekend.id,
-              title: `${activeTitleName} Weekend`,
-              startDatetime: activeWeekend.startDate,
-              endDatetime: activeWeekend.endDate,
-              venueName: activeWeekend.venueName,
-              venueAddress: activeWeekend.venueAddress,
-              description: `${activeTitleName} Weekend (${modeMeta.label}) at ${activeWeekend.venueName}`,
-            }}
-          />
-          <InviteCoupleReligiousButton weekend={activeWeekend} variant="primary" />
-          <Link
-            href={`/weekends/${activeWeekend.id}/pre-weekend`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#CB333B] px-3.5 text-xs font-medium text-white shadow-sm hover:bg-[#B02A31]"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-[#F0B323]" />
-            Full 7-Track Prep
-          </Link>
+          </div>
+        </div>
+
+        {/* Tier 2: Aligned Controls Toolbar */}
+        <div className="flex flex-col gap-2.5 border-t border-gray-100 pt-3.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <PermissionGate module="weekends">
+              <Select
+                aria-label="Weekend Conducted Mode"
+                value={activeMode}
+                onChange={(e) =>
+                  updateWeekendModeConfig(activeWeekend.id, {
+                    mode: e.target.value as WeekendMode,
+                  })
+                }
+                className="h-9 min-h-[36px] w-auto min-w-[195px] py-0 text-xs font-medium"
+              >
+                {(Object.keys(WEEKEND_MODE_META) as WeekendMode[]).map((m) => (
+                  <option key={m} value={m}>
+                    {WEEKEND_MODE_META[m].badgeLabel}
+                  </option>
+                ))}
+              </Select>
+              <Link
+                href="/weekend-scheduler"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#00A3AD] bg-[#00A3AD]/10 px-3.5 text-xs font-semibold text-[#006b73] hover:bg-[#00A3AD]/20 transition-colors whitespace-nowrap"
+              >
+                Weekend Scheduler
+              </Link>
+              <Link
+                href="/weekend/new"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#00A3AD] px-3.5 text-xs font-semibold text-white shadow-xs hover:bg-[#00868F] transition-colors whitespace-nowrap"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                New Weekend
+              </Link>
+              <AddPastWeekendTriggerButton onClick={() => setShowAddPastWeekend(true)} />
+            </PermissionGate>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <AddToCalendarButton
+              variant="compact"
+              event={{
+                id: activeWeekend.id,
+                title: `${activeTitleName} Weekend`,
+                startDatetime: activeWeekend.startDate,
+                endDatetime: activeWeekend.endDate,
+                venueName: activeWeekend.venueName,
+                venueAddress: activeWeekend.venueAddress,
+                description: `${activeTitleName} Weekend (${modeMeta.label}) at ${activeWeekend.venueName}`,
+              }}
+            />
+            <InviteCoupleReligiousButton weekend={activeWeekend} variant="primary" />
+          </div>
         </div>
       </div>
 
@@ -581,9 +594,9 @@ export default function WeekendLifecyclePage() {
 
       {/* TOP PRIORITY TASKS FOR UPCOMING WEEKEND (Immediately visible above the fold) */}
       <Card accentStrip="red">
-        <CardHeader className="py-3 sm:py-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+        <CardHeader className="py-3.5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <CardTitle className="flex items-center gap-2 text-base">
                 <ClipboardCheck className="h-4 w-4 text-[#CB333B] shrink-0" />
                 Top Tasks for {activeTitleName} Weekend
@@ -592,7 +605,7 @@ export default function WeekendLifecyclePage() {
                 {openWeekendTasksCount} open priority {openWeekendTasksCount === 1 ? 'task' : 'tasks'} • {completedWeekendTasksCount} of {weekendTasks.length} completed • Click any task to mark done
               </CardDescription>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Button variant="outline" size="sm" onClick={handleExportNametagsCSV}>
                 <Download className="h-3.5 w-3.5" />
                 Nametag CSV
@@ -605,7 +618,7 @@ export default function WeekendLifecyclePage() {
               )}
               <Link
                 href={`/weekends/${activeWeekend.id}/pre-weekend`}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#CB333B] hover:underline"
+                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#CB333B]/30 bg-red-50/50 px-3 text-xs font-semibold text-[#CB333B] hover:bg-red-50 transition-colors whitespace-nowrap"
               >
                 All {weekendTasks.length} Tasks <ArrowRight className="h-3.5 w-3.5" />
               </Link>

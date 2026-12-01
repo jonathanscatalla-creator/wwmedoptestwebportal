@@ -97,7 +97,7 @@ import type {
 } from '@/types/communio';
 import { SEED_ECCLESIAL_MANDATES } from '@/lib/leadership-seed';
 import { SEED_WEEKEND_ADMIN_REPORTS } from '@/lib/admin-report-seed';
-import { generateModeSchedule } from '@/lib/weekend-modes';
+import { WEEKEND_MODE_META, generateModeSchedule } from '@/lib/weekend-modes';
 import {
   CLEAN_SLATE_COMMUNITY_PROFILES,
   generateClaimToken,
@@ -1635,6 +1635,12 @@ export const useCommunioStore = create<CommunioState>()(
         });
 
         if (typeof window !== 'undefined') {
+          const inferredMode =
+            payload.format === 'Live-in 3-Day'
+              ? 'Live-In (3-Day Residential)'
+              : payload.format === 'Non-Live-in'
+              ? 'Live-Out (Non-Residential)'
+              : 'Live-In (2-Day Compressed)';
           fetch('/api/sheets/weekends', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1654,8 +1660,9 @@ export const useCommunioStore = create<CommunioState>()(
                 status: payload.sheetStatus,
                 notes: created.notes ?? '',
                 created_at: nowIso,
+                conducted_mode: inferredMode,
               },
-              new_data: { ...created, weekend_code: weekendCode },
+              new_data: { ...created, weekend_code: weekendCode, conducted_mode: inferredMode },
             }),
           }).catch(() => {});
         }
@@ -1719,6 +1726,7 @@ export const useCommunioStore = create<CommunioState>()(
             : payload.mode === 'live_in_2day'
             ? 'Compressed 2-Day'
             : 'Non-Live-in';
+        const conductedModeLabel = WEEKEND_MODE_META[payload.mode].label;
 
         const created: WeekendBatch = {
           id: weekendId,
@@ -1768,7 +1776,7 @@ export const useCommunioStore = create<CommunioState>()(
               parent_record_id: null,
               action: 'CREATE',
               old_data: null,
-              new_data: { ...created, weekend_code: weekendCode },
+              new_data: { ...created, weekend_code: weekendCode, conducted_mode: conductedModeLabel },
             }
           );
 
@@ -1812,9 +1820,42 @@ export const useCommunioStore = create<CommunioState>()(
           };
         });
 
+        if (typeof window !== 'undefined') {
+          fetch('/api/sheets/weekends', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              operation: 'weekend_mutation',
+              action: 'CREATE',
+              record_id: weekendId,
+              weekendRow: {
+                weekend_id: weekendId,
+                weekend_code: weekendCode,
+                title: created.title ?? weekendCode,
+                format: mappedFormat,
+                start_date: startDate,
+                end_date: endDate,
+                venue_name: created.venueName,
+                venue_address: created.venueAddress,
+                status: 'Planned',
+                notes: created.notes ?? '',
+                created_at: nowIso,
+                conducted_mode: conductedModeLabel,
+              },
+              new_data: { ...created, weekend_code: weekendCode, conducted_mode: conductedModeLabel },
+            }),
+          }).catch(() => {});
+        }
+
         return weekendId;
       },
-      updateWeekendModeConfig: (weekendId, patch) =>
+      updateWeekendModeConfig: (weekendId, patch) => {
+        let syncPayload: {
+          oldMode: string;
+          newMode: string;
+          actor: string;
+        } | null = null;
+
         set((state) => {
           const existing = state.weekends.find((w) => w.id === weekendId);
           if (!existing) return state;
@@ -1834,29 +1875,62 @@ export const useCommunioStore = create<CommunioState>()(
               ]
             : state.scheduleItems;
 
-          const auditEntry = createNextAuditEntry(
-            state.auditLogs,
-            state.authEmail || state.activeRole,
-            {
-              entity_type: 'Weekends',
-              tab_name: 'Weekends',
-              entry_id: weekendId,
-              parent_record_id: null,
-              action: 'UPDATE',
-              old_data: {
-                mode: existing.mode ?? 'live_in_2day',
-                extendedDialogueMinutes: existing.extendedDialogueMinutes ?? 90,
-              },
-              new_data: { ...patch },
-            }
-          );
+          const oldModeLabel = WEEKEND_MODE_META[existing.mode ?? 'live_in_2day'].label;
+          const newModeLabel = WEEKEND_MODE_META[updated.mode ?? 'live_in_2day'].label;
+          const actor = state.authEmail || state.activeRole;
+          syncPayload = { oldMode: oldModeLabel, newMode: newModeLabel, actor };
+
+          const auditEntry = createNextAuditEntry(state.auditLogs, actor, {
+            entity_type: 'Weekends',
+            tab_name: 'Weekends',
+            entry_id: weekendId,
+            parent_record_id: null,
+            action: 'UPDATE',
+            old_data: {
+              mode: existing.mode ?? 'live_in_2day',
+              conducted_mode: oldModeLabel,
+              extendedDialogueMinutes: existing.extendedDialogueMinutes ?? 90,
+            },
+            new_data: { ...patch, conducted_mode: newModeLabel },
+          });
 
           return {
             weekends: state.weekends.map((w) => (w.id === weekendId ? updated : w)),
             scheduleItems: nextSchedule,
             auditLogs: [...state.auditLogs, auditEntry],
           };
-        }),
+        });
+
+        if (typeof window !== 'undefined' && syncPayload) {
+          const payload = syncPayload as { oldMode: string; newMode: string; actor: string };
+          fetch('/api/sheets/weekends', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              operation: 'weekend_mutation',
+              action: 'UPDATE',
+              record_id: weekendId,
+              changed_by: payload.actor,
+              weekendRow: {
+                weekend_id: weekendId,
+                weekend_code: '',
+                title: '',
+                format: '',
+                start_date: '',
+                end_date: '',
+                venue_name: '',
+                venue_address: '',
+                status: '',
+                notes: '',
+                created_at: '',
+                conducted_mode: payload.newMode,
+              },
+              old_data: { conducted_mode: payload.oldMode },
+              new_data: { conducted_mode: payload.newMode },
+            }),
+          }).catch(() => {});
+        }
+      },
       assignWeekendRosterMember: (payload) => {
         const nowIso = new Date().toISOString();
         const rosterId = `ros-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;

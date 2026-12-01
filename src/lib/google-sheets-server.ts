@@ -21,6 +21,7 @@ export const REQUIRED_TABS: Record<string, string[]> = {
     'status',
     'notes',
     'created_at',
+    'conducted_mode',
   ],
   Weekend_Rosters: [
     'roster_id',
@@ -314,9 +315,10 @@ export async function appendWeekendRowToSheet(row: {
   status: string;
   notes: string;
   created_at: string;
+  conducted_mode?: string;
 }): Promise<boolean> {
   const res = await sheetsFetch(
-    `/values/${encodeURIComponent('Weekends!A:K')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    `/values/${encodeURIComponent('Weekends!A:L')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {
       method: 'POST',
       body: JSON.stringify({
@@ -333,9 +335,34 @@ export async function appendWeekendRowToSheet(row: {
             row.status,
             row.notes,
             row.created_at,
+            row.conducted_mode ?? '',
           ],
         ],
       }),
+    }
+  );
+  return Boolean(res);
+}
+
+/**
+ * Updates the conducted_mode column (Column L) of an existing Weekend row in the Weekends tab.
+ */
+export async function updateWeekendModeInSheet(
+  weekendId: string,
+  conductedMode: string
+): Promise<boolean> {
+  const data = await sheetsFetch<{ values?: string[][] }>(
+    `/values/${encodeURIComponent('Weekends!A:A')}`
+  );
+  if (!data?.values) return false;
+  const rowIndex = data.values.findIndex((r) => r[0] === weekendId);
+  if (rowIndex < 1) return false; // Row 0 is header or not found
+  const sheetRowNum = rowIndex + 1;
+  const res = await sheetsFetch(
+    `/values/${encodeURIComponent(`Weekends!L${sheetRowNum}`)}?valueInputOption=RAW`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ values: [[conductedMode]] }),
     }
   );
   return Boolean(res);
