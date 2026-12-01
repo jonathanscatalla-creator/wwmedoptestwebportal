@@ -232,6 +232,12 @@ export default function PresentingTeamPortalPage() {
                 description: assignedWeekend.theme,
               }}
             />
+            <Link
+              href={`/weekend-admin-report?weekendId=${assignedWeekend.id}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3.5 text-xs font-bold text-amber-950 hover:bg-[#F0B323]/35 transition-colors"
+            >
+              Weekend Admin Report
+            </Link>
             <InviteCoupleReligiousButton weekend={assignedWeekend} variant="primary" />
           </div>
         </div>

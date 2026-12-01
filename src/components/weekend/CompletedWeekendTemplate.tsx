@@ -344,6 +344,12 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
               </option>
             ))}
           </Select>
+          <Link
+            href={`/weekend-admin-report?weekendId=${weekend.id}`}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3 text-xs font-bold text-amber-950 hover:bg-[#F0B323]/35 transition-colors"
+          >
+            Admin Report
+          </Link>
           <ChangeHistoryButton
             entryId={weekend.id}
             entryLabel={formatWeekendName(weekend.startDate)}

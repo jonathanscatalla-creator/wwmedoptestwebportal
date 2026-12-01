@@ -741,6 +741,150 @@ export interface EcclesialMandate {
   updatedAt: string;
 }
 
+// ==============================================================================
+// Weekend Admin Report Maker, Presenting Team Concurrence & ZET / Pillar 1 Approval
+// ==============================================================================
+export type WeekendAdminReportStatus =
+  | 'draft'
+  | 'pending_concurrence'
+  | 'revisions_requested'
+  | 'pending_approval'
+  | 'approved';
+
+export type ComplianceChoice = 'YES' | 'Somewhat' | 'NO';
+export type YesNoChoice = 'YES' | 'NO';
+export type SetFrequencyChoice = 'Once' | 'Twice' | '3 or More';
+export type ConcurrenceDecision = 'pending' | 'concurred' | 'revision_requested';
+
+export interface PreTeamCandidateRow {
+  id: string;
+  coupleNames: string;
+  residenceArea: string;
+  contactNo: string;
+  emailAddress: string;
+}
+
+export interface WeekendDayDuration {
+  day: number;
+  timeStarted: string;
+  timeEnded: string;
+}
+
+export interface PresentingCoupleConcurrence {
+  slot: 'set_1' | 'set_2' | 'set_3';
+  roleLabel: string; // e.g., '2nd Setter' or '1st Setter'
+  coupleName: string;
+  status: ConcurrenceDecision;
+  decidedAt?: string;
+  note?: string;
+}
+
+export interface ReportRevisionSuggestion {
+  id: string;
+  authorSlot: 'set_1' | 'set_2' | 'set_3' | 'team_priest';
+  authorName: string;
+  section: string;
+  suggestion: string;
+  createdAt: string;
+  resolved: boolean;
+  adminResponse?: string;
+  resolvedAt?: string;
+}
+
+export interface WeekendAdminReport {
+  id: string;
+  weekendId: string;
+  weekendScheduleLabel: string; // e.g. "WWME DOP AUG '26 (2026-08-21 to 2026-08-23)"
+  hostingUnit: string;
+  status: WeekendAdminReportStatus;
+
+  // Presenting Team & Admin Team Governance
+  teamPriestName: string;
+  thirdSetterName: string;
+  secondSetterName: string;
+  firstSetterName: string;
+  adminTeamSlot: 'set_1' | 'set_2' | 'set_3';
+  adminTeamName: string;
+  adminTeamIsZet: boolean; // If true, Weekend Pillar (Pillar 1) approves instead of ZET
+
+  // Modality
+  deliveryMode: 'In-Person' | 'Online' | 'Hybrid';
+  weekendLength: '3D-Wknd' | '2D-Wknd' | '3RE Wknd';
+  stayMode: 'Stay-in' | 'Live-out';
+  talkOutlineVersion: 'New AO Talks' | 'Old AO Talks';
+
+  // Participants & Duration
+  couplesStart: number;
+  couplesCompleted: number;
+  priestsStart: number;
+  priestsCompleted: number;
+  religiousStart: number;
+  religiousCompleted: number;
+  discernedPreTeamCount: number;
+  durations: WeekendDayDuration[];
+
+  // Pre-Team Candidates & Rookie Reunion
+  preTeamCandidates: PreTeamCandidateRow[];
+  rookieReunionSchedule: string;
+  rookieReunionVenue: string;
+  rookieReunionHostCouple: string;
+  rookieReunionAdminTeams: string;
+
+  // General Observations of the Weekend
+  fullyCompliant: ComplianceChoice;
+  nonComplianceNotes: string;
+  exceptionsAccommodated: string;
+  otherDistractions: string;
+  talksOnTimeAndOutline: ComplianceChoice;
+  talksNotes: string;
+  teamsDiligentlyTakingWeekend: ComplianceChoice;
+  teamsTakingImprovement: string;
+  teamBuildingMeeting1: string;
+  teamBuildingMeeting2: string;
+  teamsCamePrepared: ComplianceChoice;
+  materialsPreparedByHosts: ComplianceChoice;
+  materialsImprovement: string;
+  materialsUpdatedGuidelines: ComplianceChoice;
+  materialsGuidelinesNotes: string;
+  powerpointEffective: YesNoChoice;
+  powerpointImprovement: string;
+  venueSuitable: YesNoChoice;
+  venueRecommendations: string;
+  mealsSatisfactory: YesNoChoice;
+  extraSuppliesAdequate: YesNoChoice;
+  eucharistSuggestions: string;
+  hadSalubong: YesNoChoice;
+  salubongRecommendations: string;
+
+  // Group Evaluations of Teams
+  priestTalksReview: string;
+  priestWorkshopper: string;
+  thirdSetterTalksReview: string;
+  thirdSetterWorkshopper: string;
+  secondSetterTalksReview: string;
+  secondSetterWorkshopper: string;
+  firstSetterTalksReview: string;
+  firstSetterWorkshopper: string;
+  thirdSetterFrequency: SetFrequencyChoice;
+  secondSetterFrequency: SetFrequencyChoice;
+  firstSetterFrequency: SetFrequencyChoice;
+  overallCommentsPriest: string;
+  overallCommentsThirdSetter: string;
+  overallCommentsSecondSetter: string;
+  overallCommentsFirstSetter: string;
+
+  // Concurrence, Revisions & Final Approval
+  concurrences: PresentingCoupleConcurrence[]; // Always the 2 other presenting couples
+  revisions: ReportRevisionSuggestion[];
+  submittedAt?: string;
+  approvedBy?: string;
+  approvedByRole?: 'ZET' | 'Pillar 1: The Weekend';
+  approvedAt?: string;
+  approvalRemarks?: string;
+  updatedAt: string;
+}
+
+
 
 
 

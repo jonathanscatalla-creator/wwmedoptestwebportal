@@ -86,6 +86,7 @@ import type {
   EcclesialLevel,
   EcclesialMandate,
   EcclesialPositionType,
+  WeekendAdminReport,
   WeekendFormat,
   WeekendRosterAttendance,
   WeekendRosterEntry,
@@ -93,6 +94,7 @@ import type {
   WeekendSheetStatus,
 } from '@/types/communio';
 import { SEED_ECCLESIAL_MANDATES } from '@/lib/leadership-seed';
+import { SEED_WEEKEND_ADMIN_REPORTS } from '@/lib/admin-report-seed';
 import {
   CLEAN_SLATE_COMMUNITY_PROFILES,
   generateClaimToken,
@@ -405,6 +407,38 @@ interface CommunioState {
     patch: Partial<Pick<WeekendRosterEntry, 'role' | 'attendanceStatus'>>
   ) => void;
   removeWeekendRosterMember: (rosterId: string) => void;
+
+  // Weekend Admin Report Maker, Concurrence & ZET / Pillar 1 Approval
+  weekendAdminReports: WeekendAdminReport[];
+  saveWeekendAdminReport: (
+    report: Omit<WeekendAdminReport, 'id' | 'updatedAt'> & { id?: string }
+  ) => string;
+  submitWeekendAdminReportForConcurrence: (reportId: string) => void;
+  recordPresentingCoupleConcurrence: (
+    reportId: string,
+    slot: 'set_1' | 'set_2' | 'set_3',
+    note?: string
+  ) => void;
+  suggestAdminReportRevision: (
+    reportId: string,
+    payload: {
+      authorSlot: 'set_1' | 'set_2' | 'set_3' | 'team_priest';
+      authorName: string;
+      section: string;
+      suggestion: string;
+    }
+  ) => void;
+  resolveAdminReportRevision: (
+    reportId: string,
+    revisionId: string,
+    adminResponse: string
+  ) => void;
+  approveWeekendAdminReport: (
+    reportId: string,
+    approverName: string,
+    approverRole: 'ZET' | 'Pillar 1: The Weekend',
+    remarks?: string
+  ) => boolean;
 
   // Pre-Weekend Orchestration Engine
   preWeekendTasks: PreWeekendTask[];
@@ -1738,6 +1772,272 @@ export const useCommunioStore = create<CommunioState>()(
           };
         }),
 
+      weekendAdminReports: SEED_WEEKEND_ADMIN_REPORTS,
+      saveWeekendAdminReport: (report) => {
+        const nowIso = new Date().toISOString();
+        const reportId = report.id || `war-${report.weekendId}-${Date.now()}`;
+        set((state) => {
+          const existing = state.weekendAdminReports.find(
+            (r) => r.id === reportId || (!report.id && r.weekendId === report.weekendId)
+          );
+          const finalId = existing?.id ?? reportId;
+          const saved: WeekendAdminReport = {
+            ...report,
+            id: finalId,
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_admin_report',
+              tab_name: 'Weekend_Admin_Reports',
+              entry_id: finalId,
+              parent_record_id: saved.weekendId,
+              action: existing ? 'UPDATE' : 'CREATE',
+              old_data: existing ? { ...existing } : null,
+              new_data: { ...saved },
+            }
+          );
+          return {
+            weekendAdminReports: existing
+              ? state.weekendAdminReports.map((r) => (r.id === existing.id ? saved : r))
+              : [saved, ...state.weekendAdminReports],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return reportId;
+      },
+      submitWeekendAdminReportForConcurrence: (reportId) =>
+        set((state) => {
+          const existing = state.weekendAdminReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const nextConcurrences = existing.concurrences.map((c) =>
+            c.status === 'revision_requested' ? { ...c, status: 'pending' as const } : c
+          );
+          const allAlreadyConcurred =
+            nextConcurrences.length >= 2 &&
+            nextConcurrences.every((c) => c.status === 'concurred');
+          const updated: WeekendAdminReport = {
+            ...existing,
+            status: allAlreadyConcurred ? 'pending_approval' : 'pending_concurrence',
+            concurrences: nextConcurrences,
+            submittedAt: nowIso,
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_admin_report',
+              tab_name: 'Weekend_Admin_Reports',
+              entry_id: reportId,
+              parent_record_id: existing.weekendId,
+              action: 'UPDATE',
+              old_data: { status: existing.status },
+              new_data: { status: updated.status, submittedAt: nowIso },
+            }
+          );
+          return {
+            weekendAdminReports: state.weekendAdminReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      recordPresentingCoupleConcurrence: (reportId, slot, note) =>
+        set((state) => {
+          const existing = state.weekendAdminReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const nextConcurrences = existing.concurrences.map((c) =>
+            c.slot === slot
+              ? {
+                  ...c,
+                  status: 'concurred' as const,
+                  decidedAt: nowIso,
+                  note: note?.trim() || c.note,
+                }
+              : c
+          );
+          const bothConcurred =
+            nextConcurrences.length >= 2 &&
+            nextConcurrences.every((c) => c.status === 'concurred');
+          const updated: WeekendAdminReport = {
+            ...existing,
+            concurrences: nextConcurrences,
+            status: bothConcurred ? 'pending_approval' : existing.status,
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_admin_report',
+              tab_name: 'Weekend_Admin_Reports',
+              entry_id: reportId,
+              parent_record_id: existing.weekendId,
+              action: 'UPDATE',
+              old_data: { slot, status: existing.status },
+              new_data: {
+                slot,
+                concurrence: 'concurred',
+                bothConcurred,
+                nextStatus: updated.status,
+                note: note ?? '',
+              },
+            }
+          );
+          return {
+            weekendAdminReports: state.weekendAdminReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      suggestAdminReportRevision: (reportId, payload) =>
+        set((state) => {
+          const existing = state.weekendAdminReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const newRev = {
+            id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            authorSlot: payload.authorSlot,
+            authorName: payload.authorName,
+            section: payload.section,
+            suggestion: payload.suggestion.trim(),
+            createdAt: nowIso,
+            resolved: false,
+          };
+          const nextConcurrences = existing.concurrences.map((c) =>
+            c.slot === payload.authorSlot
+              ? { ...c, status: 'revision_requested' as const, decidedAt: nowIso }
+              : c
+          );
+          const updated: WeekendAdminReport = {
+            ...existing,
+            status: 'revisions_requested',
+            concurrences: nextConcurrences,
+            revisions: [newRev, ...existing.revisions],
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || payload.authorName,
+            {
+              entity_type: 'weekend_admin_report',
+              tab_name: 'Weekend_Admin_Reports',
+              entry_id: reportId,
+              parent_record_id: existing.weekendId,
+              action: 'UPDATE',
+              old_data: { status: existing.status },
+              new_data: { status: 'revisions_requested', revision: newRev },
+            }
+          );
+          return {
+            weekendAdminReports: state.weekendAdminReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      resolveAdminReportRevision: (reportId, revisionId, adminResponse) =>
+        set((state) => {
+          const existing = state.weekendAdminReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const updated: WeekendAdminReport = {
+            ...existing,
+            revisions: existing.revisions.map((rev) =>
+              rev.id === revisionId
+                ? {
+                    ...rev,
+                    resolved: true,
+                    adminResponse: adminResponse.trim() || 'Addressed by Admin Team.',
+                    resolvedAt: nowIso,
+                  }
+                : rev
+            ),
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_admin_report',
+              tab_name: 'Weekend_Admin_Reports',
+              entry_id: reportId,
+              parent_record_id: existing.weekendId,
+              action: 'UPDATE',
+              old_data: { revisionId, resolved: false },
+              new_data: { revisionId, resolved: true, adminResponse },
+            }
+          );
+          return {
+            weekendAdminReports: state.weekendAdminReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      approveWeekendAdminReport: (reportId, approverName, approverRole, remarks) => {
+        let approved = false;
+        set((state) => {
+          const existing = state.weekendAdminReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+
+          // Gate 1: Both other presenting couples MUST concur before approval
+          const allConcurred =
+            existing.concurrences.length >= 2 &&
+            existing.concurrences.every((c) => c.status === 'concurred');
+          if (!allConcurred) return state;
+
+          // Gate 2: Conflict-of-interest check — if Admin Team is ZET, Weekend Pillar approves; otherwise ZET approves
+          const requiredRole: 'ZET' | 'Pillar 1: The Weekend' = existing.adminTeamIsZet
+            ? 'Pillar 1: The Weekend'
+            : 'ZET';
+          if (approverRole !== requiredRole) return state;
+
+          const nowIso = new Date().toISOString();
+          const updated: WeekendAdminReport = {
+            ...existing,
+            status: 'approved',
+            approvedBy: approverName,
+            approvedByRole: approverRole,
+            approvedAt: nowIso,
+            approvalRemarks: remarks?.trim() || undefined,
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || approverName,
+            {
+              entity_type: 'weekend_admin_report',
+              tab_name: 'Weekend_Admin_Reports',
+              entry_id: reportId,
+              parent_record_id: existing.weekendId,
+              action: 'UPDATE',
+              old_data: { status: existing.status },
+              new_data: {
+                status: 'approved',
+                approvedBy: approverName,
+                approvedByRole: approverRole,
+                approvedAt: nowIso,
+              },
+            }
+          );
+          approved = true;
+          return {
+            weekendAdminReports: state.weekendAdminReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return approved;
+      },
+
       preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
       updatePreWeekendTaskStatus: (id, status) =>
         set((state) => ({
@@ -2477,6 +2777,7 @@ export const useCommunioStore = create<CommunioState>()(
           sundayCommunityRsvps: SEED_SUNDAY_RSVPS,
           ecclesialMandates: SEED_ECCLESIAL_MANDATES,
           weekendRosters: SEED_WEEKEND_ROSTERS,
+          weekendAdminReports: SEED_WEEKEND_ADMIN_REPORTS,
           preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
           palancaManifests: [],
           prayerCouplePairings: [],
@@ -2490,7 +2791,7 @@ export const useCommunioStore = create<CommunioState>()(
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v20',
+      name: 'wwme-ph-portal-store-v21',
     }
   )
 );

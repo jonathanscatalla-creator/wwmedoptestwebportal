@@ -520,6 +520,12 @@ export default function WeekendLifecyclePage() {
           />
           <InviteCoupleReligiousButton weekend={activeWeekend} variant="primary" />
           <Link
+            href={`/weekend-admin-report?weekendId=${activeWeekend.id}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3.5 text-xs font-bold text-amber-950 hover:bg-[#F0B323]/35 transition-colors"
+          >
+            Admin Report
+          </Link>
+          <Link
             href={`/weekends/${activeWeekend.id}/pre-weekend`}
             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#CB333B] px-3.5 text-xs font-medium text-white shadow-sm hover:bg-[#B02A31]"
           >
