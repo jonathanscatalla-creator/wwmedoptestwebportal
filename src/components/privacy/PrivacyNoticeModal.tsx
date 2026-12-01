@@ -163,8 +163,16 @@ export function PrivacyNoticeModal() {
           </div>
 
           <p className="text-[11px] text-gray-400 italic pt-2.5 border-t border-gray-100">
-            This notice is provided under the Data Privacy Act of 2012 (RA 10173) and its
-            Implementing Rules and Regulations.
+            This notice is provided under the{' '}
+            <a
+              href="https://privacy.gov.ph/data-privacy-act/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#007a82] underline hover:text-[#CB333B]"
+            >
+              Data Privacy Act of 2012 (RA 10173) ↗
+            </a>{' '}
+            and its Implementing Rules and Regulations.
           </p>
         </div>
 

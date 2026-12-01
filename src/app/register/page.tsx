@@ -495,7 +495,16 @@ function PublicRegisterContent() {
           >
             Privacy Notice
           </button>{' '}
-          (RA 10173 Data Privacy Act of 2012).
+          •{' '}
+          <a
+            href="https://privacy.gov.ph/data-privacy-act/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-[#007a82] underline underline-offset-2 hover:text-[#CB333B]"
+          >
+            RA 10173 Data Privacy Act of 2012 ↗
+          </a>
+          .
         </p>
       </form>
     </div>

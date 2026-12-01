@@ -497,14 +497,24 @@ export default function MyProfileSelfServicePage() {
                 </span>
               </p>
             </div>
-            <button
-              type="button"
-              onClick={openPrivacyModal}
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#CB333B]/35 bg-[#CB333B]/8 px-4 py-2 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors shrink-0"
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Read Privacy Notice
-            </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={openPrivacyModal}
+                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#CB333B]/35 bg-[#CB333B]/8 px-4 py-2 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Read Privacy Notice
+              </button>
+              <a
+                href="https://privacy.gov.ph/data-privacy-act/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1 rounded-full border border-[#00A3AD]/35 bg-[#00A3AD]/10 px-4 py-2 text-xs font-semibold text-[#007a82] hover:bg-[#00A3AD] hover:text-white transition-colors"
+              >
+                Data Privacy Act (RA 10173) ↗
+              </a>
+            </div>
           </CardContent>
         </Card>
 

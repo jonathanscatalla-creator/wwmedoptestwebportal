@@ -158,7 +158,16 @@ export default function LoginPage() {
               className="cursor-pointer font-semibold text-[#CB333B] underline underline-offset-2 hover:text-[#a82830]"
             >
               Privacy Notice
-            </button>
+            </button>{' '}
+            •{' '}
+            <a
+              href="https://privacy.gov.ph/data-privacy-act/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[#007a82] underline underline-offset-2 hover:text-[#CB333B]"
+            >
+              RA 10173 (Data Privacy Act) ↗
+            </a>
             .
           </p>
 

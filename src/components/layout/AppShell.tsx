@@ -524,6 +524,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               <ShieldCheck className="h-3.5 w-3.5 text-[#CB333B]" />
               Data Privacy Notice
             </button>
+            <span className="text-gray-300">•</span>
+            <a
+              href="https://privacy.gov.ph/data-privacy-act/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#53565A] hover:text-[#00A3AD] underline underline-offset-2 transition-colors"
+            >
+              Data Privacy Act (RA 10173) ↗
+            </a>
             {showPortalChrome && (
               <>
                 <span className="hidden md:inline text-gray-300">|</span>
