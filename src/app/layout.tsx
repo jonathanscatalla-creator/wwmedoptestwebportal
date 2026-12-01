@@ -4,6 +4,7 @@ import { Montserrat } from 'next/font/google';
 import './globals.css';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { AppShell } from '@/components/layout/AppShell';
+import { PrivacyNoticeModal } from '@/components/privacy/PrivacyNoticeModal';
 
 const montserrat = Montserrat({
   subsets: ['latin'],
@@ -42,6 +43,7 @@ export default function RootLayout({
           <Suspense fallback={<div className="min-h-screen bg-[#FAFAF8]" />}>
             <AppShell>{children}</AppShell>
           </Suspense>
+          <PrivacyNoticeModal />
         </AppProviders>
       </body>
     </html>

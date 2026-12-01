@@ -23,11 +23,13 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { formatCoupleName } from '@/lib/utils';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
 import type { PersonalCalendarProvider } from '@/types/communio';
 
 export default function MyProfileSelfServicePage() {
+  const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const setClaimedProfileId = useCommunioStore((s) => s.setClaimedProfileId);
@@ -464,6 +466,45 @@ export default function MyProfileSelfServicePage() {
                 Used to target your preferred calendar account automatically when adding WWME DOP Weekends, Enrichments, and community events.
               </p>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Privacy & Legal (RA 10173 Consent Timestamp & Full Notice) */}
+        <Card accentStrip="teal">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ShieldCheck className="h-4 w-4 text-[#00A3AD]" />
+              Privacy &amp; Legal (RA 10173)
+            </CardTitle>
+            <CardDescription>
+              Review our WWME DOP Data Privacy Notice and inspect your active consent record.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs">
+            <div className="space-y-1">
+              <p className="font-semibold text-[#53565A]">
+                RA 10173 Consent Status:{' '}
+                <span className="text-emerald-700">
+                  {activeProfile.consentGiven ? 'Active & Recorded' : 'Pending'}
+                </span>
+              </p>
+              <p className="text-[11px] text-[#53565A]/75">
+                Consent Timestamp:{' '}
+                <span className="font-mono">
+                  {activeProfile.consentTimestamp
+                    ? new Date(activeProfile.consentTimestamp).toLocaleString('en-PH')
+                    : 'Recorded upon profile onboarding'}
+                </span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openPrivacyModal}
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#CB333B]/35 bg-[#CB333B]/8 px-4 py-2 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors shrink-0"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Read Privacy Notice
+            </button>
           </CardContent>
         </Card>
 

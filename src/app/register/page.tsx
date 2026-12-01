@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/primitives';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { formatCoupleName } from '@/lib/utils';
 import { DOP_PARISHES, DOP_VICARIATES, isValidPhilippineMobile } from '@/lib/parishes';
 import { RELIGIOUS_VOCATION_LABELS } from '@/lib/profiles-seed';
@@ -35,6 +36,7 @@ function PublicRegisterContent() {
   const prefillEmail = searchParams.get('email') ?? '';
   const isFromNewLogin = searchParams.get('new') === '1';
 
+  const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const registerNewMember = useCommunioStore((s) => s.registerNewMember);
 
   const [entityType, setEntityType] = useState<ProfileEntityType>('couple');
@@ -483,6 +485,18 @@ function PublicRegisterContent() {
             Submit Registration for Pillar Review
           </Button>
         </div>
+
+        <p className="text-center text-[11px] text-[#53565A]/75">
+          By registering, you agree to our{' '}
+          <button
+            type="button"
+            onClick={openPrivacyModal}
+            className="cursor-pointer font-semibold text-[#CB333B] underline underline-offset-2 hover:text-[#a82830]"
+          >
+            Privacy Notice
+          </button>{' '}
+          (RA 10173 Data Privacy Act of 2012).
+        </p>
       </form>
     </div>
   );

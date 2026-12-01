@@ -16,11 +16,13 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { getDefaultRouteForRole } from '@/lib/rbac';
 import type { UserRole } from '@/types/communio';
 
 export default function LoginPage() {
   const router = useRouter();
+  const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const setAuthenticatedSession = useCommunioStore((s) => s.setAuthenticatedSession);
   const verifyLocalRegisteredAccount = useCommunioStore((s) => s.verifyLocalRegisteredAccount);
 
@@ -148,7 +150,19 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-4 text-xs">
+          <p className="mt-3 text-center text-[11px] text-[#53565A]/75">
+            By signing in, you agree to our{' '}
+            <button
+              type="button"
+              onClick={openPrivacyModal}
+              className="cursor-pointer font-semibold text-[#CB333B] underline underline-offset-2 hover:text-[#a82830]"
+            >
+              Privacy Notice
+            </button>
+            .
+          </p>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-4 text-xs">
             <Link href="/register" className="font-semibold text-[#CB333B] hover:underline">
               New Couple / Clergy? Register →
             </Link>

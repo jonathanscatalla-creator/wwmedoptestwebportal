@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   Lock,
   LogOut,
+  ShieldCheck,
   UserCog,
   UserPlus,
   Users,
@@ -30,6 +31,7 @@ import {
   getNextUpcomingWeekend,
 } from '@/lib/utils';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import {
   canAccessConfidentialVault,
   DEMO_BOARD_PROFILES,
@@ -152,6 +154,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [hasHydrated, isAuthenticated, isPublicAuthRoute, router]);
 
+  const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const accessTier = getAccessTier(activeRole);
   const authenticatedTier = getAccessTier(authenticatedRole);
   const switchableRoles = getSwitchableRolesForAuthenticatedRole(authenticatedRole);
@@ -493,10 +496,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </main>
 
-      {/* Subtle Footer (Unfolded Foldable Inner Screen sm+ & Desktop) */}
-      <footer className="hidden sm:block border-t border-gray-100 bg-white py-4 safe-pb">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-6 text-xs text-[#53565A]/70">
-          <div className="flex items-center gap-3">
+      {/* Persistent Global Footer (All Public & Authenticated Routes) */}
+      <footer
+        className={`border-t border-gray-100 bg-white py-4 safe-pb ${
+          showPortalChrome ? 'pb-20 sm:pb-4' : ''
+        }`}
+      >
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 sm:px-6 text-xs text-[#53565A]/75">
+          <div className="flex flex-wrap items-center gap-3">
             <img
               src="/logos/WWME_Primary_Logo_BW_English.png"
               alt="WWME Official Monochrome Mark"
@@ -504,14 +511,23 @@ export function AppShell({ children }: { children: ReactNode }) {
               height={24}
               className="h-5 w-auto opacity-70 object-contain"
             />
-            <p className="lowercase">
-              wwme philippines web portal • <span className="text-[#CB333B]">live your best life in love</span>
+            <p className="text-[11px] sm:text-xs">
+              © 2026 WWME Philippines – Diocese of Parañaque. All rights reserved.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={openPrivacyModal}
+              className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#53565A] hover:text-[#CB333B] underline underline-offset-2 transition-colors"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-[#CB333B]" />
+              Data Privacy Notice
+            </button>
             {showPortalChrome && (
               <>
-                <p>Offline-Ready PWA • Role: {roleMeta.label}</p>
+                <span className="hidden md:inline text-gray-300">|</span>
+                <p className="hidden md:inline">Offline-Ready PWA • Role: {roleMeta.label}</p>
                 <button
                   type="button"
                   onClick={handleLogout}
