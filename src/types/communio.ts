@@ -46,6 +46,22 @@ export interface BoardProfile {
 
 export type WeekendStatus = 'planning' | 'active' | 'completed';
 
+export type WeekendMode =
+  | 'live_in_3day'
+  | 'live_in_2day'
+  | 'live_in_weekday'
+  | 'live_out'
+  | 'format_3re'
+  | 'virtual_online';
+
+export interface ThreeReSession {
+  sessionNumber: number; // 1..6
+  label: string;         // e.g., 'Week 1 — Session 1 (Friday PM)'
+  date: string;          // YYYY-MM-DD
+  startTime: string;     // HH:MM
+  endTime: string;       // HH:MM
+}
+
 export type WeekendFormat = 'Live-in 3-Day' | 'Compressed 2-Day' | 'Non-Live-in';
 export type WeekendSheetStatus = 'Planned' | 'Open' | 'Completed' | 'Cancelled';
 export type WeekendRosterRole =
@@ -60,6 +76,16 @@ export interface WeekendBatch {
   id: string;
   batchNumber: number;
   title?: string;
+  mode?: WeekendMode;
+  extendedDialogueMinutes?: 75 | 90;
+  virtualMeetingUrl?: string;
+  virtualMeetingId?: string;
+  virtualPasscode?: string;
+  techHostCouple?: string;
+  sessionDates?: ThreeReSession[];
+  curfewTime?: string;
+  parkingCapacity?: string;
+  roomCount?: number;
   format?: WeekendFormat;
   sheetStatus?: WeekendSheetStatus;
   theme?: string;

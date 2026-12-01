@@ -86,8 +86,10 @@ import type {
   EcclesialLevel,
   EcclesialMandate,
   EcclesialPositionType,
+  ThreeReSession,
   WeekendAdminReport,
   WeekendFormat,
+  WeekendMode,
   WeekendRosterAttendance,
   WeekendRosterEntry,
   WeekendRosterRole,
@@ -95,6 +97,7 @@ import type {
 } from '@/types/communio';
 import { SEED_ECCLESIAL_MANDATES } from '@/lib/leadership-seed';
 import { SEED_WEEKEND_ADMIN_REPORTS } from '@/lib/admin-report-seed';
+import { generateModeSchedule } from '@/lib/weekend-modes';
 import {
   CLEAN_SLATE_COMMUNITY_PROFILES,
   generateClaimToken,
@@ -393,6 +396,41 @@ interface CommunioState {
       sheetStatus: WeekendSheetStatus;
       notes: string;
     }>
+  ) => void;
+  createMultiModeWeekend: (payload: {
+    mode: WeekendMode;
+    startDate: string;
+    endDate: string;
+    venueName: string;
+    venueAddress: string;
+    roomCount?: number;
+    parkingCapacity?: string;
+    curfewTime?: string;
+    extendedDialogueMinutes?: 75 | 90;
+    virtualMeetingUrl?: string;
+    virtualMeetingId?: string;
+    virtualPasscode?: string;
+    techHostCouple?: string;
+    sessionDates?: ThreeReSession[];
+    notes?: string;
+  }) => string;
+  updateWeekendModeConfig: (
+    weekendId: string,
+    patch: Partial<
+      Pick<
+        WeekendBatch,
+        | 'mode'
+        | 'extendedDialogueMinutes'
+        | 'virtualMeetingUrl'
+        | 'virtualMeetingId'
+        | 'virtualPasscode'
+        | 'techHostCouple'
+        | 'curfewTime'
+        | 'parkingCapacity'
+        | 'roomCount'
+        | 'sessionDates'
+      >
+    >
   ) => void;
   assignWeekendRosterMember: (payload: {
     weekendId: string;
@@ -1660,6 +1698,162 @@ export const useCommunioStore = create<CommunioState>()(
 
           return {
             weekends: state.weekends.map((w) => (w.id === weekendId ? updated : w)),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      createMultiModeWeekend: (payload) => {
+        const nowIso = new Date().toISOString();
+        const weekendId = `wknd-${Date.now()}`;
+        const startDate =
+          payload.mode === 'format_3re' && payload.sessionDates?.length
+            ? payload.sessionDates[0].date
+            : payload.startDate;
+        const endDate =
+          payload.mode === 'format_3re' && payload.sessionDates?.length
+            ? payload.sessionDates[payload.sessionDates.length - 1].date
+            : payload.endDate;
+        const weekendCode = formatWeekendName(startDate);
+        const mappedFormat: WeekendFormat =
+          payload.mode === 'live_in_3day' || payload.mode === 'live_in_weekday'
+            ? 'Live-in 3-Day'
+            : payload.mode === 'live_in_2day'
+            ? 'Compressed 2-Day'
+            : 'Non-Live-in';
+
+        const created: WeekendBatch = {
+          id: weekendId,
+          batchNumber: Math.max(153, Date.now() % 10000),
+          title: `${weekendCode} Weekend`,
+          mode: payload.mode,
+          format: mappedFormat,
+          sheetStatus: 'Planned',
+          extendedDialogueMinutes: payload.extendedDialogueMinutes ?? 90,
+          virtualMeetingUrl: payload.virtualMeetingUrl?.trim() || undefined,
+          virtualMeetingId: payload.virtualMeetingId?.trim() || undefined,
+          virtualPasscode: payload.virtualPasscode?.trim() || undefined,
+          techHostCouple: payload.techHostCouple?.trim() || undefined,
+          sessionDates: payload.sessionDates,
+          curfewTime: payload.curfewTime || undefined,
+          parkingCapacity: payload.parkingCapacity?.trim() || undefined,
+          roomCount: payload.roomCount,
+          venueName:
+            payload.mode === 'virtual_online'
+              ? 'Virtual / Online Video Conference'
+              : payload.venueName.trim() || 'Venue TBA',
+          venueAddress:
+            payload.mode === 'virtual_online'
+              ? payload.virtualMeetingUrl?.trim() || 'Zoom / Google Meet'
+              : payload.venueAddress.trim() || 'Diocese of Parañaque',
+          startDate,
+          endDate,
+          status: 'active',
+          notes: payload.notes?.trim() || undefined,
+          createdAt: nowIso,
+        };
+
+        const generatedSchedule = generateModeSchedule(
+          weekendId,
+          payload.mode,
+          created.extendedDialogueMinutes ?? 90
+        );
+
+        set((state) => {
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'Weekends',
+              tab_name: 'Weekends',
+              entry_id: weekendId,
+              parent_record_id: null,
+              action: 'CREATE',
+              old_data: null,
+              new_data: { ...created, weekend_code: weekendCode },
+            }
+          );
+
+          const sundayProgram: WeekendSundayProgram = {
+            id: `sun-prog-${weekendId}`,
+            weekendId,
+            sundayDate: endDate,
+            enrichmentStartTime: '13:30',
+            enrichmentEndTime: '15:15',
+            enrichmentTopic:
+              payload.mode === 'virtual_online'
+                ? 'Virtual Community Enrichment & Dialogue'
+                : payload.mode === 'format_3re'
+                ? 'Session 6 Pre-Salubong Community Enrichment'
+                : 'Living the Sacramental Life',
+            enrichmentVenueHall:
+              payload.mode === 'virtual_online'
+                ? 'Video Breakout Room'
+                : payload.mode === 'live_out'
+                ? 'Parish Auxiliary Hall'
+                : 'Auxiliary Conference Hall',
+            salubongStartTime: '15:30',
+            salubongEndTime: '17:30',
+            salubongVenueHall:
+              payload.mode === 'virtual_online'
+                ? 'Main Video Plenary Room (Virtual Salubong)'
+                : payload.mode === 'live_out'
+                ? 'Parish Assembly Hall'
+                : payload.mode === 'format_3re'
+                ? 'Session 6 Closing Hall (Week 2 Sunday)'
+                : 'Main Conference Hall / Chapel',
+            updatedAt: nowIso,
+          };
+
+          return {
+            weekends: [created, ...state.weekends],
+            activeWeekendId: weekendId,
+            scheduleItems: [...generatedSchedule, ...state.scheduleItems],
+            sundayPrograms: [sundayProgram, ...state.sundayPrograms],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+
+        return weekendId;
+      },
+      updateWeekendModeConfig: (weekendId, patch) =>
+        set((state) => {
+          const existing = state.weekends.find((w) => w.id === weekendId);
+          if (!existing) return state;
+          const updated: WeekendBatch = { ...existing, ...patch };
+          const modeChanged =
+            (patch.mode && patch.mode !== existing.mode) ||
+            (patch.extendedDialogueMinutes &&
+              patch.extendedDialogueMinutes !== existing.extendedDialogueMinutes);
+          const nextSchedule = modeChanged
+            ? [
+                ...generateModeSchedule(
+                  weekendId,
+                  updated.mode ?? 'live_in_2day',
+                  updated.extendedDialogueMinutes ?? 90
+                ),
+                ...state.scheduleItems.filter((s) => s.weekendId !== weekendId),
+              ]
+            : state.scheduleItems;
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'Weekends',
+              tab_name: 'Weekends',
+              entry_id: weekendId,
+              parent_record_id: null,
+              action: 'UPDATE',
+              old_data: {
+                mode: existing.mode ?? 'live_in_2day',
+                extendedDialogueMinutes: existing.extendedDialogueMinutes ?? 90,
+              },
+              new_data: { ...patch },
+            }
+          );
+
+          return {
+            weekends: state.weekends.map((w) => (w.id === weekendId ? updated : w)),
+            scheduleItems: nextSchedule,
             auditLogs: [...state.auditLogs, auditEntry],
           };
         }),

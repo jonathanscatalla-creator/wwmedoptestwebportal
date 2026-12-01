@@ -45,6 +45,8 @@ import {
 } from '@/components/weekend/AddPastWeekendModal';
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
 import { WeekendSheetManager } from '@/components/weekend/WeekendSheetManager';
+import { VirtualTechConsole } from '@/components/weekend/VirtualTechConsole';
+import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import {
   cn,
   downloadCSV,
@@ -59,6 +61,7 @@ import type {
   RegFeeStatus,
   ScheduleStatus,
   TeamRoleType,
+  WeekendMode,
 } from '@/types/communio';
 
 const TEAM_ROLE_LABELS: Record<TeamRoleType, { label: string; group: 'Presenting Team' | 'Auxiliary Service Team' }> = {
@@ -102,6 +105,7 @@ export default function WeekendLifecyclePage() {
   const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
   const updateWeekendClassPhoto = useCommunioStore((s) => s.updateWeekendClassPhoto);
   const updateWeekendStatus = useCommunioStore((s) => s.updateWeekendStatus);
+  const updateWeekendModeConfig = useCommunioStore((s) => s.updateWeekendModeConfig);
   const classPhotoInputRef = useRef<HTMLInputElement | null>(null);
   const candidates = useCommunioStore((s) => s.candidates);
   const addCandidate = useCommunioStore((s) => s.addCandidate);
@@ -355,6 +359,8 @@ export default function WeekendLifecyclePage() {
 
   const activeWeekend = weekends.find((w) => w.id === activeWeekendId) ?? weekends[0];
   const activeWeekendName = formatWeekendName(activeWeekend.startDate);
+  const activeMode = resolveWeekendMode(activeWeekend);
+  const modeMeta = WEEKEND_MODE_META[activeMode];
   const batchCandidates = candidates.filter((c) => c.weekendId === activeWeekend.id);
   const filteredCandidates = batchCandidates.filter((c) => {
     const matchesFee = feeFilter === 'all' || c.regFeeStatus === feeFilter;
@@ -478,6 +484,14 @@ export default function WeekendLifecyclePage() {
             <h1 className="font-heading text-xl font-semibold tracking-tight text-[#53565A] sm:text-2xl">
               Pillar 1: {activeTitleName} Weekend
             </h1>
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                modeMeta.badgeClasses
+              )}
+            >
+              {modeMeta.badgeLabel}
+            </span>
             <ReadOnlyBadge module="weekends" />
             {activeWeekend.status !== 'completed' && (
               <Badge variant="yellow">
@@ -487,7 +501,9 @@ export default function WeekendLifecyclePage() {
             )}
           </div>
           <p className="text-xs text-[#53565A]/80 sm:text-sm">
-            {activeWeekend.venueName} • {activeWeekend.startDate} to {activeWeekend.endDate}
+            {modeMeta.isVirtual
+              ? `Virtual Video Conference • ${activeWeekend.startDate} to ${activeWeekend.endDate}`
+              : `${activeWeekend.venueName} • ${activeWeekend.startDate} to ${activeWeekend.endDate}`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -504,6 +520,29 @@ export default function WeekendLifecyclePage() {
             ))}
           </Select>
           <PermissionGate module="weekends">
+            <Select
+              aria-label="Weekend Conducted Mode"
+              value={activeMode}
+              onChange={(e) =>
+                updateWeekendModeConfig(activeWeekend.id, {
+                  mode: e.target.value as WeekendMode,
+                })
+              }
+              className="w-auto min-w-[185px] text-xs"
+            >
+              {(Object.keys(WEEKEND_MODE_META) as WeekendMode[]).map((m) => (
+                <option key={m} value={m}>
+                  {WEEKEND_MODE_META[m].badgeLabel}
+                </option>
+              ))}
+            </Select>
+            <Link
+              href="/weekend/new"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#00A3AD] px-3.5 text-xs font-semibold text-white shadow-xs hover:bg-[#00868F] transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              New Weekend (6 Modes)
+            </Link>
             <AddPastWeekendTriggerButton onClick={() => setShowAddPastWeekend(true)} />
           </PermissionGate>
           <AddToCalendarButton
@@ -515,7 +554,7 @@ export default function WeekendLifecyclePage() {
               endDatetime: activeWeekend.endDate,
               venueName: activeWeekend.venueName,
               venueAddress: activeWeekend.venueAddress,
-              description: `${activeTitleName} Weekend at ${activeWeekend.venueName}`,
+              description: `${activeTitleName} Weekend (${modeMeta.label}) at ${activeWeekend.venueName}`,
             }}
           />
           <InviteCoupleReligiousButton weekend={activeWeekend} variant="primary" />
@@ -558,10 +597,12 @@ export default function WeekendLifecyclePage() {
                 <Download className="h-3.5 w-3.5" />
                 Nametag CSV
               </Button>
-              <Button variant="outline" size="sm" onClick={handleExportRoomingCSV}>
-                <Hotel className="h-3.5 w-3.5" />
-                Rooming List
-              </Button>
+              {modeMeta.requiresLodging && (
+                <Button variant="outline" size="sm" onClick={handleExportRoomingCSV}>
+                  <Hotel className="h-3.5 w-3.5" />
+                  Rooming List
+                </Button>
+              )}
               <Link
                 href={`/weekends/${activeWeekend.id}/pre-weekend`}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#CB333B] hover:underline"
@@ -1178,21 +1219,29 @@ export default function WeekendLifecyclePage() {
                         value={newCand.sponsorCouple}
                         onChange={(e) => setNewCand({ ...newCand, sponsorCouple: e.target.value })}
                       />
+                      {!modeMeta.isVirtual && (
+                        <Input
+                          placeholder="Dietary Restrictions"
+                          value={newCand.dietaryRestrictions}
+                          onChange={(e) => setNewCand({ ...newCand, dietaryRestrictions: e.target.value })}
+                        />
+                      )}
                       <Input
-                        placeholder="Dietary Restrictions"
-                        value={newCand.dietaryRestrictions}
-                        onChange={(e) => setNewCand({ ...newCand, dietaryRestrictions: e.target.value })}
-                      />
-                      <Input
-                        placeholder="Medical / Mobility Notes"
+                        placeholder={
+                          modeMeta.isVirtual
+                            ? 'Tech Setup / Device & Connectivity Notes'
+                            : 'Medical / Mobility Notes'
+                        }
                         value={newCand.medicalMobilityNotes}
                         onChange={(e) => setNewCand({ ...newCand, medicalMobilityNotes: e.target.value })}
                       />
-                      <Input
-                        placeholder="Room #"
-                        value={newCand.roomNumber}
-                        onChange={(e) => setNewCand({ ...newCand, roomNumber: e.target.value })}
-                      />
+                      {modeMeta.requiresLodging && (
+                        <Input
+                          placeholder="Room #"
+                          value={newCand.roomNumber}
+                          onChange={(e) => setNewCand({ ...newCand, roomNumber: e.target.value })}
+                        />
+                      )}
                       <div className="flex gap-2 sm:col-span-3">
                         <Button type="submit" variant="primary" size="sm">Save Candidate Couple</Button>
                         <Button type="button" variant="outline" size="sm" onClick={() => setShowAddCandidate(false)}>
@@ -1207,7 +1256,11 @@ export default function WeekendLifecyclePage() {
                     <div className="relative flex-1 max-w-md">
                       <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-gray-400" />
                       <Input
-                        placeholder="Search couple, sponsor, room #, or parish..."
+                        placeholder={
+                          modeMeta.requiresLodging
+                            ? 'Search couple, sponsor, room #, or parish...'
+                            : 'Search couple, sponsor, or parish...'
+                        }
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="pl-9"
@@ -1237,26 +1290,32 @@ export default function WeekendLifecyclePage() {
                     <table className="w-full text-left text-sm">
                       <thead>
                         <tr className="border-b border-gray-100 text-xs uppercase text-[#53565A]/70">
-                          <th className="pb-2.5 font-medium">Room</th>
-                          <th className="pb-2.5 font-medium">Couple & Sponsor</th>
+                          {modeMeta.requiresLodging && <th className="pb-2.5 font-medium">Room</th>}
+                          <th className="pb-2.5 font-medium">Couple &amp; Sponsor</th>
                           <th className="pb-2.5 font-medium">Journey Step</th>
-                          <th className="pb-2.5 font-medium">Dietary / Mobility</th>
+                          <th className="pb-2.5 font-medium">
+                            {modeMeta.isVirtual ? 'Tech Readiness' : 'Dietary / Mobility'}
+                          </th>
                           <th className="pb-2.5 font-medium">Payment</th>
-                          <th className="pb-2.5 text-right font-medium">Palanca</th>
+                          <th className="pb-2.5 text-right font-medium">
+                            {modeMeta.isVirtual ? 'Digital Palanca' : 'Palanca'}
+                          </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
                         {filteredCandidates.map((c) => (
                           <tr key={c.id} className="hover:bg-[#FAFAF8]">
-                            <td className="py-3 pr-3">
-                              <input
-                                aria-label={`Room for ${c.husbandNickname}❤️${c.wifeNickname}`}
-                                disabled={!canEdit}
-                                value={c.roomNumber}
-                                onChange={(e) => updateCandidateRoom(c.id, e.target.value)}
-                                className="w-16 rounded-lg border border-gray-200 bg-white px-2 py-1 text-center font-mono text-xs font-semibold text-[#CB333B]"
-                              />
-                            </td>
+                            {modeMeta.requiresLodging && (
+                              <td className="py-3 pr-3">
+                                <input
+                                  aria-label={`Room for ${c.husbandNickname}❤️${c.wifeNickname}`}
+                                  disabled={!canEdit}
+                                  value={c.roomNumber}
+                                  onChange={(e) => updateCandidateRoom(c.id, e.target.value)}
+                                  className="w-16 rounded-lg border border-gray-200 bg-white px-2 py-1 text-center font-mono text-xs font-semibold text-[#CB333B]"
+                                />
+                              </td>
+                            )}
                             <td className="py-3 pr-3">
                               <p className="font-semibold text-[#53565A]">
                                 {c.husbandNickname}❤️{c.wifeNickname}
@@ -1284,13 +1343,28 @@ export default function WeekendLifecyclePage() {
                               </Select>
                             </td>
                             <td className="py-3 pr-3">
-                              <p className="text-xs text-[#53565A]">
-                                <span className="font-medium">Diet:</span> {c.dietaryRestrictions}
-                              </p>
-                              {c.medicalMobilityNotes !== 'None' && (
-                                <p className="text-xs font-medium text-[#F68D2E]">
-                                  Note: {c.medicalMobilityNotes}
-                                </p>
+                              {modeMeta.isVirtual ? (
+                                <div className="space-y-0.5">
+                                  <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-800 border border-blue-200">
+                                    Zoom / Camera Ready
+                                  </span>
+                                  {c.medicalMobilityNotes !== 'None' && (
+                                    <p className="text-xs text-[#53565A]/80">
+                                      {c.medicalMobilityNotes}
+                                    </p>
+                                  )}
+                                </div>
+                              ) : (
+                                <>
+                                  <p className="text-xs text-[#53565A]">
+                                    <span className="font-medium">Diet:</span> {c.dietaryRestrictions}
+                                  </p>
+                                  {c.medicalMobilityNotes !== 'None' && (
+                                    <p className="text-xs font-medium text-[#F68D2E]">
+                                      Note: {c.medicalMobilityNotes}
+                                    </p>
+                                  )}
+                                </>
                               )}
                             </td>
                             <td className="py-3 pr-3">
@@ -1534,8 +1608,15 @@ export default function WeekendLifecyclePage() {
         <div className="space-y-5">
           <div className="flex gap-2 overflow-x-auto pb-1">
             {[
-              { id: 'runsheet', label: 'AO2019 Run-Sheet (+5/+10/+15m)', icon: Clock },
-              { id: 'checkin', label: 'Friday Check-In & Desk', icon: ClipboardCheck },
+              {
+                id: 'runsheet',
+                label:
+                  activeMode === 'format_3re'
+                    ? '3RE 6-Session Run-Sheet'
+                    : 'AO2019 Run-Sheet (+5/+10/+15m)',
+                icon: Clock,
+              },
+              { id: 'checkin', label: modeMeta.logisticsTabLabel, icon: ClipboardCheck },
               { id: 'liturgy', label: 'Liturgical & Sacristy Checklist', icon: BookOpen },
             ].map((t) => {
               const Icon = t.icon;
@@ -1559,33 +1640,55 @@ export default function WeekendLifecyclePage() {
             })}
           </div>
 
-          {/* ONSITE SUBTAB 1: AO2019 RUN-SHEET WITH DYNAMIC RIPPLE ADJUSTMENT */}
+          {/* ONSITE SUBTAB 1: AO2019 / MULTI-MODE RUN-SHEET WITH DYNAMIC RIPPLE ADJUSTMENT */}
           {onsiteSubTab === 'runsheet' && (
             <Card accentStrip="red">
               <CardHeader className="flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                  <CardTitle>Official AO2019 12-Talk Run-Sheet</CardTitle>
+                  <CardTitle>
+                    {activeMode === 'format_3re'
+                      ? '3RE 6-Session Run-Sheet (2 Consecutive Weekends)'
+                      : modeMeta.isVirtual
+                        ? 'Virtual Experience Run-Sheet & Off-Camera Timers'
+                        : 'Official AO2019 12-Talk Run-Sheet'}
+                  </CardTitle>
                   <CardDescription>
-                    Update session status or apply dynamic +5 / +10 / +15 min schedule ripple adjustments
+                    {modeMeta.label} • Update session status or apply dynamic +5 / +10 / +15 min schedule ripple adjustments
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="flex gap-1">
-                    {([1, 2, 3] as const).map((day) => (
-                      <button
-                        key={day}
-                        type="button"
-                        onClick={() => setDayFilter(day)}
-                        className={cn(
-                          'min-h-[36px] cursor-pointer rounded-full px-3 text-xs font-medium transition-colors',
-                          dayFilter === day
-                            ? 'bg-[#CB333B] text-white'
-                            : 'bg-[#F5F5F3] text-[#53565A] hover:bg-gray-200'
-                        )}
-                      >
-                        {day === 1 ? 'Day 1 (Fri)' : day === 2 ? 'Day 2 (Sat)' : 'Day 3 (Sun)'}
-                      </button>
-                    ))}
+                    {([1, 2, 3] as const).map((day) => {
+                      const label =
+                        activeMode === 'format_3re'
+                          ? day === 1
+                            ? 'Sessions 1–2 (Wk 1)'
+                            : day === 2
+                              ? 'Sessions 3–4'
+                              : 'Sessions 5–6 (Wk 2)'
+                          : activeMode === 'live_in_weekday'
+                            ? `Day ${day}`
+                            : day === 1
+                              ? 'Day 1 (Fri)'
+                              : day === 2
+                                ? 'Day 2 (Sat)'
+                                : 'Day 3 (Sun)';
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          onClick={() => setDayFilter(day)}
+                          className={cn(
+                            'min-h-[36px] cursor-pointer rounded-full px-3 text-xs font-medium transition-colors',
+                            dayFilter === day
+                              ? 'bg-[#CB333B] text-white'
+                              : 'bg-[#F5F5F3] text-[#53565A] hover:bg-gray-200'
+                          )}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
                   </div>
                   {canEdit && (
                     <div className="flex items-center gap-1 rounded-full border border-[#F0B323]/50 bg-[#F0B323]/12 px-2 py-1">
@@ -1604,6 +1707,51 @@ export default function WeekendLifecyclePage() {
                   )}
                 </div>
               </CardHeader>
+
+              {/* Extended Dialogue Toggle for Live-Out & Virtual Modes */}
+              {modeMeta.supportsShortenedDialogue && (
+                <div className="mx-5 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-xs">
+                  <div>
+                    <span className="font-semibold text-amber-950">
+                      Extended Dialogue Duration:
+                    </span>{' '}
+                    <span className="text-amber-900/80">
+                      {activeWeekend.curfewTime
+                        ? `Venue curfew ${activeWeekend.curfewTime}`
+                        : 'Adaptable for curfew / online schedule'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {([90, 75] as const).map((mins) => {
+                      const currentMins = activeWeekend.extendedDialogueMinutes ?? 90;
+                      const selected = currentMins === mins;
+                      return (
+                        <button
+                          key={mins}
+                          type="button"
+                          disabled={!canEdit}
+                          onClick={() =>
+                            updateWeekendModeConfig(activeWeekend.id, {
+                              extendedDialogueMinutes: mins,
+                            })
+                          }
+                          className={cn(
+                            'cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold transition-colors',
+                            selected
+                              ? 'bg-[#CB333B] text-white shadow-2xs'
+                              : 'border border-amber-300 bg-white text-amber-950 hover:bg-amber-100'
+                          )}
+                        >
+                          {mins === 90
+                            ? '90 min (Standard)'
+                            : '75 min (Shortened Venue Curfew)'}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {rippleNote && (
                 <div className="mx-5 mt-3 rounded-xl border border-[#F0B323]/50 bg-[#F0B323]/15 px-4 py-2.5 text-xs font-medium text-[#7A5800]">
                   ⏱️ {rippleNote}
@@ -1612,7 +1760,7 @@ export default function WeekendLifecyclePage() {
               <CardContent className="divide-y divide-gray-100 p-0">
                 {batchSchedule.length === 0 ? (
                   <div className="p-6 text-center text-sm text-[#53565A]/70">
-                    No AO2019 schedule items seeded for this weekend yet. Switch to WWME DOP DEC &apos;26 to view the weekend run-sheet.
+                    No schedule items for this day/session filter yet. Switch day tabs or select a mode above to regenerate the run-sheet.
                   </div>
                 ) : (
                   batchSchedule.map((item) => (
@@ -1666,80 +1814,122 @@ export default function WeekendLifecyclePage() {
             </Card>
           )}
 
-          {/* ONSITE SUBTAB 2: FRIDAY CHECK-IN & FINANCIAL DESK */}
+          {/* ONSITE SUBTAB 2: ADAPTIVE CHECK-IN / COMMUTER LOGISTICS / VIRTUAL TECH */}
           {onsiteSubTab === 'checkin' && (
-            <Card accentStrip="yellow">
-              <CardHeader className="flex-row items-center justify-between">
-                <div>
-                  <CardTitle>Friday On-Site Check-In & Registration Desk</CardTitle>
-                  <CardDescription>
-                    Mark couple arrivals, issue room keys & nametags, and settle on-site balances
-                  </CardDescription>
-                </div>
-                <Badge variant="teal">
-                  {batchCandidates.filter((c) => c.checkedIn).length} / {batchCandidates.length} Arrived
-                </Badge>
-              </CardHeader>
-              <CardContent className="divide-y divide-gray-100 p-0">
-                {batchCandidates.map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="red">Rm {c.roomNumber}</Badge>
-                        <p className="font-semibold text-[#53565A]">
-                          {c.husbandNickname}❤️{c.wifeNickname}
-                        </p>
-                      </div>
-                      <p className="mt-0.5 text-xs text-[#53565A]/75">
-                        {c.homeParish} • Balance:{' '}
-                        <strong className={c.regFeeStatus === 'paid' ? 'text-emerald-700' : 'text-[#CB333B]'}>
-                          {formatPHP(Math.max(0, 12000 - c.amountPaid))}
-                        </strong>
-                      </p>
-                    </div>
+            <div className="space-y-4">
+              {/* Virtual Platform & Off-Camera Dialogue Console */}
+              {modeMeta.isVirtual && <VirtualTechConsole weekend={activeWeekend} />}
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      {[
-                        { field: 'checkedIn' as const, label: 'Arrived' },
-                        { field: 'nametagIssued' as const, label: 'Nametag' },
-                        { field: 'roomKeyIssued' as const, label: 'Room Key' },
-                      ].map((chk) => {
-                        const active = c[chk.field];
-                        return (
-                          <button
-                            key={chk.field}
-                            type="button"
-                            disabled={!canEdit}
-                            onClick={() => toggleCandidateCheckIn(c.id, chk.field)}
-                            className={cn(
-                              'inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium transition-colors',
-                              active
-                                ? 'border-[#00A3AD] bg-[#00A3AD] text-white'
-                                : 'border-gray-200 bg-white text-[#53565A] hover:bg-[#FAFAF8]'
-                            )}
-                          >
-                            {active ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
-                            {chk.label}
-                          </button>
-                        );
-                      })}
-                      {c.regFeeStatus !== 'paid' && canEdit && (
-                        <Button
-                          size="sm"
-                          variant="gold"
-                          onClick={() => updateCandidatePayment(c.id, 'paid', 12000)}
-                        >
-                          Mark Paid (₱12k)
-                        </Button>
-                      )}
-                    </div>
+              {/* Commuter & Non-Residential Logistics Banner (Live-Out & 3RE) */}
+              {!modeMeta.requiresLodging && !modeMeta.isVirtual && (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">
+                      {modeMeta.icon} {modeMeta.label} — No Overnight Rooming Required
+                    </p>
+                    <p className="mt-0.5 text-amber-900/80">
+                      {activeWeekend.parkingCapacity
+                        ? `Parking: ${activeWeekend.parkingCapacity}`
+                        : 'Parish hall commuter parking & daily attendance tracking active.'}
+                      {activeWeekend.curfewTime ? ` • Evening Curfew: ${activeWeekend.curfewTime}` : ''}
+                    </p>
                   </div>
-                ))}
-              </CardContent>
-            </Card>
+                  <Badge variant="yellow">Rooming &amp; Key Issuance Disabled</Badge>
+                </div>
+              )}
+
+              <Card accentStrip="yellow">
+                <CardHeader className="flex-row items-center justify-between">
+                  <div>
+                    <CardTitle>{modeMeta.logisticsTabLabel}</CardTitle>
+                    <CardDescription>
+                      {modeMeta.isVirtual
+                        ? 'Verify candidate couples online check-in, audio/video readiness, and registration settlement'
+                        : modeMeta.requiresLodging
+                          ? 'Mark couple arrivals, issue room keys & nametags, and settle on-site balances'
+                          : 'Track commuter couple arrivals, issue nametags, and settle registration balances (no overnight rooming)'}
+                    </CardDescription>
+                  </div>
+                  <Badge variant="teal">
+                    {batchCandidates.filter((c) => c.checkedIn).length} / {batchCandidates.length}{' '}
+                    {modeMeta.isVirtual ? 'Online' : 'Arrived'}
+                  </Badge>
+                </CardHeader>
+                <CardContent className="divide-y divide-gray-100 p-0">
+                  {batchCandidates.map((c) => {
+                    const checkButtons = modeMeta.isVirtual
+                      ? [
+                          { field: 'checkedIn' as const, label: 'Online Joined' },
+                          { field: 'nametagIssued' as const, label: 'AV & Tech Ready' },
+                        ]
+                      : modeMeta.requiresLodging
+                        ? [
+                            { field: 'checkedIn' as const, label: 'Arrived' },
+                            { field: 'nametagIssued' as const, label: 'Nametag' },
+                            { field: 'roomKeyIssued' as const, label: 'Room Key' },
+                          ]
+                        : [
+                            { field: 'checkedIn' as const, label: 'Arrived' },
+                            { field: 'nametagIssued' as const, label: 'Nametag' },
+                          ];
+
+                    return (
+                      <div
+                        key={c.id}
+                        className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            {modeMeta.requiresLodging && <Badge variant="red">Rm {c.roomNumber}</Badge>}
+                            <p className="font-semibold text-[#53565A]">
+                              {c.husbandNickname}❤️{c.wifeNickname}
+                            </p>
+                          </div>
+                          <p className="mt-0.5 text-xs text-[#53565A]/75">
+                            {c.homeParish} • Balance:{' '}
+                            <strong className={c.regFeeStatus === 'paid' ? 'text-emerald-700' : 'text-[#CB333B]'}>
+                              {formatPHP(Math.max(0, 12000 - c.amountPaid))}
+                            </strong>
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          {checkButtons.map((chk) => {
+                            const active = c[chk.field];
+                            return (
+                              <button
+                                key={chk.field}
+                                type="button"
+                                disabled={!canEdit}
+                                onClick={() => toggleCandidateCheckIn(c.id, chk.field)}
+                                className={cn(
+                                  'inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium transition-colors',
+                                  active
+                                    ? 'border-[#00A3AD] bg-[#00A3AD] text-white'
+                                    : 'border-gray-200 bg-white text-[#53565A] hover:bg-[#FAFAF8]'
+                                )}
+                              >
+                                {active ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
+                                {chk.label}
+                              </button>
+                            );
+                          })}
+                          {c.regFeeStatus !== 'paid' && canEdit && (
+                            <Button
+                              size="sm"
+                              variant="gold"
+                              onClick={() => updateCandidatePayment(c.id, 'paid', 12000)}
+                            >
+                              Mark Paid (₱12k)
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+            </div>
           )}
 
           {/* ONSITE SUBTAB 3: TEAM PRIEST LITURGICAL & SACRISTY CHECKLIST */}

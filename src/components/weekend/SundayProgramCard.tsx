@@ -19,11 +19,13 @@ import {
   Sun,
   Trash2,
   Users,
+  Video,
   X,
 } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import { formatWeekendName } from '@/lib/utils';
+import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import type { WeekendBatch, WeekendSundayProgram } from '@/types/communio';
 
 interface SundayProgramCardProps {
@@ -263,6 +265,17 @@ export function SundayProgramCard({ weekend, compact = false }: SundayProgramCar
   };
 
   const weekendCode = formatWeekendName(weekend.startDate);
+  const weekendMode = resolveWeekendMode(weekend);
+  const modeMeta = WEEKEND_MODE_META[weekendMode];
+  const isVirtual = modeMeta.isVirtual;
+  const isWeekday = weekendMode === 'live_in_weekday';
+  const is3RE = weekendMode === 'format_3re';
+
+  const closingDayLabel = isWeekday
+    ? 'Concluding Weekday'
+    : is3RE
+      ? 'Session 6 (Week 2 Sunday)'
+      : 'Sunday';
 
   // Messenger / Viber Broadcast Copy
   const broadcastCopy = useMemo(() => {
@@ -274,13 +287,37 @@ export function SundayProgramCard({ weekend, compact = false }: SundayProgramCar
         ? `${window.location.origin}/weekends/${weekend.id}`
         : `https://portal.wwme.ph/weekends/${weekend.id}`;
 
+    if (isVirtual) {
+      return `💻 INVITATION: ${weekendCode} VIRTUAL ENRICHMENT & VIRTUAL SALUBONG! 🎉
+
+Dearest WWME Community, Priests, Religious & Love Circles,
+
+Join us online as we welcome our new lovers into the community during our Virtual Closing Ceremony!
+
+📅 Date: ${closingDayLabel}, ${formatSundayLongDate(program.sundayDate)}
+🎥 Video Conference Link: ${weekend.virtualMeetingUrl || 'Link TBA'}
+🔑 Meeting ID: ${weekend.virtualMeetingId || 'TBA'} | Passcode: ${weekend.virtualPasscode || 'TBA'}
+
+✨ VIRTUAL PROGRAM SCHEDULE:
+• ${formatTime12h(program.enrichmentStartTime)} - Digital Community Enrichment: "${program.enrichmentTopic}"
+• ${formatTime12h(program.salubongStartTime)} - Virtual Grand Salubong, Blessing & Digital Palanca Reveal!
+
+💌 Special callout to all SPONSORS and PRAYER COUPLES: Please submit your Digital Palanca love letters and join us on-screen!
+
+Confirm your virtual attendance here: ${rsvpLink}`;
+    }
+
+    const sessionNote = is3RE
+      ? ' (Session 6 — Week 2 Sunday Closing of our 3RE Series)'
+      : '';
+
     return `🎉 INVITATION: ${weekendCode} ENRICHMENT & SALUBONG! 🎉
 
 Dearest WWME Community, Priests, Religious & Love Circles,
 
-Join us as we welcome our new lovers into the community this Sunday at ${weekend.venueName}!
+Join us as we welcome our new lovers into the community on ${closingDayLabel}${sessionNote} at ${weekend.venueName}!
 
-📅 Date: Sunday, ${formatSundayLongDate(program.sundayDate)}
+📅 Date: ${closingDayLabel}, ${formatSundayLongDate(program.sundayDate)}
 📍 Venue: ${weekend.venueName} (${mapsLink})
 
 ✨ PROGRAM SCHEDULE:
@@ -291,7 +328,7 @@ Join us as we welcome our new lovers into the community this Sunday at ${weekend
 💌 Special callout to all SPONSORS and PRAYER COUPLES: Your presence is a visible sign of God's love to our candidates!
 
 Please confirm your attendance here: ${rsvpLink}`;
-  }, [weekend, program, weekendCode]);
+  }, [weekend, program, weekendCode, isVirtual, is3RE, closingDayLabel]);
 
   const handleCopyBroadcast = async () => {
     try {
@@ -306,15 +343,19 @@ Please confirm your attendance here: ${rsvpLink}`;
   const sundayCalendarEvent = useMemo(
     () => ({
       id: `sunday-twin-${weekend.id}`,
-      title: `${weekendCode}: Pre-Salubong Enrichment & Grand Salubong`,
+      title: isVirtual
+        ? `${weekendCode}: Digital Enrichment & Virtual Salubong`
+        : is3RE
+          ? `${weekendCode}: 3RE Session 6 Enrichment & Salubong`
+          : `${weekendCode}: Pre-Salubong Enrichment & Grand Salubong`,
       startDatetime: `${program.sundayDate}T${program.enrichmentStartTime}:00+08:00`,
       endDatetime: `${program.sundayDate}T${program.salubongEndTime}:00+08:00`,
       isAllDay: false,
-      venueName: weekend.venueName,
-      venueAddress: weekend.venueAddress,
-      description: `1:30 PM Pre-Salubong Enrichment: "${program.enrichmentTopic}" (${program.enrichmentVenueHall}) followed by 3:30 PM Grand Salubong & Closing Mass (${program.salubongVenueHall}).`,
+      venueName: isVirtual ? 'Virtual Video Conference Room' : weekend.venueName,
+      venueAddress: isVirtual ? weekend.virtualMeetingUrl || 'Online' : weekend.venueAddress,
+      description: `${formatTime12h(program.enrichmentStartTime)} Enrichment: "${program.enrichmentTopic}" followed by ${formatTime12h(program.salubongStartTime)} ${isVirtual ? 'Virtual Salubong & Digital Palanca Reveal' : 'Grand Salubong & Closing Mass'}.`,
     }),
-    [weekend, program, weekendCode]
+    [weekend, program, weekendCode, isVirtual, is3RE]
   );
 
   return (
@@ -325,23 +366,49 @@ Please confirm your attendance here: ${rsvpLink}`;
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#F0B323]/20 text-amber-900 border border-[#F0B323]/40">
               <Sun className="w-3.5 h-3.5 text-amber-600" />
-              Sunday Twin-Event Engine
+              {isVirtual
+                ? 'Virtual Closing Twin-Event'
+                : is3RE
+                  ? '3RE Session 6 Closing Program'
+                  : isWeekday
+                    ? 'Concluding Weekday Twin-Event'
+                    : 'Sunday Twin-Event Engine'}
             </span>
             <span className="text-[11px] font-medium text-slate-500">
               Pillar 3 (Community) ➔ Pillar 1 (The Weekend)
             </span>
           </div>
           <h2 className="mt-1.5 text-base sm:text-lg font-semibold text-[#53565A] flex items-center gap-2">
-            <span>☀️ Sunday Afternoon Program: Enrichment &amp; Salubong</span>
+            <span>{modeMeta.icon} {modeMeta.closingHeading}</span>
           </h2>
           <p className="text-xs text-slate-600 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-medium text-slate-700">
-              Sunday, {formatSundayLongDate(program.sundayDate)}
+              {closingDayLabel}, {formatSundayLongDate(program.sundayDate)}
             </span>
-            <span className="inline-flex items-center gap-1 text-slate-500">
-              <MapPin className="w-3.5 h-3.5 text-[#CB333B]" />
-              {weekend.venueName}
-            </span>
+            {isVirtual ? (
+              weekend.virtualMeetingUrl ? (
+                <a
+                  href={weekend.virtualMeetingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+                >
+                  <Video className="w-3.5 h-3.5" />
+                  Join Virtual Room
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-blue-700">
+                  <Video className="w-3.5 h-3.5" />
+                  Online Video Conference • Digital Palanca
+                </span>
+              )
+            ) : (
+              <span className="inline-flex items-center gap-1 text-slate-500">
+                <MapPin className="w-3.5 h-3.5 text-[#CB333B]" />
+                {weekend.venueName}
+              </span>
+            )}
           </p>
         </div>
 
@@ -353,7 +420,7 @@ Please confirm your attendance here: ${rsvpLink}`;
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#F0B323]/20 hover:bg-[#F0B323]/30 text-amber-950 border border-[#F0B323]/50 transition-colors"
           >
             <Megaphone className="w-3.5 h-3.5 text-amber-700" />
-            Draft Sunday Broadcast
+            {isVirtual ? 'Draft Virtual Broadcast' : 'Draft Closing Broadcast'}
           </button>
           <button
             type="button"
