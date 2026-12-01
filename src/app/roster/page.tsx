@@ -8,9 +8,11 @@ import {
   CheckCircle2,
   Clock,
   Crown,
+  Edit3,
   Plus,
   Search,
   ShieldCheck,
+  Trash2,
   UserCheck,
   UserPlus,
   X,
@@ -31,6 +33,7 @@ import {
 } from '@/lib/leadership-seed';
 import { ProfileDossierModal } from '@/components/leadership/ProfileDossierModal';
 import { EcclesialMandateModal } from '@/components/leadership/EcclesialMandateModal';
+import { RosterMemberModal } from '@/components/roster/RosterMemberModal';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { formatWeekendName, fuzzyMatch } from '@/lib/utils';
 import type { CommunityProfile, EcclesialMandate } from '@/types/communio';
@@ -48,6 +51,8 @@ function MemberRosterVerificationContent() {
 
   const [dossierProfile, setDossierProfile] = useState<CommunityProfile | null>(null);
   const [historicalModalOpen, setHistoricalModalOpen] = useState(false);
+  const [memberModalOpen, setMemberModalOpen] = useState(false);
+  const [editingProfile, setEditingProfile] = useState<CommunityProfile | null>(null);
 
   useEffect(() => {
     if (searchParams.get('tab') === 'pending') setTab('pending');
@@ -59,6 +64,7 @@ function MemberRosterVerificationContent() {
   const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
   const approvePendingProfile = useCommunioStore((s) => s.approvePendingProfile);
   const rejectPendingProfile = useCommunioStore((s) => s.rejectPendingProfile);
+  const deleteCommunityProfile = useCommunioStore((s) => s.deleteCommunityProfile);
 
   const canManageLeadership =
     activeRole === 'zet_couple' ||
@@ -190,6 +196,19 @@ function MemberRosterVerificationContent() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {canManageProfiles && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingProfile(null);
+                  setMemberModalOpen(true);
+                }}
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full bg-[#CB333B] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#B02A31] transition-colors"
+              >
+                <Plus className="h-3.5 w-3.5 text-[#F0B323]" />
+                Add Member
+              </button>
+            )}
             <Link
               href="/leadership/hall-of-servants"
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-4 py-2 text-xs font-bold text-amber-950 hover:bg-[#F0B323]/30 transition-colors"
@@ -209,9 +228,9 @@ function MemberRosterVerificationContent() {
             )}
             <Link
               href="/register"
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#CB333B] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#B02A31]"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40"
             >
-              <UserPlus className="h-3.5 w-3.5 text-[#F0B323]" />
+              <UserPlus className="h-3.5 w-3.5 text-[#CB333B]" />
               Public /register
             </Link>
           </div>
@@ -514,7 +533,42 @@ function MemberRosterVerificationContent() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
-                  <ChangeHistoryButton entryId={p.id} entryLabel={p.displayName} />
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ChangeHistoryButton entryId={p.id} entryLabel={p.displayName} />
+                    {canManageProfiles && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingProfile(p);
+                            setMemberModalOpen(true);
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82] transition-colors"
+                        >
+                          <Edit3 className="h-3 w-3" />
+                          Edit
+                        </button>
+                        {p.id !== 'cp-master-zet' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Remove ${p.displayName} from the Community Roster? This change saves immediately.`
+                                )
+                              ) {
+                                deleteCommunityProfile(p.id);
+                              }
+                            }}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50/50 px-2.5 py-1.5 text-[11px] font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Delete
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => setDossierProfile(p)}
@@ -529,6 +583,16 @@ function MemberRosterVerificationContent() {
           })}
         </div>
       )}
+
+      {/* Add / Edit Roster Member Modal */}
+      <RosterMemberModal
+        open={memberModalOpen}
+        onClose={() => {
+          setMemberModalOpen(false);
+          setEditingProfile(null);
+        }}
+        editingProfile={editingProfile}
+      />
 
       {/* Member Leadership Dossier Modal */}
       <ProfileDossierModal

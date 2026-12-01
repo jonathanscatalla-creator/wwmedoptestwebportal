@@ -1,26 +1,24 @@
 import { NextResponse } from 'next/server';
 import {
   appendAuditLogToSheet,
-  appendWeekendRosterRowToSheet,
-  appendWeekendRowToSheet,
+  deleteRowByIdInTab,
   ensureRequiredSheetTabs,
   getSheetsConfig,
   updateWeekendModeInSheet,
+  upsertWeekendRosterRowInSheet,
+  upsertWeekendRowInSheet,
 } from '@/lib/google-sheets-server';
 import type { AuditAction } from '@/lib/audit-chain';
 
 /**
  * POST /api/sheets/weekends
- * Syncs Weekends & Weekend_Rosters operations to the connected Google Sheet
- * and appends a SHA-256 hash-chained row to Audit_Logs (strictly append-only).
+ * Syncs Weekends & Weekend_Rosters CREATE, UPDATE, and DELETE operations
+ * to the connected Google Sheet and appends a SHA-256 hash-chained row to Audit_Logs.
  */
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
-      operation?:
-        | 'ensure_tabs'
-        | 'weekend_mutation'
-        | 'roster_mutation';
+      operation?: 'ensure_tabs' | 'weekend_mutation' | 'roster_mutation';
       action?: AuditAction;
       record_id?: string;
       parent_record_id?: string | null;
@@ -76,11 +74,16 @@ export async function POST(request: Request) {
     }
 
     if (body.operation === 'weekend_mutation' && body.action && body.record_id) {
-      if (body.action === 'CREATE' && body.weekendRow) {
-        await appendWeekendRowToSheet(body.weekendRow);
-      } else if (body.action === 'UPDATE' && body.weekendRow?.conducted_mode) {
-        await updateWeekendModeInSheet(body.record_id, body.weekendRow.conducted_mode);
+      if ((body.action === 'CREATE' || body.action === 'UPDATE') && body.weekendRow) {
+        if (body.weekendRow.title || body.weekendRow.start_date) {
+          await upsertWeekendRowInSheet(body.weekendRow);
+        } else if (body.weekendRow.conducted_mode) {
+          await updateWeekendModeInSheet(body.record_id, body.weekendRow.conducted_mode);
+        }
+      } else if (body.action === 'DELETE') {
+        await deleteRowByIdInTab('Weekends', body.record_id);
       }
+
       const auditRecord = await appendAuditLogToSheet({
         tab_name: 'Weekends',
         record_id: body.record_id,
@@ -98,14 +101,17 @@ export async function POST(request: Request) {
       });
     }
 
-    if (body.operation === 'roster_mutation' && body.rosterRow && body.action && body.record_id) {
-      if (body.action === 'CREATE') {
-        await appendWeekendRosterRowToSheet(body.rosterRow);
+    if (body.operation === 'roster_mutation' && body.action && body.record_id) {
+      if ((body.action === 'CREATE' || body.action === 'UPDATE') && body.rosterRow) {
+        await upsertWeekendRosterRowInSheet(body.rosterRow);
+      } else if (body.action === 'DELETE') {
+        await deleteRowByIdInTab('Weekend_Rosters', body.record_id);
       }
+
       const auditRecord = await appendAuditLogToSheet({
         tab_name: 'Weekend_Rosters',
         record_id: body.record_id,
-        parent_record_id: body.parent_record_id ?? body.rosterRow.weekend_id,
+        parent_record_id: body.parent_record_id ?? body.rosterRow?.weekend_id ?? null,
         action: body.action,
         changed_by: body.changed_by || 'portal_user',
         old_data: body.old_data ?? null,

@@ -399,6 +399,9 @@ interface CommunioState {
       notes: string;
     }>
   ) => void;
+  deleteManagedWeekend: (weekendId: string) => void;
+  deletedWeekendIds: string[];
+  deletedProfileIds: string[];
   createMultiModeWeekend: (payload: {
     mode: WeekendMode;
     startDate: string;
@@ -527,6 +530,7 @@ interface CommunioState {
   setClaimedProfileId: (id: string | null) => void;
   addCommunityProfile: (profile: Omit<CommunityProfile, 'id' | 'updatedAt'>) => void;
   updateCommunityProfile: (id: string, patch: Partial<Omit<CommunityProfile, 'id'>>) => void;
+  deleteCommunityProfile: (id: string) => void;
   generateProfileClaimToken: (id: string) => string;
   claimCommunityProfile: (id: string, userId?: string) => void;
   unlinkClaimedProfile: (id: string) => void;
@@ -1682,26 +1686,29 @@ export const useCommunioStore = create<CommunioState>()(
 
         return weekendId;
       },
-      updateManagedWeekend: (weekendId, patch) =>
+      deletedWeekendIds: [],
+      deletedProfileIds: [],
+      updateManagedWeekend: (weekendId, patch) => {
+        const stateBefore = get();
+        const existing = stateBefore.weekends.find((w) => w.id === weekendId);
+        if (!existing) return;
+
+        const nextSheetStatus = patch.sheetStatus ?? existing.sheetStatus;
+        const nextStatus: WeekendBatch['status'] = nextSheetStatus
+          ? nextSheetStatus === 'Completed'
+            ? 'completed'
+            : nextSheetStatus === 'Open'
+            ? 'active'
+            : 'planning'
+          : existing.status;
+
+        const updated: WeekendBatch = {
+          ...existing,
+          ...patch,
+          status: nextStatus,
+        };
+
         set((state) => {
-          const existing = state.weekends.find((w) => w.id === weekendId);
-          if (!existing) return state;
-
-          const nextSheetStatus = patch.sheetStatus ?? existing.sheetStatus;
-          const nextStatus: WeekendBatch['status'] = nextSheetStatus
-            ? nextSheetStatus === 'Completed'
-              ? 'completed'
-              : nextSheetStatus === 'Open'
-              ? 'active'
-              : 'planning'
-            : existing.status;
-
-          const updated: WeekendBatch = {
-            ...existing,
-            ...patch,
-            status: nextStatus,
-          };
-
           const auditEntry = createNextAuditEntry(
             state.auditLogs,
             state.authEmail || state.activeRole,
@@ -1720,7 +1727,92 @@ export const useCommunioStore = create<CommunioState>()(
             weekends: state.weekends.map((w) => (w.id === weekendId ? updated : w)),
             auditLogs: [...state.auditLogs, auditEntry],
           };
-        }),
+        });
+
+        if (typeof window !== 'undefined') {
+          const modeLabel = updated.mode
+            ? WEEKEND_MODE_META[updated.mode].label
+            : updated.format === 'Compressed 2-Day'
+            ? WEEKEND_MODE_META.live_in_2day.label
+            : updated.format === 'Non-Live-in'
+            ? WEEKEND_MODE_META.live_out.label
+            : WEEKEND_MODE_META.live_in_3day.label;
+          fetch('/api/sheets/weekends', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              operation: 'weekend_mutation',
+              action: 'UPDATE',
+              record_id: weekendId,
+              changed_by: stateBefore.authEmail || stateBefore.activeRole,
+              weekendRow: {
+                weekend_id: weekendId,
+                weekend_code: formatWeekendName(updated.startDate),
+                title: updated.title ?? `${formatWeekendName(updated.startDate)} Weekend`,
+                format: updated.format ?? 'Compressed 2-Day',
+                start_date: updated.startDate,
+                end_date: updated.endDate,
+                venue_name: updated.venueName,
+                venue_address: updated.venueAddress,
+                status: updated.sheetStatus ?? (updated.status === 'completed' ? 'Completed' : updated.status === 'active' ? 'Open' : 'Planned'),
+                notes: updated.notes ?? '',
+                created_at: updated.createdAt ?? new Date().toISOString(),
+                conducted_mode: modeLabel,
+              },
+              old_data: { ...existing },
+              new_data: { ...updated },
+            }),
+          }).catch(() => {});
+        }
+      },
+      deleteManagedWeekend: (weekendId) => {
+        const stateBefore = get();
+        const target = stateBefore.weekends.find((w) => w.id === weekendId);
+        if (!target) return;
+
+        set((state) => {
+          const remaining = state.weekends.filter((w) => w.id !== weekendId);
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'Weekends',
+              tab_name: 'Weekends',
+              entry_id: weekendId,
+              parent_record_id: null,
+              action: 'DELETE',
+              old_data: { ...target },
+              new_data: null,
+            }
+          );
+          return {
+            weekends: remaining,
+            activeWeekendId:
+              state.activeWeekendId === weekendId
+                ? (remaining[0]?.id ?? '')
+                : state.activeWeekendId,
+            weekendRosters: state.weekendRosters.filter((r) => r.weekendId !== weekendId),
+            weekendTeams: state.weekendTeams.filter((t) => t.weekendId !== weekendId),
+            deletedWeekendIds: Array.from(new Set([...state.deletedWeekendIds, weekendId])),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+
+        if (typeof window !== 'undefined') {
+          fetch('/api/sheets/weekends', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              operation: 'weekend_mutation',
+              action: 'DELETE',
+              record_id: weekendId,
+              changed_by: stateBefore.authEmail || stateBefore.activeRole,
+              old_data: { ...target },
+              new_data: null,
+            }),
+          }).catch(() => {});
+        }
+      },
       createMultiModeWeekend: (payload) => {
         const nowIso = new Date().toISOString();
         const weekendId = `wknd-${Date.now()}`;
@@ -2001,15 +2093,17 @@ export const useCommunioStore = create<CommunioState>()(
           }).catch(() => {});
         }
       },
-      updateWeekendRosterMember: (rosterId, patch) =>
+      updateWeekendRosterMember: (rosterId, patch) => {
+        const stateBefore = get();
+        const existing = stateBefore.weekendRosters.find((r) => r.rosterId === rosterId);
+        if (!existing) return;
+        const nowIso = new Date().toISOString();
+        const updated: WeekendRosterEntry = {
+          ...existing,
+          ...patch,
+          updatedAt: nowIso,
+        };
         set((state) => {
-          const existing = state.weekendRosters.find((r) => r.rosterId === rosterId);
-          if (!existing) return state;
-          const updated: WeekendRosterEntry = {
-            ...existing,
-            ...patch,
-            updatedAt: new Date().toISOString(),
-          };
           const auditEntry = createNextAuditEntry(
             state.auditLogs,
             state.authEmail || state.activeRole,
@@ -2029,11 +2123,37 @@ export const useCommunioStore = create<CommunioState>()(
             ),
             auditLogs: [...state.auditLogs, auditEntry],
           };
-        }),
-      removeWeekendRosterMember: (rosterId) =>
+        });
+        if (typeof window !== 'undefined') {
+          fetch('/api/sheets/weekends', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              operation: 'roster_mutation',
+              action: 'UPDATE',
+              record_id: rosterId,
+              parent_record_id: existing.weekendId,
+              changed_by: stateBefore.authEmail || stateBefore.activeRole,
+              rosterRow: {
+                roster_id: rosterId,
+                weekend_id: updated.weekendId,
+                participant_type: updated.participantType,
+                participant_id: updated.participantId,
+                role: updated.role,
+                attendance_status: updated.attendanceStatus,
+                updated_at: nowIso,
+              },
+              old_data: { ...existing },
+              new_data: { ...updated },
+            }),
+          }).catch(() => {});
+        }
+      },
+      removeWeekendRosterMember: (rosterId) => {
+        const stateBefore = get();
+        const target = stateBefore.weekendRosters.find((r) => r.rosterId === rosterId);
+        if (!target) return;
         set((state) => {
-          const target = state.weekendRosters.find((r) => r.rosterId === rosterId);
-          if (!target) return state;
           const auditEntry = createNextAuditEntry(
             state.auditLogs,
             state.authEmail || state.activeRole,
@@ -2051,7 +2171,23 @@ export const useCommunioStore = create<CommunioState>()(
             weekendRosters: state.weekendRosters.filter((r) => r.rosterId !== rosterId),
             auditLogs: [...state.auditLogs, auditEntry],
           };
-        }),
+        });
+        if (typeof window !== 'undefined') {
+          fetch('/api/sheets/weekends', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              operation: 'roster_mutation',
+              action: 'DELETE',
+              record_id: rosterId,
+              parent_record_id: target.weekendId,
+              changed_by: stateBefore.authEmail || stateBefore.activeRole,
+              old_data: { ...target },
+              new_data: null,
+            }),
+          }).catch(() => {});
+        }
+      },
 
       weekendAdminReports: SEED_WEEKEND_ADMIN_REPORTS,
       saveWeekendAdminReport: (report) => {
@@ -2492,14 +2628,15 @@ export const useCommunioStore = create<CommunioState>()(
       communityProfiles: CLEAN_SLATE_COMMUNITY_PROFILES,
       claimedProfileId: 'cp-master-zet',
       setClaimedProfileId: (id) => set({ claimedProfileId: id }),
-      addCommunityProfile: (profile) =>
+      addCommunityProfile: (profile) => {
+        const stateBefore = get();
+        const created: CommunityProfile = {
+          ...profile,
+          approvalStatus: profile.approvalStatus ?? 'approved',
+          id: `cp-${Date.now()}`,
+          updatedAt: new Date().toISOString().slice(0, 10),
+        };
         set((state) => {
-          const created: CommunityProfile = {
-            ...profile,
-            approvalStatus: profile.approvalStatus ?? 'approved',
-            id: `cp-${Date.now()}`,
-            updatedAt: new Date().toISOString().slice(0, 10),
-          };
           const auditEntry = createNextAuditEntry(
             state.auditLogs,
             state.authEmail || state.activeRole,
@@ -2515,31 +2652,104 @@ export const useCommunioStore = create<CommunioState>()(
             communityProfiles: [created, ...state.communityProfiles],
             auditLogs: [...state.auditLogs, auditEntry],
           };
-        }),
-      updateCommunityProfile: (id, patch) =>
+        });
+        if (typeof window !== 'undefined') {
+          fetch('/api/sheets/roster', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'CREATE',
+              record_id: created.id,
+              entityType: created.entityType,
+              changed_by: stateBefore.authEmail || stateBefore.activeRole,
+              profile: created,
+              old_data: null,
+              new_data: created,
+            }),
+          }).catch(() => {});
+        }
+      },
+      updateCommunityProfile: (id, patch) => {
+        const stateBefore = get();
+        const prev = stateBefore.communityProfiles.find((p) => p.id === id);
+        if (!prev) return;
+        const next: CommunityProfile = {
+          ...prev,
+          ...patch,
+          updatedAt: new Date().toISOString().slice(0, 10),
+        };
         set((state) => {
-          const prev = state.communityProfiles.find((p) => p.id === id);
-          const nextProfiles = state.communityProfiles.map((p) =>
-            p.id === id
-              ? { ...p, ...patch, updatedAt: new Date().toISOString().slice(0, 10) }
-              : p
+          const nextProfiles = state.communityProfiles.map((p) => (p.id === id ? next : p));
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'community_profile',
+              entry_id: id,
+              action: 'UPDATE',
+              old_data: prev as unknown as Record<string, unknown>,
+              new_data: next as unknown as Record<string, unknown>,
+            }
           );
-          const next = nextProfiles.find((p) => p.id === id);
-          const auditEntry =
-            prev && next
-              ? createNextAuditEntry(state.auditLogs, state.authEmail || state.activeRole, {
-                  entity_type: 'community_profile',
-                  entry_id: id,
-                  action: 'UPDATE',
-                  old_data: prev as unknown as Record<string, unknown>,
-                  new_data: next as unknown as Record<string, unknown>,
-                })
-              : null;
           return {
             communityProfiles: nextProfiles,
-            auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
+            auditLogs: [...state.auditLogs, auditEntry],
           };
-        }),
+        });
+        if (typeof window !== 'undefined') {
+          fetch('/api/sheets/roster', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'UPDATE',
+              record_id: id,
+              entityType: next.entityType,
+              changed_by: stateBefore.authEmail || stateBefore.activeRole,
+              profile: next,
+              old_data: prev,
+              new_data: next,
+            }),
+          }).catch(() => {});
+        }
+      },
+      deleteCommunityProfile: (id) => {
+        const stateBefore = get();
+        const target = stateBefore.communityProfiles.find((p) => p.id === id);
+        if (!target) return;
+        set((state) => {
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'community_profile',
+              entry_id: id,
+              action: 'DELETE',
+              old_data: target as unknown as Record<string, unknown>,
+              new_data: null,
+            }
+          );
+          return {
+            communityProfiles: state.communityProfiles.filter((p) => p.id !== id),
+            weekendRosters: state.weekendRosters.filter((r) => r.participantId !== id),
+            deletedProfileIds: Array.from(new Set([...state.deletedProfileIds, id])),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        if (typeof window !== 'undefined') {
+          fetch('/api/sheets/roster', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'DELETE',
+              record_id: id,
+              entityType: target.entityType,
+              changed_by: stateBefore.authEmail || stateBefore.activeRole,
+              old_data: target,
+              new_data: null,
+            }),
+          }).catch(() => {});
+        }
+      },
       generateProfileClaimToken: (id) => {
         const token = generateClaimToken();
         const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
@@ -3086,6 +3296,8 @@ export const useCommunioStore = create<CommunioState>()(
           authEmail: '',
           isProfileCompleted: true,
           weekends: SEED_WEEKENDS,
+          deletedWeekendIds: [],
+          deletedProfileIds: [],
           activeWeekendId: 'wknd-feb-27',
           assignedWeekendIdForTeam: 'wknd-feb-27',
           weekendTeams: SEED_WEEKEND_TEAMS,
@@ -3123,7 +3335,53 @@ export const useCommunioStore = create<CommunioState>()(
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v26',
+      name: 'wwme-ph-portal-live-v1',
+      version: 1,
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState as Partial<CommunioState> | undefined) ?? {};
+        const deletedW = new Set(persisted.deletedWeekendIds ?? []);
+        const deletedP = new Set(persisted.deletedProfileIds ?? []);
+
+        const savedWeekends = persisted.weekends ?? [];
+        const savedWeekendIds = new Set(savedWeekends.map((w) => w.id));
+        const mergedWeekends = [
+          ...savedWeekends,
+          ...currentState.weekends.filter(
+            (w) => !savedWeekendIds.has(w.id) && !deletedW.has(w.id)
+          ),
+        ];
+
+        const savedProfiles = persisted.communityProfiles ?? [];
+        const savedProfileIds = new Set(savedProfiles.map((p) => p.id));
+        const mergedProfiles = [
+          ...savedProfiles,
+          ...currentState.communityProfiles.filter(
+            (p) => !savedProfileIds.has(p.id) && !deletedP.has(p.id)
+          ),
+        ];
+
+        const savedRosters = persisted.weekendRosters ?? [];
+        const savedRosterIds = new Set(savedRosters.map((r) => r.rosterId));
+        const mergedRosters = [
+          ...savedRosters,
+          ...currentState.weekendRosters.filter(
+            (r) =>
+              !savedRosterIds.has(r.rosterId) &&
+              !deletedW.has(r.weekendId) &&
+              !deletedP.has(r.participantId)
+          ),
+        ];
+
+        return {
+          ...currentState,
+          ...persisted,
+          deletedWeekendIds: Array.from(deletedW),
+          deletedProfileIds: Array.from(deletedP),
+          weekends: mergedWeekends,
+          communityProfiles: mergedProfiles,
+          weekendRosters: mergedRosters,
+        };
+      },
     }
   )
 );

@@ -67,6 +67,7 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
   const createManagedWeekend = useCommunioStore((s) => s.createManagedWeekend);
   const updateManagedWeekend = useCommunioStore((s) => s.updateManagedWeekend);
+  const deleteManagedWeekend = useCommunioStore((s) => s.deleteManagedWeekend);
   const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
   const assignWeekendRosterMember = useCommunioStore((s) => s.assignWeekendRosterMember);
   const updateWeekendRosterMember = useCommunioStore((s) => s.updateWeekendRosterMember);
@@ -291,6 +292,22 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                 >
                   <Edit3 className="h-3.5 w-3.5 text-[#CB333B]" />
                   Edit Weekend
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Delete ${weekendCode} (${weekend.venueName})? This removes the Weekend and its roster assignments and saves immediately.`
+                      )
+                    ) {
+                      deleteManagedWeekend(weekend.id);
+                    }
+                  }}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-3 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white whitespace-nowrap"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
                 </button>
                 <button
                   type="button"

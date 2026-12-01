@@ -497,3 +497,240 @@ export async function appendClergyRegistrationToSheet(rowValues: string[]): Prom
   );
   return Boolean(res);
 }
+
+/**
+ * Finds the 1-based sheet row number for a record ID in column A of a tab.
+ * Returns -1 if not found (row 1 is always treated as header).
+ */
+export async function findRowByIdInTab(tabName: string, recordId: string): Promise<number> {
+  const data = await sheetsFetch<{ values?: string[][] }>(
+    `/values/${encodeURIComponent(`${tabName}!A:A`)}`
+  );
+  if (!data?.values) return -1;
+  const idx = data.values.findIndex((r, i) => i > 0 && r[0] === recordId);
+  return idx > 0 ? idx + 1 : -1;
+}
+
+/**
+ * Deletes a row by its column A record ID from the specified tab via batchUpdate deleteDimension.
+ */
+export async function deleteRowByIdInTab(tabName: string, recordId: string): Promise<boolean> {
+  const rowNum = await findRowByIdInTab(tabName, recordId);
+  if (rowNum < 2) return false;
+
+  const meta = await sheetsFetch<{
+    sheets?: { properties?: { sheetId?: number; title?: string } }[];
+  }>('?fields=sheets.properties(sheetId,title)');
+  const sheetId = meta?.sheets?.find((s) => s.properties?.title === tabName)?.properties?.sheetId;
+  if (sheetId === undefined) return false;
+
+  const res = await sheetsFetch(':batchUpdate', {
+    method: 'POST',
+    body: JSON.stringify({
+      requests: [
+        {
+          deleteDimension: {
+            range: {
+              sheetId,
+              dimension: 'ROWS',
+              startIndex: rowNum - 1,
+              endIndex: rowNum,
+            },
+          },
+        },
+      ],
+    }),
+  });
+  return Boolean(res);
+}
+
+/**
+ * Upserts a full Weekend row (A:L) in the Weekends tab by weekend_id.
+ */
+export async function upsertWeekendRowInSheet(row: {
+  weekend_id: string;
+  weekend_code: string;
+  title: string;
+  format: string;
+  start_date: string;
+  end_date: string;
+  venue_name: string;
+  venue_address: string;
+  status: string;
+  notes: string;
+  created_at: string;
+  conducted_mode?: string;
+}): Promise<boolean> {
+  const values = [
+    row.weekend_id,
+    row.weekend_code,
+    row.title,
+    row.format,
+    row.start_date,
+    row.end_date,
+    row.venue_name,
+    row.venue_address,
+    row.status,
+    row.notes,
+    row.created_at,
+    row.conducted_mode ?? '',
+  ];
+  const existingRow = await findRowByIdInTab('Weekends', row.weekend_id);
+  if (existingRow >= 2) {
+    const res = await sheetsFetch(
+      `/values/${encodeURIComponent(`Weekends!A${existingRow}:L${existingRow}`)}?valueInputOption=RAW`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ values: [values] }),
+      }
+    );
+    return Boolean(res);
+  }
+  return appendWeekendRowToSheet(row);
+}
+
+/**
+ * Upserts a Weekend_Rosters row (A:G) by roster_id.
+ */
+export async function upsertWeekendRosterRowInSheet(row: {
+  roster_id: string;
+  weekend_id: string;
+  participant_type: string;
+  participant_id: string;
+  role: string;
+  attendance_status: string;
+  updated_at: string;
+}): Promise<boolean> {
+  const values = [
+    row.roster_id,
+    row.weekend_id,
+    row.participant_type,
+    row.participant_id,
+    row.role,
+    row.attendance_status,
+    row.updated_at,
+  ];
+  const existingRow = await findRowByIdInTab('Weekend_Rosters', row.roster_id);
+  if (existingRow >= 2) {
+    const res = await sheetsFetch(
+      `/values/${encodeURIComponent(`Weekend_Rosters!A${existingRow}:G${existingRow}`)}?valueInputOption=RAW`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ values: [values] }),
+      }
+    );
+    return Boolean(res);
+  }
+  return appendWeekendRosterRowToSheet(row);
+}
+
+/**
+ * Upserts a CommunityProfile row in either `Couples Directory` (A:AF) or `Priests & Religious` (A:S).
+ */
+export async function upsertCommunityProfileInSheet(profile: Record<string, unknown>): Promise<boolean> {
+  const id = String(profile.id ?? '');
+  if (!id) return false;
+  const entityType = String(profile.entityType ?? 'couple');
+  const str = (k: string) => (profile[k] !== undefined && profile[k] !== null ? String(profile[k]) : '');
+
+  if (entityType === 'clergy_religious') {
+    const tab = 'Priests & Religious';
+    const values = [
+      id,
+      str('displayName'),
+      str('religiousVocation') || 'Priest',
+      str('religiousOrder') || 'Diocese of Parañaque',
+      str('currentAssignment') || str('homeParish'),
+      str('ordinationOrProfessionDate'),
+      str('clergyPhone'),
+      str('clergyEmail'),
+      str('batchNumber'),
+      str('weekendDate'),
+      str('memberStatus') || 'encountered',
+      str('medicalMobilityNotes'),
+      profile.consentGiven ? 'Consent Recorded (Portal)' : '',
+      profile.isClaimed ? 'Claimed' : 'Unclaimed',
+      str('clergyNickname'),
+      str('clergyLastName'),
+      str('clergyBirthDate'),
+      str('clergyMessengerName'),
+      '',
+    ];
+    const existingRow = await findRowByIdInTab(tab, id);
+    if (existingRow >= 2) {
+      const res = await sheetsFetch(
+        `/values/${encodeURIComponent(`${tab}!A${existingRow}:S${existingRow}`)}?valueInputOption=RAW`,
+        { method: 'PUT', body: JSON.stringify({ values: [values] }) }
+      );
+      return Boolean(res);
+    }
+    const res = await sheetsFetch(
+      `/values/${encodeURIComponent(`${tab}!A:S`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+      { method: 'POST', body: JSON.stringify({ values: [values] }) }
+    );
+    return Boolean(res);
+  }
+
+  const tab = 'Couples Directory';
+  const hLegal = [str('husbandFirstName'), str('husbandLastName')].filter(Boolean).join(' ');
+  const wLegal = [str('wifeFirstName'), str('wifeLastName')].filter(Boolean).join(' ');
+  const values = [
+    id,
+    str('displayName'),
+    hLegal,
+    str('husbandNickname'),
+    str('husbandPhone'),
+    str('husbandEmail'),
+    wLegal,
+    str('wifeNickname'),
+    str('wifePhone'),
+    str('wifeEmail'),
+    str('churchWeddingDate'),
+    str('civilWeddingDate'),
+    str('homeParish') || 'Diocese of Parañaque',
+    str('vicariate'),
+    str('homeAddress'),
+    str('batchNumber'),
+    str('weekendDate'),
+    str('originalWeekendVenue'),
+    str('loveCircleId'),
+    str('memberStatus') || 'encountered',
+    '',
+    str('dietaryRestrictions'),
+    str('medicalMobilityNotes'),
+    str('emergencyContactName'),
+    profile.consentGiven ? 'Consent Recorded (Portal)' : '',
+    profile.isClaimed ? 'Claimed' : 'Unclaimed',
+    str('husbandLastName'),
+    str('wifeLastName'),
+    str('husbandBirthDate'),
+    str('wifeBirthDate'),
+    str('husbandMessengerName'),
+    str('wifeMessengerName'),
+  ];
+  const existingRow = await findRowByIdInTab(tab, id);
+  if (existingRow >= 2) {
+    const res = await sheetsFetch(
+      `/values/${encodeURIComponent(`${tab}!A${existingRow}:AF${existingRow}`)}?valueInputOption=RAW`,
+      { method: 'PUT', body: JSON.stringify({ values: [values] }) }
+    );
+    return Boolean(res);
+  }
+  const res = await sheetsFetch(
+    `/values/${encodeURIComponent(`${tab}!A:AF`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    { method: 'POST', body: JSON.stringify({ values: [values] }) }
+  );
+  return Boolean(res);
+}
+
+/**
+ * Deletes a CommunityProfile row from `Couples Directory` or `Priests & Religious`.
+ */
+export async function deleteCommunityProfileFromSheet(
+  profileId: string,
+  entityType: string
+): Promise<boolean> {
+  const tab = entityType === 'clergy_religious' ? 'Priests & Religious' : 'Couples Directory';
+  return deleteRowByIdInTab(tab, profileId);
+}
+

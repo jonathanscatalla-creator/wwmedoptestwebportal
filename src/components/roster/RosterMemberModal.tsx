@@ -1,0 +1,437 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { CheckCircle2, Church, Heart, X } from 'lucide-react';
+import { Button, Input } from '@/components/ui/primitives';
+import { useCommunioStore } from '@/store/useCommunioStore';
+import { formatCoupleDisplayName, formatClergyDisplayName } from '@/lib/utils';
+import type { CommunityProfile, MemberStatus, ProfileEntityType } from '@/types/communio';
+
+interface RosterMemberModalProps {
+  open: boolean;
+  onClose: () => void;
+  editingProfile?: CommunityProfile | null;
+}
+
+export function RosterMemberModal({ open, onClose, editingProfile }: RosterMemberModalProps) {
+  const addCommunityProfile = useCommunioStore((s) => s.addCommunityProfile);
+  const updateCommunityProfile = useCommunioStore((s) => s.updateCommunityProfile);
+
+  const [entityType, setEntityType] = useState<ProfileEntityType>('couple');
+  const [husbandNickname, setHusbandNickname] = useState('');
+  const [husbandFirstName, setHusbandFirstName] = useState('');
+  const [husbandLastName, setHusbandLastName] = useState('');
+  const [husbandPhone, setHusbandPhone] = useState('');
+  const [husbandEmail, setHusbandEmail] = useState('');
+  const [husbandMessengerName, setHusbandMessengerName] = useState('');
+
+  const [wifeNickname, setWifeNickname] = useState('');
+  const [wifeFirstName, setWifeFirstName] = useState('');
+  const [wifeLastName, setWifeLastName] = useState('');
+  const [wifePhone, setWifePhone] = useState('');
+  const [wifeEmail, setWifeEmail] = useState('');
+  const [wifeMessengerName, setWifeMessengerName] = useState('');
+  const [churchWeddingDate, setChurchWeddingDate] = useState('');
+
+  const [religiousTitle, setReligiousTitle] = useState('Fr.');
+  const [clergyNickname, setClergyNickname] = useState('');
+  const [clergyFirstName, setClergyFirstName] = useState('');
+  const [clergyLastName, setClergyLastName] = useState('');
+  const [religiousOrder, setReligiousOrder] = useState('Diocese of Parañaque');
+  const [clergyPhone, setClergyPhone] = useState('');
+  const [clergyEmail, setClergyEmail] = useState('');
+  const [clergyMessengerName, setClergyMessengerName] = useState('');
+
+  const [homeParish, setHomeParish] = useState('Diocese of Parañaque');
+  const [homeAddress, setHomeAddress] = useState('');
+  const [weekendDate, setWeekendDate] = useState('');
+  const [memberStatus, setMemberStatus] = useState<MemberStatus>('encountered');
+
+  useEffect(() => {
+    if (!open) return;
+    if (editingProfile) {
+      setEntityType(editingProfile.entityType);
+      setHusbandNickname(editingProfile.husbandNickname ?? '');
+      setHusbandFirstName(editingProfile.husbandFirstName ?? '');
+      setHusbandLastName(editingProfile.husbandLastName ?? '');
+      setHusbandPhone(editingProfile.husbandPhone ?? '');
+      setHusbandEmail(editingProfile.husbandEmail ?? '');
+      setHusbandMessengerName(editingProfile.husbandMessengerName ?? '');
+      setWifeNickname(editingProfile.wifeNickname ?? '');
+      setWifeFirstName(editingProfile.wifeFirstName ?? '');
+      setWifeLastName(editingProfile.wifeLastName ?? '');
+      setWifePhone(editingProfile.wifePhone ?? '');
+      setWifeEmail(editingProfile.wifeEmail ?? '');
+      setWifeMessengerName(editingProfile.wifeMessengerName ?? '');
+      setChurchWeddingDate(editingProfile.churchWeddingDate ?? '');
+      setReligiousTitle(editingProfile.religiousTitle ?? 'Fr.');
+      setClergyNickname(editingProfile.clergyNickname ?? '');
+      setClergyFirstName(editingProfile.clergyFirstName ?? '');
+      setClergyLastName(editingProfile.clergyLastName ?? '');
+      setReligiousOrder(editingProfile.religiousOrder ?? 'Diocese of Parañaque');
+      setClergyPhone(editingProfile.clergyPhone ?? '');
+      setClergyEmail(editingProfile.clergyEmail ?? '');
+      setClergyMessengerName(editingProfile.clergyMessengerName ?? '');
+      setHomeParish(editingProfile.homeParish || 'Diocese of Parañaque');
+      setHomeAddress(editingProfile.homeAddress ?? '');
+      setWeekendDate(editingProfile.weekendDate ?? '');
+      setMemberStatus(editingProfile.memberStatus);
+    } else {
+      setEntityType('couple');
+      setHusbandNickname('');
+      setHusbandFirstName('');
+      setHusbandLastName('');
+      setHusbandPhone('');
+      setHusbandEmail('');
+      setHusbandMessengerName('');
+      setWifeNickname('');
+      setWifeFirstName('');
+      setWifeLastName('');
+      setWifePhone('');
+      setWifeEmail('');
+      setWifeMessengerName('');
+      setChurchWeddingDate('');
+      setReligiousTitle('Fr.');
+      setClergyNickname('');
+      setClergyFirstName('');
+      setClergyLastName('');
+      setReligiousOrder('Diocese of Parañaque');
+      setClergyPhone('');
+      setClergyEmail('');
+      setClergyMessengerName('');
+      setHomeParish('Diocese of Parañaque');
+      setHomeAddress('');
+      setWeekendDate('');
+      setMemberStatus('encountered');
+    }
+  }, [open, editingProfile]);
+
+  if (!open) return null;
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (entityType === 'couple') {
+      if (!husbandNickname.trim() || !wifeNickname.trim()) return;
+      const displayName = formatCoupleDisplayName({
+        husbandNickname: husbandNickname.trim(),
+        wifeNickname: wifeNickname.trim(),
+        husbandLastName: husbandLastName.trim() || undefined,
+        wifeLastName: wifeLastName.trim() || undefined,
+      });
+      const payload = {
+        entityType: 'couple' as const,
+        displayName,
+        husbandNickname: husbandNickname.trim(),
+        husbandFirstName: husbandFirstName.trim() || undefined,
+        husbandLastName: husbandLastName.trim() || undefined,
+        husbandPhone: husbandPhone.trim() || undefined,
+        husbandEmail: husbandEmail.trim() || undefined,
+        husbandMessengerName: husbandMessengerName.trim() || undefined,
+        wifeNickname: wifeNickname.trim(),
+        wifeFirstName: wifeFirstName.trim() || undefined,
+        wifeLastName: wifeLastName.trim() || undefined,
+        wifePhone: wifePhone.trim() || undefined,
+        wifeEmail: wifeEmail.trim() || undefined,
+        wifeMessengerName: wifeMessengerName.trim() || undefined,
+        churchWeddingDate: churchWeddingDate.trim() || undefined,
+        homeParish: homeParish.trim() || 'Diocese of Parañaque',
+        homeAddress: homeAddress.trim() || undefined,
+        weekendDate: weekendDate.trim() || undefined,
+        memberStatus,
+      };
+      if (editingProfile) {
+        updateCommunityProfile(editingProfile.id, payload);
+      } else {
+        addCommunityProfile({
+          ...payload,
+          approvalStatus: 'approved',
+          isClaimed: false,
+          consentGiven: true,
+          directoryOptIn: true,
+          mediaOptIn: true,
+        });
+      }
+    } else {
+      if (!clergyNickname.trim() && !clergyFirstName.trim()) return;
+      const displayName = formatClergyDisplayName({
+        religiousTitle: religiousTitle.trim() || 'Fr.',
+        clergyNickname: clergyNickname.trim() || clergyFirstName.trim(),
+        clergyFirstName: clergyFirstName.trim() || undefined,
+        clergyLastName: clergyLastName.trim() || undefined,
+      });
+      const payload = {
+        entityType: 'clergy_religious' as const,
+        displayName,
+        religiousTitle: religiousTitle.trim() || 'Fr.',
+        religiousOrder: religiousOrder.trim() || 'Diocese of Parañaque',
+        clergyNickname: clergyNickname.trim() || clergyFirstName.trim(),
+        clergyFirstName: clergyFirstName.trim() || undefined,
+        clergyLastName: clergyLastName.trim() || undefined,
+        clergyFullName: [clergyFirstName.trim(), clergyLastName.trim()].filter(Boolean).join(' ') || clergyNickname.trim(),
+        clergyPhone: clergyPhone.trim() || undefined,
+        clergyEmail: clergyEmail.trim() || undefined,
+        clergyMessengerName: clergyMessengerName.trim() || undefined,
+        homeParish: homeParish.trim() || 'Diocese of Parañaque',
+        currentAssignment: homeParish.trim() || 'Diocese of Parañaque',
+        homeAddress: homeAddress.trim() || undefined,
+        weekendDate: weekendDate.trim() || undefined,
+        memberStatus,
+      };
+      if (editingProfile) {
+        updateCommunityProfile(editingProfile.id, payload);
+      } else {
+        addCommunityProfile({
+          ...payload,
+          approvalStatus: 'approved',
+          isClaimed: false,
+          consentGiven: true,
+          directoryOptIn: true,
+          mediaOptIn: true,
+        });
+      }
+    }
+    onClose();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div>
+            <h3 className="font-heading text-sm font-semibold text-[#53565A]">
+              {editingProfile ? `Edit ${editingProfile.displayName}` : 'Add Member to Community Roster'}
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Changes save immediately and sync to the WWME DOP Master Directory.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4 p-5 text-xs">
+          {!editingProfile && (
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => setEntityType('couple')}
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold ${
+                  entityType === 'couple' ? 'bg-[#CB333B] text-white' : 'text-[#53565A]'
+                }`}
+              >
+                <Heart className="h-3.5 w-3.5" />
+                Married Couple
+              </button>
+              <button
+                type="button"
+                onClick={() => setEntityType('clergy_religious')}
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold ${
+                  entityType === 'clergy_religious' ? 'bg-[#00A3AD] text-white' : 'text-[#53565A]'
+                }`}
+              >
+                <Church className="h-3.5 w-3.5" />
+                Priest / Religious
+              </button>
+            </div>
+          )}
+
+          {entityType === 'couple' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                <p className="font-semibold text-[#53565A]">Husband</p>
+                <Input
+                  required
+                  value={husbandNickname}
+                  onChange={(e) => setHusbandNickname(e.target.value)}
+                  placeholder="Nickname * (e.g., Dado)"
+                />
+                <Input
+                  value={husbandFirstName}
+                  onChange={(e) => setHusbandFirstName(e.target.value)}
+                  placeholder="Given Name (optional)"
+                />
+                <Input
+                  value={husbandLastName}
+                  onChange={(e) => setHusbandLastName(e.target.value)}
+                  placeholder="Surname (optional)"
+                />
+                <Input
+                  value={husbandPhone}
+                  onChange={(e) => setHusbandPhone(e.target.value)}
+                  placeholder="Mobile Number (optional)"
+                />
+                <Input
+                  type="email"
+                  value={husbandEmail}
+                  onChange={(e) => setHusbandEmail(e.target.value)}
+                  placeholder="Email (optional)"
+                />
+                <Input
+                  value={husbandMessengerName}
+                  onChange={(e) => setHusbandMessengerName(e.target.value)}
+                  placeholder="FB Messenger Name (optional)"
+                />
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                <p className="font-semibold text-[#53565A]">Wife</p>
+                <Input
+                  required
+                  value={wifeNickname}
+                  onChange={(e) => setWifeNickname(e.target.value)}
+                  placeholder="Nickname * (e.g., Cory)"
+                />
+                <Input
+                  value={wifeFirstName}
+                  onChange={(e) => setWifeFirstName(e.target.value)}
+                  placeholder="Given Name (optional)"
+                />
+                <Input
+                  value={wifeLastName}
+                  onChange={(e) => setWifeLastName(e.target.value)}
+                  placeholder="Surname (optional)"
+                />
+                <Input
+                  value={wifePhone}
+                  onChange={(e) => setWifePhone(e.target.value)}
+                  placeholder="Mobile Number (optional)"
+                />
+                <Input
+                  type="email"
+                  value={wifeEmail}
+                  onChange={(e) => setWifeEmail(e.target.value)}
+                  placeholder="Email (optional)"
+                />
+                <Input
+                  value={wifeMessengerName}
+                  onChange={(e) => setWifeMessengerName(e.target.value)}
+                  placeholder="FB Messenger Name (optional)"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+              <Input
+                value={religiousTitle}
+                onChange={(e) => setReligiousTitle(e.target.value)}
+                placeholder="Title (Fr., Msgr., Bishop, Sr., Br.)"
+              />
+              <Input
+                required
+                value={clergyNickname}
+                onChange={(e) => setClergyNickname(e.target.value)}
+                placeholder="Preferred Name / Nickname *"
+              />
+              <Input
+                value={clergyFirstName}
+                onChange={(e) => setClergyFirstName(e.target.value)}
+                placeholder="Given Name (optional)"
+              />
+              <Input
+                value={clergyLastName}
+                onChange={(e) => setClergyLastName(e.target.value)}
+                placeholder="Surname (optional)"
+              />
+              <Input
+                value={religiousOrder}
+                onChange={(e) => setReligiousOrder(e.target.value)}
+                placeholder="Diocese / Congregation"
+              />
+              <Input
+                value={clergyPhone}
+                onChange={(e) => setClergyPhone(e.target.value)}
+                placeholder="Mobile Number (optional)"
+              />
+              <Input
+                type="email"
+                value={clergyEmail}
+                onChange={(e) => setClergyEmail(e.target.value)}
+                placeholder="Email (optional)"
+              />
+              <Input
+                value={clergyMessengerName}
+                onChange={(e) => setClergyMessengerName(e.target.value)}
+                placeholder="FB Messenger Name (optional)"
+              />
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Home Parish / Assignment</label>
+              <Input
+                value={homeParish}
+                onChange={(e) => setHomeParish(e.target.value)}
+                placeholder="Diocese of Parañaque"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Original Weekend Date</label>
+              <Input
+                value={weekendDate}
+                onChange={(e) => setWeekendDate(e.target.value)}
+                placeholder="e.g., 2026-08-29 or Mar 2019"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Address / City</label>
+              <Input
+                value={homeAddress}
+                onChange={(e) => setHomeAddress(e.target.value)}
+                placeholder="City / Address (optional)"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Member Status</label>
+              <select
+                value={memberStatus}
+                onChange={(e) => setMemberStatus(e.target.value as MemberStatus)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+              >
+                <option value="encountered">Encountered</option>
+                <option value="active">Active Community</option>
+                <option value="presenter">Presenting Team</option>
+                <option value="candidate">Candidate</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+
+          {entityType === 'couple' && (
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Wedding Anniversary (optional)
+              </label>
+              <Input
+                value={churchWeddingDate}
+                onChange={(e) => setChurchWeddingDate(e.target.value)}
+                placeholder="e.g., 1998-04-28 or April 28"
+              />
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+            <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {editingProfile ? 'Save Changes' : 'Add to Roster'}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
