@@ -25,6 +25,7 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import {
   describeFuzzyDate,
@@ -417,10 +418,11 @@ export default function MyProfileSelfServicePage() {
                     value={husbandLastName}
                     onChange={(e) => setHusbandLastName(e.target.value)}
                   />
-                  <Input
+                  <PhoneInputWithCountryCode
+                    ariaLabel="Husband mobile number"
                     placeholder="Phone / Mobile Number (Optional)"
                     value={husbandPhone}
-                    onChange={(e) => setHusbandPhone(e.target.value)}
+                    onChange={setHusbandPhone}
                   />
                   <Input
                     placeholder="Facebook Messenger Name (Optional)"
@@ -459,10 +461,11 @@ export default function MyProfileSelfServicePage() {
                     value={wifeLastName}
                     onChange={(e) => setWifeLastName(e.target.value)}
                   />
-                  <Input
+                  <PhoneInputWithCountryCode
+                    ariaLabel="Wife mobile number"
                     placeholder="Phone / Mobile Number (Optional)"
                     value={wifePhone}
-                    onChange={(e) => setWifePhone(e.target.value)}
+                    onChange={setWifePhone}
                   />
                   <Input
                     placeholder="Facebook Messenger Name (Optional)"
@@ -485,7 +488,7 @@ export default function MyProfileSelfServicePage() {
                   </label>
                   <Input
                     required
-                    placeholder="e.g., Paolo, Rolly, or Sr. Tess *"
+                    placeholder="e.g., Fr. Edgar, Fr. Ricky, or Sr. Tess *"
                     value={clergyNickname}
                     onChange={(e) => setClergyNickname(e.target.value)}
                   />
@@ -505,7 +508,7 @@ export default function MyProfileSelfServicePage() {
                     Government / Legal Given Name <span className="font-normal text-[#53565A]/60">(Optional)</span>
                   </label>
                   <Input
-                    placeholder="e.g., Paolo or Maria Teresa (optional)"
+                    placeholder="e.g., Edgar or Ricky (optional)"
                     value={clergyFirstName}
                     onChange={(e) => setClergyFirstName(e.target.value)}
                   />
@@ -525,7 +528,7 @@ export default function MyProfileSelfServicePage() {
                     Congregation / Order <span className="font-normal text-[#53565A]/60">(Optional)</span>
                   </label>
                   <Input
-                    placeholder="e.g., Diocesan, SDB, OSB, FMA"
+                    placeholder="e.g., Diocesan, CM, SDB, OSB, FMA"
                     value={religiousOrder}
                     onChange={(e) => setReligiousOrder(e.target.value)}
                   />
@@ -534,10 +537,11 @@ export default function MyProfileSelfServicePage() {
                   <label className="text-xs font-semibold text-[#53565A]">
                     Phone / Mobile Number <span className="font-normal text-[#53565A]/60">(Optional)</span>
                   </label>
-                  <Input
+                  <PhoneInputWithCountryCode
+                    ariaLabel="Clergy mobile number"
                     placeholder="Mobile (optional)"
                     value={clergyPhone}
-                    onChange={(e) => setClergyPhone(e.target.value)}
+                    onChange={setClergyPhone}
                   />
                 </div>
                 <div className="space-y-1">

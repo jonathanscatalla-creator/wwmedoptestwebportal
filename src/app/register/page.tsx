@@ -25,6 +25,7 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { ParishSelect } from '@/components/ui/ParishSelect';
+import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import {
@@ -32,7 +33,7 @@ import {
   formatClergyDisplayName,
   formatCoupleDisplayName,
 } from '@/lib/utils';
-import { DOP_PARISHES, DOP_VICARIATES, isValidPhilippineMobile } from '@/lib/parishes';
+import { DOP_PARISHES, DOP_VICARIATES } from '@/lib/parishes';
 import { RELIGIOUS_VOCATION_LABELS } from '@/lib/profiles-seed';
 import type { ProfileEntityType, ReligiousVocation } from '@/types/communio';
 
@@ -118,17 +119,18 @@ function PublicRegisterContent() {
       return;
     }
 
+    const isValidMobile = (phone: string) => phone.replace(/\D/g, '').length >= 7;
     if (entityType === 'couple') {
-      if (!isValidPhilippineMobile(husbandPhone)) {
-        setError("Please enter a valid Philippine mobile number for Husband (e.g., +63 917 123 4567 or 09171234567).");
+      if (!isValidMobile(husbandPhone)) {
+        setError('Please enter a valid mobile number with country code for Husband.');
         return;
       }
-      if (!isValidPhilippineMobile(wifePhone)) {
-        setError("Please enter a valid Philippine mobile number for Wife (e.g., +63 917 123 4567 or 09171234567).");
+      if (!isValidMobile(wifePhone)) {
+        setError('Please enter a valid mobile number with country code for Wife.');
         return;
       }
-    } else if (!isValidPhilippineMobile(clergyPhone)) {
-      setError('Please enter a valid Philippine mobile number (e.g., +63 917 123 4567 or 09171234567).');
+    } else if (!isValidMobile(clergyPhone)) {
+      setError('Please enter a valid mobile number with country code.');
       return;
     }
 
@@ -386,7 +388,13 @@ function PublicRegisterContent() {
                   <Input required placeholder="First Name *" value={husbandFirst} onChange={(e) => setHusbandFirst(e.target.value)} />
                   <Input placeholder="Surname (Optional)" value={husbandLast} onChange={(e) => setHusbandLast(e.target.value)} />
                   <Input required placeholder="Nickname *" value={husbandNick} onChange={(e) => setHusbandNick(e.target.value)} />
-                  <Input required placeholder="PH Mobile (+63 917 ...) *" value={husbandPhone} onChange={(e) => setHusbandPhone(e.target.value)} />
+                  <PhoneInputWithCountryCode
+                    required
+                    ariaLabel="Husband mobile number"
+                    placeholder="Mobile number *"
+                    value={husbandPhone}
+                    onChange={setHusbandPhone}
+                  />
                 </div>
                 <div className="space-y-2.5 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#9A7000]">
@@ -395,7 +403,13 @@ function PublicRegisterContent() {
                   <Input required placeholder="First Name *" value={wifeFirst} onChange={(e) => setWifeFirst(e.target.value)} />
                   <Input placeholder="Surname (Optional — own or married surname)" value={wifeLast} onChange={(e) => setWifeLast(e.target.value)} />
                   <Input required placeholder="Nickname *" value={wifeNick} onChange={(e) => setWifeNick(e.target.value)} />
-                  <Input required placeholder="PH Mobile (+63 917 ...) *" value={wifePhone} onChange={(e) => setWifePhone(e.target.value)} />
+                  <PhoneInputWithCountryCode
+                    required
+                    ariaLabel="Wife mobile number"
+                    placeholder="Mobile number *"
+                    value={wifePhone}
+                    onChange={setWifePhone}
+                  />
                 </div>
               </div>
             ) : (
@@ -411,7 +425,13 @@ function PublicRegisterContent() {
                   ))}
                 </Select>
                 <Input placeholder="Order / Congregation (Optional — e.g., SDB, OSB, Diocesan)" value={religiousOrder} onChange={(e) => setReligiousOrder(e.target.value)} />
-                <Input required placeholder="PH Mobile (+63 917 ...) *" value={clergyPhone} onChange={(e) => setClergyPhone(e.target.value)} />
+                <PhoneInputWithCountryCode
+                  required
+                  ariaLabel="Clergy mobile number"
+                  placeholder="Mobile number *"
+                  value={clergyPhone}
+                  onChange={setClergyPhone}
+                />
                 <div className="sm:col-span-2">
                   <Input placeholder="Current Parish, Convent, or Seminary Assignment" value={currentAssignment} onChange={(e) => setCurrentAssignment(e.target.value)} />
                 </div>

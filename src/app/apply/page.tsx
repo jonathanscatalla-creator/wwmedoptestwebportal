@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, MapPin, ShieldCheck, Video } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import { describeFuzzyDate, formatWeekendName, formatWeekendTitleName } from '@/lib/utils';
@@ -815,12 +816,11 @@ export default function BookWeekendPublicPage() {
               <label className="block text-xs text-[#53565A]/80">
                 Mobile Number {!isCouple && '*'}
               </label>
-              <input
-                type="tel"
+              <PhoneInputWithCountryCode
+                ariaLabel={isCouple ? 'Husband mobile number' : 'Mobile number'}
                 value={person1Mobile}
-                onChange={(e) => setPerson1Mobile(e.target.value)}
-                placeholder="+63 917 000 0000"
-                className={inputClass}
+                onChange={setPerson1Mobile}
+                placeholder="Mobile / cellphone number"
               />
               <div className="flex flex-wrap items-center gap-5 text-xs text-[#53565A]/80">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -976,12 +976,11 @@ export default function BookWeekendPublicPage() {
 
               <div className="sm:col-span-2 space-y-2">
                 <label className="block text-xs text-[#53565A]/80">Mobile Number</label>
-                <input
-                  type="tel"
+                <PhoneInputWithCountryCode
+                  ariaLabel="Wife mobile number"
                   value={wifeMobile}
-                  onChange={(e) => setWifeMobile(e.target.value)}
-                  placeholder="+63 917 000 0000"
-                  className={inputClass}
+                  onChange={setWifeMobile}
+                  placeholder="Mobile / cellphone number"
                 />
                 <div className="flex flex-wrap items-center gap-5 text-xs text-[#53565A]/80">
                   <label className="inline-flex items-center gap-2 cursor-pointer">

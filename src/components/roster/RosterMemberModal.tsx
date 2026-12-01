@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Church, Heart, Plus, X } from 'lucide-react';
 import { Button, Input } from '@/components/ui/primitives';
+import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   formatCoupleDisplayName,
@@ -281,9 +282,10 @@ export function RosterMemberModal({ open, onClose, editingProfile }: RosterMembe
                   onChange={(e) => setHusbandLastName(e.target.value)}
                   placeholder="Surname (optional)"
                 />
-                <Input
+                <PhoneInputWithCountryCode
+                  ariaLabel="Husband mobile number"
                   value={husbandPhone}
-                  onChange={(e) => setHusbandPhone(e.target.value)}
+                  onChange={setHusbandPhone}
                   placeholder="Mobile Number (optional)"
                 />
                 <Input
@@ -317,9 +319,10 @@ export function RosterMemberModal({ open, onClose, editingProfile }: RosterMembe
                   onChange={(e) => setWifeLastName(e.target.value)}
                   placeholder="Surname (optional)"
                 />
-                <Input
+                <PhoneInputWithCountryCode
+                  ariaLabel="Wife mobile number"
                   value={wifePhone}
-                  onChange={(e) => setWifePhone(e.target.value)}
+                  onChange={setWifePhone}
                   placeholder="Mobile Number (optional)"
                 />
                 <Input
@@ -363,9 +366,10 @@ export function RosterMemberModal({ open, onClose, editingProfile }: RosterMembe
                 onChange={(e) => setReligiousOrder(e.target.value)}
                 placeholder="Diocese / Congregation"
               />
-              <Input
+              <PhoneInputWithCountryCode
+                ariaLabel="Clergy mobile number"
                 value={clergyPhone}
-                onChange={(e) => setClergyPhone(e.target.value)}
+                onChange={setClergyPhone}
                 placeholder="Mobile Number (optional)"
               />
               <Input

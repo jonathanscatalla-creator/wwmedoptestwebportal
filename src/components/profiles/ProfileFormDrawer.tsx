@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { Button, Input, Select } from '@/components/ui/primitives';
+import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { formatCoupleName } from '@/lib/utils';
 import {
   MEMBER_STATUS_LABELS,
@@ -281,10 +282,11 @@ export function ProfileFormDrawer({
                     value={husbandNickname}
                     onChange={(e) => setHusbandNickname(e.target.value)}
                   />
-                  <Input
-                    placeholder="Mobile (+63 917 ...)"
+                  <PhoneInputWithCountryCode
+                    ariaLabel="Husband mobile number"
+                    placeholder="Mobile number"
                     value={husbandPhone}
-                    onChange={(e) => setHusbandPhone(e.target.value)}
+                    onChange={setHusbandPhone}
                   />
                   <Input
                     type="email"
@@ -315,10 +317,11 @@ export function ProfileFormDrawer({
                     value={wifeNickname}
                     onChange={(e) => setWifeNickname(e.target.value)}
                   />
-                  <Input
-                    placeholder="Mobile (+63 917 ...)"
+                  <PhoneInputWithCountryCode
+                    ariaLabel="Wife mobile number"
+                    placeholder="Mobile number"
                     value={wifePhone}
-                    onChange={(e) => setWifePhone(e.target.value)}
+                    onChange={setWifePhone}
                   />
                   <Input
                     type="email"
@@ -387,10 +390,11 @@ export function ProfileFormDrawer({
                 />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Input
-                  placeholder="Mobile"
+                <PhoneInputWithCountryCode
+                  ariaLabel="Clergy mobile number"
+                  placeholder="Mobile number"
                   value={clergyPhone}
-                  onChange={(e) => setClergyPhone(e.target.value)}
+                  onChange={setClergyPhone}
                 />
                 <Input
                   type="email"
