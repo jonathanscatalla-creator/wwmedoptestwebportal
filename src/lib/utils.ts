@@ -195,3 +195,260 @@ export async function encryptConfidentialPayload(plaintext: string): Promise<{
     iv: toBase64(ivBytes),
   };
 }
+
+/**
+ * Formats a couple's display name without assuming both spouses share the husband's surname.
+ * - Same surname: "Jonathan❤️Eden Mendoza"
+ * - Different surnames: "Jonathan Mendoza ❤️ Eden Reyes"
+ * - Only one surname provided: "Jonathan Mendoza ❤️ Eden" or "Jonathan ❤️ Eden Reyes"
+ * - Neither surname provided: "Jonathan❤️Eden"
+ */
+export function formatCoupleDisplayName(input: {
+  husbandNickname?: string;
+  husbandFirstName?: string;
+  husbandLastName?: string;
+  wifeNickname?: string;
+  wifeFirstName?: string;
+  wifeLastName?: string;
+}): string {
+  const hName = (input.husbandNickname || input.husbandFirstName || 'Husband').trim();
+  const wName = (input.wifeNickname || input.wifeFirstName || 'Wife').trim();
+  const hLast = (input.husbandLastName || '').trim();
+  const wLast = (input.wifeLastName || '').trim();
+
+  if (hLast && wLast) {
+    if (hLast.toLowerCase() === wLast.toLowerCase()) {
+      return `${hName}❤️${wName} ${hLast}`;
+    }
+    return `${hName} ${hLast} ❤️ ${wName} ${wLast}`;
+  }
+  if (hLast && !wLast) {
+    return `${hName} ${hLast} ❤️ ${wName}`;
+  }
+  if (!hLast && wLast) {
+    return `${hName} ❤️ ${wName} ${wLast}`;
+  }
+  return `${hName}❤️${wName}`;
+}
+
+/**
+ * Formats a priest or religious display name with optional surname and congregation/order.
+ */
+export function formatClergyDisplayName(input: {
+  religiousTitle?: string;
+  clergyFirstName?: string;
+  clergyLastName?: string;
+  religiousOrder?: string;
+  fallback?: string;
+}): string {
+  const title = (input.religiousTitle || '').trim();
+  const first = (input.clergyFirstName || '').trim();
+  const last = (input.clergyLastName || '').trim();
+  const order = (input.religiousOrder || '').trim();
+
+  const nameParts = [title, first, last].filter(Boolean);
+  if (nameParts.length === 0) {
+    return (input.fallback || 'Clergy / Religious').trim();
+  }
+  const base = nameParts.join(' ');
+  return order ? `${base}, ${order}` : base;
+}
+
+const FUZZY_MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const FUZZY_MONTH_LOOKUP: Record<string, number> = {
+  jan: 0, january: 0,
+  feb: 1, february: 1,
+  mar: 2, march: 2,
+  apr: 3, april: 3,
+  may: 4,
+  jun: 5, june: 5,
+  jul: 6, july: 6,
+  aug: 7, august: 7,
+  sep: 8, sept: 8, september: 8,
+  oct: 9, october: 9,
+  nov: 10, november: 10,
+  dec: 11, december: 11,
+};
+
+/**
+ * Parses fuzzy/partial celebration dates (birthdays, wedding anniversaries, ordination/vows):
+ * - Full date: "1998-06-14", "June 14, 1998", "06/14/1998"
+ * - Month & Day: "June 14", "Jun 14", "14 June", "06-14", "06/14"
+ * - Month & Year: "June 1998", "Jun 1998", "1998-06", "06/1998"
+ * - Year only: "1998"
+ * Never rejects custom human-readable text.
+ */
+export function describeFuzzyDate(raw?: string): {
+  recognized: boolean;
+  label: string;
+  kind: 'empty' | 'full' | 'month_day' | 'month_year' | 'year' | 'custom';
+} {
+  const value = (raw || '').trim();
+  if (!value) return { recognized: false, label: '', kind: 'empty' };
+
+  // 1. ISO Full: YYYY-MM-DD
+  const isoFull = value.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (isoFull) {
+    const [, y, mStr, dStr] = isoFull;
+    const m = Number(mStr) - 1;
+    const d = Number(dStr);
+    if (m >= 0 && m <= 11 && d >= 1 && d <= 31) {
+      return {
+        recognized: true,
+        label: `${FUZZY_MONTH_NAMES[m]} ${d}, ${y} (Full date — Greeting ready)`,
+        kind: 'full',
+      };
+    }
+  }
+
+  // 2. US/PH Numeric Full: MM/DD/YYYY or MM-DD-YYYY
+  const numFull = value.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (numFull) {
+    const [, mStr, dStr, y] = numFull;
+    const m = Number(mStr) - 1;
+    const d = Number(dStr);
+    if (m >= 0 && m <= 11 && d >= 1 && d <= 31) {
+      return {
+        recognized: true,
+        label: `${FUZZY_MONTH_NAMES[m]} ${d}, ${y} (Full date — Greeting ready)`,
+        kind: 'full',
+      };
+    }
+  }
+
+  // 3. ISO Month-Year: YYYY-MM or MM/YYYY
+  const isoMY = value.match(/^(\d{4})[-/](\d{1,2})$/);
+  if (isoMY) {
+    const [, y, mStr] = isoMY;
+    const m = Number(mStr) - 1;
+    if (m >= 0 && m <= 11) {
+      return {
+        recognized: true,
+        label: `${FUZZY_MONTH_NAMES[m]} ${y} (Month & Year)`,
+        kind: 'month_year',
+      };
+    }
+  }
+  const slashMY = value.match(/^(\d{1,2})[-/](\d{4})$/);
+  if (slashMY) {
+    const [, mStr, y] = slashMY;
+    const m = Number(mStr) - 1;
+    if (m >= 0 && m <= 11) {
+      return {
+        recognized: true,
+        label: `${FUZZY_MONTH_NAMES[m]} ${y} (Month & Year)`,
+        kind: 'month_year',
+      };
+    }
+  }
+
+  // 4. Numeric Month-Day: MM-DD or MM/DD
+  const numMD = value.match(/^(\d{1,2})[-/](\d{1,2})$/);
+  if (numMD) {
+    const [, mStr, dStr] = numMD;
+    const m = Number(mStr) - 1;
+    const d = Number(dStr);
+    if (m >= 0 && m <= 11 && d >= 1 && d <= 31) {
+      return {
+        recognized: true,
+        label: `${FUZZY_MONTH_NAMES[m]} ${d} (Month & Day — Greeting ready)`,
+        kind: 'month_day',
+      };
+    }
+  }
+
+  // 5. Text Month + Day + Year: "June 14, 1998" or "14 June 1998"
+  const mdyText = value.match(/^([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,|\s)+(\d{4})$/i);
+  if (mdyText) {
+    const m = FUZZY_MONTH_LOOKUP[mdyText[1].toLowerCase()];
+    const d = Number(mdyText[2]);
+    if (m !== undefined && d >= 1 && d <= 31) {
+      return {
+        recognized: true,
+        label: `${FUZZY_MONTH_NAMES[m]} ${d}, ${mdyText[3]} (Full date — Greeting ready)`,
+        kind: 'full',
+      };
+    }
+  }
+  const dmyText = value.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\.?(?:,|\s)+(\d{4})$/i);
+  if (dmyText) {
+    const m = FUZZY_MONTH_LOOKUP[dmyText[2].toLowerCase()];
+    const d = Number(dmyText[1]);
+    if (m !== undefined && d >= 1 && d <= 31) {
+      return {
+        recognized: true,
+        label: `${FUZZY_MONTH_NAMES[m]} ${d}, ${dmyText[3]} (Full date — Greeting ready)`,
+        kind: 'full',
+      };
+    }
+  }
+
+  // 6. Text Month + Year: "June 1998" or "Jun 1998"
+  const myText = value.match(/^([A-Za-z]+)\.?(?:,|\s)+(\d{4})$/i);
+  if (myText) {
+    const m = FUZZY_MONTH_LOOKUP[myText[1].toLowerCase()];
+    if (m !== undefined) {
+      return {
+        recognized: true,
+        label: `${FUZZY_MONTH_NAMES[m]} ${myText[2]} (Month & Year)`,
+        kind: 'month_year',
+      };
+    }
+  }
+
+  // 7. Text Month + Day: "June 14" or "14 June"
+  const mdText = value.match(/^([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?$/i);
+  if (mdText) {
+    const m = FUZZY_MONTH_LOOKUP[mdText[1].toLowerCase()];
+    const d = Number(mdText[2]);
+    if (m !== undefined && d >= 1 && d <= 31) {
+      return {
+        recognized: true,
+        label: `${FUZZY_MONTH_NAMES[m]} ${d} (Month & Day — Greeting ready)`,
+        kind: 'month_day',
+      };
+    }
+  }
+  const dmText = value.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\.?$/i);
+  if (dmText) {
+    const m = FUZZY_MONTH_LOOKUP[dmText[2].toLowerCase()];
+    const d = Number(dmText[1]);
+    if (m !== undefined && d >= 1 && d <= 31) {
+      return {
+        recognized: true,
+        label: `${FUZZY_MONTH_NAMES[m]} ${d} (Month & Day — Greeting ready)`,
+        kind: 'month_day',
+      };
+    }
+  }
+
+  // 8. Year only: "1998"
+  if (/^\d{4}$/.test(value)) {
+    return {
+      recognized: true,
+      label: `${value} (Year only)`,
+      kind: 'year',
+    };
+  }
+
+  // 9. Any other fuzzy/partial entry is accepted as-is
+  return {
+    recognized: true,
+    label: `Saved as "${value}" (flexible date)`,
+    kind: 'custom',
+  };
+}

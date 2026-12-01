@@ -553,6 +553,7 @@ export interface CommunityProfile {
   husbandMiddleName?: string;
   husbandLastName?: string;
   husbandNickname?: string;
+  husbandBirthDate?: string; // Optional; supports fuzzy dates (e.g., "June 14", "Jun 1980", "1980-06-14")
   husbandPhone?: string;
   husbandEmail?: string;
 
@@ -560,6 +561,7 @@ export interface CommunityProfile {
   wifeMiddleName?: string;
   wifeLastName?: string;
   wifeNickname?: string;
+  wifeBirthDate?: string; // Optional; supports fuzzy dates
   wifePhone?: string;
   wifeEmail?: string;
 
@@ -570,7 +572,10 @@ export interface CommunityProfile {
   religiousTitle?: string;
   religiousVocation?: ReligiousVocation;
   religiousOrder?: string;
+  clergyFirstName?: string;
+  clergyLastName?: string; // Optional surname
   clergyFullName?: string;
+  clergyBirthDate?: string; // Optional; supports fuzzy dates
   clergyPhone?: string;
   clergyEmail?: string;
   ordinationOrProfessionDate?: string;

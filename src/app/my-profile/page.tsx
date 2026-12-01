@@ -5,10 +5,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   CalendarPlus,
   CheckCircle2,
+  Heart,
   KeyRound,
   Lock,
   Save,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import {
   Badge,
@@ -24,7 +26,13 @@ import {
 } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
-import { formatCoupleName } from '@/lib/utils';
+import {
+  describeFuzzyDate,
+  formatClergyDisplayName,
+  formatCoupleDisplayName,
+  formatCoupleName,
+  formatWeekendName,
+} from '@/lib/utils';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
 import type { PersonalCalendarProvider } from '@/types/communio';
 
@@ -41,16 +49,35 @@ export default function MyProfileSelfServicePage() {
     claimedProfiles[0] ??
     null;
 
+  // Couple Name & Contact Fields (independent optional surnames)
+  const [husbandFirstName, setHusbandFirstName] = useState('');
+  const [husbandLastName, setHusbandLastName] = useState('');
   const [husbandNickname, setHusbandNickname] = useState('');
+  const [husbandBirthDate, setHusbandBirthDate] = useState('');
   const [husbandPhone, setHusbandPhone] = useState('');
   const [husbandEmail, setHusbandEmail] = useState('');
+
+  const [wifeFirstName, setWifeFirstName] = useState('');
+  const [wifeLastName, setWifeLastName] = useState('');
   const [wifeNickname, setWifeNickname] = useState('');
+  const [wifeBirthDate, setWifeBirthDate] = useState('');
   const [wifePhone, setWifePhone] = useState('');
   const [wifeEmail, setWifeEmail] = useState('');
+
+  const [churchWeddingDate, setChurchWeddingDate] = useState('');
+  const [civilWeddingDate, setCivilWeddingDate] = useState('');
+
+  // Clergy & Religious Name, Contact & Milestone Fields (optional surname)
+  const [religiousTitle, setReligiousTitle] = useState('');
+  const [clergyFirstName, setClergyFirstName] = useState('');
+  const [clergyLastName, setClergyLastName] = useState('');
+  const [religiousOrder, setReligiousOrder] = useState('');
+  const [clergyBirthDate, setClergyBirthDate] = useState('');
+  const [ordinationOrProfessionDate, setOrdinationOrProfessionDate] = useState('');
   const [clergyPhone, setClergyPhone] = useState('');
   const [clergyEmail, setClergyEmail] = useState('');
   const [currentAssignment, setCurrentAssignment] = useState('');
-  const [churchWeddingDate, setChurchWeddingDate] = useState('');
+
   const [homeAddress, setHomeAddress] = useState('');
   const [homeParish, setHomeParish] = useState('');
   const [dietaryRestrictions, setDietaryRestrictions] = useState('');
@@ -66,16 +93,42 @@ export default function MyProfileSelfServicePage() {
 
   useEffect(() => {
     if (!activeProfile) return;
+    setHusbandFirstName(activeProfile.husbandFirstName ?? '');
+    setHusbandLastName(activeProfile.husbandLastName ?? '');
     setHusbandNickname(activeProfile.husbandNickname ?? '');
+    setHusbandBirthDate(activeProfile.husbandBirthDate ?? '');
     setHusbandPhone(activeProfile.husbandPhone ?? '');
     setHusbandEmail(activeProfile.husbandEmail ?? '');
+
+    setWifeFirstName(activeProfile.wifeFirstName ?? '');
+    setWifeLastName(activeProfile.wifeLastName ?? '');
     setWifeNickname(activeProfile.wifeNickname ?? '');
+    setWifeBirthDate(activeProfile.wifeBirthDate ?? '');
     setWifePhone(activeProfile.wifePhone ?? '');
     setWifeEmail(activeProfile.wifeEmail ?? '');
+
+    setChurchWeddingDate(activeProfile.churchWeddingDate ?? '');
+    setCivilWeddingDate(activeProfile.civilWeddingDate ?? '');
+
+    // Derive initial given/surname for clergy if only clergyFullName exists
+    const rawClergyParts = (activeProfile.clergyFullName ?? '').trim().split(/\s+/);
+    const derivedFirst =
+      activeProfile.clergyFirstName ??
+      (rawClergyParts.length > 1 ? rawClergyParts.slice(0, -1).join(' ') : rawClergyParts[0] ?? '');
+    const derivedLast =
+      activeProfile.clergyLastName ??
+      (rawClergyParts.length > 1 ? rawClergyParts[rawClergyParts.length - 1] : '');
+
+    setReligiousTitle(activeProfile.religiousTitle ?? '');
+    setClergyFirstName(derivedFirst);
+    setClergyLastName(derivedLast);
+    setReligiousOrder(activeProfile.religiousOrder ?? '');
+    setClergyBirthDate(activeProfile.clergyBirthDate ?? '');
+    setOrdinationOrProfessionDate(activeProfile.ordinationOrProfessionDate ?? '');
     setClergyPhone(activeProfile.clergyPhone ?? '');
     setClergyEmail(activeProfile.clergyEmail ?? '');
     setCurrentAssignment(activeProfile.currentAssignment ?? '');
-    setChurchWeddingDate(activeProfile.churchWeddingDate ?? '');
+
     setHomeAddress(activeProfile.homeAddress ?? '');
     setHomeParish(activeProfile.homeParish ?? '');
     setDietaryRestrictions(activeProfile.dietaryRestrictions ?? '');
@@ -125,21 +178,51 @@ export default function MyProfileSelfServicePage() {
   const handleSave = (e: FormEvent) => {
     e.preventDefault();
     const updatedDisplayName = isCouple
-      ? `${formatCoupleName(
-          husbandNickname || activeProfile.husbandFirstName || 'Husband',
-          wifeNickname || activeProfile.wifeFirstName || 'Wife'
-        )}${activeProfile.husbandLastName ? ` ${activeProfile.husbandLastName}` : ''}`
-      : activeProfile.displayName;
+      ? formatCoupleDisplayName({
+          husbandFirstName,
+          husbandNickname,
+          husbandLastName,
+          wifeFirstName,
+          wifeNickname,
+          wifeLastName,
+        })
+      : formatClergyDisplayName({
+          religiousTitle,
+          clergyFirstName,
+          clergyLastName,
+          religiousOrder,
+          fallback: activeProfile.displayName,
+        });
+
+    const combinedClergyFullName = [clergyFirstName.trim(), clergyLastName.trim()]
+      .filter(Boolean)
+      .join(' ');
 
     updateCommunityProfile(activeProfile.id, {
       displayName: updatedDisplayName,
-      husbandNickname: isCouple ? husbandNickname.trim() : undefined,
+      husbandFirstName: isCouple ? husbandFirstName.trim() || undefined : undefined,
+      husbandLastName: isCouple ? husbandLastName.trim() || undefined : undefined,
+      husbandNickname: isCouple ? husbandNickname.trim() || undefined : undefined,
+      husbandBirthDate: isCouple ? husbandBirthDate.trim() || undefined : undefined,
       husbandPhone: isCouple ? husbandPhone.trim() : undefined,
       husbandEmail: isCouple ? husbandEmail.trim() : undefined,
-      wifeNickname: isCouple ? wifeNickname.trim() : undefined,
+      wifeFirstName: isCouple ? wifeFirstName.trim() || undefined : undefined,
+      wifeLastName: isCouple ? wifeLastName.trim() || undefined : undefined,
+      wifeNickname: isCouple ? wifeNickname.trim() || undefined : undefined,
+      wifeBirthDate: isCouple ? wifeBirthDate.trim() || undefined : undefined,
       wifePhone: isCouple ? wifePhone.trim() : undefined,
       wifeEmail: isCouple ? wifeEmail.trim() : undefined,
-      churchWeddingDate: isCouple ? churchWeddingDate || undefined : undefined,
+      churchWeddingDate: isCouple ? churchWeddingDate.trim() || undefined : undefined,
+      civilWeddingDate: isCouple ? civilWeddingDate.trim() || undefined : undefined,
+      religiousTitle: !isCouple ? religiousTitle.trim() || undefined : undefined,
+      clergyFirstName: !isCouple ? clergyFirstName.trim() || undefined : undefined,
+      clergyLastName: !isCouple ? clergyLastName.trim() || undefined : undefined,
+      clergyFullName: !isCouple ? combinedClergyFullName || undefined : undefined,
+      religiousOrder: !isCouple ? religiousOrder.trim() || undefined : undefined,
+      clergyBirthDate: !isCouple ? clergyBirthDate.trim() || undefined : undefined,
+      ordinationOrProfessionDate: !isCouple
+        ? ordinationOrProfessionDate.trim() || undefined
+        : undefined,
       clergyPhone: !isCouple ? clergyPhone.trim() : undefined,
       clergyEmail: !isCouple ? clergyEmail.trim() : undefined,
       currentAssignment: !isCouple ? currentAssignment.trim() : undefined,
@@ -158,6 +241,16 @@ export default function MyProfileSelfServicePage() {
     setTimeout(() => setSavedBanner(false), 3000);
   };
 
+  const renderFuzzyHint = (value: string) => {
+    const info = describeFuzzyDate(value);
+    if (!info.recognized) return null;
+    return (
+      <p className="text-[11px] font-medium text-[#007a82]">
+        ✓ {info.label}
+      </p>
+    );
+  };
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Warm Welcome Banner */}
@@ -173,7 +266,7 @@ export default function MyProfileSelfServicePage() {
               Dearest {warmGreetingName}, welcome to your WWME DOP profile!
             </h1>
             <p className="mt-1 text-sm text-[#53565A]/80">
-              Review and update your contact information, anniversary date, care notes, and RA 10173 privacy preferences anytime.
+              Review and update your contact information, optional celebration dates, care notes, and RA 10173 privacy preferences anytime.
             </p>
           </div>
           {claimedProfiles.length > 1 && (
@@ -212,15 +305,17 @@ export default function MyProfileSelfServicePage() {
               Official WWME Journey Record (Locked)
             </CardTitle>
             <CardDescription>
-              Locked fields (Batch #, Weekend Date &amp; Sacramental Status) can only be modified by the Weekend Pillar, Continuity Pillar, or ZET.
+              Locked fields (Original Weekend &amp; Sacramental Status) can only be modified by the Weekend Pillar, Continuity Pillar, or ZET.
             </CardDescription>
           </div>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
           <div className="rounded-xl border border-gray-200/70 bg-white p-3">
-            <span className="text-[#53565A]/70">Weekend Batch #</span>
+            <span className="text-[#53565A]/70">Original Weekend</span>
             <p className="mt-0.5 text-sm font-semibold text-[#53565A]">
-              {activeProfile.batchNumber ? `Batch ${activeProfile.batchNumber}` : 'Pending'}
+              {activeProfile.weekendDate
+                ? formatWeekendName(activeProfile.weekendDate)
+                : 'Recorded by Secretariat'}
             </p>
           </div>
           <div className="rounded-xl border border-gray-200/70 bg-white p-3">
@@ -243,50 +338,75 @@ export default function MyProfileSelfServicePage() {
         <Card accentStrip="red">
           <CardHeader>
             <CardTitle>
-              {isCouple ? 'Couple Contact & Conjugal Details' : 'Clergy / Religious Contact Details'}
+              {isCouple ? 'Couple Name & Contact Details' : 'Priest / Religious Name & Contact Details'}
             </CardTitle>
+            <CardDescription>
+              {isCouple
+                ? 'Surnames are optional and entered separately — we never assume both spouses share the same surname.'
+                : 'Surname and congregation/order are optional; share only what you prefer for the community directory.'}
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-5">
             {isCouple ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2.5 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#CB333B]">
-                    Husband ({activeProfile.husbandFirstName} {activeProfile.husbandLastName})
+                    Husband
                   </p>
                   <Input
-                    placeholder="Nickname"
+                    placeholder="First / Given Name"
+                    value={husbandFirstName}
+                    onChange={(e) => setHusbandFirstName(e.target.value)}
+                  />
+                  <Input
+                    placeholder="Surname (Optional)"
+                    value={husbandLastName}
+                    onChange={(e) => setHusbandLastName(e.target.value)}
+                  />
+                  <Input
+                    placeholder="Preferred Nickname (Nametag)"
                     value={husbandNickname}
                     onChange={(e) => setHusbandNickname(e.target.value)}
                   />
                   <Input
-                    placeholder="Mobile"
+                    placeholder="Mobile Number"
                     value={husbandPhone}
                     onChange={(e) => setHusbandPhone(e.target.value)}
                   />
                   <Input
                     type="email"
-                    placeholder="Email"
+                    placeholder="Email Address"
                     value={husbandEmail}
                     onChange={(e) => setHusbandEmail(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2.5 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#9A7000]">
-                    Wife ({activeProfile.wifeFirstName} {activeProfile.wifeLastName})
+                    Wife
                   </p>
                   <Input
-                    placeholder="Nickname"
+                    placeholder="First / Given Name"
+                    value={wifeFirstName}
+                    onChange={(e) => setWifeFirstName(e.target.value)}
+                  />
+                  <Input
+                    placeholder="Surname (Optional — own or married surname)"
+                    value={wifeLastName}
+                    onChange={(e) => setWifeLastName(e.target.value)}
+                  />
+                  <Input
+                    placeholder="Preferred Nickname (Nametag)"
                     value={wifeNickname}
                     onChange={(e) => setWifeNickname(e.target.value)}
                   />
                   <Input
-                    placeholder="Mobile"
+                    placeholder="Mobile Number"
                     value={wifePhone}
                     onChange={(e) => setWifePhone(e.target.value)}
                   />
                   <Input
                     type="email"
-                    placeholder="Email"
+                    placeholder="Email Address"
                     value={wifeEmail}
                     onChange={(e) => setWifeEmail(e.target.value)}
                   />
@@ -294,18 +414,67 @@ export default function MyProfileSelfServicePage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Input
-                  placeholder="Mobile"
-                  value={clergyPhone}
-                  onChange={(e) => setClergyPhone(e.target.value)}
-                />
-                <Input
-                  type="email"
-                  placeholder="Email"
-                  value={clergyEmail}
-                  onChange={(e) => setClergyEmail(e.target.value)}
-                />
-                <div className="sm:col-span-2">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#53565A]">
+                    Title (Optional)
+                  </label>
+                  <Input
+                    placeholder="e.g., Rev. Fr., Msgr., Sr., Bro."
+                    value={religiousTitle}
+                    onChange={(e) => setReligiousTitle(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#53565A]">
+                    Given / Religious Name
+                  </label>
+                  <Input
+                    placeholder="e.g., Paolo or Maria Teresa"
+                    value={clergyFirstName}
+                    onChange={(e) => setClergyFirstName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#53565A]">
+                    Surname <span className="font-normal text-[#53565A]/60">(Optional)</span>
+                  </label>
+                  <Input
+                    placeholder="Surname (optional)"
+                    value={clergyLastName}
+                    onChange={(e) => setClergyLastName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#53565A]">
+                    Congregation / Order <span className="font-normal text-[#53565A]/60">(Optional)</span>
+                  </label>
+                  <Input
+                    placeholder="e.g., Diocesan, SDB, OSB, FMA"
+                    value={religiousOrder}
+                    onChange={(e) => setReligiousOrder(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#53565A]">Mobile Number</label>
+                  <Input
+                    placeholder="Mobile"
+                    value={clergyPhone}
+                    onChange={(e) => setClergyPhone(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#53565A]">Email Address</label>
+                  <Input
+                    type="email"
+                    placeholder="Email"
+                    value={clergyEmail}
+                    onChange={(e) => setClergyEmail(e.target.value)}
+                  />
+                </div>
+                <div className="sm:col-span-2 space-y-1">
+                  <label className="text-xs font-semibold text-[#53565A]">
+                    Current Parish / Convent / Ministry Assignment
+                  </label>
                   <Input
                     placeholder="Current Parish / Convent Assignment"
                     value={currentAssignment}
@@ -315,17 +484,114 @@ export default function MyProfileSelfServicePage() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {isCouple && (
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#53565A]">Wedding Anniversary</label>
-                  <Input
-                    type="date"
-                    value={churchWeddingDate}
-                    onChange={(e) => setChurchWeddingDate(e.target.value)}
-                  />
+            {/* Optional Celebration & Milestone Dates (Fuzzy Date Support + Pastoral Greeting Notice) */}
+            <div className="rounded-xl border border-[#F0B323]/45 bg-[#F0B323]/[0.08] p-4 space-y-3">
+              <div className="flex items-start gap-2.5">
+                <Sparkles className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                <div className="text-xs text-amber-950 space-y-0.5">
+                  <p className="font-semibold">
+                    Optional Celebration Dates &amp; Community Greetings
+                  </p>
+                  <p className="text-[11px] leading-relaxed text-amber-900/90">
+                    {isCouple
+                      ? 'Sharing your wedding anniversary and birthdays is completely optional. If you choose to share these details, WWME DOP may send you warm greetings on your special day (Happy Anniversary, Happy Birthday, etc.).'
+                      : 'Sharing your birthday and ordination / religious profession anniversary is completely optional. If you choose to share these details, WWME DOP may send you warm greetings on your special day (Happy Birthday, Happy Ordination / Vows Anniversary, etc.).'}{' '}
+                    <strong>Flexible dates are welcome:</strong> enter a full date (e.g.,{' '}
+                    <code className="font-mono">June 14, 1998</code>), just month &amp; day (
+                    <code className="font-mono">June 14</code> or <code className="font-mono">06/14</code>), or just month &amp; year (
+                    <code className="font-mono">June 1998</code>).
+                  </p>
+                </div>
+              </div>
+
+              {isCouple ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#53565A]">
+                      Church Wedding Anniversary{' '}
+                      <span className="font-normal text-[#53565A]/60">(Optional)</span>
+                    </label>
+                    <Input
+                      type="text"
+                      placeholder="e.g., June 14, June 1998, or 1998-06-14"
+                      value={churchWeddingDate}
+                      onChange={(e) => setChurchWeddingDate(e.target.value)}
+                    />
+                    {renderFuzzyHint(churchWeddingDate)}
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#53565A]">
+                      Civil Wedding Anniversary{' '}
+                      <span className="font-normal text-[#53565A]/60">(Optional)</span>
+                    </label>
+                    <Input
+                      type="text"
+                      placeholder="e.g., May 10, May 1997, or 1997-05-10"
+                      value={civilWeddingDate}
+                      onChange={(e) => setCivilWeddingDate(e.target.value)}
+                    />
+                    {renderFuzzyHint(civilWeddingDate)}
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#53565A]">
+                      Husband&apos;s Birthday{' '}
+                      <span className="font-normal text-[#53565A]/60">(Optional)</span>
+                    </label>
+                    <Input
+                      type="text"
+                      placeholder="e.g., March 22, Mar 1974, or 03/22"
+                      value={husbandBirthDate}
+                      onChange={(e) => setHusbandBirthDate(e.target.value)}
+                    />
+                    {renderFuzzyHint(husbandBirthDate)}
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#53565A]">
+                      Wife&apos;s Birthday{' '}
+                      <span className="font-normal text-[#53565A]/60">(Optional)</span>
+                    </label>
+                    <Input
+                      type="text"
+                      placeholder="e.g., October 8, Oct 1976, or 10/08"
+                      value={wifeBirthDate}
+                      onChange={(e) => setWifeBirthDate(e.target.value)}
+                    />
+                    {renderFuzzyHint(wifeBirthDate)}
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#53565A]">
+                      Birthday{' '}
+                      <span className="font-normal text-[#53565A]/60">(Optional)</span>
+                    </label>
+                    <Input
+                      type="text"
+                      placeholder="e.g., April 15, Apr 1972, or 04/15"
+                      value={clergyBirthDate}
+                      onChange={(e) => setClergyBirthDate(e.target.value)}
+                    />
+                    {renderFuzzyHint(clergyBirthDate)}
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#53565A]">
+                      Ordination / First Vows Anniversary{' '}
+                      <span className="font-normal text-[#53565A]/60">(Optional)</span>
+                    </label>
+                    <Input
+                      type="text"
+                      placeholder="e.g., December 8, Dec 2001, or 12/08"
+                      value={ordinationOrProfessionDate}
+                      onChange={(e) => setOrdinationOrProfessionDate(e.target.value)}
+                    />
+                    {renderFuzzyHint(ordinationOrProfessionDate)}
+                  </div>
                 </div>
               )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-[#53565A]">Home Parish</label>
                 <Input
@@ -333,7 +599,7 @@ export default function MyProfileSelfServicePage() {
                   onChange={(e) => setHomeParish(e.target.value)}
                 />
               </div>
-              <div className="sm:col-span-2 space-y-1">
+              <div className="space-y-1">
                 <label className="text-xs font-semibold text-[#53565A]">Home Address</label>
                 <Input
                   value={homeAddress}
