@@ -160,10 +160,29 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (hasHydrated && !isAuthenticated && !isPublicAuthRoute) {
-      router.replace('/login');
+    if (!hasHydrated || typeof window === 'undefined') return;
+    const currentBuildId = process.env.NEXT_PUBLIC_BUILD_ID || '';
+    if (!currentBuildId) return;
+    try {
+      const lastSeenBuild = window.localStorage.getItem('wwme_dop_last_seen_build');
+      if (lastSeenBuild !== currentBuildId) {
+        window.localStorage.setItem('wwme_dop_last_seen_build', currentBuildId);
+        if (isAuthenticated) {
+          logout();
+        }
+        if (pathname !== '/') {
+          router.replace('/');
+        }
+        return;
+      }
+    } catch {
+      // Storage unavailable
     }
-  }, [hasHydrated, isAuthenticated, isPublicAuthRoute, router]);
+
+    if (!isAuthenticated && !isPublicAuthRoute) {
+      router.replace('/');
+    }
+  }, [hasHydrated, isAuthenticated, isPublicAuthRoute, logout, pathname, router]);
 
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const accessTier = getAccessTier(activeRole);
@@ -212,7 +231,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const handleLogout = () => {
     logout();
-    router.replace('/login');
+    router.replace('/');
   };
 
   const showPortalChrome = hasHydrated && isAuthenticated && !isPublicAuthRoute;
