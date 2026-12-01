@@ -171,14 +171,22 @@ export default function LoginPage() {
             .
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-4 text-xs">
-            <Link href="/register" className="font-semibold text-[#CB333B] hover:underline">
-              New Couple / Clergy? Register →
+          <div className="mt-4 space-y-3 border-t border-gray-100 pt-4 text-xs">
+            <Link
+              href="/apply"
+              className="flex w-full items-center justify-center rounded-full border border-[#CB333B]/35 bg-[#CB333B]/[0.05] px-4 py-2.5 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
+            >
+              Interested in attending a Weekend? Book Your Weekend (No Login Needed) →
             </Link>
-            <Link href="/claim" className="inline-flex items-center gap-1 font-medium text-[#00A3AD] hover:underline">
-              <Lock className="h-3 w-3" />
-              Claim Pre-Registered Entry
-            </Link>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Link href="/register" className="font-semibold text-[#53565A] hover:text-[#CB333B] hover:underline">
+                New Couple / Clergy? Register →
+              </Link>
+              <Link href="/claim" className="inline-flex items-center gap-1 font-medium text-[#00A3AD] hover:underline">
+                <Lock className="h-3 w-3" />
+                Claim Pre-Registered Entry
+              </Link>
+            </div>
           </div>
         </CardContent>
       </Card>

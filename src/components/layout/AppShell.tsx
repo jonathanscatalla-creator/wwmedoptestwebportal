@@ -137,6 +137,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isPublicAuthRoute =
     pathname === '/login' ||
     pathname === '/register' ||
+    pathname === '/apply' ||
     pathname === '/claim' ||
     pathname === '/setup-profile' ||
     pathname.startsWith('/invite');
