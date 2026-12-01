@@ -15,7 +15,6 @@ import {
   HeartHandshake,
   History,
   LayoutDashboard,
-  Lock,
   LogOut,
   ShieldCheck,
   UserCog,
@@ -33,7 +32,6 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import {
-  canAccessConfidentialVault,
   DEMO_BOARD_PROFILES,
   getAccessTier,
   getDefaultRouteForRole,
@@ -346,109 +344,105 @@ export function AppShell({ children }: { children: ReactNode }) {
                     activeProfile.coupleNickname.slice(0, 2).toUpperCase()
                   )}
                 </div>
-                <div className="flex w-[140px] sm:w-[225px] shrink-0 flex-col">
-                  {canSwitchViews ? (
-                    <>
-                      <label htmlFor="header-role-switcher" className="sr-only">
-                        Switch User Interface View
-                      </label>
-                      <select
-                        id="header-role-switcher"
-                        value={
-                          accessTier === 'zet' &&
-                          ['/roster', '/weekend-scheduler', '/zet-approvals', '/safeguarding', '/audit-log'].some(
-                            (r) => pathname.startsWith(r)
-                          )
-                            ? `route:${
-                                ['/roster', '/weekend-scheduler', '/zet-approvals', '/safeguarding', '/audit-log'].find(
-                                  (r) => pathname.startsWith(r)
-                                )
-                              }`
-                            : activeRole
-                        }
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          if (val.startsWith('route:')) {
-                            const targetRoute = val.slice('route:'.length);
-                            if (activeRole !== authenticatedRole) {
-                              setActiveRole(authenticatedRole);
-                            }
-                            router.push(targetRoute);
-                            return;
-                          }
-                          const nextRole = val as UserRole;
-                          if (!switchableRoles.includes(nextRole)) return;
-                          setActiveRole(nextRole);
-                          router.push(getDefaultRouteForRole(nextRole));
-                        }}
-                        className={cn(
-                          'h-9 w-full truncate cursor-pointer rounded-full border px-2.5 sm:px-3 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
-                          isPreviewingOtherView
-                            ? 'border-[#F0B323] bg-[#F0B323]/20 font-semibold text-[#7A5800] ring-1 ring-[#F0B323]'
-                            : activeRole === 'zet_couple'
-                            ? 'border-[#F0B323] bg-[#F0B323]/10 font-semibold text-[#53565A] ring-1 ring-[#F0B323]/40'
-                            : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50'
-                        )}
-                      >
-                        {authenticatedTier === 'zet' && (
-                          <optgroup label="ZET Super-Admin Interface">
-                            {(['zet_couple', 'zet_priest'] as UserRole[])
-                              .filter((r) => switchableRoles.includes(r))
-                              .map((r) => (
-                                <option key={r} value={r}>
-                                  {r === 'zet_couple' ? '👑 ' : ''}View: {ROLE_METADATA[r].label}
-                                </option>
-                              ))}
-                          </optgroup>
-                        )}
-                        {authenticatedTier === 'zet' && (
-                          <optgroup label="ZET Modules & Directory">
-                            <option value="route:/roster">Community Roster &amp; Directory</option>
-                            <option value="route:/weekend-scheduler">Weekend Scheduler</option>
-                            <option value="route:/zet-approvals">
-                              ZET Approvals{pendingZetApprovalsCount > 0 ? ` (${pendingZetApprovalsCount})` : ''}
+                <div className="flex w-[155px] sm:w-[235px] shrink-0 flex-col">
+                  <label htmlFor="header-role-switcher" className="sr-only">
+                    Switch View or Page
+                  </label>
+                  <select
+                    id="header-role-switcher"
+                    value={(() => {
+                      const defaultRoute = getDefaultRouteForRole(activeRole);
+                      const matchedPage = visibleNavItems.find((item) =>
+                        item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
+                      );
+                      if (
+                        matchedPage &&
+                        matchedPage.href !== defaultRoute &&
+                        !(activeRole === 'zet_couple' && matchedPage.href === '/')
+                      ) {
+                        return `page:${matchedPage.href}`;
+                      }
+                      if (!canSwitchViews && matchedPage) {
+                        return `page:${matchedPage.href}`;
+                      }
+                      return activeRole;
+                    })()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val.startsWith('page:')) {
+                        router.push(val.slice('page:'.length));
+                        return;
+                      }
+                      const nextRole = val as UserRole;
+                      if (!switchableRoles.includes(nextRole)) return;
+                      setActiveRole(nextRole);
+                      router.push(getDefaultRouteForRole(nextRole));
+                    }}
+                    className={cn(
+                      'h-9 w-full truncate cursor-pointer rounded-full border px-2.5 sm:px-3 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
+                      isPreviewingOtherView
+                        ? 'border-[#F0B323] bg-[#F0B323]/20 font-semibold text-[#7A5800] ring-1 ring-[#F0B323]'
+                        : activeRole === 'zet_couple'
+                        ? 'border-[#F0B323] bg-[#F0B323]/10 font-semibold text-[#53565A] ring-1 ring-[#F0B323]/40'
+                        : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50'
+                    )}
+                  >
+                    {canSwitchViews && authenticatedTier === 'zet' && (
+                      <optgroup label="ZET Super-Admin Interface">
+                        {(['zet_couple', 'zet_priest'] as UserRole[])
+                          .filter((r) => switchableRoles.includes(r))
+                          .map((r) => (
+                            <option key={r} value={r}>
+                              {r === 'zet_couple' ? '👑 ' : ''}View: {ROLE_METADATA[r].label}
                             </option>
-                            <option value="route:/safeguarding">Safeguarding Vault</option>
-                            <option value="route:/audit-log">Audit Log</option>
-                          </optgroup>
-                        )}
-                        <optgroup label="The Four Pillars">
-                          {(
-                            [
-                              'pillar_weekend',
-                              'pillar_teams',
-                              'pillar_community',
-                              'pillar_structure',
-                            ] as UserRole[]
-                          )
-                            .filter((r) => switchableRoles.includes(r))
-                            .map((r) => (
-                              <option key={r} value={r}>
-                                View: {ROLE_METADATA[r].label}
-                              </option>
-                            ))}
-                        </optgroup>
-                        <optgroup label="Member Interfaces">
-                          {(['presenting_team', 'encountered_member'] as UserRole[])
-                            .filter((r) => switchableRoles.includes(r))
-                            .map((r) => (
-                              <option key={r} value={r}>
-                                View: {ROLE_METADATA[r].label}
-                              </option>
-                            ))}
-                        </optgroup>
-                      </select>
-                      <span className="hidden sm:block h-[15px] leading-[15px] pl-3 pt-0.5 text-[10px] font-normal text-[#53565A]/70 truncate">
-                        {isPreviewingOtherView
-                          ? `Previewing • Signed in as ${ROLE_METADATA[authenticatedRole].shortLabel}`
-                          : `Switch View • ${roleMeta.pillar}`}
-                      </span>
-                    </>
-                  ) : (
-                    <div className="flex h-9 w-full items-center truncate rounded-full border border-gray-200 bg-[#FAFAF8] px-3 text-xs font-semibold text-[#53565A]">
-                      <span className="truncate">{roleMeta.label}</span>
-                    </div>
-                  )}
+                          ))}
+                      </optgroup>
+                    )}
+                    {canSwitchViews && (
+                      <optgroup label="The Four Pillars">
+                        {(
+                          [
+                            'pillar_weekend',
+                            'pillar_teams',
+                            'pillar_community',
+                            'pillar_structure',
+                          ] as UserRole[]
+                        )
+                          .filter((r) => switchableRoles.includes(r))
+                          .map((r) => (
+                            <option key={r} value={r}>
+                              View: {ROLE_METADATA[r].label}
+                            </option>
+                          ))}
+                      </optgroup>
+                    )}
+                    {canSwitchViews && (
+                      <optgroup label="Member Interfaces">
+                        {(['presenting_team', 'encountered_member'] as UserRole[])
+                          .filter((r) => switchableRoles.includes(r))
+                          .map((r) => (
+                            <option key={r} value={r}>
+                              View: {ROLE_METADATA[r].label}
+                            </option>
+                          ))}
+                      </optgroup>
+                    )}
+                    <optgroup label={canSwitchViews ? 'Pages in Current View' : roleMeta.label}>
+                      {visibleNavItems.map((item) => (
+                        <option key={item.key} value={`page:${item.href}`}>
+                          {item.label}
+                          {item.key === 'zet_approvals' && pendingZetApprovalsCount > 0
+                            ? ` (${pendingZetApprovalsCount})`
+                            : ''}
+                        </option>
+                      ))}
+                    </optgroup>
+                  </select>
+                  <span className="hidden sm:block h-[15px] leading-[15px] pl-3 pt-0.5 text-[10px] font-normal text-[#53565A]/70 truncate">
+                    {isPreviewingOtherView
+                      ? `Previewing • Signed in as ${ROLE_METADATA[authenticatedRole].shortLabel}`
+                      : `Switch View • ${roleMeta.pillar}`}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -471,53 +465,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           )}
         </div>
-
-        {/* Row 2: Dedicated Full-Width Navigation Tab Bar (hidden for ZET view — ZET switches via dropdown only) */}
-        {showPortalChrome && accessTier !== 'zet' && (
-          <div
-            className={cn(
-              visibleNavItems.length <= 5 && 'hidden sm:block',
-              'border-t border-gray-100 bg-[#FAFAF8]/95'
-            )}
-          >
-            <nav
-              aria-label="Main Portal Navigation"
-              className="mx-auto flex h-[46px] max-w-7xl items-center gap-1.5 overflow-x-auto no-scrollbar px-4 sm:px-6"
-            >
-              {visibleNavItems.map((item) => {
-                const Icon = item.icon;
-                const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-                const isVaultLocked = item.key === 'safeguarding' && !canAccessConfidentialVault(activeRole);
-                return (
-                  <Link
-                    key={item.key}
-                    href={item.href}
-                    className={cn(
-                      'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
-                      active
-                        ? 'bg-[#CB333B] text-white shadow-xs'
-                        : 'border border-gray-200/80 bg-white text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]'
-                    )}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{item.label}</span>
-                    {item.key === 'zet_approvals' && pendingZetApprovalsCount > 0 && (
-                      <span
-                        className={cn(
-                          'rounded-full px-1.5 py-0.5 text-[10px] font-bold',
-                          active ? 'bg-[#F0B323] text-slate-900' : 'bg-[#CB333B] text-white'
-                        )}
-                      >
-                        {pendingZetApprovalsCount}
-                      </span>
-                    )}
-                    {isVaultLocked && <Lock className="h-3 w-3 opacity-60" aria-label="Confidential vault restricted" />}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-        )}
 
         {/* Row 3: Active View-Switch Preview Banner (placed below nav bar so Row 1 & Row 2 never shift vertically) */}
         {showPortalChrome && isPreviewingOtherView && (
@@ -618,33 +565,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </footer>
-
-      {/* Narrow Phone / Cover-Screen Sticky Bottom Navigation (< sm) */}
-      {showPortalChrome && accessTier !== 'zet' && (
-        <nav
-          aria-label="Mobile Bottom Navigation"
-          className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-gray-100 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-md safe-pb sm:hidden"
-        >
-          {visibleNavItems.slice(0, 5).map((item) => {
-            const Icon = item.icon;
-            const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                className={cn(
-                  'relative flex flex-1 min-h-[56px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors',
-                  active ? 'text-[#CB333B] font-semibold' : 'text-[#53565A]/70'
-                )}
-              >
-                {active && <span className="absolute top-0 inset-x-3 h-[3px] rounded-b-full bg-[#F0B323]" />}
-                <Icon className={cn('h-5 w-5', active ? 'text-[#CB333B]' : 'text-[#53565A]/60')} />
-                <span className="truncate">{item.shortLabel}</span>
-              </Link>
-            );
-          })}
-        </nav>
-      )}
     </div>
   );
 }
