@@ -106,12 +106,12 @@ export const DEMO_BOARD_PROFILES: BoardProfile[] = [
   },
   {
     id: 'prof-pillar-weekend',
-    husbandName: 'Jay',
-    wifeName: 'Ana',
+    husbandName: 'Johann Kristian T. Mangussad',
+    wifeName: 'Analyn P. Mangussad',
     coupleNickname: 'Jay❤️Ana',
     role: 'pillar_weekend',
     phone: '',
-    email: 'weekend@wwmedop.org',
+    email: 'johannmangussad@gmail.com',
     homeParish: 'Diocese of Parañaque',
   },
   {

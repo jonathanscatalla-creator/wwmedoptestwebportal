@@ -152,7 +152,7 @@ export const SEED_ECCLESIAL_MANDATES: EcclesialMandate[] = [
   {
     id: 'mand-p1-active',
     profileId: 'cp-dop-jay-ana',
-    leaderDisplayName: 'Jay❤️Ana',
+    leaderDisplayName: 'Jay❤️Ana Mangussad',
     entityType: 'couple',
     level: 'PILLAR',
     position: 'pillar_weekend',
