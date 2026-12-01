@@ -2,27 +2,65 @@
 
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
-import { CheckCircle2, ChevronDown, ChevronUp, MapPin, Video } from 'lucide-react';
+import { AlertCircle, CheckCircle2, MapPin, ShieldCheck, Video } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
-import { formatWeekendName, formatWeekendTitleName } from '@/lib/utils';
+import { describeFuzzyDate, formatWeekendName, formatWeekendTitleName } from '@/lib/utils';
 import type { WeekendMode } from '@/types/communio';
+
+const PREFER_NOT = 'Prefer not to share at this time';
 
 const MODE_GUEST_EXPLANATIONS: Record<WeekendMode, string> = {
   live_in_3day:
-    'A standard 3-day live-in residential retreat from Friday evening to Sunday afternoon. Couples stay in individual private rooms so you can step away from daily distractions and focus completely on each other.',
+    'A standard 3-day live-in residential retreat from Friday evening to Sunday afternoon with private rooms so you can step away from daily distractions and focus completely on each other.',
   live_in_2day:
-    'A compressed 2-day live-in residential experience from early Saturday morning to Sunday afternoon, with Saturday overnight private lodging for each couple.',
+    'A compressed 2-day live-in residential experience from early Saturday morning to Sunday afternoon, with Saturday overnight private lodging.',
   live_in_weekday:
-    'A live-in residential experience held across consecutive weekdays (typically Tuesday evening to Thursday afternoon) with private rooms — ideal for couples with weekend work schedules.',
+    'A live-in residential experience held across consecutive weekdays (typically Tuesday evening to Thursday afternoon) with private rooms.',
   live_out:
-    'A non-residential day-retreat hosted at a parish hall or conference venue. You attend the day sessions together and return home to sleep each evening.',
+    'A non-residential day-retreat hosted at a parish hall or conference venue. You attend the day sessions and return home to sleep each evening.',
   format_3re:
     'The 3RE (REnew, REkindle, REstore) live-out format spreads the Weekend across 6 sessions over 2 consecutive weekends (approx. 3 hours per session). You go home every day.',
   virtual_online:
-    'An online experience conducted via video conference from the comfort of home, with private off-camera time for you and your spouse to talk and connect.',
+    'An online experience conducted via video conference from home, with private off-camera time for dialogue and reflection.',
 };
+
+const COUPLE_STATUS_OPTIONS = [
+  'Church Married',
+  'Civilly Married',
+  'Living-In (No Prior Legal Marriage)',
+  PREFER_NOT,
+];
+
+const CLERGY_STATUS_OPTIONS = [
+  'Diocesan Priest',
+  'Religious Priest',
+  'Deacon',
+  'Religious Brother',
+  'Religious Sister',
+  PREFER_NOT,
+];
+
+function PreferNotToggle({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-[#53565A]/75 select-none">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-3.5 w-3.5 rounded border-gray-300 accent-[#00A3AD]"
+      />
+      <span>{PREFER_NOT}</span>
+    </label>
+  );
+}
 
 export default function BookWeekendPublicPage() {
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
@@ -36,35 +74,57 @@ export default function BookWeekendPublicPage() {
     return open.length > 0 ? open : weekends.slice(0, 3);
   }, [weekends]);
 
-  const [applicantType, setApplicantType] = useState<'couple' | 'clergy_religious'>('couple');
+  // 1. Consent & Discovery
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [consentFillerName, setConsentFillerName] = useState('');
+  const [discoveredHow, setDiscoveredHow] = useState('');
+  const [discoveredPreferNot, setDiscoveredPreferNot] = useState(false);
+
+  // 2. Schedule, Applicant Type & General Info
   const [selectedWeekendId, setSelectedWeekendId] = useState<string>(
     availableWeekends[0]?.id ?? ''
   );
+  const [applicantType, setApplicantType] = useState<'couple' | 'clergy_religious'>('couple');
+  const [relationshipStatus, setRelationshipStatus] = useState(COUPLE_STATUS_OPTIONS[0]);
+  const [anniversaryYear, setAnniversaryYear] = useState('');
+  const [anniversaryPreferNot, setAnniversaryPreferNot] = useState(false);
+  const [cityOfResidence, setCityOfResidence] = useState('');
+  const [cityPreferNot, setCityPreferNot] = useState(false);
 
-  // Required Full Names (Couple)
-  const [husbandFullName, setHusbandFullName] = useState('');
+  // 3. Husband / Priest / Deacon / Brother / Sister Details
+  const [person1FullName, setPerson1FullName] = useState('');
+  const [person1Nickname, setPerson1Nickname] = useState('');
+  const [person1Religion, setPerson1Religion] = useState('Roman Catholic');
+  const [person1ReligionPreferNot, setPerson1ReligionPreferNot] = useState(false);
+  const [person1Birthyear, setPerson1Birthyear] = useState('');
+  const [person1BirthPreferNot, setPerson1BirthPreferNot] = useState(false);
+  const [person1Org, setPerson1Org] = useState('');
+  const [person1OrgPreferNot, setPerson1OrgPreferNot] = useState(false);
+  const [person1Email, setPerson1Email] = useState('');
+  const [person1Mobile, setPerson1Mobile] = useState('');
+  const [person1WhatsApp, setPerson1WhatsApp] = useState(false);
+  const [person1Viber, setPerson1Viber] = useState(false);
+  const [person1Messenger, setPerson1Messenger] = useState('');
+
+  // 4. Wife Details (Couples only)
   const [wifeFullName, setWifeFullName] = useState('');
+  const [wifeNickname, setWifeNickname] = useState('');
+  const [wifeReligion, setWifeReligion] = useState('Roman Catholic');
+  const [wifeReligionPreferNot, setWifeReligionPreferNot] = useState(false);
+  const [wifeBirthyear, setWifeBirthyear] = useState('');
+  const [wifeBirthPreferNot, setWifeBirthPreferNot] = useState(false);
+  const [wifeOrg, setWifeOrg] = useState('');
+  const [wifeOrgPreferNot, setWifeOrgPreferNot] = useState(false);
+  const [wifeEmail, setWifeEmail] = useState('');
+  const [wifeMobile, setWifeMobile] = useState('');
+  const [wifeWhatsApp, setWifeWhatsApp] = useState(false);
+  const [wifeViber, setWifeViber] = useState(false);
+  const [wifeMessenger, setWifeMessenger] = useState('');
 
-  // Required Full Name & Title (Priest / Religious)
-  const [clergyTitle, setClergyTitle] = useState('Rev. Fr.');
-  const [clergyFullName, setClergyFullName] = useState('');
-  const [clergyCongregation, setClergyCongregation] = useState('');
+  // 5. Reservation Fee Reference (Optional)
+  const [gcashRefNote, setGcashRefNote] = useState('');
 
-  // Required Primary Contact (only one spouse required for couples; individual for clergy/religious)
-  const [primaryEmail, setPrimaryEmail] = useState('');
-  const [primaryPhone, setPrimaryPhone] = useState('');
-  const [primaryWhatsApp, setPrimaryWhatsApp] = useState(false);
-  const [primaryViber, setPrimaryViber] = useState(false);
-  const [primaryMessenger, setPrimaryMessenger] = useState('');
-
-  // Optional Second Spouse Contact (Couples only)
-  const [showSecondContact, setShowSecondContact] = useState(false);
-  const [secondaryEmail, setSecondaryEmail] = useState('');
-  const [secondaryPhone, setSecondaryPhone] = useState('');
-  const [secondaryWhatsApp, setSecondaryWhatsApp] = useState(false);
-  const [secondaryViber, setSecondaryViber] = useState(false);
-  const [secondaryMessenger, setSecondaryMessenger] = useState('');
-
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   const isCouple = applicantType === 'couple';
@@ -73,121 +133,153 @@ export default function BookWeekendPublicPage() {
   const selectedMode = resolveWeekendMode(selectedWeekend);
   const selectedModeMeta = WEEKEND_MODE_META[selectedMode];
 
+  const handleApplicantTypeChange = (next: 'couple' | 'clergy_religious') => {
+    setApplicantType(next);
+    setRelationshipStatus(
+      next === 'couple' ? COUPLE_STATUS_OPTIONS[0] : CLERGY_STATUS_OPTIONS[0]
+    );
+    setErrorMsg(null);
+  };
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (
-      !selectedWeekend ||
-      !primaryEmail.trim() ||
-      !primaryPhone.trim() ||
-      !primaryMessenger.trim()
-    ) {
+    setErrorMsg(null);
+
+    if (!consentChecked) {
+      setErrorMsg('Please confirm your Data Privacy Policy consent to proceed with registration.');
+      return;
+    }
+    if (!consentFillerName.trim()) {
+      setErrorMsg('Please enter the name of the person giving consent and filling up this form.');
+      return;
+    }
+    if (!selectedWeekend) return;
+    if (!person1FullName.trim()) {
+      setErrorMsg(
+        isCouple
+          ? "Please enter the Husband's full name."
+          : 'Please enter the full name (with title) of the Priest / Deacon / Brother / Sister.'
+      );
+      return;
+    }
+    if (isCouple && !wifeFullName.trim()) {
+      setErrorMsg("Please enter the Wife's full name.");
       return;
     }
 
-    if (isCouple && (!husbandFullName.trim() || !wifeFullName.trim())) {
+    // Contact validation: Only ONE spouse's contact details (Email + Mobile + FB Messenger) are required!
+    const p1HasContact = Boolean(
+      person1Email.trim() && person1Mobile.trim() && person1Messenger.trim()
+    );
+    const wifeHasContact = Boolean(
+      wifeEmail.trim() && wifeMobile.trim() && wifeMessenger.trim()
+    );
+
+    if (isCouple && !p1HasContact && !wifeHasContact) {
+      setErrorMsg(
+        'Please complete Email, Mobile Number, and Facebook Messenger for at least one spouse (you may provide either Husband, Wife, or both).'
+      );
       return;
     }
-    if (!isCouple && (!clergyTitle.trim() || !clergyFullName.trim())) {
+    if (!isCouple && !p1HasContact) {
+      setErrorMsg(
+        'Please provide your Email, Mobile Number, and Facebook Messenger so our team can contact you.'
+      );
       return;
     }
 
-    const apps = [
-      primaryWhatsApp ? 'WhatsApp' : null,
-      primaryViber ? 'Viber' : null,
+    const formatContactBlock = (
+      label: string,
+      email: string,
+      mobile: string,
+      wa: boolean,
+      viber: boolean,
+      messenger: string
+    ) => {
+      if (!email.trim() && !mobile.trim() && !messenger.trim()) return null;
+      const apps = [wa ? 'WhatsApp' : null, viber ? 'Viber' : null].filter(Boolean).join('/');
+      return `${label}: ${mobile.trim() || '—'}${apps ? ` (${apps})` : ''} | Email: ${email.trim() || '—'} | Messenger: ${messenger.trim() || '—'}`;
+    };
+
+    const contactSummary = [
+      formatContactBlock(
+        isCouple ? 'Husband' : 'Clergy/Religious',
+        person1Email,
+        person1Mobile,
+        person1WhatsApp,
+        person1Viber,
+        person1Messenger
+      ),
+      isCouple
+        ? formatContactBlock(
+            'Wife',
+            wifeEmail,
+            wifeMobile,
+            wifeWhatsApp,
+            wifeViber,
+            wifeMessenger
+          )
+        : null,
     ]
       .filter(Boolean)
-      .join('/');
-    const primarySummary = `${primaryPhone.trim()}${apps ? ` (${apps})` : ''} | Email: ${primaryEmail.trim()} | FB Messenger: ${primaryMessenger.trim()}`;
+      .join(' • ');
 
-    if (isCouple) {
-      const secondaryParts: string[] = [];
-      if (secondaryPhone.trim()) {
-        const secApps = [
-          secondaryWhatsApp ? 'WhatsApp' : null,
-          secondaryViber ? 'Viber' : null,
-        ]
-          .filter(Boolean)
-          .join('/');
-        secondaryParts.push(`2nd Phone: ${secondaryPhone.trim()}${secApps ? ` (${secApps})` : ''}`);
-      }
-      if (secondaryEmail.trim()) secondaryParts.push(`2nd Email: ${secondaryEmail.trim()}`);
-      if (secondaryMessenger.trim()) secondaryParts.push(`2nd FB Messenger: ${secondaryMessenger.trim()}`);
+    const effectiveCity = cityPreferNot ? PREFER_NOT : cityOfResidence.trim() || 'Not specified';
+    const effectiveDiscovery = discoveredPreferNot
+      ? PREFER_NOT
+      : discoveredHow.trim() || 'Public Website Registration';
+    const effectiveAnniv = anniversaryPreferNot ? PREFER_NOT : anniversaryYear.trim();
 
-      addCandidate({
-        weekendId: selectedWeekend.id,
-        husbandName: husbandFullName.trim(),
-        husbandNickname: husbandFullName.trim().split(/\s+/)[0] || 'Husband',
-        wifeName: wifeFullName.trim(),
-        wifeNickname: wifeFullName.trim().split(/\s+/)[0] || 'Wife',
-        contactNumber: primarySummary,
-        homeParish: 'Diocese of Parañaque (Online Inquiry)',
-        weddingAnniversary: '',
-        dietaryRestrictions: 'None',
-        medicalMobilityNotes:
-          secondaryParts.length > 0 ? secondaryParts.join(' • ') : 'None',
-        roomNumber: selectedModeMeta.requiresLodging ? 'TBD' : 'N/A',
-        regFeeStatus: 'pending',
-        amountPaid: 0,
-        palancaReceived: false,
-        pipelineStage: 'inquired',
-        sponsorCouple: 'Public Website Inquiry',
-        loveLetterCount: 0,
-        checkedIn: false,
-        nametagIssued: false,
-        roomKeyIssued: false,
-      });
-    } else {
-      const clergyLabel = `${clergyTitle.trim()} ${clergyFullName.trim()}`.trim();
-      addCandidate({
-        weekendId: selectedWeekend.id,
-        husbandName: clergyLabel,
-        husbandNickname: clergyLabel,
-        wifeName: clergyCongregation.trim() || 'Priest / Religious',
-        wifeNickname: clergyCongregation.trim() || 'Clergy / Religious',
-        contactNumber: primarySummary,
-        homeParish: clergyCongregation.trim() || 'Diocese of Parañaque (Priest / Religious)',
-        weddingAnniversary: '',
-        dietaryRestrictions: 'None',
-        medicalMobilityNotes: 'Priest / Religious Applicant',
-        roomNumber: selectedModeMeta.requiresLodging ? 'TBD' : 'N/A',
-        regFeeStatus: 'pending',
-        amountPaid: 0,
-        palancaReceived: false,
-        pipelineStage: 'inquired',
-        sponsorCouple: 'Public Website Inquiry (Clergy / Religious)',
-        loveLetterCount: 0,
-        checkedIn: false,
-        nametagIssued: false,
-        roomKeyIssued: false,
-      });
-    }
+    const metaNotes = [
+      `Status: ${relationshipStatus}`,
+      `City: ${effectiveCity}`,
+      `Consent by: ${consentFillerName.trim()}`,
+      `H/Clergy Religion: ${person1ReligionPreferNot ? PREFER_NOT : person1Religion.trim() || '—'}`,
+      `H/Clergy Birth: ${person1BirthPreferNot ? PREFER_NOT : person1Birthyear.trim() || '—'}`,
+      `H/Clergy Org: ${person1OrgPreferNot ? PREFER_NOT : person1Org.trim() || '—'}`,
+      ...(isCouple
+        ? [
+            `Wife Religion: ${wifeReligionPreferNot ? PREFER_NOT : wifeReligion.trim() || '—'}`,
+            `Wife Birth: ${wifeBirthPreferNot ? PREFER_NOT : wifeBirthyear.trim() || '—'}`,
+            `Wife Org: ${wifeOrgPreferNot ? PREFER_NOT : wifeOrg.trim() || '—'}`,
+          ]
+        : []),
+      ...(gcashRefNote.trim() ? [`Reservation Fee Note: ${gcashRefNote.trim()}`] : []),
+    ].join(' | ');
+
+    addCandidate({
+      weekendId: selectedWeekend.id,
+      husbandName: person1FullName.trim(),
+      husbandNickname:
+        person1Nickname.trim() || person1FullName.trim().split(/\s+/)[0] || 'Participant',
+      wifeName: isCouple ? wifeFullName.trim() : relationshipStatus,
+      wifeNickname: isCouple
+        ? wifeNickname.trim() || wifeFullName.trim().split(/\s+/)[0] || 'Wife'
+        : 'Priest / Religious',
+      contactNumber: contactSummary,
+      homeParish: effectiveCity,
+      weddingAnniversary: effectiveAnniv,
+      dietaryRestrictions: 'None',
+      medicalMobilityNotes: metaNotes,
+      roomNumber: selectedModeMeta.requiresLodging ? 'TBD' : 'N/A',
+      regFeeStatus: gcashRefNote.trim() ? 'partial' : 'pending',
+      amountPaid: 0,
+      palancaReceived: false,
+      pipelineStage: 'inquired',
+      sponsorCouple: effectiveDiscovery,
+      loveLetterCount: 0,
+      checkedIn: false,
+      nametagIssued: false,
+      roomKeyIssued: false,
+    });
 
     setSubmitted(true);
   };
 
-  const resetForm = () => {
-    setSubmitted(false);
-    setHusbandFullName('');
-    setWifeFullName('');
-    setClergyFullName('');
-    setClergyCongregation('');
-    setPrimaryEmail('');
-    setPrimaryPhone('');
-    setPrimaryWhatsApp(false);
-    setPrimaryViber(false);
-    setPrimaryMessenger('');
-    setSecondaryEmail('');
-    setSecondaryPhone('');
-    setSecondaryWhatsApp(false);
-    setSecondaryViber(false);
-    setSecondaryMessenger('');
-    setShowSecondContact(false);
-  };
-
   if (submitted && selectedWeekend) {
     const thankYouName = isCouple
-      ? `${husbandFullName.trim().split(/\s+/)[0]} & ${wifeFullName.trim().split(/\s+/)[0]}`
-      : `${clergyTitle.trim()} ${clergyFullName.trim()}`;
+      ? `${person1Nickname.trim() || person1FullName.trim().split(/\s+/)[0]} & ${wifeNickname.trim() || wifeFullName.trim().split(/\s+/)[0]}`
+      : person1FullName.trim();
 
     return (
       <div className="mx-auto max-w-lg px-4 py-12 sm:py-16">
@@ -201,12 +293,12 @@ export default function BookWeekendPublicPage() {
               Thank you, {thankYouName}
             </h1>
             <p className="text-sm text-[#53565A]/80 leading-relaxed">
-              We&apos;ve received your Weekend inquiry for{' '}
+              Your Weekend registration for{' '}
               <strong className="text-[#53565A]">
                 {formatWeekendTitleName(selectedWeekend.startDate)} Weekend
               </strong>{' '}
-              ({selectedWeekend.startDate} to {selectedWeekend.endDate}). Our team will reach out
-              soon via your provided contact details.
+              ({selectedWeekend.startDate} to {selectedWeekend.endDate}) has been received. Our
+              team will contact you shortly with confirmation details.
             </p>
           </div>
 
@@ -218,10 +310,10 @@ export default function BookWeekendPublicPage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
               type="button"
-              onClick={resetForm}
+              onClick={() => setSubmitted(false)}
               className="cursor-pointer rounded-full border border-gray-200 px-5 py-2.5 text-xs font-medium text-[#53565A] hover:bg-gray-50 transition-colors"
             >
-              Submit Another Inquiry
+              Submit Another Registration
             </button>
             <Link
               href="/"
@@ -235,19 +327,22 @@ export default function BookWeekendPublicPage() {
     );
   }
 
+  const inputClass =
+    'w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none disabled:bg-gray-50 disabled:text-gray-400';
+
   return (
-    <div className="mx-auto max-w-xl px-4 py-8 sm:py-12 space-y-8">
+    <div className="mx-auto max-w-2xl px-4 py-8 sm:py-12 space-y-8">
       {/* Minimalist www.wwme.ph Inspired Header */}
       <header className="text-center space-y-2">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#CB333B]">
           wwme philippines • diocese of parañaque
         </p>
         <h1 className="font-heading text-3xl sm:text-4xl font-light tracking-tight text-[#53565A]">
-          Book Your Weekend
+          Weekend Registration Form
         </h1>
-        <p className="text-sm text-[#53565A]/75 max-w-md mx-auto leading-relaxed">
-          Live your best life in love. Open to married couples, priests, and religious — no login
-          required.
+        <p className="text-sm text-[#53565A]/75 max-w-lg mx-auto leading-relaxed">
+          Live your best life in love. Open to married couples, priests, deacons, brothers, and
+          sisters — no login required.
         </p>
       </header>
 
@@ -255,38 +350,101 @@ export default function BookWeekendPublicPage() {
         onSubmit={handleSubmit}
         className="rounded-2xl border border-gray-200/80 bg-white p-6 sm:p-8 shadow-2xs space-y-7"
       >
-        {/* Minimalist Applicant Type Toggle */}
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAFAF8] p-1 border border-gray-200/70">
-          <button
-            type="button"
-            onClick={() => setApplicantType('couple')}
-            className={`cursor-pointer rounded-lg py-2.5 text-xs font-semibold transition-all ${
-              isCouple
-                ? 'bg-white text-[#CB333B] shadow-2xs border border-gray-200/80'
-                : 'text-[#53565A]/70 hover:text-[#53565A]'
-            }`}
-          >
-            Married Couple
-          </button>
-          <button
-            type="button"
-            onClick={() => setApplicantType('clergy_religious')}
-            className={`cursor-pointer rounded-lg py-2.5 text-xs font-semibold transition-all ${
-              !isCouple
-                ? 'bg-white text-[#CB333B] shadow-2xs border border-gray-200/80'
-                : 'text-[#53565A]/70 hover:text-[#53565A]'
-            }`}
-          >
-            Priest / Religious
-          </button>
-        </div>
+        {errorMsg && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-[#CB333B]">
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
 
-        {/* 1. Choose Weekend Dates & Mode Info */}
+        {/* 1. Participant's Consent */}
         <section className="space-y-3">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[#53565A]">
-            1. Choose Your Weekend Dates *
-          </label>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
+            1. Participant&apos;s Consent *
+          </p>
+          <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-4 space-y-3">
+            <label className="flex items-start gap-3 cursor-pointer text-xs text-[#53565A]/90 leading-relaxed">
+              <input
+                type="checkbox"
+                checked={consentChecked}
+                onChange={(e) => setConsentChecked(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-[#CB333B] shrink-0"
+              />
+              <span>
+                I/We have read WWME Philippines&apos;{' '}
+                <button
+                  type="button"
+                  onClick={openPrivacyModal}
+                  className="cursor-pointer font-semibold text-[#CB333B] underline underline-offset-2"
+                >
+                  Data Privacy Policy
+                </button>{' '}
+                (in accordance with{' '}
+                <a
+                  href="https://privacy.gov.ph/data-privacy-act/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#007a82] underline underline-offset-2"
+                >
+                  RA 10173 ↗
+                </a>
+                ) and give my/our consent to process my/our personal data for registration to the
+                WWME Philippines Weekend.
+              </span>
+            </label>
+            <div>
+              <label className="mb-1 block text-xs text-[#53565A]/80">
+                Name of Person Giving Consent &amp; Filling Up This Form (First Name, MI, Last Name) *
+              </label>
+              <input
+                type="text"
+                required
+                value={consentFillerName}
+                onChange={(e) => setConsentFillerName(e.target.value)}
+                placeholder="First Name, Middle Initial, Last Name"
+                className={inputClass}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Preferred Schedule, Mode Explanation & General Info */}
+        <section className="space-y-4 border-t border-gray-100 pt-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
+            2. Preferred Weekend Schedule &amp; Applicant Info
+          </p>
+
+          {/* Applicant Type Toggle */}
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAFAF8] p-1 border border-gray-200/70">
+            <button
+              type="button"
+              onClick={() => handleApplicantTypeChange('couple')}
+              className={`cursor-pointer rounded-lg py-2.5 text-xs font-semibold transition-all ${
+                isCouple
+                  ? 'bg-white text-[#CB333B] shadow-2xs border border-gray-200/80'
+                  : 'text-[#53565A]/70 hover:text-[#53565A]'
+              }`}
+            >
+              Married Couple
+            </button>
+            <button
+              type="button"
+              onClick={() => handleApplicantTypeChange('clergy_religious')}
+              className={`cursor-pointer rounded-lg py-2.5 text-xs font-semibold transition-all ${
+                !isCouple
+                  ? 'bg-white text-[#CB333B] shadow-2xs border border-gray-200/80'
+                  : 'text-[#53565A]/70 hover:text-[#53565A]'
+              }`}
+            >
+              Priest / Deacon / Brother / Sister
+            </button>
+          </div>
+
+          {/* Schedule Picker */}
           <div className="space-y-2">
+            <label className="block text-xs text-[#53565A]/80">
+              Kindly choose your preferred schedule *
+            </label>
             {availableWeekends.map((w) => {
               const mode = resolveWeekendMode(w);
               const meta = WEEKEND_MODE_META[mode];
@@ -296,7 +454,7 @@ export default function BookWeekendPublicPage() {
                   key={w.id}
                   type="button"
                   onClick={() => setSelectedWeekendId(w.id)}
-                  className={`w-full cursor-pointer rounded-xl border px-4 py-3.5 text-left transition-all ${
+                  className={`w-full cursor-pointer rounded-xl border px-4 py-3 text-left transition-all ${
                     active
                       ? 'border-[#CB333B] bg-[#CB333B]/[0.03] ring-1 ring-[#CB333B]/30'
                       : 'border-gray-200 bg-white hover:border-gray-300'
@@ -326,131 +484,264 @@ export default function BookWeekendPublicPage() {
                 </button>
               );
             })}
+            {selectedWeekend && (
+              <div className="rounded-xl bg-[#FAFAF8] border border-gray-200/70 px-4 py-3 text-xs text-[#53565A]/85 leading-relaxed">
+                <p className="font-semibold text-[#53565A]">
+                  About this format — {selectedModeMeta.label}
+                </p>
+                <p className="mt-0.5">{MODE_GUEST_EXPLANATIONS[selectedMode]}</p>
+              </div>
+            )}
           </div>
 
-          {selectedWeekend && (
-            <div className="rounded-xl bg-[#FAFAF8] border border-gray-200/70 px-4 py-3 text-xs text-[#53565A]/85 leading-relaxed">
-              <p className="font-semibold text-[#53565A]">
-                About this format — {selectedModeMeta.label}
-              </p>
-              <p className="mt-1">{MODE_GUEST_EXPLANATIONS[selectedMode]}</p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Status */}
+            <div className="space-y-1">
+              <label className="block text-xs text-[#53565A]/80">Status</label>
+              <select
+                value={relationshipStatus}
+                onChange={(e) => setRelationshipStatus(e.target.value)}
+                className={inputClass}
+              >
+                {(isCouple ? COUPLE_STATUS_OPTIONS : CLERGY_STATUS_OPTIONS).map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
             </div>
-          )}
-        </section>
 
-        {/* 2. Full Name(s) */}
-        <section className="space-y-3 border-t border-gray-100 pt-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
-            {isCouple ? "2. Couple's Full Names *" : '2. Priest / Religious Details *'}
-          </p>
-          {isCouple ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs text-[#53565A]/80">Husband&apos;s Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={husbandFullName}
-                  onChange={(e) => setHusbandFullName(e.target.value)}
-                  placeholder="Full name"
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs text-[#53565A]/80">Wife&apos;s Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={wifeFullName}
-                  onChange={(e) => setWifeFullName(e.target.value)}
-                  placeholder="Full name"
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div>
-                <label className="mb-1 block text-xs text-[#53565A]/80">Title *</label>
-                <input
-                  type="text"
-                  required
-                  value={clergyTitle}
-                  onChange={(e) => setClergyTitle(e.target.value)}
-                  placeholder="Rev. Fr., Sr., Bro."
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs text-[#53565A]/80">Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={clergyFullName}
-                  onChange={(e) => setClergyFullName(e.target.value)}
-                  placeholder="Full name"
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
-                />
-              </div>
-              <div className="sm:col-span-3">
-                <label className="mb-1 block text-xs text-[#53565A]/80">
-                  Diocese / Congregation / Order{' '}
-                  <span className="text-[#53565A]/50">(Optional)</span>
+            {/* Wedding / Ordination / Vows Anniversary Year */}
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <label className="text-xs text-[#53565A]/80">
+                  {isCouple
+                    ? 'Wedding Anniversary (Year or Date)'
+                    : 'Ordination / Vows Anniversary (Year or Date)'}
                 </label>
-                <input
-                  type="text"
-                  value={clergyCongregation}
-                  onChange={(e) => setClergyCongregation(e.target.value)}
-                  placeholder="e.g., Diocese of Parañaque, SDB, OSB, FMA"
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+                <PreferNotToggle
+                  checked={anniversaryPreferNot}
+                  onChange={(v) => {
+                    setAnniversaryPreferNot(v);
+                    if (v) setAnniversaryYear('');
+                  }}
                 />
               </div>
+              <input
+                type="text"
+                disabled={anniversaryPreferNot}
+                value={anniversaryPreferNot ? PREFER_NOT : anniversaryYear}
+                onChange={(e) => setAnniversaryYear(e.target.value)}
+                placeholder="e.g., 2012, June 2012, or June 14"
+                className={inputClass}
+              />
+              {!anniversaryPreferNot && describeFuzzyDate(anniversaryYear).recognized && (
+                <p className="text-[11px] font-medium text-[#007a82]">
+                  ✓ {describeFuzzyDate(anniversaryYear).label}
+                </p>
+              )}
             </div>
-          )}
+
+            {/* City of Residence */}
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <label className="text-xs text-[#53565A]/80">What City are you residing at?</label>
+                <PreferNotToggle
+                  checked={cityPreferNot}
+                  onChange={(v) => {
+                    setCityPreferNot(v);
+                    if (v) setCityOfResidence('');
+                  }}
+                />
+              </div>
+              <input
+                type="text"
+                disabled={cityPreferNot}
+                value={cityPreferNot ? PREFER_NOT : cityOfResidence}
+                onChange={(e) => setCityOfResidence(e.target.value)}
+                placeholder="e.g., Parañaque, Las Piñas, Muntinlupa"
+                className={inputClass}
+              />
+            </div>
+
+            {/* Discovery / Invited By */}
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <label className="text-xs text-[#53565A]/80">
+                  How did you discover WWME? / Who invited you?
+                </label>
+                <PreferNotToggle
+                  checked={discoveredPreferNot}
+                  onChange={(v) => {
+                    setDiscoveredPreferNot(v);
+                    if (v) setDiscoveredHow('');
+                  }}
+                />
+              </div>
+              <input
+                type="text"
+                disabled={discoveredPreferNot}
+                value={discoveredPreferNot ? PREFER_NOT : discoveredHow}
+                onChange={(e) => setDiscoveredHow(e.target.value)}
+                placeholder="Name of inviting couple/priest, parish, or social media"
+                className={inputClass}
+              />
+            </div>
+          </div>
         </section>
 
-        {/* 3. Contact Details */}
+        {/* 3. Husband / Priest / Deacon / Brother / Sister Details */}
         <section className="space-y-4 border-t border-gray-100 pt-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
-              3. Contact Details *
-            </p>
-            <p className="mt-1 text-xs text-[#53565A]/70 leading-relaxed">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#CB333B]">
               {isCouple
-                ? "Used to contact you with your Weekend details and confirmation. Only one spouse's contact information is required."
-                : 'Used to contact you with your Weekend details and confirmation.'}
+                ? '3. Husband Details'
+                : '3. Priest / Deacon / Brother / Sister Details'}
             </p>
+            {isCouple && (
+              <p className="mt-1 text-xs text-[#53565A]/70">
+                Only one spouse&apos;s contact details (Email, Mobile, Facebook Messenger) are
+                required, though you are welcome to share both.
+              </p>
+            )}
           </div>
 
-          <div className="space-y-3">
-            <div>
-              <label className="mb-1 block text-xs text-[#53565A]/80">Email Address *</label>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="sm:col-span-2 space-y-1">
+              <label className="block text-xs text-[#53565A]/80">
+                {isCouple
+                  ? 'Full Name of Husband (Title, First Name, MI, Last Name) *'
+                  : 'Full Name (Title, First Name, MI, Last Name) *'}
+              </label>
               <input
-                type="email"
+                type="text"
                 required
-                value={primaryEmail}
-                onChange={(e) => setPrimaryEmail(e.target.value)}
-                placeholder={isCouple ? 'couple@email.com' : 'name@email.com'}
-                className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+                value={person1FullName}
+                onChange={(e) => setPerson1FullName(e.target.value)}
+                placeholder={isCouple ? 'e.g., Juan M. Dela Cruz' : 'e.g., Rev. Fr. Paolo R. Reyes'}
+                className={inputClass}
               />
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-xs text-[#53565A]/80">Phone / Mobile Number *</label>
+            <div className="space-y-1">
+              <label className="block text-xs text-[#53565A]/80">Nickname</label>
+              <input
+                type="text"
+                value={person1Nickname}
+                onChange={(e) => setPerson1Nickname(e.target.value)}
+                placeholder="Preferred nickname"
+                className={inputClass}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <label className="text-xs text-[#53565A]/80">Religion</label>
+                <PreferNotToggle
+                  checked={person1ReligionPreferNot}
+                  onChange={(v) => {
+                    setPerson1ReligionPreferNot(v);
+                    if (v) setPerson1Religion('');
+                  }}
+                />
+              </div>
+              <input
+                type="text"
+                disabled={person1ReligionPreferNot}
+                value={person1ReligionPreferNot ? PREFER_NOT : person1Religion}
+                onChange={(e) => setPerson1Religion(e.target.value)}
+                placeholder="e.g., Roman Catholic"
+                className={inputClass}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <label className="text-xs text-[#53565A]/80">Birthyear / Birthday</label>
+                <PreferNotToggle
+                  checked={person1BirthPreferNot}
+                  onChange={(v) => {
+                    setPerson1BirthPreferNot(v);
+                    if (v) setPerson1Birthyear('');
+                  }}
+                />
+              </div>
+              <input
+                type="text"
+                disabled={person1BirthPreferNot}
+                value={person1BirthPreferNot ? PREFER_NOT : person1Birthyear}
+                onChange={(e) => setPerson1Birthyear(e.target.value)}
+                placeholder="e.g., 1982, March 1982, or March 15"
+                className={inputClass}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <label className="text-xs text-[#53565A]/80">
+                  Organization / Movement Affiliation
+                </label>
+                <PreferNotToggle
+                  checked={person1OrgPreferNot}
+                  onChange={(v) => {
+                    setPerson1OrgPreferNot(v);
+                    if (v) setPerson1Org('');
+                  }}
+                />
+              </div>
+              <input
+                type="text"
+                disabled={person1OrgPreferNot}
+                value={person1OrgPreferNot ? PREFER_NOT : person1Org}
+                onChange={(e) => setPerson1Org(e.target.value)}
+                placeholder="e.g., Parish Ministry, Congregation, None"
+                className={inputClass}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-xs text-[#53565A]/80">
+                Email Address {!isCouple && '*'}
+              </label>
+              <input
+                type="email"
+                value={person1Email}
+                onChange={(e) => setPerson1Email(e.target.value)}
+                placeholder="email@example.com"
+                className={inputClass}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-xs text-[#53565A]/80">
+                Facebook Messenger ID / Name {!isCouple && '*'}
+              </label>
+              <input
+                type="text"
+                value={person1Messenger}
+                onChange={(e) => setPerson1Messenger(e.target.value)}
+                placeholder="So we can send details with pictures"
+                className={inputClass}
+              />
+            </div>
+
+            <div className="sm:col-span-2 space-y-2">
+              <label className="block text-xs text-[#53565A]/80">
+                Mobile Number {!isCouple && '*'}
+              </label>
               <input
                 type="tel"
-                required
-                value={primaryPhone}
-                onChange={(e) => setPrimaryPhone(e.target.value)}
+                value={person1Mobile}
+                onChange={(e) => setPerson1Mobile(e.target.value)}
                 placeholder="+63 917 000 0000"
-                className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+                className={inputClass}
               />
-              <div className="flex flex-wrap items-center gap-5 pt-0.5 text-xs text-[#53565A]/85">
+              <div className="flex flex-wrap items-center gap-5 text-xs text-[#53565A]/80">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={primaryWhatsApp}
-                    onChange={(e) => setPrimaryWhatsApp(e.target.checked)}
+                    checked={person1WhatsApp}
+                    onChange={(e) => setPerson1WhatsApp(e.target.checked)}
                     className="h-4 w-4 rounded border-gray-300 accent-[#00A3AD]"
                   />
                   <span>Also on WhatsApp</span>
@@ -458,116 +749,225 @@ export default function BookWeekendPublicPage() {
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={primaryViber}
-                    onChange={(e) => setPrimaryViber(e.target.checked)}
+                    checked={person1Viber}
+                    onChange={(e) => setPerson1Viber(e.target.checked)}
                     className="h-4 w-4 rounded border-gray-300 accent-[#00A3AD]"
                   />
                   <span>Also on Viber</span>
                 </label>
               </div>
             </div>
-
-            <div>
-              <label className="mb-1 block text-xs text-[#53565A]/80">
-                Facebook Messenger Name *
-              </label>
-              <input
-                type="text"
-                required
-                value={primaryMessenger}
-                onChange={(e) => setPrimaryMessenger(e.target.value)}
-                placeholder="Your name on Facebook Messenger"
-                className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
-              />
-            </div>
           </div>
+        </section>
 
-          {/* Optional Second Spouse Contact (Couples Only) */}
-          {isCouple && (
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => setShowSecondContact((v) => !v)}
-                className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#007a82] hover:underline"
-              >
-                {showSecondContact ? (
-                  <ChevronUp className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronDown className="h-3.5 w-3.5" />
-                )}
-                {showSecondContact
-                  ? "Hide second spouse's contact details"
-                  : "Add second spouse's contact details (optional)"}
-              </button>
+        {/* 4. Wife Details (Couples only) */}
+        {isCouple && (
+          <section className="space-y-4 border-t border-gray-100 pt-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#9A7000]">
+                4. Wife Details
+              </p>
+              <p className="mt-1 text-xs text-[#53565A]/70">
+                Wife&apos;s contact fields are optional if Husband&apos;s Email, Mobile &amp;
+                Messenger are provided above (and vice versa).
+              </p>
+            </div>
 
-              {showSecondContact && (
-                <div className="mt-3 space-y-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
-                  <input
-                    type="email"
-                    value={secondaryEmail}
-                    onChange={(e) => setSecondaryEmail(e.target.value)}
-                    placeholder="Second spouse email (optional)"
-                    className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
-                  />
-                  <div className="space-y-2">
-                    <input
-                      type="tel"
-                      value={secondaryPhone}
-                      onChange={(e) => setSecondaryPhone(e.target.value)}
-                      placeholder="Second spouse phone / mobile (optional)"
-                      className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
-                    />
-                    <div className="flex flex-wrap items-center gap-5 text-xs text-[#53565A]/80">
-                      <label className="inline-flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={secondaryWhatsApp}
-                          onChange={(e) => setSecondaryWhatsApp(e.target.checked)}
-                          className="h-4 w-4 rounded border-gray-300 accent-[#00A3AD]"
-                        />
-                        <span>Also on WhatsApp</span>
-                      </label>
-                      <label className="inline-flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={secondaryViber}
-                          onChange={(e) => setSecondaryViber(e.target.checked)}
-                          className="h-4 w-4 rounded border-gray-300 accent-[#00A3AD]"
-                        />
-                        <span>Also on Viber</span>
-                      </label>
-                    </div>
-                  </div>
-                  <input
-                    type="text"
-                    value={secondaryMessenger}
-                    onChange={(e) => setSecondaryMessenger(e.target.value)}
-                    placeholder="Second spouse Facebook Messenger name (optional)"
-                    className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <div className="sm:col-span-2 space-y-1">
+                <label className="block text-xs text-[#53565A]/80">
+                  Full Name of Wife (Title, First Name, MI, Last Name) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={wifeFullName}
+                  onChange={(e) => setWifeFullName(e.target.value)}
+                  placeholder="e.g., Maria S. Santos (own or married surname)"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs text-[#53565A]/80">Nickname</label>
+                <input
+                  type="text"
+                  value={wifeNickname}
+                  onChange={(e) => setWifeNickname(e.target.value)}
+                  placeholder="Preferred nickname"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <label className="text-xs text-[#53565A]/80">Religion</label>
+                  <PreferNotToggle
+                    checked={wifeReligionPreferNot}
+                    onChange={(v) => {
+                      setWifeReligionPreferNot(v);
+                      if (v) setWifeReligion('');
+                    }}
                   />
                 </div>
-              )}
+                <input
+                  type="text"
+                  disabled={wifeReligionPreferNot}
+                  value={wifeReligionPreferNot ? PREFER_NOT : wifeReligion}
+                  onChange={(e) => setWifeReligion(e.target.value)}
+                  placeholder="e.g., Roman Catholic"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <label className="text-xs text-[#53565A]/80">Birthyear / Birthday</label>
+                  <PreferNotToggle
+                    checked={wifeBirthPreferNot}
+                    onChange={(v) => {
+                      setWifeBirthPreferNot(v);
+                      if (v) setWifeBirthyear('');
+                    }}
+                  />
+                </div>
+                <input
+                  type="text"
+                  disabled={wifeBirthPreferNot}
+                  value={wifeBirthPreferNot ? PREFER_NOT : wifeBirthyear}
+                  onChange={(e) => setWifeBirthyear(e.target.value)}
+                  placeholder="e.g., 1984, Oct 1984, or Oct 8"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <label className="text-xs text-[#53565A]/80">
+                    Organization / Movement Affiliation
+                  </label>
+                  <PreferNotToggle
+                    checked={wifeOrgPreferNot}
+                    onChange={(v) => {
+                      setWifeOrgPreferNot(v);
+                      if (v) setWifeOrg('');
+                    }}
+                  />
+                </div>
+                <input
+                  type="text"
+                  disabled={wifeOrgPreferNot}
+                  value={wifeOrgPreferNot ? PREFER_NOT : wifeOrg}
+                  onChange={(e) => setWifeOrg(e.target.value)}
+                  placeholder="e.g., Parish Ministry, None"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs text-[#53565A]/80">Email Address</label>
+                <input
+                  type="email"
+                  value={wifeEmail}
+                  onChange={(e) => setWifeEmail(e.target.value)}
+                  placeholder="email@example.com (optional if husband's provided)"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs text-[#53565A]/80">
+                  Facebook Messenger ID / Name
+                </label>
+                <input
+                  type="text"
+                  value={wifeMessenger}
+                  onChange={(e) => setWifeMessenger(e.target.value)}
+                  placeholder="So we can send details with pictures"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="sm:col-span-2 space-y-2">
+                <label className="block text-xs text-[#53565A]/80">Mobile Number</label>
+                <input
+                  type="tel"
+                  value={wifeMobile}
+                  onChange={(e) => setWifeMobile(e.target.value)}
+                  placeholder="+63 917 000 0000"
+                  className={inputClass}
+                />
+                <div className="flex flex-wrap items-center gap-5 text-xs text-[#53565A]/80">
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={wifeWhatsApp}
+                      onChange={(e) => setWifeWhatsApp(e.target.checked)}
+                      className="h-4 w-4 rounded border-gray-300 accent-[#00A3AD]"
+                    />
+                    <span>Also on WhatsApp</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={wifeViber}
+                      onChange={(e) => setWifeViber(e.target.checked)}
+                      className="h-4 w-4 rounded border-gray-300 accent-[#00A3AD]"
+                    />
+                    <span>Also on Viber</span>
+                  </label>
+                </div>
+              </div>
             </div>
-          )}
+          </section>
+        )}
+
+        {/* 5. Reservation Fee Instructions (Official WWME DOP Form) */}
+        <section className="space-y-3 border-t border-gray-100 pt-6">
+          <div className="rounded-xl border border-[#F0B323]/45 bg-[#F0B323]/[0.08] p-4 text-xs text-amber-950 space-y-2 leading-relaxed">
+            <p className="font-semibold flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-amber-700 shrink-0" />
+              Reservation Fee (₱1,000.00 per person)
+            </p>
+            <p className="text-[11px] text-amber-900/90">
+              We ask for a reservation fee of <strong>₱1,000.00 per person</strong> to book your
+              slot for the weekend venue. Payments may be made via{' '}
+              <strong>GCash 0915-931-2941 (Socorro H.)</strong>. Please send a screenshot of your
+              transfer to{' '}
+              <a
+                href="mailto:wwmedop.snc@gmail.com"
+                className="font-semibold underline underline-offset-2"
+              >
+                wwmedop.snc@gmail.com
+              </a>
+              . <em>(No couple is ever turned away for financial reasons — feel free to coordinate with us.)</em>
+            </p>
+            <input
+              type="text"
+              value={gcashRefNote}
+              onChange={(e) => setGcashRefNote(e.target.value)}
+              placeholder="Optional: GCash reference # or note (e.g., 'Will send upon confirmation')"
+              className={inputClass}
+            />
+          </div>
         </section>
 
         <button
           type="submit"
           className="w-full cursor-pointer rounded-full bg-[#CB333B] py-3 text-sm font-medium text-white shadow-xs hover:bg-[#B02A31] transition-colors"
         >
-          Book Your Weekend
+          Submit Weekend Registration
         </button>
 
-        {/* Minimalist Footer with Privacy Notice & RA 10173 */}
-        <div className="border-t border-gray-100 pt-4 text-center text-[11px] text-[#53565A]/70 space-y-2">
+        {/* Minimalist Footer */}
+        <div className="border-t border-gray-100 pt-4 text-center text-[11px] text-[#53565A]/70 space-y-1.5">
           <p>
-            Your information is protected under our{' '}
             <button
               type="button"
               onClick={openPrivacyModal}
               className="cursor-pointer font-medium text-[#CB333B] underline underline-offset-2"
             >
-              Privacy Notice
+              Data Privacy Notice
             </button>{' '}
             •{' '}
             <a
@@ -581,7 +981,10 @@ export default function BookWeekendPublicPage() {
           </p>
           <p>
             Already part of the WWME DOP community?{' '}
-            <Link href="/login" className="font-medium text-[#53565A] underline underline-offset-2 hover:text-[#CB333B]">
+            <Link
+              href="/login"
+              className="font-medium text-[#53565A] underline underline-offset-2 hover:text-[#CB333B]"
+            >
               Sign in to WWME Web Portal
             </Link>
           </p>
