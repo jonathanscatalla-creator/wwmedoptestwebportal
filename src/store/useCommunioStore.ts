@@ -799,25 +799,124 @@ export const useCommunioStore = create<CommunioState>()(
       updateTeamAssignment: (weekendId, roleType, coupleOrPriestName, contactPhone) =>
         set((state) => {
           const trimmed = coupleOrPriestName.trim();
-          const exists = state.weekendTeams.find((t) => t.weekendId === weekendId && t.roleType === roleType);
+          const exists = state.weekendTeams.find(
+            (t) => t.weekendId === weekendId && t.roleType === roleType
+          );
+          const isPresentingRole =
+            roleType === 'set_1' ||
+            roleType === 'set_2' ||
+            roleType === 'set_3_mentor' ||
+            roleType === 'presenting_priest';
+          const mappedRosterRole: WeekendRosterRole =
+            roleType === 'presenting_priest'
+              ? 'Team Priest'
+              : isPresentingRole
+              ? 'Presenting Couple'
+              : 'Team Couple';
+          const targetWeekend = state.weekends.find((w) => w.id === weekendId);
+          const defaultAttendance: WeekendRosterAttendance =
+            targetWeekend?.status === 'completed' ? 'Attended' : 'Confirmed';
+
+          let nextTeams = state.weekendTeams;
+          let nextRosters = state.weekendRosters;
+          let nextProfiles = state.communityProfiles;
+
+          // If clearing or replacing an existing team member, clean up their old presenting roster row if no other team slot on this Weekend references them
+          if (exists && (!trimmed || exists.coupleOrPriestName.toLowerCase() !== trimmed.toLowerCase())) {
+            const oldNameLower = exists.coupleOrPriestName.toLowerCase();
+            nextTeams = nextTeams.filter((t) => t.id !== exists.id);
+            const stillOnWeekendTeam = nextTeams.some(
+              (t) => t.weekendId === weekendId && t.coupleOrPriestName.toLowerCase() === oldNameLower
+            );
+            if (!stillOnWeekendTeam) {
+              nextRosters = nextRosters.filter(
+                (r) =>
+                  !(
+                    r.weekendId === weekendId &&
+                    r.participantName.toLowerCase() === oldNameLower &&
+                    r.role !== 'Weekender'
+                  )
+              );
+            }
+          }
+
           if (!trimmed) {
-            if (!exists) return state;
             return {
-              weekendTeams: state.weekendTeams.filter((t) => t.id !== exists.id),
+              weekendTeams: nextTeams,
+              weekendRosters: nextRosters,
             };
           }
-          if (exists) {
-            return {
-              weekendTeams: state.weekendTeams.map((t) =>
-                t.id === exists.id ? { ...t, coupleOrPriestName: trimmed, contactPhone } : t
-              ),
-            };
+
+          // Upsert weekendTeams row
+          if (exists && exists.coupleOrPriestName.toLowerCase() === trimmed.toLowerCase()) {
+            nextTeams = nextTeams.map((t) =>
+              t.id === exists.id ? { ...t, coupleOrPriestName: trimmed, contactPhone } : t
+            );
+          } else {
+            nextTeams = [
+              ...nextTeams,
+              {
+                id: `tm-${Date.now()}-${roleType}`,
+                weekendId,
+                roleType,
+                coupleOrPriestName: trimmed,
+                contactPhone,
+              },
+            ];
           }
+
+          // Find matching CommunityProfile to link & upgrade memberStatus -> 'presenter'
+          const matchedProfile = state.communityProfiles.find(
+            (p) => p.displayName.toLowerCase() === trimmed.toLowerCase()
+          );
+          if (matchedProfile && isPresentingRole && matchedProfile.memberStatus !== 'presenter') {
+            nextProfiles = nextProfiles.map((p) =>
+              p.id === matchedProfile.id
+                ? { ...p, memberStatus: 'presenter', updatedAt: new Date().toISOString().slice(0, 10) }
+                : p
+            );
+          }
+
+          // Upsert matching Weekend_Rosters entry for this Weekend
+          const nowIso = new Date().toISOString();
+          const existingRoster = nextRosters.find(
+            (r) =>
+              r.weekendId === weekendId &&
+              (matchedProfile
+                ? r.participantId === matchedProfile.id
+                : r.participantName.toLowerCase() === trimmed.toLowerCase()) &&
+              r.role !== 'Weekender'
+          );
+          if (existingRoster) {
+            nextRosters = nextRosters.map((r) =>
+              r.rosterId === existingRoster.rosterId
+                ? { ...r, participantName: trimmed, role: mappedRosterRole, updatedAt: nowIso }
+                : r
+            );
+          } else {
+            nextRosters = [
+              {
+                rosterId: `ros-team-${Date.now()}-${roleType}`,
+                weekendId,
+                participantType:
+                  roleType === 'presenting_priest' ||
+                  matchedProfile?.entityType === 'clergy_religious'
+                    ? 'Priest'
+                    : 'Couple',
+                participantId: matchedProfile?.id ?? `team-${roleType}-${weekendId}`,
+                participantName: trimmed,
+                role: mappedRosterRole,
+                attendanceStatus: defaultAttendance,
+                updatedAt: nowIso,
+              },
+              ...nextRosters,
+            ];
+          }
+
           return {
-            weekendTeams: [
-              ...state.weekendTeams,
-              { id: `tm-${Date.now()}-${roleType}`, weekendId, roleType, coupleOrPriestName: trimmed, contactPhone },
-            ],
+            weekendTeams: nextTeams,
+            weekendRosters: nextRosters,
+            communityProfiles: nextProfiles,
           };
         }),
 
@@ -1725,6 +1824,15 @@ export const useCommunioStore = create<CommunioState>()(
 
           return {
             weekends: state.weekends.map((w) => (w.id === weekendId ? updated : w)),
+            communityProfiles: state.communityProfiles.map((p) =>
+              p.batchNumber !== undefined && p.batchNumber === existing.batchNumber
+                ? {
+                    ...p,
+                    weekendDate: updated.startDate,
+                    originalWeekendVenue: updated.venueName,
+                  }
+                : p
+            ),
             auditLogs: [...state.auditLogs, auditEntry],
           };
         });
@@ -2051,6 +2159,70 @@ export const useCommunioStore = create<CommunioState>()(
         };
 
         set((state) => {
+          const isPresentingRole =
+            payload.role === 'Presenting Couple' ||
+            payload.role === 'Head Couple' ||
+            payload.role === 'Team Couple' ||
+            payload.role === 'Team Priest';
+
+          let nextTeams = state.weekendTeams;
+          let nextProfiles = state.communityProfiles;
+
+          if (isPresentingRole) {
+            const prof = state.communityProfiles.find((p) => p.id === payload.participantId);
+            const phone =
+              prof?.entityType === 'clergy_religious'
+                ? prof.clergyPhone ?? ''
+                : prof?.husbandPhone || prof?.wifePhone || '';
+            const alreadyOnTeam = nextTeams.some(
+              (t) =>
+                t.weekendId === payload.weekendId &&
+                t.coupleOrPriestName.toLowerCase() === payload.participantName.toLowerCase()
+            );
+            if (!alreadyOnTeam) {
+              if (payload.role === 'Team Priest' || payload.participantType === 'Priest') {
+                nextTeams = [
+                  ...nextTeams.filter(
+                    (t) => !(t.weekendId === payload.weekendId && t.roleType === 'presenting_priest')
+                  ),
+                  {
+                    id: `tm-${Date.now()}-presenting_priest`,
+                    weekendId: payload.weekendId,
+                    roleType: 'presenting_priest',
+                    coupleOrPriestName: payload.participantName,
+                    contactPhone: phone,
+                  },
+                ];
+              } else {
+                const candidateSlots: TeamRoleType[] = ['set_1', 'set_2', 'set_3_mentor', 'coordinators'];
+                const takenSlots = new Set(
+                  nextTeams
+                    .filter((t) => t.weekendId === payload.weekendId)
+                    .map((t) => t.roleType)
+                );
+                const openSlot =
+                  candidateSlots.find((s) => !takenSlots.has(s)) ?? 'set_1';
+                nextTeams = [
+                  ...nextTeams,
+                  {
+                    id: `tm-${Date.now()}-${openSlot}`,
+                    weekendId: payload.weekendId,
+                    roleType: openSlot,
+                    coupleOrPriestName: payload.participantName,
+                    contactPhone: phone,
+                  },
+                ];
+              }
+            }
+            if (prof && prof.memberStatus !== 'presenter') {
+              nextProfiles = nextProfiles.map((p) =>
+                p.id === prof.id
+                  ? { ...p, memberStatus: 'presenter', updatedAt: nowIso.slice(0, 10) }
+                  : p
+              );
+            }
+          }
+
           const auditEntry = createNextAuditEntry(
             state.auditLogs,
             state.authEmail || state.activeRole,
@@ -2066,6 +2238,8 @@ export const useCommunioStore = create<CommunioState>()(
           );
           return {
             weekendRosters: [entry, ...state.weekendRosters],
+            weekendTeams: nextTeams,
+            communityProfiles: nextProfiles,
             auditLogs: [...state.auditLogs, auditEntry],
           };
         });
@@ -2104,6 +2278,65 @@ export const useCommunioStore = create<CommunioState>()(
           updatedAt: nowIso,
         };
         set((state) => {
+          const isPresentingRole =
+            updated.role === 'Presenting Couple' ||
+            updated.role === 'Head Couple' ||
+            updated.role === 'Team Couple' ||
+            updated.role === 'Team Priest';
+
+          let nextTeams = state.weekendTeams;
+          let nextProfiles = state.communityProfiles;
+
+          if (isPresentingRole) {
+            const prof = state.communityProfiles.find((p) => p.id === updated.participantId);
+            const phone =
+              prof?.entityType === 'clergy_religious'
+                ? prof.clergyPhone ?? ''
+                : prof?.husbandPhone || prof?.wifePhone || '';
+            const alreadyOnTeam = nextTeams.some(
+              (t) =>
+                t.weekendId === updated.weekendId &&
+                t.coupleOrPriestName.toLowerCase() === updated.participantName.toLowerCase()
+            );
+            if (!alreadyOnTeam) {
+              const roleType: TeamRoleType =
+                updated.role === 'Team Priest' || updated.participantType === 'Priest'
+                  ? 'presenting_priest'
+                  : (['set_1', 'set_2', 'set_3_mentor', 'coordinators'] as TeamRoleType[]).find(
+                      (slot) =>
+                        !nextTeams.some(
+                          (t) => t.weekendId === updated.weekendId && t.roleType === slot
+                        )
+                    ) ?? 'set_1';
+              nextTeams = [
+                ...nextTeams,
+                {
+                  id: `tm-${Date.now()}-${roleType}`,
+                  weekendId: updated.weekendId,
+                  roleType,
+                  coupleOrPriestName: updated.participantName,
+                  contactPhone: phone,
+                },
+              ];
+            }
+            if (prof && prof.memberStatus !== 'presenter') {
+              nextProfiles = nextProfiles.map((p) =>
+                p.id === prof.id
+                  ? { ...p, memberStatus: 'presenter', updatedAt: nowIso.slice(0, 10) }
+                  : p
+              );
+            }
+          } else {
+            // Demoted to Weekender -> remove from weekendTeams for this Weekend
+            nextTeams = nextTeams.filter(
+              (t) =>
+                !(
+                  t.weekendId === updated.weekendId &&
+                  t.coupleOrPriestName.toLowerCase() === updated.participantName.toLowerCase()
+                )
+            );
+          }
+
           const auditEntry = createNextAuditEntry(
             state.auditLogs,
             state.authEmail || state.activeRole,
@@ -2121,6 +2354,8 @@ export const useCommunioStore = create<CommunioState>()(
             weekendRosters: state.weekendRosters.map((r) =>
               r.rosterId === rosterId ? updated : r
             ),
+            weekendTeams: nextTeams,
+            communityProfiles: nextProfiles,
             auditLogs: [...state.auditLogs, auditEntry],
           };
         });
@@ -2169,6 +2404,13 @@ export const useCommunioStore = create<CommunioState>()(
           );
           return {
             weekendRosters: state.weekendRosters.filter((r) => r.rosterId !== rosterId),
+            weekendTeams: state.weekendTeams.filter(
+              (t) =>
+                !(
+                  t.weekendId === target.weekendId &&
+                  t.coupleOrPriestName.toLowerCase() === target.participantName.toLowerCase()
+                )
+            ),
             auditLogs: [...state.auditLogs, auditEntry],
           };
         });
@@ -2680,6 +2922,47 @@ export const useCommunioStore = create<CommunioState>()(
         };
         set((state) => {
           const nextProfiles = state.communityProfiles.map((p) => (p.id === id ? next : p));
+          const oldNameLower = prev.displayName.toLowerCase();
+          const nameChanged = prev.displayName !== next.displayName;
+          const nextPhone =
+            next.entityType === 'clergy_religious'
+              ? next.clergyPhone ?? ''
+              : next.husbandPhone || next.wifePhone || '';
+
+          const nextRosters = nameChanged
+            ? state.weekendRosters.map((r) =>
+                r.participantId === id || r.participantName.toLowerCase() === oldNameLower
+                  ? { ...r, participantName: next.displayName }
+                  : r
+              )
+            : state.weekendRosters;
+
+          const nextTeams = state.weekendTeams.map((t) =>
+            t.coupleOrPriestName.toLowerCase() === oldNameLower
+              ? {
+                  ...t,
+                  coupleOrPriestName: next.displayName,
+                  contactPhone: nextPhone || t.contactPhone,
+                }
+              : t
+          );
+
+          const nextMandates = nameChanged
+            ? state.ecclesialMandates.map((m) =>
+                m.profileId === id || m.leaderDisplayName.toLowerCase() === oldNameLower
+                  ? { ...m, leaderDisplayName: next.displayName }
+                  : m
+              )
+            : state.ecclesialMandates;
+
+          const nextPreTasks = nameChanged
+            ? state.preWeekendTasks.map((pt) =>
+                pt.assignedCoupleName.toLowerCase() === oldNameLower
+                  ? { ...pt, assignedCoupleName: next.displayName }
+                  : pt
+              )
+            : state.preWeekendTasks;
+
           const auditEntry = createNextAuditEntry(
             state.auditLogs,
             state.authEmail || state.activeRole,
@@ -2693,6 +2976,10 @@ export const useCommunioStore = create<CommunioState>()(
           );
           return {
             communityProfiles: nextProfiles,
+            weekendRosters: nextRosters,
+            weekendTeams: nextTeams,
+            ecclesialMandates: nextMandates,
+            preWeekendTasks: nextPreTasks,
             auditLogs: [...state.auditLogs, auditEntry],
           };
         });
@@ -2717,6 +3004,7 @@ export const useCommunioStore = create<CommunioState>()(
         const target = stateBefore.communityProfiles.find((p) => p.id === id);
         if (!target) return;
         set((state) => {
+          const targetNameLower = target.displayName.toLowerCase();
           const auditEntry = createNextAuditEntry(
             state.auditLogs,
             state.authEmail || state.activeRole,
@@ -2730,7 +3018,12 @@ export const useCommunioStore = create<CommunioState>()(
           );
           return {
             communityProfiles: state.communityProfiles.filter((p) => p.id !== id),
-            weekendRosters: state.weekendRosters.filter((r) => r.participantId !== id),
+            weekendRosters: state.weekendRosters.filter(
+              (r) => r.participantId !== id && r.participantName.toLowerCase() !== targetNameLower
+            ),
+            weekendTeams: state.weekendTeams.filter(
+              (t) => t.coupleOrPriestName.toLowerCase() !== targetNameLower
+            ),
             deletedProfileIds: Array.from(new Set([...state.deletedProfileIds, id])),
             auditLogs: [...state.auditLogs, auditEntry],
           };

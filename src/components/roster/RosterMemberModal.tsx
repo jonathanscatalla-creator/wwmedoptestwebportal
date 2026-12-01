@@ -1,11 +1,20 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, Church, Heart, X } from 'lucide-react';
+import { CheckCircle2, Church, Heart, Plus, X } from 'lucide-react';
 import { Button, Input } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
-import { formatCoupleDisplayName, formatClergyDisplayName } from '@/lib/utils';
-import type { CommunityProfile, MemberStatus, ProfileEntityType } from '@/types/communio';
+import {
+  formatCoupleDisplayName,
+  formatClergyDisplayName,
+  formatWeekendName,
+} from '@/lib/utils';
+import type {
+  CommunityProfile,
+  MemberStatus,
+  ProfileEntityType,
+  TeamRoleType,
+} from '@/types/communio';
 
 interface RosterMemberModalProps {
   open: boolean;
@@ -16,6 +25,12 @@ interface RosterMemberModalProps {
 export function RosterMemberModal({ open, onClose, editingProfile }: RosterMemberModalProps) {
   const addCommunityProfile = useCommunioStore((s) => s.addCommunityProfile);
   const updateCommunityProfile = useCommunioStore((s) => s.updateCommunityProfile);
+  const weekends = useCommunioStore((s) => s.weekends);
+  const weekendTeams = useCommunioStore((s) => s.weekendTeams);
+  const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
+
+  const [tagWeekendId, setTagWeekendId] = useState('');
+  const [tagRoleType, setTagRoleType] = useState<TeamRoleType>('set_1');
 
   const [entityType, setEntityType] = useState<ProfileEntityType>('couple');
   const [husbandNickname, setHusbandNickname] = useState('');
@@ -418,6 +433,112 @@ export function RosterMemberModal({ open, onClose, editingProfile }: RosterMembe
                 onChange={(e) => setChurchWeddingDate(e.target.value)}
                 placeholder="e.g., 1998-04-28 or April 28"
               />
+            </div>
+          )}
+
+          {/* Presenting Team Weekend Tagging (Bidirectionally syncs with Weekend records) */}
+          {editingProfile && (
+            <div className="rounded-xl border border-[#00A3AD]/30 bg-[#00A3AD]/[0.04] p-3.5 space-y-2.5">
+              <div>
+                <p className="font-semibold text-[#53565A] text-xs">
+                  Weekends Served as Presenting Team (Synced with Weekend Records)
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Tagging a Weekend here immediately reflects this{' '}
+                  {entityType === 'couple' ? 'couple' : 'priest/religious'} on that Weekend&apos;s Presenting Team &amp; Roster.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {weekendTeams
+                  .filter(
+                    (t) =>
+                      t.coupleOrPriestName.toLowerCase() ===
+                      editingProfile.displayName.toLowerCase()
+                  )
+                  .map((t) => {
+                    const wk = weekends.find((w) => w.id === t.weekendId);
+                    const wkLabel = wk ? formatWeekendName(wk.startDate) : t.weekendId;
+                    const roleLabel =
+                      t.roleType === 'set_1'
+                        ? '1st Set'
+                        : t.roleType === 'set_2'
+                        ? '2nd Set'
+                        : t.roleType === 'set_3_mentor'
+                        ? '3rd Set Mentor'
+                        : t.roleType === 'presenting_priest'
+                        ? 'Presenting Priest'
+                        : t.roleType;
+                    return (
+                      <span
+                        key={t.id}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#00A3AD]/40 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#006b73]"
+                      >
+                        {wkLabel} ({roleLabel})
+                        <button
+                          type="button"
+                          onClick={() => updateTeamAssignment(t.weekendId, t.roleType, '', '')}
+                          className="ml-0.5 text-slate-400 hover:text-[#CB333B]"
+                          title="Remove from this Weekend's Presenting Team"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                <select
+                  value={tagWeekendId}
+                  onChange={(e) => setTagWeekendId(e.target.value)}
+                  className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                >
+                  <option value="">Select Weekend to tag...</option>
+                  {[...weekends]
+                    .sort((a, b) => b.startDate.localeCompare(a.startDate))
+                    .map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {formatWeekendName(w.startDate)} — {w.venueName}
+                      </option>
+                    ))}
+                </select>
+                <select
+                  value={entityType === 'clergy_religious' ? 'presenting_priest' : tagRoleType}
+                  onChange={(e) => setTagRoleType(e.target.value as TeamRoleType)}
+                  disabled={entityType === 'clergy_religious'}
+                  className="sm:col-span-4 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                >
+                  {entityType === 'clergy_religious' ? (
+                    <option value="presenting_priest">Presenting Priest</option>
+                  ) : (
+                    <>
+                      <option value="set_1">1st Set Presenting Couple</option>
+                      <option value="set_2">2nd Set Presenting Couple</option>
+                      <option value="set_3_mentor">3rd Set Couple (Mentor)</option>
+                      <option value="coordinators">Coordinating Couple</option>
+                    </>
+                  )}
+                </select>
+                <button
+                  type="button"
+                  disabled={!tagWeekendId}
+                  onClick={() => {
+                    if (!tagWeekendId) return;
+                    const role: TeamRoleType =
+                      entityType === 'clergy_religious' ? 'presenting_priest' : tagRoleType;
+                    const phone =
+                      entityType === 'clergy_religious'
+                        ? clergyPhone
+                        : husbandPhone || wifePhone;
+                    updateTeamAssignment(tagWeekendId, role, editingProfile.displayName, phone);
+                    setMemberStatus('presenter');
+                    setTagWeekendId('');
+                  }}
+                  className="sm:col-span-3 inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#00A3AD] hover:bg-[#00868f] disabled:opacity-45 px-2.5 py-1.5 text-xs font-semibold text-white"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Tag Weekend
+                </button>
+              </div>
             </div>
           )}
 
