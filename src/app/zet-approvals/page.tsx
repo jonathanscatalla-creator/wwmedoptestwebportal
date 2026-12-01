@@ -220,7 +220,7 @@ export default function ZetApprovalsPage() {
                   required
                   value={applicantName}
                   onChange={(e) => setApplicantName(e.target.value)}
-                  placeholder="e.g., Dado❤️Cory Villanueva"
+                  placeholder="e.g., Dado❤️Cory Hipolito"
                 />
               </div>
               <div className="space-y-1">

@@ -242,7 +242,7 @@ export default function PillarTeamsPage() {
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="e.g., Carlos❤️Ana Mendoza"
+                  placeholder="e.g., Jay❤️Ana"
                 />
               </div>
               <div className="space-y-1">
@@ -293,7 +293,7 @@ export default function PillarTeamsPage() {
                 <Input
                   value={workshopperCouple}
                   onChange={(e) => setWorkshopperCouple(e.target.value)}
-                  placeholder="e.g., Dado❤️Cory Villanueva"
+                  placeholder="e.g., Dado❤️Cory Hipolito"
                 />
               </div>
               <div className="space-y-1">
@@ -321,7 +321,7 @@ export default function PillarTeamsPage() {
                 <Input
                   value={evaluatingAdmin}
                   onChange={(e) => setEvaluatingAdmin(e.target.value)}
-                  placeholder="e.g., Jonathan❤️Eden Mendoza"
+                  placeholder="e.g., Jonathan❤️Eden Catalla"
                 />
               </div>
               <div className="space-y-1 sm:col-span-2">
@@ -541,7 +541,7 @@ export default function PillarTeamsPage() {
                       required
                       value={logWorkshopper}
                       onChange={(e) => setLogWorkshopper(e.target.value)}
-                      placeholder="e.g., Jun❤️Beth Navarro"
+                      placeholder="e.g., Eric❤️Judy Saclamitao"
                     />
                   </div>
                   <div className="space-y-1">

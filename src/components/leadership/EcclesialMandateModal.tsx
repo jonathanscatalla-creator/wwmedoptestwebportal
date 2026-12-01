@@ -243,7 +243,7 @@ export function EcclesialMandateModal({
                     type="text"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="e.g., Tito❤️Tessie Del Rosario or Fr. Ruben Tanseco, SJ"
+                    placeholder="e.g., Dado❤️Cory Hipolito or Fr. Ruben Tanseco, SJ"
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
                     required
                   />

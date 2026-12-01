@@ -85,15 +85,15 @@ const PIPELINE_STAGES: { key: CandidatePipelineStage; label: string }[] = [
 ];
 
 const PRESENTER_POOL = [
-  'Jonathan❤️Eden Mendoza',
-  'Manny❤️Tessie Bautista',
-  'Rico❤️Liza Santos',
-  'Dado❤️Cory Villanueva',
-  'Bong❤️Marites Reyes',
-  'Jun❤️Malou Navarro',
-  'Art❤️Nida Gonzales',
-  'Msgr. Rolly Agustin',
-  'Fr. Joey Evangelista',
+  'Jonathan❤️Eden Catalla',
+  'Jay❤️Ana',
+  'Enjie❤️Edna Vargas',
+  'Dado❤️Cory Hipolito',
+  'Rhy❤️Cla',
+  'Eric❤️Judy Saclamitao',
+  'Benjie❤️Chita Datoc',
+  'Fr. Edgar Moron',
+  'Fr. Willie Ramos',
 ];
 
 export default function WeekendLifecyclePage() {
@@ -374,7 +374,7 @@ export default function WeekendLifecyclePage() {
     dietaryRestrictions: 'None',
     medicalMobilityNotes: 'None',
     roomNumber: '208',
-    sponsorCouple: 'Jonathan❤️Eden Mendoza',
+    sponsorCouple: 'Jonathan❤️Eden Catalla',
     regFeeStatus: 'pending' as RegFeeStatus,
     amountPaid: 0,
   });
@@ -464,7 +464,7 @@ export default function WeekendLifecyclePage() {
       dietaryRestrictions: 'None',
       medicalMobilityNotes: 'None',
       roomNumber: '209',
-      sponsorCouple: 'Jonathan❤️Eden Mendoza',
+      sponsorCouple: 'Jonathan❤️Eden Catalla',
       regFeeStatus: 'pending',
       amountPaid: 0,
     });

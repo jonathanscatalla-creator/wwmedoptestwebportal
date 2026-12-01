@@ -137,7 +137,7 @@ const SEED_WEEKEND_ROSTERS: WeekendRosterEntry[] = [
     weekendId: 'wknd-feb-27',
     participantType: 'Priest',
     participantId: 'cp-zet-priest',
-    participantName: 'Msgr. Rolly Agustin',
+    participantName: 'Fr. Edgar Moron',
     role: 'Team Priest',
     attendanceStatus: 'Confirmed',
     updatedAt: '2026-11-30T08:00:00+08:00',
@@ -3629,7 +3629,7 @@ export const useCommunioStore = create<CommunioState>()(
     }),
     {
       name: 'wwme-ph-portal-live-v1',
-      version: 1,
+      version: 2,
       merge: (persistedState, currentState) => {
         const persisted = (persistedState as Partial<CommunioState> | undefined) ?? {};
         const deletedW = new Set(persisted.deletedWeekendIds ?? []);
@@ -3665,6 +3665,18 @@ export const useCommunioStore = create<CommunioState>()(
           ),
         ];
 
+        const canonicalMandateIds = new Set(currentState.ecclesialMandates.map((m) => m.id));
+        const retiredFictionalMandateIds = new Set([
+          'mand-hist-zet-1995',
+          'mand-hist-net-2004',
+          'mand-pioneer-net-1979-couple',
+          'mand-pioneer-zet-1984-couple',
+        ]);
+        const customMandates = (persisted.ecclesialMandates ?? []).filter(
+          (m) => !canonicalMandateIds.has(m.id) && !retiredFictionalMandateIds.has(m.id)
+        );
+        const mergedMandates = [...currentState.ecclesialMandates, ...customMandates];
+
         return {
           ...currentState,
           ...persisted,
@@ -3673,6 +3685,7 @@ export const useCommunioStore = create<CommunioState>()(
           weekends: mergedWeekends,
           communityProfiles: mergedProfiles,
           weekendRosters: mergedRosters,
+          ecclesialMandates: mergedMandates,
         };
       },
     }

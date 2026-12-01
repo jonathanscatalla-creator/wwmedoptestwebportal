@@ -102,7 +102,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
     googleDocUrl: 'https://docs.google.com/document/d/1DOP_LCDJ_GiftedToGive_2025/edit',
     googleDocId: '1DOP_LCDJ_GiftedToGive_2025',
     downloadBackupUrl: 'https://docs.google.com/document/d/1DOP_LCDJ_GiftedToGive_2025/export?format=pdf',
-    createdBy: 'Manny❤️Tessie',
+    createdBy: 'Jay❤️Ana',
     updatedAt: '2026-11-18',
   },
   {
@@ -145,7 +145,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Liturgical booklet, Sunday readings, prayers of the faithful, and renewal of vows rite for World Marriage Day and Weekend Closing Masses.',
     googleDocUrl: 'https://docs.google.com/document/d/1DOP_Liturgy_RenewalOfVows/edit',
     googleDocId: '1DOP_Liturgy_RenewalOfVows',
-    createdBy: 'Msgr. Rolly',
+    createdBy: 'Fr. Edgar',
     updatedAt: '2026-11-12',
   },
   {
@@ -159,7 +159,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Couple reflection outline for seasoned married couples transitioning into new life chapters, grandparenting, and renewed ministry.',
     googleDocUrl: 'https://docs.google.com/document/d/1DOP_LCDJ_Mod07_SeasonsGrace/edit',
     googleDocId: '1DOP_LCDJ_Mod07_SeasonsGrace',
-    createdBy: 'Manny❤️Tessie',
+    createdBy: 'Jay❤️Ana',
     updatedAt: '2026-11-05',
   },
   {
@@ -173,7 +173,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Complete parish recollection script, presentation cues, and couple testimony outline for February World Marriage Day celebrations.',
     googleDocUrl: 'https://docs.google.com/document/d/1DOP_WMD_ParishRecollection_2026/edit',
     googleDocId: '1DOP_WMD_ParishRecollection_2026',
-    createdBy: 'Bong❤️Marites',
+    createdBy: 'Rhy❤️Cla',
     updatedAt: '2026-11-20',
   },
 
@@ -275,7 +275,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       "Priestly mentality revealing God's intimate desire for each couple and how sacramental grace strengthens matrimony.",
     googleDocUrl: 'https://docs.google.com/document/d/1AO2019_Talk07_GodsDesire/edit',
     googleDocId: '1AO2019_Talk07_GodsDesire',
-    createdBy: 'Msgr. Rolly',
+    createdBy: 'Fr. Edgar',
     updatedAt: '2026-09-15',
   },
   {
@@ -317,7 +317,7 @@ export const SEED_LIBRARY_DOCUMENTS: LibraryDocument[] = [
       'Connects the domestic church of marriage and Holy Orders to the wider mission of the Catholic Church.',
     googleDocUrl: 'https://docs.google.com/document/d/1AO2019_Talk10_SacramentChurch/edit',
     googleDocId: '1AO2019_Talk10_SacramentChurch',
-    createdBy: 'Msgr. Rolly',
+    createdBy: 'Fr. Edgar',
     updatedAt: '2026-09-15',
   },
   {

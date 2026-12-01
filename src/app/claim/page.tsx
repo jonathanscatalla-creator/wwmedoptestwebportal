@@ -204,7 +204,7 @@ function ClaimEntryContent() {
                 <Input
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="e.g., caloy.alcantara@example.ph or +63 917 221 4401 or DOP-FEB27CAL"
+                  placeholder="e.g., jay.layug@wwmedop.org or +63 917 221 4401 or DOP-FEB27CAL"
                   required
                 />
               </div>

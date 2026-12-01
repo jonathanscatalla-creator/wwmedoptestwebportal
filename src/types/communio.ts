@@ -546,7 +546,7 @@ export type MemberStatus =
 export interface CommunityProfile {
   id: string;
   entityType: ProfileEntityType;
-  displayName: string; // e.g. "Jonathan❤️Eden Mendoza" or "Sr. Maria Teresa Santos, OSB"
+  displayName: string; // e.g. "Jonathan❤️Eden Catalla" or "Fr. Lorenz Talangan, CM"
 
   // Conjugal Entity Fields (Couple = 1 Unified Entry)
   husbandFirstName?: string;

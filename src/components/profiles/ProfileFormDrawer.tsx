@@ -341,7 +341,7 @@ export function ProfileFormDrawer({
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-[#53565A]">Sponsoring Couple</label>
                   <Input
-                    placeholder="e.g., Lito❤️Cora Ramos"
+                    placeholder="e.g., Noy❤️Rona Tobias"
                     value={sponsoringCouple}
                     onChange={(e) => setSponsoringCouple(e.target.value)}
                   />

@@ -59,7 +59,7 @@ export default function NewMultiModeWeekendPage() {
   const [virtualMeetingUrl, setVirtualMeetingUrl] = useState('https://zoom.us/j/98412345678');
   const [virtualMeetingId, setVirtualMeetingId] = useState('984 1234 5678');
   const [virtualPasscode, setVirtualPasscode] = useState('WWME-DOP');
-  const [techHostCouple, setTechHostCouple] = useState('Jun❤️Malou Navarro');
+  const [techHostCouple, setTechHostCouple] = useState('Eric❤️Judy Saclamitao');
   const [sessionDates, setSessionDates] = useState<ThreeReSession[]>(() =>
     createDefault3ReSessions('2027-05-07')
   );
@@ -563,7 +563,7 @@ export default function NewMultiModeWeekendPage() {
                       <Input
                         value={techHostCouple}
                         onChange={(e) => setTechHostCouple(e.target.value)}
-                        placeholder="e.g., Jun❤️Malou Navarro"
+                        placeholder="e.g., Eric❤️Judy Saclamitao"
                       />
                     </div>
                   </div>

@@ -96,7 +96,7 @@ const MARCH_2019_CLASSMATES: BatchClassmate[] = [
   },
   {
     id: 'm19-3',
-    name: 'Noel❤️Grace Soriano',
+    name: 'Doods❤️Rochelle Albis',
     entityType: 'couple',
     parish: "St. Andrew's Cathedral, Parañaque",
     loveCircle: 'Cathedral Living Cell',
@@ -110,7 +110,7 @@ const MARCH_2019_CLASSMATES: BatchClassmate[] = [
   },
   {
     id: 'm19-5',
-    name: 'Fr. Marco Villanueva',
+    name: 'Fr. Willie Ramos',
     entityType: 'clergy_religious',
     parish: 'Our Lady of Peace, San Dionisio',
     loveCircle: 'Diocesan Clergy Circle',
@@ -137,7 +137,7 @@ const MARCH_2019_MEMORIES: BatchMemory[] = [
   },
   {
     id: 'mem-3',
-    author: 'Noel❤️Grace Soriano',
+    author: 'Doods❤️Rochelle Albis',
     momentTag: 'Sunday Salubong',
     message:
       'Walking out into the Sunday Salubong with the DOP community cheering and singing for us brought tears to our eyes. We walked in as two tired spouses and walked out as part of a family.',

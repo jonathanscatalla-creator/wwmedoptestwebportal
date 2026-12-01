@@ -920,7 +920,7 @@ Please confirm your attendance here: ${rsvpLink}`;
                         onChange={(e) =>
                           setEditDraft({ ...editDraft, enrichmentSpeakerCouple: e.target.value })
                         }
-                        placeholder="e.g., Manny❤️Tessie Bautista"
+                        placeholder="e.g., Jay❤️Ana"
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                       />
                     </div>
@@ -934,7 +934,7 @@ Please confirm your attendance here: ${rsvpLink}`;
                         onChange={(e) =>
                           setEditDraft({ ...editDraft, enrichmentSpeakerPriest: e.target.value })
                         }
-                        placeholder="e.g., Rev. Fr. Paolo Reyes, SDB"
+                        placeholder="e.g., Fr. Ricky Bermas"
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                       />
                     </div>
@@ -1021,7 +1021,7 @@ Please confirm your attendance here: ${rsvpLink}`;
                         onChange={(e) =>
                           setEditDraft({ ...editDraft, salubongLeadCouple: e.target.value })
                         }
-                        placeholder="e.g., Dado❤️Cory Villanueva"
+                        placeholder="e.g., Dado❤️Cory Hipolito"
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                       />
                     </div>
@@ -1035,7 +1035,7 @@ Please confirm your attendance here: ${rsvpLink}`;
                         onChange={(e) =>
                           setEditDraft({ ...editDraft, massCelebrant: e.target.value })
                         }
-                        placeholder="e.g., Msgr. Rolly Agustin"
+                        placeholder="e.g., Fr. Edgar Moron"
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                       />
                     </div>
@@ -1147,7 +1147,7 @@ Please confirm your attendance here: ${rsvpLink}`;
                     onChange={(e) =>
                       setRsvpForm({ ...rsvpForm, coupleOrMemberName: e.target.value })
                     }
-                    placeholder="e.g., Jun❤️Malou Navarro"
+                    placeholder="e.g., Eric❤️Judy Saclamitao"
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                     required
                   />

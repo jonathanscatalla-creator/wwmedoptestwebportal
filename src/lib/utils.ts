@@ -218,9 +218,9 @@ export async function encryptConfidentialPayload(plaintext: string): Promise<{
 
 /**
  * Formats a couple's display name without assuming both spouses share the husband's surname.
- * - Same surname: "Jonathan❤️Eden Mendoza"
- * - Different surnames: "Jonathan Mendoza ❤️ Eden Reyes"
- * - Only one surname provided: "Jonathan Mendoza ❤️ Eden" or "Jonathan ❤️ Eden Reyes"
+ * - Same surname: "Jonathan❤️Eden Catalla"
+ * - Different surnames: "Jonathan Catalla ❤️ Eden Reyes"
+ * - Only one surname provided: "Jonathan Catalla ❤️ Eden" or "Jonathan ❤️ Eden Reyes"
  * - Neither surname provided: "Jonathan❤️Eden"
  */
 export function formatCoupleDisplayName(input: {

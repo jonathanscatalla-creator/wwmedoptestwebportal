@@ -19,9 +19,9 @@ import type {
 } from '@/types/communio';
 
 const SAMPLE_CSV = `Name,EntityType,Level,Position,Zone,TermLabel,StartDate,EndDate,IsPioneer,IsInMemoriam,Notes
-"Lito❤️Cora Ramos",couple,ZET,zet_couple,"Diocese of Parañaque","2015–2018 Mandate",2015-06-01,2018-05-31,false,false,"Strengthened parish inviting teams across Parañaque."
+"Noy❤️Rona Tobias",couple,ZET,zet_couple,"Diocese of Parañaque","2015–2018 Mandate",2015-06-01,2018-05-31,false,false,"Strengthened parish inviting teams across Parañaque."
 "Fr. Jose Reyes",clergy_religious,ZET,zet_priest,"Diocese of Parañaque","1984–1987 Pioneer Mandate",1984-06-01,1987-05-31,true,true,"Pioneer Zone Spiritual Director for Parañaque."
-"Benjie❤️Susan Lim",couple,NET,net_couple,"National Secretariat (Philippines)","2012–2015 Mandate",2012-06-01,2015-05-31,false,false,"Led National Team Convention and regional zone alignment."`;
+"Chino❤️Inca Oliva",couple,NET,net_couple,"National Secretariat (Philippines)","2012–2015 Mandate",2012-06-01,2015-05-31,false,false,"Led National Team Convention and regional zone alignment."`;
 
 function parseCsvLine(line: string): string[] {
   const result: string[] = [];

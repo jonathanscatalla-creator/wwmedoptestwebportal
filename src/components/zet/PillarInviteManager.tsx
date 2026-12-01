@@ -276,7 +276,7 @@ export function PillarInviteManager({ inviterLabel }: PillarInviteManagerProps) 
                   onChange={(e) => setInviteeName(e.target.value)}
                   placeholder={
                     entityType === 'couple'
-                      ? 'e.g., Dado & Cory Villanueva'
+                      ? 'e.g., Dado & Cory Hipolito'
                       : 'e.g., Fr. Carlo Santos'
                   }
                 />

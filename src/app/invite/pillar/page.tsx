@@ -378,7 +378,7 @@ function PillarInviteAcceptContent() {
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder={isCouple ? 'e.g. Dado & Cory Villanueva' : 'e.g. Fr. Carlo Santos'}
+                  placeholder={isCouple ? 'e.g. Dado & Cory Hipolito' : 'e.g. Fr. Carlo Santos'}
                 />
               </div>
 

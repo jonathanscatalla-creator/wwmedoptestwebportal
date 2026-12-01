@@ -585,7 +585,7 @@ function PublicRegisterContent() {
 
             {wwmeTrack === 'candidate' ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Input placeholder="Sponsoring Couple (e.g., Lito❤️Cora Ramos)" value={sponsoringCouple} onChange={(e) => setSponsoringCouple(e.target.value)} />
+                <Input placeholder="Sponsoring Couple (e.g., Noy❤️Rona Tobias)" value={sponsoringCouple} onChange={(e) => setSponsoringCouple(e.target.value)} />
                 <Input placeholder="Emergency Contact Name" value={emergencyName} onChange={(e) => setEmergencyName(e.target.value)} />
                 <Input placeholder="Emergency Contact Mobile" value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} />
                 <Input placeholder="Dietary Restrictions (e.g., No pork, Diabetic)" value={dietaryRestrictions} onChange={(e) => setDietaryRestrictions(e.target.value)} />
