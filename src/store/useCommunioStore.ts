@@ -102,6 +102,7 @@ import {
   CLEAN_SLATE_COMMUNITY_PROFILES,
   generateClaimToken,
 } from '@/lib/profiles-seed';
+import { MASTER_DIRECTORY_WEEKEND_ROSTERS } from '@/lib/master-directory-seed';
 
 function addMinutesToTime(hhmm: string, deltaMinutes: number): string {
   const [h, m] = hhmm.split(':').map(Number);
@@ -120,6 +121,7 @@ import {
 } from '@/lib/audit-chain';
 
 const SEED_WEEKEND_ROSTERS: WeekendRosterEntry[] = [
+  ...MASTER_DIRECTORY_WEEKEND_ROSTERS,
   {
     rosterId: 'ros-feb27-1',
     weekendId: 'wknd-feb-27',
@@ -3066,7 +3068,7 @@ export const useCommunioStore = create<CommunioState>()(
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v24',
+      name: 'wwme-ph-portal-store-v25',
     }
   )
 );
