@@ -37,8 +37,10 @@ import {
 } from '@/lib/utils';
 import { canAccessConfidentialVault, ROLE_METADATA } from '@/lib/rbac';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
+import { WwmeSplashPage } from '@/components/landing/WwmeSplashPage';
 
 export default function BoardOverviewPage() {
+  const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
   const activeRole = useCommunioStore((s) => s.activeRole);
   const weekends = useCommunioStore((s) => s.weekends);
   const activeWeekendId = useCommunioStore((s) => s.activeWeekendId);
@@ -51,6 +53,10 @@ export default function BoardOverviewPage() {
   const boardMeetings = useCommunioStore((s) => s.boardMeetings);
   const actionItems = useCommunioStore((s) => s.actionItems);
   const safeguardingAudits = useCommunioStore((s) => s.safeguardingAudits);
+
+  if (!isAuthenticated) {
+    return <WwmeSplashPage />;
+  }
 
   const activeWeekend = weekends.find((w) => w.id === activeWeekendId) ?? weekends[0];
   const upcomingWeekend = getNextUpcomingWeekend(weekends);

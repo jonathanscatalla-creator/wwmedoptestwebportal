@@ -134,7 +134,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
   const preWeekendTasks = useCommunioStore((s) => s.preWeekendTasks);
 
+  const isSplashScreen =
+    (pathname === '/' && (!hasHydrated || !isAuthenticated)) ||
+    pathname === '/welcome';
+
   const isPublicAuthRoute =
+    isSplashScreen ||
     pathname === '/login' ||
     pathname === '/register' ||
     pathname === '/apply' ||
@@ -251,6 +256,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* Official www.wwme.ph Inspired Clean Two-Tier Sticky Header */}
+      {!isSplashScreen && (
       <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md">
         {/* Row 1: Fixed Identity & Right-Edge Controls Bar (never competes with nav tabs for horizontal space) */}
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:h-[68px] sm:gap-3 sm:px-6">
@@ -488,10 +494,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
       </header>
+      )}
 
-      {/* Main Content Area (extra bottom padding only on < sm where sticky bottom bar shows) */}
-      <main className="flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-6 sm:pb-10">
-        <div className="mx-auto max-w-7xl min-w-0">
+      {/* Main Content Area (full-bleed on splash screen; padded container inside portal) */}
+      <main
+        className={
+          isSplashScreen
+            ? 'flex-1 w-full'
+            : 'flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-6 sm:pb-10'
+        }
+      >
+        <div className={isSplashScreen ? 'w-full' : 'mx-auto max-w-7xl min-w-0'}>
           {(!hasHydrated || !isAuthenticated) && !isPublicAuthRoute ? (
             <div className="flex min-h-[40vh] items-center justify-center text-xs text-[#53565A]/70">
               Redirecting to Sign In...
