@@ -57,8 +57,33 @@ export function deriveModalityFromWeekendMode(mode: WeekendMode): {
 
 export function buildDurationsForMode(
   mode: WeekendMode,
-  existing?: WeekendDayDuration[]
+  existing?: WeekendDayDuration[],
+  sessionDates?: WeekendBatch['sessionDates']
 ): WeekendDayDuration[] {
+  if (mode === 'format_3re') {
+    const defaults: WeekendDayDuration[] =
+      sessionDates && sessionDates.length === 6
+        ? sessionDates.map((s) => ({
+            day: s.sessionNumber,
+            timeStarted: s.startTime,
+            timeEnded: s.endTime,
+          }))
+        : [
+            { day: 1, timeStarted: '18:30', timeEnded: '21:30' },
+            { day: 2, timeStarted: '13:30', timeEnded: '17:30' },
+            { day: 3, timeStarted: '13:30', timeEnded: '17:30' },
+            { day: 4, timeStarted: '18:30', timeEnded: '21:30' },
+            { day: 5, timeStarted: '13:30', timeEnded: '17:30' },
+            { day: 6, timeStarted: '13:30', timeEnded: '17:30' },
+          ];
+    return defaults.map((def, idx) => {
+      const prev = existing?.[idx];
+      return prev && (prev.timeStarted || prev.timeEnded)
+        ? { day: idx + 1, timeStarted: prev.timeStarted, timeEnded: prev.timeEnded }
+        : def;
+    });
+  }
+
   const maxDays = mode === 'live_in_2day' ? 2 : 3;
   const defaults: WeekendDayDuration[] =
     mode === 'live_in_2day'
@@ -159,7 +184,7 @@ export function createBlankAdminReport(
     religiousStart: 0,
     religiousCompleted: 0,
     discernedPreTeamCount: 2,
-    durations: buildDurationsForMode(resolvedMode),
+    durations: buildDurationsForMode(resolvedMode, undefined, weekend.sessionDates),
 
     preTeamCandidates: [
       { id: 'pt-1', coupleNames: '', residenceArea: '', contactNo: '', emailAddress: '' },

@@ -312,14 +312,15 @@ function WeekendAdminReportContent() {
   const statusMeta = STATUS_META[draft.status];
   const activeReportMode: WeekendMode = draft.weekendMode ?? resolveWeekendMode(selectedWeekend);
   const reportModeMeta = WEEKEND_MODE_META[activeReportMode];
-  const maxDurationDays = activeReportMode === 'live_in_2day' ? 2 : 3;
+  const is3reReport = activeReportMode === 'format_3re';
+  const maxDurationSlots = is3reReport ? 6 : activeReportMode === 'live_in_2day' ? 2 : 3;
 
   const handleReportModeChange = (nextMode: WeekendMode) => {
     const derived = deriveModalityFromWeekendMode(nextMode);
     setDraft((prev) => ({
       ...prev,
       ...derived,
-      durations: buildDurationsForMode(nextMode, prev.durations),
+      durations: buildDurationsForMode(nextMode, prev.durations, selectedWeekend?.sessionDates),
     }));
   };
 
@@ -1073,17 +1074,27 @@ function WeekendAdminReportContent() {
                 <select
                   disabled={isLockedApproved}
                   value={draft.weekendLength}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      weekendLength: e.target.value as WeekendAdminReport['weekendLength'],
-                    })
-                  }
+                  onChange={(e) => {
+                    const nextLen = e.target.value as WeekendAdminReport['weekendLength'];
+                    if (nextLen === '3RE Wknd') {
+                      handleReportModeChange('format_3re');
+                    } else if (nextLen === '2D-Wknd') {
+                      handleReportModeChange('live_in_2day');
+                    } else {
+                      const nextMode: WeekendMode =
+                        activeReportMode === 'live_in_weekday' ||
+                        activeReportMode === 'live_out' ||
+                        activeReportMode === 'virtual_online'
+                          ? activeReportMode
+                          : 'live_in_3day';
+                      handleReportModeChange(nextMode);
+                    }
+                  }}
                   className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
                 >
                   <option value="3D-Wknd">3D-Wknd</option>
                   <option value="2D-Wknd">2D-Wknd</option>
-                  <option value="3RE Wknd">3RE Wknd</option>
+                  <option value="3RE Wknd">3RE Wknd (6 Sessions)</option>
                 </select>
               </div>
               <div>
@@ -1246,48 +1257,67 @@ function WeekendAdminReportContent() {
 
           <div className="space-y-2.5">
             <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-[#CB333B] border-b border-slate-200 pb-1.5">
-              Weekend Duration (Days 1–{maxDurationDays}, Max 3 Days)
+              {is3reReport
+                ? '3RE Session Duration (Sessions 1–6 across 2 Weekends)'
+                : activeReportMode === 'live_in_2day'
+                  ? 'Weekend Duration (2-Day Compressed: Days 1–2)'
+                  : 'Weekend Duration (Days 1–3)'}
             </h2>
             <table className="w-full border border-slate-200 rounded-lg overflow-hidden">
               <thead className="bg-slate-50 text-[11px] text-slate-600">
                 <tr>
-                  <th className="py-2 px-3 text-left">Day</th>
+                  <th className="py-2 px-3 text-left">{is3reReport ? 'Session' : 'Day'}</th>
                   <th className="py-2 px-3 text-center">Time Started</th>
                   <th className="py-2 px-3 text-center">Time Ended</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {draft.durations.slice(0, maxDurationDays).map((d, idx) => (
-                  <tr key={d.day}>
-                    <td className="py-1.5 px-3 font-semibold">Day {d.day}</td>
-                    <td className="py-1 px-3 text-center">
-                      <input
-                        type="time"
-                        disabled={isLockedApproved}
-                        value={d.timeStarted}
-                        onChange={(e) => {
-                          const next = draft.durations.slice(0, maxDurationDays);
-                          next[idx] = { ...next[idx], timeStarted: e.target.value };
-                          setDraft({ ...draft, durations: next });
-                        }}
-                        className="rounded border border-slate-200 px-2 py-1 text-[11px]"
-                      />
-                    </td>
-                    <td className="py-1 px-3 text-center">
-                      <input
-                        type="time"
-                        disabled={isLockedApproved}
-                        value={d.timeEnded}
-                        onChange={(e) => {
-                          const next = draft.durations.slice(0, maxDurationDays);
-                          next[idx] = { ...next[idx], timeEnded: e.target.value };
-                          setDraft({ ...draft, durations: next });
-                        }}
-                        className="rounded border border-slate-200 px-2 py-1 text-[11px]"
-                      />
-                    </td>
-                  </tr>
-                ))}
+                {draft.durations.slice(0, maxDurationSlots).map((d, idx) => {
+                  const default3reLabels = [
+                    'Session 1 (Wk 1 Fri)',
+                    'Session 2 (Wk 1 Sat)',
+                    'Session 3 (Wk 1 Sun)',
+                    'Session 4 (Wk 2 Fri)',
+                    'Session 5 (Wk 2 Sat)',
+                    'Session 6 (Wk 2 Sun)',
+                  ];
+                  const rowLabel = is3reReport
+                    ? selectedWeekend?.sessionDates?.[idx]?.label ||
+                      default3reLabels[idx] ||
+                      `Session ${d.day}`
+                    : `Day ${d.day}`;
+                  return (
+                    <tr key={d.day}>
+                      <td className="py-1.5 px-3 font-semibold">{rowLabel}</td>
+                      <td className="py-1 px-3 text-center">
+                        <input
+                          type="time"
+                          disabled={isLockedApproved}
+                          value={d.timeStarted}
+                          onChange={(e) => {
+                            const next = draft.durations.slice(0, maxDurationSlots);
+                            next[idx] = { ...next[idx], timeStarted: e.target.value };
+                            setDraft({ ...draft, durations: next });
+                          }}
+                          className="rounded border border-slate-200 px-2 py-1 text-[11px]"
+                        />
+                      </td>
+                      <td className="py-1 px-3 text-center">
+                        <input
+                          type="time"
+                          disabled={isLockedApproved}
+                          value={d.timeEnded}
+                          onChange={(e) => {
+                            const next = draft.durations.slice(0, maxDurationSlots);
+                            next[idx] = { ...next[idx], timeEnded: e.target.value };
+                            setDraft({ ...draft, durations: next });
+                          }}
+                          className="rounded border border-slate-200 px-2 py-1 text-[11px]"
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
