@@ -791,6 +791,18 @@ export interface ReportRevisionSuggestion {
   resolvedAt?: string;
 }
 
+export interface LegacyReportAttachment {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  category: 'scanned_image' | 'pdf' | 'spreadsheet' | 'word_document' | 'other';
+  sizeBytes: number;
+  uploadedAt: string;
+  uploadedBy: string;
+  previewDataUrl?: string; // Stored for image scans / preview
+  extractedNote?: string;
+}
+
 export interface WeekendAdminReport {
   id: string;
   weekendId: string;
@@ -805,7 +817,17 @@ export interface WeekendAdminReport {
   firstSetterName: string;
   adminTeamSlot: 'set_1' | 'set_2' | 'set_3';
   adminTeamName: string;
+  adminTeamEmail?: string;
+  adminTeamCompletedAllThreeSets: boolean; // Required: need not be Set 3 presenter, but must have written all 3 sets
   adminTeamIsZet: boolean; // If true, Weekend Pillar (Pillar 1) approves instead of ZET
+
+  // Automated Day+1 Email Prompt Tracking
+  autoRemindAfterDays?: number; // Default 1 (as early as 1 day after Weekend completion)
+  lastReminderSentAt?: string;
+  reminderCount?: number;
+
+  // Uploaded Legacy Reports (Scanned handwritten images, PDFs, Spreadsheets, Word docs)
+  legacyAttachments?: LegacyReportAttachment[];
 
   // Modality
   deliveryMode: 'In-Person' | 'Online' | 'Hybrid';

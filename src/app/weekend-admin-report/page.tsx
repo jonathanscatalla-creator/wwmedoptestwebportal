@@ -11,6 +11,7 @@ import {
   Clock,
   Crown,
   FileText,
+  Mail,
   MessageSquarePlus,
   Plus,
   Printer,
@@ -26,6 +27,7 @@ import {
   createBlankAdminReport,
 } from '@/lib/admin-report-seed';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
+import { LegacyAdminReportImporter } from '@/components/weekend/LegacyAdminReportImporter';
 import { formatWeekendName } from '@/lib/utils';
 import type {
   ComplianceChoice,
@@ -140,6 +142,22 @@ function WeekendAdminReportContent() {
   const [revisionText, setRevisionText] = useState('');
   const [adminReplyMap, setAdminReplyMap] = useState<Record<string, string>>({});
   const [approvalRemarks, setApprovalRemarks] = useState('');
+  const [reminderSending, setReminderSending] = useState(false);
+  const [reminderPreview, setReminderPreview] = useState<{
+    deliveryMode: string;
+    sentTo: string;
+    subject: string;
+    textBody?: string;
+  } | null>(null);
+
+  const daysSinceWeekendEnd = useMemo(() => {
+    if (!selectedWeekend?.endDate) return 0;
+    const endMs = new Date(`${selectedWeekend.endDate}T00:00:00+08:00`).getTime();
+    if (Number.isNaN(endMs)) return 0;
+    return Math.floor((Date.now() - endMs) / (1000 * 60 * 60 * 24));
+  }, [selectedWeekend?.endDate]);
+
+  const dayPlusOneEligible = daysSinceWeekendEnd >= 1;
 
   const isZet = activeRole === 'zet_couple' || activeRole === 'zet_priest';
   const isWeekendPillar = activeRole === 'pillar_weekend';
@@ -185,12 +203,66 @@ function WeekendAdminReportContent() {
   };
 
   const handleSubmitForConcurrence = () => {
+    if (!draft.adminTeamCompletedAllThreeSets) {
+      setSavedNotice(
+        'Cannot submit: The designated Admin Team must have completed writing all three sets (Set 1, Set 2 & Set 3).'
+      );
+      return;
+    }
     const id = saveWeekendAdminReport(draft);
     submitWeekendAdminReportForConcurrence(id);
     setSavedNotice(
       'Submitted to the two other presenting couples for concurrence!'
     );
     setTimeout(() => setSavedNotice(null), 3500);
+  };
+
+  const handleSendEmailPrompt = async () => {
+    if (!selectedWeekend) return;
+    setReminderSending(true);
+    try {
+      const reportUrl =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/weekend-admin-report?weekendId=${selectedWeekend.id}`
+          : `https://portal.wwme.ph/weekend-admin-report?weekendId=${selectedWeekend.id}`;
+      const res = await fetch('/api/admin-report/remind', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          weekendCode: formatWeekendName(selectedWeekend.startDate),
+          weekendEndDate: selectedWeekend.endDate,
+          adminTeamName: draft.adminTeamName,
+          adminTeamEmail: draft.adminTeamEmail,
+          reportUrl,
+          daysAfterWeekend: Math.max(1, daysSinceWeekendEnd),
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        deliveryMode?: string;
+        sentTo?: string;
+        subject?: string;
+        textBody?: string;
+        sentAt?: string;
+      };
+      if (json.ok) {
+        const nextDraft = {
+          ...draft,
+          lastReminderSentAt: json.sentAt || new Date().toISOString(),
+          reminderCount: (draft.reminderCount ?? 0) + 1,
+        };
+        setDraft(nextDraft);
+        saveWeekendAdminReport(nextDraft);
+        setReminderPreview({
+          deliveryMode: json.deliveryMode || 'preview_ready',
+          sentTo: json.sentTo || draft.adminTeamEmail || '',
+          subject: json.subject || '',
+          textBody: json.textBody,
+        });
+      }
+    } finally {
+      setReminderSending(false);
+    }
   };
 
   const handleSuggestRevision = (slot: 'set_1' | 'set_2' | 'set_3', authorName: string) => {
@@ -324,6 +396,102 @@ function WeekendAdminReportContent() {
             </label>
           )}
         </div>
+
+        {/* Automated Day +1 Post-Weekend Email Prompt & Admin Team 3-Set Qualification */}
+        <div className="mt-3 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between text-xs print:hidden">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#CB333B]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#CB333B]">
+                <Mail className="h-3 w-3" />
+                Day +1 Auto-Email Prompt
+              </span>
+              {dayPlusOneEligible ? (
+                <span className="text-[11px] font-semibold text-emerald-700">
+                  Eligible now (Day +{daysSinceWeekendEnd} after {selectedWeekend?.endDate})
+                </span>
+              ) : (
+                <span className="text-[11px] text-slate-500">
+                  Scheduled to prompt 1 day after Weekend completion ({selectedWeekend?.endDate})
+                </span>
+              )}
+              {draft.lastReminderSentAt && (
+                <span className="text-[11px] text-slate-500">
+                  • Last sent {new Date(draft.lastReminderSentAt).toLocaleDateString('en-PH')} (
+                  {draft.reminderCount ?? 1}x)
+                </span>
+              )}
+            </div>
+            <label className="inline-flex items-center gap-2 cursor-pointer pt-0.5">
+              <input
+                type="checkbox"
+                disabled={isLockedApproved}
+                checked={draft.adminTeamCompletedAllThreeSets}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    adminTeamCompletedAllThreeSets: e.target.checked,
+                  }))
+                }
+                className="rounded border-slate-300 text-[#00A3AD]"
+              />
+              <span
+                className={
+                  draft.adminTeamCompletedAllThreeSets
+                    ? 'font-semibold text-[#53565A]'
+                    : 'font-semibold text-[#CB333B]'
+                }
+              >
+                Admin Team ({draft.adminTeamName}) has completed writing all 3 sets (need not be
+                Set 3 presenter)
+              </span>
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <input
+              type="email"
+              disabled={isLockedApproved}
+              value={draft.adminTeamEmail ?? ''}
+              onChange={(e) => setDraft({ ...draft, adminTeamEmail: e.target.value })}
+              placeholder="Admin Team email address..."
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs min-w-[210px]"
+            />
+            <button
+              type="button"
+              onClick={handleSendEmailPrompt}
+              disabled={reminderSending || isLockedApproved}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#00A3AD] hover:bg-[#00868f] disabled:opacity-50 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              {reminderSending ? 'Sending...' : 'Email Admin Prompt'}
+            </button>
+          </div>
+        </div>
+
+        {reminderPreview && (
+          <div className="mt-3 rounded-xl border border-[#00A3AD]/35 bg-[#00A3AD]/[0.06] p-3.5 text-xs space-y-1.5 print:hidden">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-bold text-[#007a82]">
+                {reminderPreview.deliveryMode === 'resend'
+                  ? `Email Prompt Sent to ${reminderPreview.sentTo}`
+                  : `Email Prompt Prepared for ${reminderPreview.sentTo}`}
+              </p>
+              <button
+                type="button"
+                onClick={() => setReminderPreview(null)}
+                className="text-[11px] font-semibold text-slate-500 hover:text-[#CB333B]"
+              >
+                Dismiss
+              </button>
+            </div>
+            <p className="font-semibold text-slate-700">Subject: {reminderPreview.subject}</p>
+            {reminderPreview.textBody && (
+              <pre className="whitespace-pre-wrap font-sans text-[11px] text-slate-600 bg-white/90 rounded-lg border border-slate-200 p-2.5">
+                {reminderPreview.textBody}
+              </pre>
+            )}
+          </div>
+        )}
 
         {savedNotice && (
           <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800 flex items-center gap-2">
@@ -661,6 +829,31 @@ function WeekendAdminReportContent() {
           </div>
         </div>
       </div>
+
+      {/* MULTI-FORMAT LEGACY REPORT IMPORTER (Scans/Handwritten, Pictures, PDFs, Spreadsheets, Word Docs) */}
+      <LegacyAdminReportImporter
+        attachments={draft.legacyAttachments ?? []}
+        disabled={isLockedApproved}
+        uploadedBy={authEmail || draft.adminTeamName || 'Admin Team'}
+        onAddAttachment={(att) =>
+          setDraft((prev) => ({
+            ...prev,
+            legacyAttachments: [att, ...(prev.legacyAttachments ?? [])],
+          }))
+        }
+        onRemoveAttachment={(id) =>
+          setDraft((prev) => ({
+            ...prev,
+            legacyAttachments: (prev.legacyAttachments ?? []).filter((a) => a.id !== id),
+          }))
+        }
+        onApplyExtractedFields={(patch) =>
+          setDraft((prev) => ({
+            ...prev,
+            ...patch,
+          }))
+        }
+      />
 
       {/* OFFICIAL REPORT FORM (5 SECTIONS MATCHING GOOGLE DOC TEMPLATE) */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm space-y-6 text-xs">
