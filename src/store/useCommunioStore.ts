@@ -3059,7 +3059,7 @@ export const useCommunioStore = create<CommunioState>()(
         }),
     }),
     {
-      name: 'wwme-ph-portal-store-v22',
+      name: 'wwme-ph-portal-store-v23',
     }
   )
 );

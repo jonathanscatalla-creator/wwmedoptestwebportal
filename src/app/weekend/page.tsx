@@ -151,12 +151,13 @@ export default function WeekendLifecyclePage() {
   const [rippleNote, setRippleNote] = useState<string | null>(null);
   const [gradCircleMap, setGradCircleMap] = useState<Record<string, string>>({});
 
-  // Weekend Finder (Fuzzy Search + Criteria Filters for Past & Upcoming Weekends)
+  // Past Weekends Finder (Fuzzy Search + Criteria Filters)
   const [weekendSearch, setWeekendSearch] = useState('');
-  const [weekendStatusFilter, setWeekendStatusFilter] = useState<'all' | 'active' | 'completed' | 'planning'>('all');
+  const [weekendStatusFilter, setWeekendStatusFilter] = useState<'all' | 'active' | 'completed' | 'planning'>('completed');
   const [weekendTeamFilter, setWeekendTeamFilter] = useState<string>('all');
   const [weekendPriestFilter, setWeekendPriestFilter] = useState<string>('all');
   const [weekendVenueFilter, setWeekendVenueFilter] = useState<string>('all');
+  const [weekendModeFilter, setWeekendModeFilter] = useState<'all' | WeekendMode>('all');
   const [weekendYearFilter, setWeekendYearFilter] = useState<string>('all');
 
   const presentingTeamOptions = useMemo(() => {
@@ -198,10 +199,11 @@ export default function WeekendLifecyclePage() {
 
   const hasActiveWeekendFilter =
     Boolean(weekendSearch.trim()) ||
-    weekendStatusFilter !== 'all' ||
+    weekendStatusFilter !== 'completed' ||
     weekendTeamFilter !== 'all' ||
     weekendPriestFilter !== 'all' ||
     weekendVenueFilter !== 'all' ||
+    weekendModeFilter !== 'all' ||
     weekendYearFilter !== 'all';
 
   const matchedWeekends = useMemo(() => {
@@ -222,9 +224,18 @@ export default function WeekendLifecyclePage() {
 
     return weekends
       .map((w) => {
+        const wMode = resolveWeekendMode(w);
+        const wModeMeta = WEEKEND_MODE_META[wMode];
         const wTeams = weekendTeams.filter((t) => t.weekendId === w.id);
         const wPresentingCouples = wTeams.filter(
           (t) => t.roleType === 'set_1' || t.roleType === 'set_2' || t.roleType === 'set_3_mentor'
+        );
+        const wAuxiliaryTeams = wTeams.filter(
+          (t) =>
+            t.roleType !== 'set_1' &&
+            t.roleType !== 'set_2' &&
+            t.roleType !== 'set_3_mentor' &&
+            t.roleType !== 'presenting_priest'
         );
         const wPriest = wTeams.find((t) => t.roleType === 'presenting_priest');
         const wCandidates = candidates.filter((c) => c.weekendId === w.id);
@@ -253,6 +264,9 @@ export default function WeekendLifecyclePage() {
         if (weekendVenueFilter !== 'all' && w.venueName.trim() !== weekendVenueFilter) {
           return null;
         }
+        if (weekendModeFilter !== 'all' && wMode !== weekendModeFilter) {
+          return null;
+        }
         if (weekendYearFilter !== 'all' && startYear !== weekendYearFilter) {
           return null;
         }
@@ -261,9 +275,10 @@ export default function WeekendLifecyclePage() {
         const matchReasons: string[] = [];
 
         if (q) {
-          const metaText = `${formatWeekendName(w.startDate)} ${formatWeekendTitleName(w.startDate)} ${fullMonthYear} ${w.venueName} ${w.venueAddress ?? ''} ${w.startDate} ${w.endDate}`;
+          const metaText = `${formatWeekendName(w.startDate)} ${formatWeekendTitleName(w.startDate)} ${fullMonthYear} ${w.venueName} ${w.venueAddress ?? ''} ${w.startDate} ${w.endDate} ${wModeMeta.label} ${wModeMeta.badgeLabel} ${w.theme ?? ''}`;
           const metaHit = fuzzyMatch(metaText, q);
           const venueHit = fuzzyMatch(`${w.venueName} ${w.venueAddress ?? ''}`, q);
+          const modeHit = fuzzyMatch(`${wModeMeta.label} ${wModeMeta.badgeLabel}`, q);
 
           const matchedCandidates = wCandidates.filter((c) =>
             fuzzyMatch(
@@ -280,6 +295,9 @@ export default function WeekendLifecyclePage() {
           const matchedTeams = wPresentingCouples.filter((t) =>
             fuzzyMatch(t.coupleOrPriestName, q)
           );
+          const matchedAux = wAuxiliaryTeams.filter((t) =>
+            fuzzyMatch(t.coupleOrPriestName, q)
+          );
           const priestHit = wPriest ? fuzzyMatch(wPriest.coupleOrPriestName, q) : false;
 
           if (
@@ -287,6 +305,7 @@ export default function WeekendLifecyclePage() {
             matchedCandidates.length === 0 &&
             matchedProfiles.length === 0 &&
             matchedTeams.length === 0 &&
+            matchedAux.length === 0 &&
             !priestHit
           ) {
             return null;
@@ -296,7 +315,10 @@ export default function WeekendLifecyclePage() {
             matchReasons.push(`Priest: ${wPriest.coupleOrPriestName}`);
           }
           matchedTeams.forEach((t) => {
-            matchReasons.push(`Team: ${t.coupleOrPriestName}`);
+            matchReasons.push(`Presenting Couple: ${t.coupleOrPriestName}`);
+          });
+          matchedAux.slice(0, 1).forEach((t) => {
+            matchReasons.push(`Service Team: ${t.coupleOrPriestName}`);
           });
           matchedCandidates.slice(0, 2).forEach((c) => {
             matchReasons.push(`Participant: ${c.husbandNickname}❤️${c.wifeNickname}`);
@@ -307,6 +329,9 @@ export default function WeekendLifecyclePage() {
           if (venueHit) {
             matchReasons.push(`Venue: ${w.venueName}`);
           }
+          if (modeHit) {
+            matchReasons.push(`Mode: ${wModeMeta.badgeLabel}`);
+          }
           if (matchReasons.length === 0 && metaHit) {
             matchReasons.push(`Weekend: ${formatWeekendName(w.startDate)}`);
           }
@@ -314,6 +339,7 @@ export default function WeekendLifecyclePage() {
 
         return {
           weekend: w,
+          modeMeta: wModeMeta,
           priestName: wPriest?.coupleOrPriestName ?? 'TBA',
           presentingCouples: wPresentingCouples.map((t) => t.coupleOrPriestName),
           participantsCount: wCandidates.length + wProfiles.length,
@@ -332,6 +358,7 @@ export default function WeekendLifecyclePage() {
     weekendTeamFilter,
     weekendPriestFilter,
     weekendVenueFilter,
+    weekendModeFilter,
     weekendYearFilter,
   ]);
 
@@ -714,43 +741,45 @@ export default function WeekendLifecyclePage() {
         </CardContent>
       </Card>
 
-      {/* Find a Weekend: Compact Fuzzy Search & Filters */}
-      <Card className="p-3.5 sm:p-4 space-y-3">
+      {/* Past Weekends: Fuzzy Search, Filters & Matching Results List */}
+      <Card accentStrip="teal" className="p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Search className="h-4 w-4 text-[#CB333B]" />
             <h2 className="font-heading text-sm font-semibold text-[#53565A]">
-              Search Past &amp; Upcoming Weekends
+              Past Weekends — Fuzzy Search &amp; Filters
             </h2>
             <span className="hidden sm:inline text-[11px] text-[#53565A]/70">
-              Fuzzy search across participating couples, presenting teams, team priest, venue &amp; month/year
+              Search by presenting couple, team priest, Weekend venue, participating couple, mode, or month/year
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() =>
-              setWeekendStatusFilter((prev) => (prev === 'completed' ? 'all' : 'completed'))
-            }
-            className={cn(
-              'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors',
-              weekendStatusFilter === 'completed'
-                ? 'bg-[#00A3AD] text-white shadow-2xs'
-                : 'border border-[#00A3AD]/40 bg-[#00A3AD]/10 text-[#007a82] hover:bg-[#00A3AD]/20'
-            )}
-          >
-            <Filter className="h-3 w-3" />
-            {weekendStatusFilter === 'completed' ? 'Showing Past Weekends Only' : 'Past Weekends Only'}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setWeekendStatusFilter((prev) => (prev === 'completed' ? 'all' : 'completed'))
+              }
+              className={cn(
+                'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors',
+                weekendStatusFilter === 'completed'
+                  ? 'bg-[#00A3AD] text-white shadow-2xs'
+                  : 'border border-[#00A3AD]/40 bg-[#00A3AD]/10 text-[#007a82] hover:bg-[#00A3AD]/20'
+              )}
+            >
+              <Filter className="h-3 w-3" />
+              {weekendStatusFilter === 'completed' ? 'Past Weekends Only' : 'Include Upcoming & Planning'}
+            </button>
+          </div>
         </div>
 
         <div className="space-y-2.5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#53565A]/50" />
             <Input
-              aria-label="Fuzzy search past Weekends by participating couple, venue, month and year, presenting team, or team priest"
+              aria-label="Fuzzy search past Weekends by presenting couple name, team priest, Weekend venue, participating couple, mode, or month and year"
               value={weekendSearch}
               onChange={(e) => setWeekendSearch(e.target.value)}
-              placeholder="Fuzzy search: participating couple, presenting team, team priest, venue, or month & year (e.g., March 2019, Tagaytay)..."
+              placeholder="Fuzzy search past Weekends: presenting couple (e.g., Dado, Jonathan), venue (e.g., St. Joseph, Oasis, Villa Silvina), priest, mode, or month/year..."
               className="pl-10 pr-9"
             />
             {weekendSearch && (
@@ -765,7 +794,7 @@ export default function WeekendLifecyclePage() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-6 items-center">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-7 items-center">
             <Select
               aria-label="Filter Weekends by Status"
               value={weekendStatusFilter}
@@ -776,18 +805,18 @@ export default function WeekendLifecyclePage() {
               }
               className="w-full text-xs"
             >
-              <option value="all">All Statuses</option>
               <option value="completed">Past / Completed</option>
+              <option value="all">All Statuses</option>
               <option value="active">Upcoming / Active</option>
               <option value="planning">Planning</option>
             </Select>
             <Select
-              aria-label="Filter Weekends by Presenting Team"
+              aria-label="Filter Weekends by Presenting Couple"
               value={weekendTeamFilter}
               onChange={(e) => setWeekendTeamFilter(e.target.value)}
               className="w-full text-xs"
             >
-              <option value="all">All Presenting Teams</option>
+              <option value="all">All Presenting Couples</option>
               {presentingTeamOptions.map((teamName) => (
                 <option key={teamName} value={teamName}>
                   {teamName}
@@ -821,6 +850,19 @@ export default function WeekendLifecyclePage() {
               ))}
             </Select>
             <Select
+              aria-label="Filter Weekends by Mode"
+              value={weekendModeFilter}
+              onChange={(e) => setWeekendModeFilter(e.target.value as 'all' | WeekendMode)}
+              className="w-full text-xs"
+            >
+              <option value="all">All Modes</option>
+              {(Object.keys(WEEKEND_MODE_META) as WeekendMode[]).map((m) => (
+                <option key={m} value={m}>
+                  {WEEKEND_MODE_META[m].badgeLabel}
+                </option>
+              ))}
+            </Select>
+            <Select
               aria-label="Filter Weekends by Year"
               value={weekendYearFilter}
               onChange={(e) => setWeekendYearFilter(e.target.value)}
@@ -840,15 +882,16 @@ export default function WeekendLifecyclePage() {
                 className="w-full justify-center"
                 onClick={() => {
                   setWeekendSearch('');
-                  setWeekendStatusFilter('all');
+                  setWeekendStatusFilter('completed');
                   setWeekendTeamFilter('all');
                   setWeekendPriestFilter('all');
                   setWeekendVenueFilter('all');
+                  setWeekendModeFilter('all');
                   setWeekendYearFilter('all');
                 }}
               >
                 <X className="h-3.5 w-3.5" />
-                Clear All
+                Reset
               </Button>
             ) : (
               <div className="text-[11px] text-[#53565A]/65 text-right hidden lg:block">
@@ -858,45 +901,52 @@ export default function WeekendLifecyclePage() {
           </div>
         </div>
 
-        {hasActiveWeekendFilter && (
-          <div className="border-t border-gray-100 pt-3">
-            <div className="mb-2 flex items-center justify-between text-xs text-[#53565A]/75">
-              <span>
-                Showing <strong className="text-[#53565A]">{matchedWeekends.length}</strong> matching{' '}
-                {matchedWeekends.length === 1 ? 'Weekend' : 'Weekends'} — click a card to load in desk
-              </span>
-            </div>
-            {matchedWeekends.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-gray-200 bg-[#FAFAF8] px-4 py-3 text-xs text-[#53565A]/75">
-                No Weekends matched your search or filter criteria. Try a shorter partial name or clear one of the filters.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {matchedWeekends.map(
-                  ({ weekend: w, priestName, presentingCouples, participantsCount, matchReasons }) => {
-                    const isSelected = w.id === activeWeekend.id;
-                    return (
-                      <div
-                        key={w.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setActiveWeekendId(w.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setActiveWeekendId(w.id);
-                          }
-                        }}
-                        className={cn(
-                          'flex cursor-pointer flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-all',
-                          isSelected
-                            ? 'border-[#CB333B] bg-[#CB333B]/6 shadow-xs'
-                            : 'border-gray-200/80 bg-[#FAFAF8] hover:border-[#CB333B]/40 hover:bg-white'
-                        )}
-                      >
-                        <div className="flex w-full items-center justify-between gap-2">
-                          <span className="font-heading text-sm font-semibold text-[#53565A]">
-                            {formatWeekendName(w.startDate)}
+        <div className="border-t border-gray-100 pt-3">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#53565A]/75">
+            <span>
+              Showing <strong className="text-[#53565A]">{matchedWeekends.length}</strong>{' '}
+              {weekendStatusFilter === 'completed' ? 'past' : 'matching'}{' '}
+              {matchedWeekends.length === 1 ? 'Weekend' : 'Weekends'}
+              {weekendSearch.trim() ? ` for “${weekendSearch.trim()}”` : ''} — click any card to load in Pillar 1 desk
+            </span>
+          </div>
+          {matchedWeekends.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-gray-200 bg-[#FAFAF8] px-4 py-4 text-center text-xs text-[#53565A]/75">
+              No Weekends matched your search or filter criteria. Try a shorter partial name or click <strong>Reset</strong>.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {matchedWeekends.map(
+                ({ weekend: w, modeMeta: wModeMeta, priestName, presentingCouples, participantsCount, matchReasons }) => {
+                  const isSelected = w.id === activeWeekend.id;
+                  return (
+                    <div
+                      key={w.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setActiveWeekendId(w.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveWeekendId(w.id);
+                        }
+                      }}
+                      className={cn(
+                        'flex cursor-pointer flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-all',
+                        isSelected
+                          ? 'border-[#CB333B] bg-[#CB333B]/6 shadow-xs'
+                          : 'border-gray-200/80 bg-[#FAFAF8] hover:border-[#CB333B]/40 hover:bg-white'
+                      )}
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="font-heading text-sm font-semibold text-[#53565A]">
+                          {formatWeekendName(w.startDate)}
+                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${wModeMeta.badgeClasses}`}
+                          >
+                            {wModeMeta.badgeLabel}
                           </span>
                           <Badge
                             variant={
@@ -910,52 +960,52 @@ export default function WeekendLifecyclePage() {
                             {w.status === 'active' ? 'Upcoming' : w.status}
                           </Badge>
                         </div>
-                        <p className="text-[11px] text-[#53565A]/80 truncate w-full">
-                          <strong className="text-[#53565A]">{w.venueName}</strong> • {w.startDate}
+                      </div>
+                      <p className="text-[11px] text-[#53565A]/80 truncate w-full">
+                        <strong className="text-[#53565A]">{w.venueName}</strong> • {w.startDate}
+                      </p>
+                      <p className="text-[11px] text-[#53565A]/75">
+                        Team Priest: <strong className="text-[#53565A]">{priestName}</strong>
+                      </p>
+                      {presentingCouples.length > 0 && (
+                        <p className="line-clamp-1 text-[11px] text-[#53565A]/80">
+                          Presenting Team: {presentingCouples.join(' • ')}
                         </p>
-                        <p className="text-[11px] text-[#53565A]/75">
-                          Team Priest: <strong className="text-[#53565A]">{priestName}</strong>
-                        </p>
-                        {presentingCouples.length > 0 && (
-                          <p className="line-clamp-1 text-[11px] text-[#53565A]/80">
-                            Team: {presentingCouples.join(' • ')}
-                          </p>
-                        )}
-                        <div className="flex w-full items-center justify-between gap-2 pt-1">
-                          <div className="flex flex-wrap items-center gap-1 min-w-0">
-                            {matchReasons.slice(0, 2).map((reason) => (
-                              <span
-                                key={reason}
-                                className="rounded-full bg-[#F0B323]/25 px-2 py-0.5 text-[10px] font-semibold text-[#7A5800] truncate max-w-[180px]"
-                              >
-                                {reason}
-                              </span>
-                            ))}
-                            {matchReasons.length === 0 && (
-                              <span className="text-[10px] text-[#53565A]/65">
-                                {participantsCount} {participantsCount === 1 ? 'participant' : 'participants'}
-                              </span>
-                            )}
-                          </div>
-                          {w.status === 'completed' && (
-                            <Link
-                              href={`/weekends/${w.id}`}
-                              onClick={(e) => e.stopPropagation()}
-                              className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-[#007a82] hover:underline"
+                      )}
+                      <div className="flex w-full items-center justify-between gap-2 pt-1">
+                        <div className="flex flex-wrap items-center gap-1 min-w-0">
+                          {matchReasons.slice(0, 2).map((reason) => (
+                            <span
+                              key={reason}
+                              className="rounded-full bg-[#F0B323]/25 px-2 py-0.5 text-[10px] font-semibold text-[#7A5800] truncate max-w-[180px]"
                             >
-                              Open Page
-                              <ArrowRight className="h-3 w-3" />
-                            </Link>
+                              {reason}
+                            </span>
+                          ))}
+                          {matchReasons.length === 0 && (
+                            <span className="text-[10px] text-[#53565A]/65">
+                              {participantsCount} {participantsCount === 1 ? 'participant' : 'participants'}
+                            </span>
                           )}
                         </div>
+                        {w.status === 'completed' && (
+                          <Link
+                            href={`/weekends/${w.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-[#007a82] hover:underline"
+                          >
+                            Open Page
+                            <ArrowRight className="h-3 w-3" />
+                          </Link>
+                        )}
                       </div>
-                    );
-                  }
-                )}
-              </div>
-            )}
-          </div>
-        )}
+                    </div>
+                  );
+                }
+              )}
+            </div>
+          )}
+        </div>
       </Card>
 
       {/* Connected Google Sheet Weekends & Weekend_Rosters Manager + Change History */}
