@@ -36,22 +36,28 @@ export default function BookWeekendPublicPage() {
     return open.length > 0 ? open : weekends.slice(0, 3);
   }, [weekends]);
 
+  const [applicantType, setApplicantType] = useState<'couple' | 'clergy_religious'>('couple');
   const [selectedWeekendId, setSelectedWeekendId] = useState<string>(
     availableWeekends[0]?.id ?? ''
   );
 
-  // Required Full Names
+  // Required Full Names (Couple)
   const [husbandFullName, setHusbandFullName] = useState('');
   const [wifeFullName, setWifeFullName] = useState('');
 
-  // Required Primary Contact (only one spouse required)
+  // Required Full Name & Title (Priest / Religious)
+  const [clergyTitle, setClergyTitle] = useState('Rev. Fr.');
+  const [clergyFullName, setClergyFullName] = useState('');
+  const [clergyCongregation, setClergyCongregation] = useState('');
+
+  // Required Primary Contact (only one spouse required for couples; individual for clergy/religious)
   const [primaryEmail, setPrimaryEmail] = useState('');
   const [primaryPhone, setPrimaryPhone] = useState('');
   const [primaryWhatsApp, setPrimaryWhatsApp] = useState(false);
   const [primaryViber, setPrimaryViber] = useState(false);
   const [primaryMessenger, setPrimaryMessenger] = useState('');
 
-  // Optional Second Spouse Contact
+  // Optional Second Spouse Contact (Couples only)
   const [showSecondContact, setShowSecondContact] = useState(false);
   const [secondaryEmail, setSecondaryEmail] = useState('');
   const [secondaryPhone, setSecondaryPhone] = useState('');
@@ -61,6 +67,7 @@ export default function BookWeekendPublicPage() {
 
   const [submitted, setSubmitted] = useState(false);
 
+  const isCouple = applicantType === 'couple';
   const selectedWeekend =
     availableWeekends.find((w) => w.id === selectedWeekendId) ?? availableWeekends[0];
   const selectedMode = resolveWeekendMode(selectedWeekend);
@@ -70,12 +77,17 @@ export default function BookWeekendPublicPage() {
     e.preventDefault();
     if (
       !selectedWeekend ||
-      !husbandFullName.trim() ||
-      !wifeFullName.trim() ||
       !primaryEmail.trim() ||
       !primaryPhone.trim() ||
       !primaryMessenger.trim()
     ) {
+      return;
+    }
+
+    if (isCouple && (!husbandFullName.trim() || !wifeFullName.trim())) {
+      return;
+    }
+    if (!isCouple && (!clergyTitle.trim() || !clergyFullName.trim())) {
       return;
     }
 
@@ -87,47 +99,96 @@ export default function BookWeekendPublicPage() {
       .join('/');
     const primarySummary = `${primaryPhone.trim()}${apps ? ` (${apps})` : ''} | Email: ${primaryEmail.trim()} | FB Messenger: ${primaryMessenger.trim()}`;
 
-    const secondaryParts: string[] = [];
-    if (secondaryPhone.trim()) {
-      const secApps = [
-        secondaryWhatsApp ? 'WhatsApp' : null,
-        secondaryViber ? 'Viber' : null,
-      ]
-        .filter(Boolean)
-        .join('/');
-      secondaryParts.push(`2nd Phone: ${secondaryPhone.trim()}${secApps ? ` (${secApps})` : ''}`);
-    }
-    if (secondaryEmail.trim()) secondaryParts.push(`2nd Email: ${secondaryEmail.trim()}`);
-    if (secondaryMessenger.trim()) secondaryParts.push(`2nd FB Messenger: ${secondaryMessenger.trim()}`);
+    if (isCouple) {
+      const secondaryParts: string[] = [];
+      if (secondaryPhone.trim()) {
+        const secApps = [
+          secondaryWhatsApp ? 'WhatsApp' : null,
+          secondaryViber ? 'Viber' : null,
+        ]
+          .filter(Boolean)
+          .join('/');
+        secondaryParts.push(`2nd Phone: ${secondaryPhone.trim()}${secApps ? ` (${secApps})` : ''}`);
+      }
+      if (secondaryEmail.trim()) secondaryParts.push(`2nd Email: ${secondaryEmail.trim()}`);
+      if (secondaryMessenger.trim()) secondaryParts.push(`2nd FB Messenger: ${secondaryMessenger.trim()}`);
 
-    addCandidate({
-      weekendId: selectedWeekend.id,
-      husbandName: husbandFullName.trim(),
-      husbandNickname: husbandFullName.trim().split(/\s+/)[0] || 'Husband',
-      wifeName: wifeFullName.trim(),
-      wifeNickname: wifeFullName.trim().split(/\s+/)[0] || 'Wife',
-      contactNumber: primarySummary,
-      homeParish: 'Diocese of Parañaque (Online Inquiry)',
-      weddingAnniversary: '',
-      dietaryRestrictions: 'None',
-      medicalMobilityNotes:
-        secondaryParts.length > 0 ? secondaryParts.join(' • ') : 'None',
-      roomNumber: selectedModeMeta.requiresLodging ? 'TBD' : 'N/A',
-      regFeeStatus: 'pending',
-      amountPaid: 0,
-      palancaReceived: false,
-      pipelineStage: 'inquired',
-      sponsorCouple: 'Public Website Inquiry',
-      loveLetterCount: 0,
-      checkedIn: false,
-      nametagIssued: false,
-      roomKeyIssued: false,
-    });
+      addCandidate({
+        weekendId: selectedWeekend.id,
+        husbandName: husbandFullName.trim(),
+        husbandNickname: husbandFullName.trim().split(/\s+/)[0] || 'Husband',
+        wifeName: wifeFullName.trim(),
+        wifeNickname: wifeFullName.trim().split(/\s+/)[0] || 'Wife',
+        contactNumber: primarySummary,
+        homeParish: 'Diocese of Parañaque (Online Inquiry)',
+        weddingAnniversary: '',
+        dietaryRestrictions: 'None',
+        medicalMobilityNotes:
+          secondaryParts.length > 0 ? secondaryParts.join(' • ') : 'None',
+        roomNumber: selectedModeMeta.requiresLodging ? 'TBD' : 'N/A',
+        regFeeStatus: 'pending',
+        amountPaid: 0,
+        palancaReceived: false,
+        pipelineStage: 'inquired',
+        sponsorCouple: 'Public Website Inquiry',
+        loveLetterCount: 0,
+        checkedIn: false,
+        nametagIssued: false,
+        roomKeyIssued: false,
+      });
+    } else {
+      const clergyLabel = `${clergyTitle.trim()} ${clergyFullName.trim()}`.trim();
+      addCandidate({
+        weekendId: selectedWeekend.id,
+        husbandName: clergyLabel,
+        husbandNickname: clergyLabel,
+        wifeName: clergyCongregation.trim() || 'Priest / Religious',
+        wifeNickname: clergyCongregation.trim() || 'Clergy / Religious',
+        contactNumber: primarySummary,
+        homeParish: clergyCongregation.trim() || 'Diocese of Parañaque (Priest / Religious)',
+        weddingAnniversary: '',
+        dietaryRestrictions: 'None',
+        medicalMobilityNotes: 'Priest / Religious Applicant',
+        roomNumber: selectedModeMeta.requiresLodging ? 'TBD' : 'N/A',
+        regFeeStatus: 'pending',
+        amountPaid: 0,
+        palancaReceived: false,
+        pipelineStage: 'inquired',
+        sponsorCouple: 'Public Website Inquiry (Clergy / Religious)',
+        loveLetterCount: 0,
+        checkedIn: false,
+        nametagIssued: false,
+        roomKeyIssued: false,
+      });
+    }
 
     setSubmitted(true);
   };
 
+  const resetForm = () => {
+    setSubmitted(false);
+    setHusbandFullName('');
+    setWifeFullName('');
+    setClergyFullName('');
+    setClergyCongregation('');
+    setPrimaryEmail('');
+    setPrimaryPhone('');
+    setPrimaryWhatsApp(false);
+    setPrimaryViber(false);
+    setPrimaryMessenger('');
+    setSecondaryEmail('');
+    setSecondaryPhone('');
+    setSecondaryWhatsApp(false);
+    setSecondaryViber(false);
+    setSecondaryMessenger('');
+    setShowSecondContact(false);
+  };
+
   if (submitted && selectedWeekend) {
+    const thankYouName = isCouple
+      ? `${husbandFullName.trim().split(/\s+/)[0]} & ${wifeFullName.trim().split(/\s+/)[0]}`
+      : `${clergyTitle.trim()} ${clergyFullName.trim()}`;
+
     return (
       <div className="mx-auto max-w-lg px-4 py-12 sm:py-16">
         <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center space-y-5">
@@ -137,8 +198,7 @@ export default function BookWeekendPublicPage() {
               WWME Philippines • Diocese of Parañaque
             </p>
             <h1 className="font-heading text-2xl font-medium text-[#53565A]">
-              Thank you, {husbandFullName.trim().split(/\s+/)[0]} &amp;{' '}
-              {wifeFullName.trim().split(/\s+/)[0]}
+              Thank you, {thankYouName}
             </h1>
             <p className="text-sm text-[#53565A]/80 leading-relaxed">
               We&apos;ve received your Weekend inquiry for{' '}
@@ -158,31 +218,16 @@ export default function BookWeekendPublicPage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
               type="button"
-              onClick={() => {
-                setSubmitted(false);
-                setHusbandFullName('');
-                setWifeFullName('');
-                setPrimaryEmail('');
-                setPrimaryPhone('');
-                setPrimaryWhatsApp(false);
-                setPrimaryViber(false);
-                setPrimaryMessenger('');
-                setSecondaryEmail('');
-                setSecondaryPhone('');
-                setSecondaryWhatsApp(false);
-                setSecondaryViber(false);
-                setSecondaryMessenger('');
-                setShowSecondContact(false);
-              }}
+              onClick={resetForm}
               className="cursor-pointer rounded-full border border-gray-200 px-5 py-2.5 text-xs font-medium text-[#53565A] hover:bg-gray-50 transition-colors"
             >
               Submit Another Inquiry
             </button>
             <Link
-              href="/login"
+              href="/"
               className="rounded-full bg-[#CB333B] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#B02A31] transition-colors"
             >
-              Return to Portal
+              Return Home
             </Link>
           </div>
         </div>
@@ -201,8 +246,8 @@ export default function BookWeekendPublicPage() {
           Book Your Weekend
         </h1>
         <p className="text-sm text-[#53565A]/75 max-w-md mx-auto leading-relaxed">
-          Live your best life in love. No login required — choose your preferred dates and share how
-          we can reach you.
+          Live your best life in love. Open to married couples, priests, and religious — no login
+          required.
         </p>
       </header>
 
@@ -210,6 +255,32 @@ export default function BookWeekendPublicPage() {
         onSubmit={handleSubmit}
         className="rounded-2xl border border-gray-200/80 bg-white p-6 sm:p-8 shadow-2xs space-y-7"
       >
+        {/* Minimalist Applicant Type Toggle */}
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAFAF8] p-1 border border-gray-200/70">
+          <button
+            type="button"
+            onClick={() => setApplicantType('couple')}
+            className={`cursor-pointer rounded-lg py-2.5 text-xs font-semibold transition-all ${
+              isCouple
+                ? 'bg-white text-[#CB333B] shadow-2xs border border-gray-200/80'
+                : 'text-[#53565A]/70 hover:text-[#53565A]'
+            }`}
+          >
+            Married Couple
+          </button>
+          <button
+            type="button"
+            onClick={() => setApplicantType('clergy_religious')}
+            className={`cursor-pointer rounded-lg py-2.5 text-xs font-semibold transition-all ${
+              !isCouple
+                ? 'bg-white text-[#CB333B] shadow-2xs border border-gray-200/80'
+                : 'text-[#53565A]/70 hover:text-[#53565A]'
+            }`}
+          >
+            Priest / Religious
+          </button>
+        </div>
+
         {/* 1. Choose Weekend Dates & Mode Info */}
         <section className="space-y-3">
           <label className="block text-xs font-semibold uppercase tracking-wider text-[#53565A]">
@@ -267,46 +338,87 @@ export default function BookWeekendPublicPage() {
           )}
         </section>
 
-        {/* 2. Couple's Full Names */}
+        {/* 2. Full Name(s) */}
         <section className="space-y-3 border-t border-gray-100 pt-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
-            2. Couple&apos;s Full Names *
+            {isCouple ? "2. Couple's Full Names *" : '2. Priest / Religious Details *'}
           </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs text-[#53565A]/80">Husband&apos;s Full Name *</label>
-              <input
-                type="text"
-                required
-                value={husbandFullName}
-                onChange={(e) => setHusbandFullName(e.target.value)}
-                placeholder="Full name"
-                className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
-              />
+          {isCouple ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs text-[#53565A]/80">Husband&apos;s Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={husbandFullName}
+                  onChange={(e) => setHusbandFullName(e.target.value)}
+                  placeholder="Full name"
+                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-[#53565A]/80">Wife&apos;s Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={wifeFullName}
+                  onChange={(e) => setWifeFullName(e.target.value)}
+                  placeholder="Full name"
+                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+                />
+              </div>
             </div>
-            <div>
-              <label className="mb-1 block text-xs text-[#53565A]/80">Wife&apos;s Full Name *</label>
-              <input
-                type="text"
-                required
-                value={wifeFullName}
-                onChange={(e) => setWifeFullName(e.target.value)}
-                placeholder="Full name"
-                className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
-              />
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs text-[#53565A]/80">Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={clergyTitle}
+                  onChange={(e) => setClergyTitle(e.target.value)}
+                  placeholder="Rev. Fr., Sr., Bro."
+                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs text-[#53565A]/80">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={clergyFullName}
+                  onChange={(e) => setClergyFullName(e.target.value)}
+                  placeholder="Full name"
+                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <label className="mb-1 block text-xs text-[#53565A]/80">
+                  Diocese / Congregation / Order{' '}
+                  <span className="text-[#53565A]/50">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={clergyCongregation}
+                  onChange={(e) => setClergyCongregation(e.target.value)}
+                  placeholder="e.g., Diocese of Parañaque, SDB, OSB, FMA"
+                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+                />
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
-        {/* 3. Contact Details (Only One Spouse Required) */}
+        {/* 3. Contact Details */}
         <section className="space-y-4 border-t border-gray-100 pt-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
               3. Contact Details *
             </p>
             <p className="mt-1 text-xs text-[#53565A]/70 leading-relaxed">
-              Used to contact you with your Weekend details and confirmation. Only one
-              spouse&apos;s contact information is required.
+              {isCouple
+                ? "Used to contact you with your Weekend details and confirmation. Only one spouse's contact information is required."
+                : 'Used to contact you with your Weekend details and confirmation.'}
             </p>
           </div>
 
@@ -318,7 +430,7 @@ export default function BookWeekendPublicPage() {
                 required
                 value={primaryEmail}
                 onChange={(e) => setPrimaryEmail(e.target.value)}
-                placeholder="couple@email.com"
+                placeholder={isCouple ? 'couple@email.com' : 'name@email.com'}
                 className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
               />
             </div>
@@ -370,71 +482,73 @@ export default function BookWeekendPublicPage() {
             </div>
           </div>
 
-          {/* Optional Second Spouse Contact */}
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={() => setShowSecondContact((v) => !v)}
-              className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#007a82] hover:underline"
-            >
-              {showSecondContact ? (
-                <ChevronUp className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronDown className="h-3.5 w-3.5" />
-              )}
-              {showSecondContact
-                ? "Hide second spouse's contact details"
-                : "Add second spouse's contact details (optional)"}
-            </button>
+          {/* Optional Second Spouse Contact (Couples Only) */}
+          {isCouple && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowSecondContact((v) => !v)}
+                className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#007a82] hover:underline"
+              >
+                {showSecondContact ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+                {showSecondContact
+                  ? "Hide second spouse's contact details"
+                  : "Add second spouse's contact details (optional)"}
+              </button>
 
-            {showSecondContact && (
-              <div className="mt-3 space-y-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
-                <input
-                  type="email"
-                  value={secondaryEmail}
-                  onChange={(e) => setSecondaryEmail(e.target.value)}
-                  placeholder="Second spouse email (optional)"
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
-                />
-                <div className="space-y-2">
+              {showSecondContact && (
+                <div className="mt-3 space-y-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
                   <input
-                    type="tel"
-                    value={secondaryPhone}
-                    onChange={(e) => setSecondaryPhone(e.target.value)}
-                    placeholder="Second spouse phone / mobile (optional)"
+                    type="email"
+                    value={secondaryEmail}
+                    onChange={(e) => setSecondaryEmail(e.target.value)}
+                    placeholder="Second spouse email (optional)"
                     className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
                   />
-                  <div className="flex flex-wrap items-center gap-5 text-xs text-[#53565A]/80">
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={secondaryWhatsApp}
-                        onChange={(e) => setSecondaryWhatsApp(e.target.checked)}
-                        className="h-4 w-4 rounded border-gray-300 accent-[#00A3AD]"
-                      />
-                      <span>Also on WhatsApp</span>
-                    </label>
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={secondaryViber}
-                        onChange={(e) => setSecondaryViber(e.target.checked)}
-                        className="h-4 w-4 rounded border-gray-300 accent-[#00A3AD]"
-                      />
-                      <span>Also on Viber</span>
-                    </label>
+                  <div className="space-y-2">
+                    <input
+                      type="tel"
+                      value={secondaryPhone}
+                      onChange={(e) => setSecondaryPhone(e.target.value)}
+                      placeholder="Second spouse phone / mobile (optional)"
+                      className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+                    />
+                    <div className="flex flex-wrap items-center gap-5 text-xs text-[#53565A]/80">
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={secondaryWhatsApp}
+                          onChange={(e) => setSecondaryWhatsApp(e.target.checked)}
+                          className="h-4 w-4 rounded border-gray-300 accent-[#00A3AD]"
+                        />
+                        <span>Also on WhatsApp</span>
+                      </label>
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={secondaryViber}
+                          onChange={(e) => setSecondaryViber(e.target.checked)}
+                          className="h-4 w-4 rounded border-gray-300 accent-[#00A3AD]"
+                        />
+                        <span>Also on Viber</span>
+                      </label>
+                    </div>
                   </div>
+                  <input
+                    type="text"
+                    value={secondaryMessenger}
+                    onChange={(e) => setSecondaryMessenger(e.target.value)}
+                    placeholder="Second spouse Facebook Messenger name (optional)"
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+                  />
                 </div>
-                <input
-                  type="text"
-                  value={secondaryMessenger}
-                  onChange={(e) => setSecondaryMessenger(e.target.value)}
-                  placeholder="Second spouse Facebook Messenger name (optional)"
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
-                />
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </section>
 
         <button
@@ -468,7 +582,7 @@ export default function BookWeekendPublicPage() {
           <p>
             Already part of the WWME DOP community?{' '}
             <Link href="/login" className="font-medium text-[#53565A] underline underline-offset-2 hover:text-[#CB333B]">
-              Sign in
+              Sign in to WWME Web Portal
             </Link>
           </p>
         </div>
