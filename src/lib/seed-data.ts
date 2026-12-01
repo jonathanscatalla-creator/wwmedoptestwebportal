@@ -19,6 +19,7 @@ import type {
   WeekendLedgerEntry,
   WeekendTeamAssignment,
 } from '@/types/communio';
+import { MASTER_DIRECTORY_HISTORICAL_WEEKENDS } from '@/lib/master-directory-seed';
 
 export const SEED_WEEKENDS: WeekendBatch[] = [
   {
@@ -202,6 +203,7 @@ export const SEED_WEEKENDS: WeekendBatch[] = [
     driveFolderId: '1DOP_WWME_MAR19_m3R9',
     driveFolderPath: '/WWME_DOP_Drive/Weekends/Mar_2019/',
   },
+  ...MASTER_DIRECTORY_HISTORICAL_WEEKENDS,
 ];
 
 export const SEED_WEEKEND_TEAMS: WeekendTeamAssignment[] = [
