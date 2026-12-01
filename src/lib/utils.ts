@@ -90,10 +90,30 @@ const MONTH_ABBR = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP
 const MONTH_TITLE = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function formatWeekendName(startDateStr: string): string {
-  const [yearStr = '2027', monthStr = '02'] = startDateStr.split('-');
-  const monthIdx = Math.max(0, Math.min(11, Number(monthStr) - 1));
-  const yy = yearStr.slice(-2);
-  return `WWME DOP ${MONTH_ABBR[monthIdx]} '${yy}`;
+  const trimmed = (startDateStr ?? '').trim();
+  if (!trimmed) return 'WWME DOP Weekend';
+
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})(?:-\d{1,2})?/);
+  if (isoMatch) {
+    const yy = isoMatch[1].slice(-2);
+    const monthIdx = Math.max(0, Math.min(11, Number(isoMatch[2]) - 1));
+    return `WWME DOP ${MONTH_ABBR[monthIdx]} '${yy}`;
+  }
+
+  const monthWordMatch = trimmed.match(
+    /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[\s.-]+(\d{2,4})(.*)$/i
+  );
+  if (monthWordMatch) {
+    const token = monthWordMatch[1].slice(0, 3).toUpperCase();
+    const monthIdx = MONTH_ABBR.indexOf(token);
+    if (monthIdx >= 0) {
+      const yy = monthWordMatch[2].slice(-2);
+      const suffix = monthWordMatch[3].trim();
+      return `WWME DOP ${MONTH_ABBR[monthIdx]} '${yy}${suffix ? ` ${suffix}` : ''}`;
+    }
+  }
+
+  return trimmed;
 }
 
 export function formatWeekendTitleName(startDateStr: string): string {

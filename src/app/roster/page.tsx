@@ -36,11 +36,13 @@ import { formatWeekendName, fuzzyMatch } from '@/lib/utils';
 import type { CommunityProfile, EcclesialMandate } from '@/types/communio';
 
 type LeadershipFilter = 'all' | 'NET' | 'ZET' | 'PILLAR' | 'PIONEER_MEMORIAM';
+type EntityFilter = 'all' | 'couple' | 'clergy_religious';
 
 function MemberRosterVerificationContent() {
   const searchParams = useSearchParams();
   const initialTab = searchParams.get('tab') === 'pending' ? 'pending' : 'approved';
   const [tab, setTab] = useState<'approved' | 'pending'>(initialTab);
+  const [entityFilter, setEntityFilter] = useState<EntityFilter>('all');
   const [leadershipFilter, setLeadershipFilter] = useState<LeadershipFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -77,11 +79,43 @@ function MemberRosterVerificationContent() {
     [communityProfiles]
   );
 
+  const totalApprovedCount = useMemo(
+    () =>
+      communityProfiles.filter(
+        (p) => p.approvalStatus !== 'pending_review' && p.approvalStatus !== 'rejected'
+      ).length,
+    [communityProfiles]
+  );
+
+  const totalCouplesCount = useMemo(
+    () =>
+      communityProfiles.filter(
+        (p) =>
+          p.entityType === 'couple' &&
+          p.approvalStatus !== 'pending_review' &&
+          p.approvalStatus !== 'rejected'
+      ).length,
+    [communityProfiles]
+  );
+
+  const totalClergyCount = useMemo(
+    () =>
+      communityProfiles.filter(
+        (p) =>
+          p.entityType === 'clergy_religious' &&
+          p.approvalStatus !== 'pending_review' &&
+          p.approvalStatus !== 'rejected'
+      ).length,
+    [communityProfiles]
+  );
+
   const approvedProfiles = useMemo(() => {
     return communityProfiles.filter((p) => {
       if (p.approvalStatus === 'pending_review' || p.approvalStatus === 'rejected') {
         return false;
       }
+
+      if (entityFilter !== 'all' && p.entityType !== entityFilter) return false;
 
       const mandates = ecclesialMandates.filter(
         (m) =>
@@ -106,15 +140,38 @@ function MemberRosterVerificationContent() {
               `${ECCLESIAL_POSITION_META[m.position].label} ${m.zoneName} ${m.termLabel}`
           )
           .join(' ');
-        const haystack = `${p.displayName} ${p.homeParish} ${p.vicariate ?? ''} ${
-          p.weekendDate ? formatWeekendName(p.weekendDate) : ''
-        } ${mandateText}`;
+        const haystack = [
+          p.displayName,
+          p.husbandFirstName,
+          p.husbandLastName,
+          p.husbandNickname,
+          p.husbandPhone,
+          p.husbandEmail,
+          p.wifeFirstName,
+          p.wifeLastName,
+          p.wifeNickname,
+          p.wifePhone,
+          p.wifeEmail,
+          p.clergyFullName,
+          p.clergyNickname,
+          p.clergyPhone,
+          p.clergyEmail,
+          p.currentAssignment,
+          p.homeAddress,
+          p.homeParish,
+          p.vicariate,
+          p.weekendDate ? formatWeekendName(p.weekendDate) : '',
+          p.weekendDate,
+          mandateText,
+        ]
+          .filter(Boolean)
+          .join(' ');
         if (!fuzzyMatch(haystack, searchQuery)) return false;
       }
 
       return true;
     });
-  }, [communityProfiles, ecclesialMandates, leadershipFilter, searchQuery]);
+  }, [communityProfiles, ecclesialMandates, entityFilter, leadershipFilter, searchQuery]);
 
   return (
     <div className="space-y-6">
@@ -219,26 +276,58 @@ function MemberRosterVerificationContent() {
         )}
       </div>
 
-      {/* Fuzzy Search Bar (Verified Tab) */}
+      {/* Entity Type Quick Filters & Fuzzy Search Bar (Verified Tab) */}
       {tab === 'approved' && (
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search roster by couple or priest name, parish, NET/ZET/Pillar role, or Weekend..."
-            className="w-full rounded-xl border border-gray-200 bg-white pl-10 pr-9 py-2.5 text-xs shadow-2xs focus:border-[#00A3AD] focus:outline-none"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#CB333B]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'all', label: `All Directory (${totalApprovedCount})` },
+                  { id: 'couple', label: `💑 Couples (${totalCouplesCount})` },
+                  {
+                    id: 'clergy_religious',
+                    label: `✝️ Priests & Religious (${totalClergyCount})`,
+                  },
+                ] as const
+              ).map((ef) => (
+                <button
+                  key={ef.id}
+                  type="button"
+                  onClick={() => setEntityFilter(ef.id)}
+                  className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                    entityFilter === ef.id
+                      ? 'bg-[#00A3AD] text-white'
+                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#00A3AD]/50'
+                  }`}
+                >
+                  {ef.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-[11px] text-[#53565A]/70">
+              Showing <strong>{approvedProfiles.length}</strong> of {totalApprovedCount} Master Directory entries
+            </span>
+          </div>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search roster by couple or priest name, phone, email, address, parish, leadership role, or Weekend..."
+              className="w-full rounded-xl border border-gray-200 bg-white pl-10 pr-9 py-2.5 text-xs shadow-2xs focus:border-[#00A3AD] focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#CB333B]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -387,6 +476,41 @@ function MemberRosterVerificationContent() {
                       ? ` • ${formatWeekendName(p.weekendDate)}`
                       : ''}
                   </p>
+
+                  {/* Concise Directory Contact Details */}
+                  <div className="space-y-0.5 text-[11px] text-[#53565A]/80">
+                    {p.entityType === 'couple' ? (
+                      <>
+                        {(p.husbandPhone || p.wifePhone) && (
+                          <p className="truncate">
+                            📱{' '}
+                            {[
+                              p.husbandPhone && `${p.husbandNickname || 'H'}: ${p.husbandPhone}`,
+                              p.wifePhone && `${p.wifeNickname || 'W'}: ${p.wifePhone}`,
+                            ]
+                              .filter(Boolean)
+                              .join(' • ')}
+                          </p>
+                        )}
+                        {(p.husbandEmail || p.wifeEmail) && (
+                          <p className="truncate">
+                            ✉️ {[p.husbandEmail, p.wifeEmail].filter(Boolean).join(' • ')}
+                          </p>
+                        )}
+                        {p.homeAddress && (
+                          <p className="truncate text-[#53565A]/65">📍 {p.homeAddress}</p>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {p.clergyPhone && <p className="truncate">📱 {p.clergyPhone}</p>}
+                        {p.clergyEmail && <p className="truncate">✉️ {p.clergyEmail}</p>}
+                        {p.currentAssignment && (
+                          <p className="truncate text-[#53565A]/65">⛪ {p.currentAssignment}</p>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
