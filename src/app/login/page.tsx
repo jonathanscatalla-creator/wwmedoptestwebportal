@@ -2,8 +2,20 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
-import { AlertCircle, Crown, Lock, LogIn } from 'lucide-react';
+import { useMemo, useState, type FormEvent } from 'react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Church,
+  Crown,
+  Heart,
+  LogIn,
+  Search,
+  ShieldCheck,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import {
   Badge,
   Button,
@@ -18,20 +30,81 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { getDefaultRouteForRole } from '@/lib/rbac';
-import type { UserRole } from '@/types/communio';
+import { formatWeekendName, fuzzyMatch } from '@/lib/utils';
+import type { CommunityProfile, UserRole } from '@/types/communio';
 
 export default function LoginPage() {
   const router = useRouter();
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const setAuthenticatedSession = useCommunioStore((s) => s.setAuthenticatedSession);
   const verifyLocalRegisteredAccount = useCommunioStore((s) => s.verifyLocalRegisteredAccount);
+  const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const claimAndRegisterExistingProfile = useCommunioStore(
+    (s) => s.claimAndRegisterExistingProfile
+  );
 
+  // Mode: Sign In vs. Register (with Directory Lookup & Claim)
+  const [mode, setMode] = useState<'signin' | 'register'>('signin');
+
+  // Sign-In State
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: FormEvent) => {
+  // Register + Directory Lookup & Claim State
+  const [lookupName, setLookupName] = useState('');
+  const [selectedProfile, setSelectedProfile] = useState<CommunityProfile | null>(null);
+  const [wantsToClaim, setWantsToClaim] = useState(false);
+  const [claimEmail, setClaimEmail] = useState('');
+  const [claimPassword, setClaimPassword] = useState('');
+  const [claimConfirmPassword, setClaimConfirmPassword] = useState('');
+  const [claimConsent, setClaimConsent] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
+
+  const directoryMatches = useMemo(() => {
+    const q = lookupName.trim();
+    if (q.length < 2) return [];
+    return communityProfiles
+      .filter((p) => {
+        if (p.approvalStatus === 'rejected') return false;
+        const haystack = [
+          p.displayName,
+          p.husbandNickname,
+          p.husbandFirstName,
+          p.husbandLastName,
+          p.wifeNickname,
+          p.wifeFirstName,
+          p.wifeLastName,
+          p.clergyNickname,
+          p.clergyFullName,
+          p.religiousTitle,
+          p.husbandEmail,
+          p.wifeEmail,
+          p.clergyEmail,
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return fuzzyMatch(haystack, q);
+      })
+      .slice(0, 6);
+  }, [communityProfiles, lookupName]);
+
+  const handleSelectDirectoryMatch = (profile: CommunityProfile) => {
+    setSelectedProfile(profile);
+    setWantsToClaim(false);
+    setClaimError(null);
+    const defaultEmail =
+      profile.entityType === 'couple'
+        ? profile.husbandEmail || profile.wifeEmail || ''
+        : profile.clergyEmail || '';
+    setClaimEmail(defaultEmail);
+    setClaimPassword('');
+    setClaimConfirmPassword('');
+    setClaimConsent(false);
+  };
+
+  const handleSignInSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
@@ -64,7 +137,7 @@ export default function LoginPage() {
           setError(localCheck.error ?? 'Incorrect password for this account.');
           return;
         }
-        router.push('/');
+        router.push('/member-portal');
         return;
       }
 
@@ -83,8 +156,35 @@ export default function LoginPage() {
     }
   };
 
+  const handleClaimRegisterSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedProfile) return;
+    setClaimError(null);
+
+    if (claimPassword !== claimConfirmPassword) {
+      setClaimError('Passwords do not match. Please re-enter your password.');
+      return;
+    }
+    if (!claimConsent) {
+      setClaimError('Please confirm your RA 10173 Data Privacy consent to continue.');
+      return;
+    }
+
+    const res = claimAndRegisterExistingProfile(selectedProfile.id, {
+      email: claimEmail,
+      password: claimPassword,
+    });
+
+    if (!res.ok) {
+      setClaimError(res.error ?? 'Unable to complete registration.');
+      return;
+    }
+
+    router.push('/my-profile');
+  };
+
   return (
-    <div className="mx-auto max-w-md py-6 space-y-5">
+    <div className="mx-auto max-w-lg py-6 space-y-5">
       <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm text-center">
         <WwmeWatermark className="absolute -right-8 -top-8 h-40 w-40" />
         <img
@@ -95,101 +195,474 @@ export default function LoginPage() {
         <div className="mt-3 flex justify-center">
           <Badge variant="yellow">
             <Crown className="h-3 w-3 text-[#CB333B]" />
-            Diocese of Parañaque Portal Sign-In
+            WWME Diocese of Parañaque Web Portal
           </Badge>
         </div>
         <h1 className="mt-2 font-heading text-xl font-semibold text-[#53565A]">
           Welcome to WWME DOP
         </h1>
         <p className="mt-1 text-xs text-[#53565A]/75">
-          Sign in with your email and password to access the WWME Philippines Web Portal.
+          Sign in with your portal credentials, or register to claim your WWME DOP directory profile.
         </p>
+
+        {/* Sign In vs. Register Segmented Choice */}
+        <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('signin');
+              setError(null);
+            }}
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all ${
+              mode === 'signin'
+                ? 'bg-[#CB333B] text-white shadow-xs'
+                : 'text-[#53565A] hover:bg-white/70'
+            }`}
+          >
+            <LogIn className="h-3.5 w-3.5" />
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('register');
+              setClaimError(null);
+            }}
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all ${
+              mode === 'register'
+                ? 'bg-[#00A3AD] text-white shadow-xs'
+                : 'text-[#53565A] hover:bg-white/70'
+            }`}
+          >
+            <UserPlus className="h-3.5 w-3.5" />
+            Register
+          </button>
+        </div>
       </div>
 
-      <Card accentStrip="red">
-        <CardHeader>
-          <CardTitle>Portal Sign In</CardTitle>
-          <CardDescription>
-            Enter your email address and password to continue directly to the portal.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#CB333B]">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{error}</span>
+      {mode === 'signin' ? (
+        <Card accentStrip="red">
+          <CardHeader>
+            <CardTitle>Portal Sign In</CardTitle>
+            <CardDescription>
+              Enter your email address and password to access the WWME Philippines Web Portal.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSignInSubmit} className="space-y-4">
+              {error && (
+                <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#CB333B]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-[#53565A]">
+                  Email Address (Username)
+                </label>
+                <Input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email address"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-[#53565A]">Password</label>
+                <Input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                />
+              </div>
+
+              <Button type="submit" variant="primary" disabled={submitting} className="w-full">
+                <LogIn className="h-4 w-4" />
+                {submitting ? 'Verifying...' : 'Sign In'}
+              </Button>
+            </form>
+
+            <p className="mt-3 text-center text-[11px] text-[#53565A]/75">
+              By signing in, you agree to our{' '}
+              <button
+                type="button"
+                onClick={openPrivacyModal}
+                className="cursor-pointer font-semibold text-[#CB333B] underline underline-offset-2 hover:text-[#a82830]"
+              >
+                Privacy Notice
+              </button>{' '}
+              •{' '}
+              <a
+                href="https://privacy.gov.ph/data-privacy-act/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#007a82] underline underline-offset-2 hover:text-[#CB333B]"
+              >
+                RA 10173 (Data Privacy Act) ↗
+              </a>
+              .
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card accentStrip="teal">
+          <CardHeader>
+            <CardTitle>Register for the WWME Web Portal</CardTitle>
+            <CardDescription>
+              First, enter your Couple Name or Priest / Religious Name so we can check if your details are already in our WWME DOP Master Directory.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* Step 1: Directory Lookup by Couple Name or Priest/Religious Name */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-[#53565A]">
+                Couple Name or Priest / Religious Name
+              </label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  value={lookupName}
+                  onChange={(e) => {
+                    setLookupName(e.target.value);
+                    setSelectedProfile(null);
+                    setWantsToClaim(false);
+                    setClaimError(null);
+                  }}
+                  placeholder="e.g., Dado & Cory Hipolito, Jonathan & Eden, Fr. Edgar Moron..."
+                  className="pl-9 pr-8"
+                />
+                {lookupName && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLookupName('');
+                      setSelectedProfile(null);
+                      setWantsToClaim(false);
+                    }}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#CB333B]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Matching Directory Entries List */}
+            {!selectedProfile && lookupName.trim().length >= 2 && (
+              <div className="space-y-2">
+                {directoryMatches.length > 0 ? (
+                  <>
+                    <p className="text-[11px] font-semibold text-[#007a82]">
+                      We found {directoryMatches.length} matching{' '}
+                      {directoryMatches.length === 1 ? 'entry' : 'entries'} in the WWME DOP Master Directory — click yours to review and claim:
+                    </p>
+                    <div className="space-y-2">
+                      {directoryMatches.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => handleSelectDirectoryMatch(p)}
+                          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3 text-left transition-colors hover:border-[#00A3AD] hover:bg-white"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              {p.entityType === 'couple' ? (
+                                <Heart className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                              ) : (
+                                <Church className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
+                              )}
+                              <span className="font-heading text-sm font-semibold text-[#53565A] truncate">
+                                {p.displayName}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-[11px] text-[#53565A]/75 truncate">
+                              {p.entityType === 'couple' ? 'Married Couple' : 'Priest / Religious'}
+                              {p.weekendDate ? ` • ${formatWeekendName(p.weekendDate)}` : ''}
+                              {p.homeParish ? ` • ${p.homeParish}` : ''}
+                            </p>
+                          </div>
+                          <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#00A3AD]/10 px-2.5 py-1 text-[11px] font-semibold text-[#007a82]">
+                            Review Info
+                            <ArrowRight className="h-3 w-3" />
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-[#FAFAF8] p-4 text-center space-y-2.5">
+                    <p className="text-xs text-[#53565A]">
+                      We didn&apos;t find an existing directory entry for{' '}
+                      <strong>“{lookupName.trim()}”</strong> yet.
+                    </p>
+                    <Link
+                      href="/register"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#CB333B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#a82830] transition-colors"
+                    >
+                      Continue to New Member Registration
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                )}
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[#53565A]">Email Address (Username)</label>
-              <Input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email address"
-              />
-            </div>
+            {/* Step 2: Present Existing Directory Info & Ask if They Want to Claim It */}
+            {selectedProfile && (
+              <div className="rounded-2xl border border-[#00A3AD]/40 bg-[#00A3AD]/[0.04] p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <Badge variant="teal">Found in WWME DOP Master Directory</Badge>
+                    <h3 className="mt-1.5 font-heading text-base font-semibold text-[#53565A]">
+                      {selectedProfile.displayName}
+                    </h3>
+                    <p className="text-[11px] text-[#53565A]/75">
+                      {selectedProfile.entityType === 'couple'
+                        ? 'Married Couple'
+                        : 'Priest / Religious'}
+                      {selectedProfile.weekendDate
+                        ? ` • ${formatWeekendName(selectedProfile.weekendDate)}`
+                        : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedProfile(null);
+                      setWantsToClaim(false);
+                    }}
+                    className="rounded-lg p-1 text-slate-400 hover:bg-white hover:text-[#CB333B]"
+                    title="Choose a different entry"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[#53565A]">Password</label>
-              <Input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-              />
-            </div>
+                {/* Summary of Info on File */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs space-y-1.5 text-[#53565A]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Information Currently on File
+                  </p>
+                  {selectedProfile.entityType === 'couple' ? (
+                    <>
+                      {(selectedProfile.husbandFirstName || selectedProfile.husbandLastName) && (
+                        <p>
+                          <strong>Husband:</strong>{' '}
+                          {[selectedProfile.husbandFirstName, selectedProfile.husbandLastName]
+                            .filter(Boolean)
+                            .join(' ')}
+                          {selectedProfile.husbandNickname
+                            ? ` (${selectedProfile.husbandNickname})`
+                            : ''}
+                        </p>
+                      )}
+                      {(selectedProfile.wifeFirstName || selectedProfile.wifeLastName) && (
+                        <p>
+                          <strong>Wife:</strong>{' '}
+                          {[selectedProfile.wifeFirstName, selectedProfile.wifeLastName]
+                            .filter(Boolean)
+                            .join(' ')}
+                          {selectedProfile.wifeNickname
+                            ? ` (${selectedProfile.wifeNickname})`
+                            : ''}
+                        </p>
+                      )}
+                      {(selectedProfile.husbandPhone || selectedProfile.wifePhone) && (
+                        <p>
+                          <strong>Mobile:</strong>{' '}
+                          {[selectedProfile.husbandPhone, selectedProfile.wifePhone]
+                            .filter(Boolean)
+                            .join(' / ')}
+                        </p>
+                      )}
+                      {(selectedProfile.husbandEmail || selectedProfile.wifeEmail) && (
+                        <p>
+                          <strong>Email:</strong>{' '}
+                          {[selectedProfile.husbandEmail, selectedProfile.wifeEmail]
+                            .filter(Boolean)
+                            .join(' / ')}
+                        </p>
+                      )}
+                      {(selectedProfile.churchWeddingDate || selectedProfile.civilWeddingDate) && (
+                        <p>
+                          <strong>Wedding Anniversary:</strong>{' '}
+                          {selectedProfile.churchWeddingDate || selectedProfile.civilWeddingDate}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {selectedProfile.clergyFullName && (
+                        <p>
+                          <strong>Name:</strong> {selectedProfile.religiousTitle ?? ''}{' '}
+                          {selectedProfile.clergyFullName}
+                        </p>
+                      )}
+                      {selectedProfile.religiousOrder && (
+                        <p>
+                          <strong>Diocese / Congregation:</strong> {selectedProfile.religiousOrder}
+                        </p>
+                      )}
+                      {selectedProfile.clergyPhone && (
+                        <p>
+                          <strong>Mobile:</strong> {selectedProfile.clergyPhone}
+                        </p>
+                      )}
+                      {selectedProfile.clergyEmail && (
+                        <p>
+                          <strong>Email:</strong> {selectedProfile.clergyEmail}
+                        </p>
+                      )}
+                      {selectedProfile.ordinationOrProfessionDate && (
+                        <p>
+                          <strong>Ordination / Vows:</strong>{' '}
+                          {selectedProfile.ordinationOrProfessionDate}
+                        </p>
+                      )}
+                    </>
+                  )}
+                  {selectedProfile.originalWeekendVenue && (
+                    <p>
+                      <strong>Original Weekend Venue:</strong>{' '}
+                      {selectedProfile.originalWeekendVenue}
+                    </p>
+                  )}
+                  {selectedProfile.homeAddress && (
+                    <p>
+                      <strong>Address / City:</strong> {selectedProfile.homeAddress}
+                    </p>
+                  )}
+                  <p>
+                    <strong>Parish / Diocese:</strong> {selectedProfile.homeParish}
+                  </p>
+                </div>
 
-            <Button type="submit" variant="primary" disabled={submitting} className="w-full">
-              <LogIn className="h-4 w-4" />
-              {submitting ? 'Verifying...' : 'Continue'}
-            </Button>
-          </form>
+                {!wantsToClaim ? (
+                  <div className="space-y-2 pt-1">
+                    <p className="text-xs font-semibold text-[#53565A]">
+                      Is this you? Would you like to claim this information as you register?
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <Button
+                        type="button"
+                        variant="teal"
+                        onClick={() => setWantsToClaim(true)}
+                        className="flex-1"
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        Yes, Claim This Info &amp; Register
+                      </Button>
+                      <Link
+                        href="/register"
+                        className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
+                      >
+                        Not Me — Register Fresh
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={handleClaimRegisterSubmit} className="space-y-3 border-t border-[#00A3AD]/20 pt-3">
+                    <p className="text-xs font-semibold text-[#007a82]">
+                      Create your portal login to claim {selectedProfile.displayName}
+                    </p>
+                    {claimError && (
+                      <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-[#CB333B]">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>{claimError}</span>
+                      </div>
+                    )}
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#53565A]">
+                        Portal Email Address *
+                      </label>
+                      <Input
+                        type="email"
+                        required
+                        value={claimEmail}
+                        onChange={(e) => setClaimEmail(e.target.value)}
+                        placeholder="you@example.com"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-[#53565A]">
+                          Create Password *
+                        </label>
+                        <Input
+                          type="password"
+                          required
+                          minLength={6}
+                          value={claimPassword}
+                          onChange={(e) => setClaimPassword(e.target.value)}
+                          placeholder="Min. 6 characters"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-[#53565A]">
+                          Confirm Password *
+                        </label>
+                        <Input
+                          type="password"
+                          required
+                          minLength={6}
+                          value={claimConfirmPassword}
+                          onChange={(e) => setClaimConfirmPassword(e.target.value)}
+                          placeholder="Re-enter password"
+                        />
+                      </div>
+                    </div>
+                    <label className="flex items-start gap-2 text-[11px] text-[#53565A] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={claimConsent}
+                        onChange={(e) => setClaimConsent(e.target.checked)}
+                        className="mt-0.5 h-3.5 w-3.5 accent-[#00A3AD]"
+                      />
+                      <span>
+                        I confirm this is my WWME DOP profile and give consent under{' '}
+                        <strong>RA 10173 (Data Privacy Act)</strong> to manage my details in the portal.
+                      </span>
+                    </label>
+                    <Button type="submit" variant="teal" className="w-full">
+                      <ShieldCheck className="h-4 w-4" />
+                      Claim Profile &amp; Complete Registration
+                    </Button>
+                  </form>
+                )}
+              </div>
+            )}
 
-          <p className="mt-3 text-center text-[11px] text-[#53565A]/75">
-            By signing in, you agree to our{' '}
-            <button
-              type="button"
-              onClick={openPrivacyModal}
-              className="cursor-pointer font-semibold text-[#CB333B] underline underline-offset-2 hover:text-[#a82830]"
-            >
-              Privacy Notice
-            </button>{' '}
-            •{' '}
-            <a
-              href="https://privacy.gov.ph/data-privacy-act/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-[#007a82] underline underline-offset-2 hover:text-[#CB333B]"
-            >
-              RA 10173 (Data Privacy Act) ↗
-            </a>
-            .
-          </p>
+            {/* Direct Link if They Prefer Full Registration Form */}
+            {!selectedProfile && (
+              <div className="border-t border-gray-100 pt-3 flex items-center justify-between text-xs">
+                <span className="text-[#53565A]/70">Not in the directory yet?</span>
+                <Link
+                  href="/register"
+                  className="font-semibold text-[#CB333B] hover:underline"
+                >
+                  Open Full Registration Form →
+                </Link>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
-          <div className="mt-4 space-y-3 border-t border-gray-100 pt-4 text-xs">
-            <Link
-              href="/apply"
-              className="flex w-full items-center justify-center rounded-full border border-[#CB333B]/35 bg-[#CB333B]/[0.05] px-4 py-2.5 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
-            >
-              Interested in attending a Weekend? Book Your Weekend (No Login Needed) →
-            </Link>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Link href="/register" className="font-semibold text-[#53565A] hover:text-[#CB333B] hover:underline">
-                New Couple / Clergy? Register →
-              </Link>
-              <Link href="/claim" className="inline-flex items-center gap-1 font-medium text-[#00A3AD] hover:underline">
-                <Lock className="h-3 w-3" />
-                Claim Pre-Registered Entry
-              </Link>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Footer Link to Public Weekend Booking */}
+      <div className="text-center">
+        <Link
+          href="/apply"
+          className="inline-flex items-center justify-center rounded-full border border-[#CB333B]/35 bg-[#CB333B]/[0.05] px-4 py-2 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
+        >
+          Interested in attending a Weekend? Book Your Weekend (No Login Needed) →
+        </Link>
+      </div>
     </div>
   );
 }

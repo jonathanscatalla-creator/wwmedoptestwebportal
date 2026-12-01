@@ -534,6 +534,10 @@ interface CommunioState {
     profile: Omit<CommunityProfile, 'id' | 'updatedAt' | 'approvalStatus'>,
     credentials: { email: string; password: string }
   ) => { ok: boolean; profileId?: string; error?: string };
+  claimAndRegisterExistingProfile: (
+    profileId: string,
+    credentials: { email: string; password: string }
+  ) => { ok: boolean; error?: string };
   approvePendingProfile: (id: string) => void;
   rejectPendingProfile: (id: string) => void;
 
@@ -2619,6 +2623,57 @@ export const useCommunioStore = create<CommunioState>()(
           ],
         }));
         return { ok: true, profileId };
+      },
+      claimAndRegisterExistingProfile: (profileId, credentials) => {
+        const normalizedEmail = credentials.email.trim().toLowerCase();
+        if (!normalizedEmail || !normalizedEmail.includes('@')) {
+          return { ok: false, error: 'Please enter a valid email address.' };
+        }
+        if (credentials.password.length < 6) {
+          return { ok: false, error: 'Please choose a password with at least 6 characters.' };
+        }
+        const exists = get().registeredAccounts.some(
+          (a) => a.email.toLowerCase() === normalizedEmail
+        );
+        if (exists) {
+          return {
+            ok: false,
+            error: 'An account with this email address is already registered. Please sign in instead.',
+          };
+        }
+        const nowIso = new Date().toISOString();
+        set((state) => ({
+          isAuthenticated: true,
+          authEmail: normalizedEmail,
+          authenticatedRole: 'encountered_member',
+          activeRole: 'encountered_member',
+          claimedProfileId: profileId,
+          communityProfiles: state.communityProfiles.map((p) =>
+            p.id === profileId
+              ? {
+                  ...p,
+                  isClaimed: true,
+                  claimedByUserId: `usr-claimed-${profileId}`,
+                  claimedAt: nowIso,
+                  consentGiven: true,
+                  consentTimestamp: nowIso,
+                  claimToken: undefined,
+                  claimTokenExpiresAt: undefined,
+                  updatedAt: nowIso.slice(0, 10),
+                }
+              : p
+          ),
+          registeredAccounts: [
+            ...state.registeredAccounts,
+            {
+              email: normalizedEmail,
+              password: credentials.password,
+              profileId,
+              role: 'encountered_member',
+            },
+          ],
+        }));
+        return { ok: true };
       },
       approvePendingProfile: (id) =>
         set((state) => ({
