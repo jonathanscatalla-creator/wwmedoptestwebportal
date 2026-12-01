@@ -1,0 +1,69 @@
+import { NextResponse } from 'next/server';
+import {
+  appendAuditLogToSheet,
+  appendClergyRegistrationToSheet,
+  appendCoupleRegistrationToSheet,
+  getSheetsConfig,
+} from '@/lib/google-sheets-server';
+
+/**
+ * POST /api/sheets/registrations
+ * Appends a public Weekend Registration row into Couple_Registrations or Clergy_Registrations
+ * in the WWME DOP Master Directory Google Sheet and writes a SHA-256 hash-chained Audit_Logs entry.
+ */
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json()) as {
+      applicantType?: 'couple' | 'clergy_religious';
+      registrationId?: string;
+      weekendId?: string;
+      changedBy?: string;
+      rowValues?: string[];
+      recordSummary?: Record<string, unknown>;
+    };
+
+    const { isConfigured, spreadsheetId } = getSheetsConfig();
+    if (!body.applicantType || !body.registrationId || !Array.isArray(body.rowValues)) {
+      return NextResponse.json({ ok: false, error: 'Invalid registration payload.' }, { status: 400 });
+    }
+
+    if (!isConfigured) {
+      return NextResponse.json({
+        ok: true,
+        synced: false,
+        spreadsheetId,
+        mode: 'local_pwa_chain',
+      });
+    }
+
+    const tabName =
+      body.applicantType === 'couple' ? 'Couple_Registrations' : 'Clergy_Registrations';
+    const appended =
+      body.applicantType === 'couple'
+        ? await appendCoupleRegistrationToSheet(body.rowValues)
+        : await appendClergyRegistrationToSheet(body.rowValues);
+
+    const auditRecord = await appendAuditLogToSheet({
+      tab_name: tabName,
+      record_id: body.registrationId,
+      parent_record_id: body.weekendId ?? null,
+      action: 'CREATE',
+      changed_by: body.changedBy || 'public_applicant',
+      old_data: null,
+      new_data: body.recordSummary ?? { registration_id: body.registrationId },
+    });
+
+    return NextResponse.json({
+      ok: true,
+      synced: Boolean(appended),
+      tabName,
+      spreadsheetId,
+      auditRecord,
+    });
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: 'Failed to sync registration to WWME DOP Master Directory.' },
+      { status: 500 }
+    );
+  }
+}

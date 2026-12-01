@@ -45,6 +45,64 @@ export const REQUIRED_TABS: Record<string, string[]> = {
     'prev_hash',
     'record_hash',
   ],
+  Couple_Registrations: [
+    'registration_id',
+    'submitted_at',
+    'consent_given',
+    'consent_filler_name',
+    'discovered_how',
+    'weekend_id',
+    'weekend_code',
+    'conducted_mode',
+    'status',
+    'wedding_anniversary',
+    'city_of_residence',
+    'husband_full_name',
+    'husband_nickname',
+    'husband_religion',
+    'husband_birthyear_or_bday',
+    'husband_org_affiliation',
+    'husband_email',
+    'husband_mobile',
+    'husband_whatsapp',
+    'husband_viber',
+    'husband_messenger',
+    'wife_full_name',
+    'wife_nickname',
+    'wife_religion',
+    'wife_birthyear_or_bday',
+    'wife_org_affiliation',
+    'wife_email',
+    'wife_mobile',
+    'wife_whatsapp',
+    'wife_viber',
+    'wife_messenger',
+    'reservation_fee_note',
+  ],
+  Clergy_Registrations: [
+    'registration_id',
+    'submitted_at',
+    'consent_given',
+    'consent_filler_name',
+    'discovered_how',
+    'weekend_id',
+    'weekend_code',
+    'conducted_mode',
+    'vocation_status',
+    'ordination_or_vows_anniversary',
+    'city_of_residence',
+    'full_name_with_title',
+    'nickname',
+    'religion',
+    'birthyear_or_bday',
+    'congregation_or_org',
+    'email',
+    'mobile',
+    'whatsapp',
+    'viber',
+    'messenger',
+    'reservation_fee_note',
+  ],
 };
 
 function base64UrlEncode(input: string | Buffer): string {
@@ -397,6 +455,34 @@ export async function appendWeekendRosterRowToSheet(row: {
           ],
         ],
       }),
+    }
+  );
+  return Boolean(res);
+}
+
+/**
+ * Appends a consolidated Married Couple Weekend Registration row to Couple_Registrations (A:AF).
+ */
+export async function appendCoupleRegistrationToSheet(rowValues: string[]): Promise<boolean> {
+  const res = await sheetsFetch(
+    `/values/${encodeURIComponent('Couple_Registrations!A:AF')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ values: [rowValues] }),
+    }
+  );
+  return Boolean(res);
+}
+
+/**
+ * Appends a consolidated Priest/Religious Weekend Registration row to Clergy_Registrations (A:V).
+ */
+export async function appendClergyRegistrationToSheet(rowValues: string[]): Promise<boolean> {
+  const res = await sheetsFetch(
+    `/values/${encodeURIComponent('Clergy_Registrations!A:V')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ values: [rowValues] }),
     }
   );
   return Boolean(res);

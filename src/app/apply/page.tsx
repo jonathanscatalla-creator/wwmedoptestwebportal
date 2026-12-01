@@ -273,6 +273,92 @@ export default function BookWeekendPublicPage() {
       roomKeyIssued: false,
     });
 
+    const registrationId = `reg-${Date.now()}`;
+    const submittedAt = new Date().toISOString();
+    const weekendCode = formatWeekendName(selectedWeekend.startDate);
+
+    const rowValues: string[] = isCouple
+      ? [
+          registrationId,
+          submittedAt,
+          'YES (RA 10173)',
+          consentFillerName.trim(),
+          effectiveDiscovery,
+          selectedWeekend.id,
+          weekendCode,
+          selectedModeMeta.label,
+          relationshipStatus,
+          effectiveAnniv,
+          effectiveCity,
+          person1FullName.trim(),
+          person1Nickname.trim(),
+          person1ReligionPreferNot ? PREFER_NOT : person1Religion.trim(),
+          person1BirthPreferNot ? PREFER_NOT : person1Birthyear.trim(),
+          person1OrgPreferNot ? PREFER_NOT : person1Org.trim(),
+          person1Email.trim(),
+          person1Mobile.trim(),
+          person1WhatsApp ? 'Yes' : 'No',
+          person1Viber ? 'Yes' : 'No',
+          person1Messenger.trim(),
+          wifeFullName.trim(),
+          wifeNickname.trim(),
+          wifeReligionPreferNot ? PREFER_NOT : wifeReligion.trim(),
+          wifeBirthPreferNot ? PREFER_NOT : wifeBirthyear.trim(),
+          wifeOrgPreferNot ? PREFER_NOT : wifeOrg.trim(),
+          wifeEmail.trim(),
+          wifeMobile.trim(),
+          wifeWhatsApp ? 'Yes' : 'No',
+          wifeViber ? 'Yes' : 'No',
+          wifeMessenger.trim(),
+          gcashRefNote.trim(),
+        ]
+      : [
+          registrationId,
+          submittedAt,
+          'YES (RA 10173)',
+          consentFillerName.trim(),
+          effectiveDiscovery,
+          selectedWeekend.id,
+          weekendCode,
+          selectedModeMeta.label,
+          relationshipStatus,
+          effectiveAnniv,
+          effectiveCity,
+          person1FullName.trim(),
+          person1Nickname.trim(),
+          person1ReligionPreferNot ? PREFER_NOT : person1Religion.trim(),
+          person1BirthPreferNot ? PREFER_NOT : person1Birthyear.trim(),
+          person1OrgPreferNot ? PREFER_NOT : person1Org.trim(),
+          person1Email.trim(),
+          person1Mobile.trim(),
+          person1WhatsApp ? 'Yes' : 'No',
+          person1Viber ? 'Yes' : 'No',
+          person1Messenger.trim(),
+          gcashRefNote.trim(),
+        ];
+
+    if (typeof window !== 'undefined') {
+      fetch('/api/sheets/registrations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          applicantType,
+          registrationId,
+          weekendId: selectedWeekend.id,
+          changedBy: consentFillerName.trim() || 'public_applicant',
+          rowValues,
+          recordSummary: {
+            registration_id: registrationId,
+            weekend_code: weekendCode,
+            conducted_mode: selectedModeMeta.label,
+            applicant: isCouple
+              ? `${person1FullName.trim()} & ${wifeFullName.trim()}`
+              : person1FullName.trim(),
+          },
+        }),
+      }).catch(() => {});
+    }
+
     setSubmitted(true);
   };
 
