@@ -103,6 +103,16 @@ export const REQUIRED_TABS: Record<string, string[]> = {
     'messenger',
     'reservation_fee_note',
   ],
+  Weekend_Venues: [
+    'venue_id',
+    'venue_name',
+    'venue_type',
+    'address',
+    'city_province',
+    'supported_modes',
+    'overnight_rooms',
+    'notes',
+  ],
 };
 
 function base64UrlEncode(input: string | Buffer): string {

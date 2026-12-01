@@ -31,6 +31,7 @@ import {
   generateModeSchedule,
 } from '@/lib/weekend-modes';
 import { cn, formatWeekendName } from '@/lib/utils';
+import { VenueSelect } from '@/components/weekend/VenueSelect';
 import type { ThreeReSession, WeekendMode } from '@/types/communio';
 
 const ORDERED_MODES: WeekendMode[] = [
@@ -302,34 +303,53 @@ export default function NewMultiModeWeekendPage() {
                 </div>
               )}
 
-              {/* Physical Venue Fields (Hidden for Virtual) */}
+              {/* Physical Venue Menu & Fields (Hidden for Virtual) */}
               {meta.requiresPhysicalVenue && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-3">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-[#53565A]">
-                      {meta.requiresLodging ? 'Retreat House Name' : 'Parish Hall / Venue Name'}
+                      Weekend Venue Menu (★ = Recommended for {meta.label})
                     </label>
-                    <Input
-                      required
+                    <VenueSelect
                       value={venueName}
-                      onChange={(e) => setVenueName(e.target.value)}
-                      placeholder={
-                        meta.requiresLodging
-                          ? 'e.g., San Carlos Pastoral Formation Complex'
-                          : "e.g., St. Andrew's Cathedral Parish Hall"
-                      }
+                      mode={mode}
+                      onSelectVenue={(v) => {
+                        if (!v) return;
+                        setVenueName(v.name);
+                        setVenueAddress(v.address);
+                        if (v.defaultRoomCount) {
+                          setRoomCount(String(v.defaultRoomCount));
+                        }
+                      }}
                     />
                   </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#53565A]">
-                      Venue Address
-                    </label>
-                    <Input
-                      required
-                      value={venueAddress}
-                      onChange={(e) => setVenueAddress(e.target.value)}
-                      placeholder="Complete street, barangay, city"
-                    />
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#53565A]">
+                        {meta.requiresLodging ? 'Retreat House Name' : 'Parish Hall / Venue Name'}
+                      </label>
+                      <Input
+                        required
+                        value={venueName}
+                        onChange={(e) => setVenueName(e.target.value)}
+                        placeholder={
+                          meta.requiresLodging
+                            ? 'e.g., Oasis of Prayer - Retreat House'
+                            : "e.g., St. Andrew's Cathedral Parish Hall"
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#53565A]">
+                        Venue Address
+                      </label>
+                      <Input
+                        required
+                        value={venueAddress}
+                        onChange={(e) => setVenueAddress(e.target.value)}
+                        placeholder="Complete street, barangay, city"
+                      />
+                    </div>
                   </div>
                 </div>
               )}

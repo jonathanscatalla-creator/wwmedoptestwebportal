@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
+import { VenueSelect } from '@/components/weekend/VenueSelect';
 import { formatWeekendName } from '@/lib/utils';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import type {
@@ -528,6 +529,30 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                     required
                   />
                 </div>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Weekend Venue Menu
+                </label>
+                <VenueSelect
+                  value={formState.venueName}
+                  mode={
+                    formState.format === 'Compressed 2-Day'
+                      ? 'live_in_2day'
+                      : formState.format === 'Non-Live-in'
+                      ? 'live_out'
+                      : 'live_in_3day'
+                  }
+                  onSelectVenue={(venue) => {
+                    if (venue) {
+                      setFormState({
+                        ...formState,
+                        venueName: venue.name,
+                        venueAddress: venue.address,
+                      });
+                    }
+                  }}
+                />
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Venue Name *</label>
