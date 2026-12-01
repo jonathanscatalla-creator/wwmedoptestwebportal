@@ -1038,12 +1038,50 @@ export default function BookWeekendPublicPage() {
           </div>
         </section>
 
-        <button
-          type="submit"
-          className="w-full cursor-pointer rounded-full bg-[#CB333B] py-3 text-sm font-medium text-white shadow-xs hover:bg-[#B02A31] transition-colors"
-        >
-          Submit Weekend Registration
-        </button>
+        {(() => {
+          const p1ContactComplete = Boolean(
+            person1Email.trim() && person1Mobile.trim() && person1Messenger.trim()
+          );
+          const wifeContactComplete = Boolean(
+            wifeEmail.trim() && wifeMobile.trim() && wifeMessenger.trim()
+          );
+          const hasRequiredContact = isCouple
+            ? p1ContactComplete || wifeContactComplete
+            : p1ContactComplete;
+          const hasRequiredNames = isCouple
+            ? Boolean(person1FullName.trim() && wifeFullName.trim())
+            : Boolean(person1FullName.trim());
+          const canSubmit = Boolean(
+            consentChecked &&
+              consentFillerName.trim() &&
+              selectedWeekend &&
+              hasRequiredNames &&
+              hasRequiredContact
+          );
+
+          return (
+            <div className="space-y-2">
+              <button
+                type="submit"
+                disabled={!canSubmit}
+                className={
+                  canSubmit
+                    ? 'w-full cursor-pointer rounded-full bg-[#CB333B] py-3 text-sm font-medium text-white shadow-xs hover:bg-[#B02A31] transition-colors'
+                    : 'w-full cursor-not-allowed rounded-full bg-gray-200 py-3 text-sm font-medium text-gray-500 transition-colors'
+                }
+              >
+                Submit Weekend Registration
+              </button>
+              {!canSubmit && (
+                <p className="text-center text-[11px] text-[#53565A]/65">
+                  {isCouple
+                    ? 'Please complete consent, full names for both spouses, and Email, Mobile & Facebook Messenger for at least one spouse to submit.'
+                    : 'Please complete consent, your full name with title, and Email, Mobile & Facebook Messenger to submit.'}
+                </p>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Minimalist Footer */}
         <div className="border-t border-gray-100 pt-4 text-center text-[11px] text-[#53565A]/70 space-y-1.5">
