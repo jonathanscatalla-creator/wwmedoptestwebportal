@@ -49,12 +49,13 @@ export default function MyProfileSelfServicePage() {
     claimedProfiles[0] ??
     null;
 
-  // Couple Name & Contact Fields (independent optional surnames)
+  // Couple Name & Contact Fields (ONLY nicknames are required; everything else is optional)
   const [husbandFirstName, setHusbandFirstName] = useState('');
   const [husbandLastName, setHusbandLastName] = useState('');
   const [husbandNickname, setHusbandNickname] = useState('');
   const [husbandBirthDate, setHusbandBirthDate] = useState('');
   const [husbandPhone, setHusbandPhone] = useState('');
+  const [husbandMessengerName, setHusbandMessengerName] = useState('');
   const [husbandEmail, setHusbandEmail] = useState('');
 
   const [wifeFirstName, setWifeFirstName] = useState('');
@@ -62,19 +63,22 @@ export default function MyProfileSelfServicePage() {
   const [wifeNickname, setWifeNickname] = useState('');
   const [wifeBirthDate, setWifeBirthDate] = useState('');
   const [wifePhone, setWifePhone] = useState('');
+  const [wifeMessengerName, setWifeMessengerName] = useState('');
   const [wifeEmail, setWifeEmail] = useState('');
 
   const [churchWeddingDate, setChurchWeddingDate] = useState('');
   const [civilWeddingDate, setCivilWeddingDate] = useState('');
 
-  // Clergy & Religious Name, Contact & Milestone Fields (optional surname)
+  // Clergy & Religious Name, Contact & Milestone Fields (ONLY preferred nickname is required)
   const [religiousTitle, setReligiousTitle] = useState('');
+  const [clergyNickname, setClergyNickname] = useState('');
   const [clergyFirstName, setClergyFirstName] = useState('');
   const [clergyLastName, setClergyLastName] = useState('');
   const [religiousOrder, setReligiousOrder] = useState('');
   const [clergyBirthDate, setClergyBirthDate] = useState('');
   const [ordinationOrProfessionDate, setOrdinationOrProfessionDate] = useState('');
   const [clergyPhone, setClergyPhone] = useState('');
+  const [clergyMessengerName, setClergyMessengerName] = useState('');
   const [clergyEmail, setClergyEmail] = useState('');
   const [currentAssignment, setCurrentAssignment] = useState('');
 
@@ -95,16 +99,18 @@ export default function MyProfileSelfServicePage() {
     if (!activeProfile) return;
     setHusbandFirstName(activeProfile.husbandFirstName ?? '');
     setHusbandLastName(activeProfile.husbandLastName ?? '');
-    setHusbandNickname(activeProfile.husbandNickname ?? '');
+    setHusbandNickname(activeProfile.husbandNickname ?? activeProfile.husbandFirstName ?? '');
     setHusbandBirthDate(activeProfile.husbandBirthDate ?? '');
     setHusbandPhone(activeProfile.husbandPhone ?? '');
+    setHusbandMessengerName(activeProfile.husbandMessengerName ?? '');
     setHusbandEmail(activeProfile.husbandEmail ?? '');
 
     setWifeFirstName(activeProfile.wifeFirstName ?? '');
     setWifeLastName(activeProfile.wifeLastName ?? '');
-    setWifeNickname(activeProfile.wifeNickname ?? '');
+    setWifeNickname(activeProfile.wifeNickname ?? activeProfile.wifeFirstName ?? '');
     setWifeBirthDate(activeProfile.wifeBirthDate ?? '');
     setWifePhone(activeProfile.wifePhone ?? '');
+    setWifeMessengerName(activeProfile.wifeMessengerName ?? '');
     setWifeEmail(activeProfile.wifeEmail ?? '');
 
     setChurchWeddingDate(activeProfile.churchWeddingDate ?? '');
@@ -120,12 +126,14 @@ export default function MyProfileSelfServicePage() {
       (rawClergyParts.length > 1 ? rawClergyParts[rawClergyParts.length - 1] : '');
 
     setReligiousTitle(activeProfile.religiousTitle ?? '');
+    setClergyNickname(activeProfile.clergyNickname ?? derivedFirst ?? activeProfile.displayName ?? '');
     setClergyFirstName(derivedFirst);
     setClergyLastName(derivedLast);
     setReligiousOrder(activeProfile.religiousOrder ?? '');
     setClergyBirthDate(activeProfile.clergyBirthDate ?? '');
     setOrdinationOrProfessionDate(activeProfile.ordinationOrProfessionDate ?? '');
     setClergyPhone(activeProfile.clergyPhone ?? '');
+    setClergyMessengerName(activeProfile.clergyMessengerName ?? '');
     setClergyEmail(activeProfile.clergyEmail ?? '');
     setCurrentAssignment(activeProfile.currentAssignment ?? '');
 
@@ -168,53 +176,59 @@ export default function MyProfileSelfServicePage() {
   }
 
   const isCouple = activeProfile.entityType === 'couple';
+  const liveDisplayNamePreview = isCouple
+    ? formatCoupleDisplayName({
+        husbandFirstName,
+        husbandNickname,
+        husbandLastName,
+        wifeFirstName,
+        wifeNickname,
+        wifeLastName,
+      })
+    : formatClergyDisplayName({
+        religiousTitle,
+        clergyFirstName: clergyNickname || clergyFirstName,
+        clergyLastName,
+        religiousOrder,
+        fallback: activeProfile.displayName,
+      });
+
   const warmGreetingName = isCouple
     ? formatCoupleName(
-        activeProfile.husbandNickname || activeProfile.husbandFirstName || 'Husband',
-        activeProfile.wifeNickname || activeProfile.wifeFirstName || 'Wife'
+        husbandNickname || activeProfile.husbandNickname || activeProfile.husbandFirstName || 'Husband',
+        wifeNickname || activeProfile.wifeNickname || activeProfile.wifeFirstName || 'Wife'
       )
-    : activeProfile.displayName;
+    : liveDisplayNamePreview;
 
   const handleSave = (e: FormEvent) => {
     e.preventDefault();
-    const updatedDisplayName = isCouple
-      ? formatCoupleDisplayName({
-          husbandFirstName,
-          husbandNickname,
-          husbandLastName,
-          wifeFirstName,
-          wifeNickname,
-          wifeLastName,
-        })
-      : formatClergyDisplayName({
-          religiousTitle,
-          clergyFirstName,
-          clergyLastName,
-          religiousOrder,
-          fallback: activeProfile.displayName,
-        });
+    if (isCouple && (!husbandNickname.trim() || !wifeNickname.trim())) return;
+    if (!isCouple && !clergyNickname.trim()) return;
 
     const combinedClergyFullName = [clergyFirstName.trim(), clergyLastName.trim()]
       .filter(Boolean)
       .join(' ');
 
     updateCommunityProfile(activeProfile.id, {
-      displayName: updatedDisplayName,
+      displayName: liveDisplayNamePreview,
       husbandFirstName: isCouple ? husbandFirstName.trim() || undefined : undefined,
       husbandLastName: isCouple ? husbandLastName.trim() || undefined : undefined,
-      husbandNickname: isCouple ? husbandNickname.trim() || undefined : undefined,
+      husbandNickname: isCouple ? husbandNickname.trim() : undefined,
       husbandBirthDate: isCouple ? husbandBirthDate.trim() || undefined : undefined,
-      husbandPhone: isCouple ? husbandPhone.trim() : undefined,
-      husbandEmail: isCouple ? husbandEmail.trim() : undefined,
+      husbandPhone: isCouple ? husbandPhone.trim() || undefined : undefined,
+      husbandMessengerName: isCouple ? husbandMessengerName.trim() || undefined : undefined,
+      husbandEmail: isCouple ? husbandEmail.trim() || undefined : undefined,
       wifeFirstName: isCouple ? wifeFirstName.trim() || undefined : undefined,
       wifeLastName: isCouple ? wifeLastName.trim() || undefined : undefined,
-      wifeNickname: isCouple ? wifeNickname.trim() || undefined : undefined,
+      wifeNickname: isCouple ? wifeNickname.trim() : undefined,
       wifeBirthDate: isCouple ? wifeBirthDate.trim() || undefined : undefined,
-      wifePhone: isCouple ? wifePhone.trim() : undefined,
-      wifeEmail: isCouple ? wifeEmail.trim() : undefined,
+      wifePhone: isCouple ? wifePhone.trim() || undefined : undefined,
+      wifeMessengerName: isCouple ? wifeMessengerName.trim() || undefined : undefined,
+      wifeEmail: isCouple ? wifeEmail.trim() || undefined : undefined,
       churchWeddingDate: isCouple ? churchWeddingDate.trim() || undefined : undefined,
       civilWeddingDate: isCouple ? civilWeddingDate.trim() || undefined : undefined,
       religiousTitle: !isCouple ? religiousTitle.trim() || undefined : undefined,
+      clergyNickname: !isCouple ? clergyNickname.trim() : undefined,
       clergyFirstName: !isCouple ? clergyFirstName.trim() || undefined : undefined,
       clergyLastName: !isCouple ? clergyLastName.trim() || undefined : undefined,
       clergyFullName: !isCouple ? combinedClergyFullName || undefined : undefined,
@@ -223,15 +237,16 @@ export default function MyProfileSelfServicePage() {
       ordinationOrProfessionDate: !isCouple
         ? ordinationOrProfessionDate.trim() || undefined
         : undefined,
-      clergyPhone: !isCouple ? clergyPhone.trim() : undefined,
-      clergyEmail: !isCouple ? clergyEmail.trim() : undefined,
-      currentAssignment: !isCouple ? currentAssignment.trim() : undefined,
-      homeAddress: homeAddress.trim(),
+      clergyPhone: !isCouple ? clergyPhone.trim() || undefined : undefined,
+      clergyMessengerName: !isCouple ? clergyMessengerName.trim() || undefined : undefined,
+      clergyEmail: !isCouple ? clergyEmail.trim() || undefined : undefined,
+      currentAssignment: !isCouple ? currentAssignment.trim() || undefined : undefined,
+      homeAddress: homeAddress.trim() || undefined,
       homeParish: homeParish.trim(),
       dietaryRestrictions: dietaryRestrictions.trim() || 'None',
       medicalMobilityNotes: medicalMobilityNotes.trim() || 'None',
-      emergencyContactName: emergencyContactName.trim(),
-      emergencyContactPhone: emergencyContactPhone.trim(),
+      emergencyContactName: emergencyContactName.trim() || undefined,
+      emergencyContactPhone: emergencyContactPhone.trim() || undefined,
       directoryOptIn,
       mediaOptIn,
       preferredCalendarProvider,
@@ -266,7 +281,7 @@ export default function MyProfileSelfServicePage() {
               Dearest {warmGreetingName}, welcome to your WWME DOP profile!
             </h1>
             <p className="mt-1 text-sm text-[#53565A]/80">
-              Review and update your contact information, optional celebration dates, care notes, and RA 10173 privacy preferences anytime.
+              Only your preferred {isCouple ? 'nicknames are' : 'nickname is'} required — all other details below are completely optional.
             </p>
           </div>
           {claimedProfiles.length > 1 && (
@@ -342,19 +357,58 @@ export default function MyProfileSelfServicePage() {
             </CardTitle>
             <CardDescription>
               {isCouple
-                ? 'Surnames are optional and entered separately — we never assume both spouses share the same surname.'
-                : 'Surname and congregation/order are optional; share only what you prefer for the community directory.'}
+                ? 'Only your nicknames are required. Government names, surnames, and contact details are optional.'
+                : 'Only your preferred nickname is required. Government name, surname, and contact details are optional.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
+            {/* Nickname & Display Name Explanation Banner */}
+            <div className="rounded-xl border border-[#CB333B]/25 bg-[#CB333B]/[0.04] p-4 space-y-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-[#CB333B] flex items-center gap-1.5">
+                  <Heart className="h-3.5 w-3.5 fill-[#CB333B]" />
+                  {isCouple
+                    ? 'Only Your Nicknames Are Required'
+                    : 'Only Your Preferred Nickname Is Required'}
+                </p>
+                <span className="rounded-full bg-white border border-[#CB333B]/25 px-3 py-0.5 text-[11px] font-semibold text-[#53565A]">
+                  Displayed as: <strong className="text-[#CB333B]">{liveDisplayNamePreview}</strong>
+                </span>
+              </div>
+              <p className="text-[11px] leading-relaxed text-[#53565A]/85">
+                {isCouple
+                  ? 'Your nicknames are what you will be known by in the WWME community and how your couple name will be displayed across the portal. Your government/legal names, surnames (which are never assumed to be the husband’s surname), and everything else on this page are completely optional.'
+                  : 'Your preferred nickname is what you will be known by in the WWME community and how your name will be displayed across the portal. Your government/legal name, surname, title, congregation/order, and everything else on this page are completely optional.'}
+              </p>
+            </div>
+
+            {/* Optional Contact Details Notice */}
+            <div className="rounded-xl border border-[#00A3AD]/30 bg-[#00A3AD]/[0.05] px-4 py-3 text-[11px] text-[#005f66] leading-relaxed">
+              <strong className="font-semibold">Contact Details (Optional):</strong> Your phone
+              number, Facebook Messenger name, and email address will be used by WWME DOP solely to
+              contact you for community gatherings, Love Circle fellowship, and pastoral updates —
+              all contact fields are optional.
+            </div>
+
             {isCouple ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2.5 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#CB333B]">
                     Husband
                   </p>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-[#CB333B]">
+                      Preferred Nickname * (Required)
+                    </label>
+                    <Input
+                      required
+                      placeholder="Nickname (how you will be known) *"
+                      value={husbandNickname}
+                      onChange={(e) => setHusbandNickname(e.target.value)}
+                    />
+                  </div>
                   <Input
-                    placeholder="First / Given Name"
+                    placeholder="Government / First Name (Optional)"
                     value={husbandFirstName}
                     onChange={(e) => setHusbandFirstName(e.target.value)}
                   />
@@ -364,18 +418,18 @@ export default function MyProfileSelfServicePage() {
                     onChange={(e) => setHusbandLastName(e.target.value)}
                   />
                   <Input
-                    placeholder="Preferred Nickname (Nametag)"
-                    value={husbandNickname}
-                    onChange={(e) => setHusbandNickname(e.target.value)}
-                  />
-                  <Input
-                    placeholder="Mobile Number"
+                    placeholder="Phone / Mobile Number (Optional)"
                     value={husbandPhone}
                     onChange={(e) => setHusbandPhone(e.target.value)}
                   />
                   <Input
+                    placeholder="Facebook Messenger Name (Optional)"
+                    value={husbandMessengerName}
+                    onChange={(e) => setHusbandMessengerName(e.target.value)}
+                  />
+                  <Input
                     type="email"
-                    placeholder="Email Address"
+                    placeholder="Email Address (Optional)"
                     value={husbandEmail}
                     onChange={(e) => setHusbandEmail(e.target.value)}
                   />
@@ -384,8 +438,19 @@ export default function MyProfileSelfServicePage() {
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#9A7000]">
                     Wife
                   </p>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-[#9A7000]">
+                      Preferred Nickname * (Required)
+                    </label>
+                    <Input
+                      required
+                      placeholder="Nickname (how you will be known) *"
+                      value={wifeNickname}
+                      onChange={(e) => setWifeNickname(e.target.value)}
+                    />
+                  </div>
                   <Input
-                    placeholder="First / Given Name"
+                    placeholder="Government / First Name (Optional)"
                     value={wifeFirstName}
                     onChange={(e) => setWifeFirstName(e.target.value)}
                   />
@@ -395,18 +460,18 @@ export default function MyProfileSelfServicePage() {
                     onChange={(e) => setWifeLastName(e.target.value)}
                   />
                   <Input
-                    placeholder="Preferred Nickname (Nametag)"
-                    value={wifeNickname}
-                    onChange={(e) => setWifeNickname(e.target.value)}
-                  />
-                  <Input
-                    placeholder="Mobile Number"
+                    placeholder="Phone / Mobile Number (Optional)"
                     value={wifePhone}
                     onChange={(e) => setWifePhone(e.target.value)}
                   />
                   <Input
+                    placeholder="Facebook Messenger Name (Optional)"
+                    value={wifeMessengerName}
+                    onChange={(e) => setWifeMessengerName(e.target.value)}
+                  />
+                  <Input
                     type="email"
-                    placeholder="Email Address"
+                    placeholder="Email Address (Optional)"
                     value={wifeEmail}
                     onChange={(e) => setWifeEmail(e.target.value)}
                   />
@@ -414,9 +479,20 @@ export default function MyProfileSelfServicePage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="text-xs font-semibold text-[#CB333B]">
+                    Preferred Nickname / Name * (Required — how you will be known)
+                  </label>
+                  <Input
+                    required
+                    placeholder="e.g., Paolo, Rolly, or Sr. Tess *"
+                    value={clergyNickname}
+                    onChange={(e) => setClergyNickname(e.target.value)}
+                  />
+                </div>
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-[#53565A]">
-                    Title (Optional)
+                    Title <span className="font-normal text-[#53565A]/60">(Optional)</span>
                   </label>
                   <Input
                     placeholder="e.g., Rev. Fr., Msgr., Sr., Bro."
@@ -426,10 +502,10 @@ export default function MyProfileSelfServicePage() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-[#53565A]">
-                    Given / Religious Name
+                    Government / Legal Given Name <span className="font-normal text-[#53565A]/60">(Optional)</span>
                   </label>
                   <Input
-                    placeholder="e.g., Paolo or Maria Teresa"
+                    placeholder="e.g., Paolo or Maria Teresa (optional)"
                     value={clergyFirstName}
                     onChange={(e) => setClergyFirstName(e.target.value)}
                   />
@@ -455,28 +531,42 @@ export default function MyProfileSelfServicePage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#53565A]">Mobile Number</label>
+                  <label className="text-xs font-semibold text-[#53565A]">
+                    Phone / Mobile Number <span className="font-normal text-[#53565A]/60">(Optional)</span>
+                  </label>
                   <Input
-                    placeholder="Mobile"
+                    placeholder="Mobile (optional)"
                     value={clergyPhone}
                     onChange={(e) => setClergyPhone(e.target.value)}
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#53565A]">Email Address</label>
+                  <label className="text-xs font-semibold text-[#53565A]">
+                    Facebook Messenger Name <span className="font-normal text-[#53565A]/60">(Optional)</span>
+                  </label>
+                  <Input
+                    placeholder="Facebook Messenger name (optional)"
+                    value={clergyMessengerName}
+                    onChange={(e) => setClergyMessengerName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#53565A]">
+                    Email Address <span className="font-normal text-[#53565A]/60">(Optional)</span>
+                  </label>
                   <Input
                     type="email"
-                    placeholder="Email"
+                    placeholder="Email (optional)"
                     value={clergyEmail}
                     onChange={(e) => setClergyEmail(e.target.value)}
                   />
                 </div>
-                <div className="sm:col-span-2 space-y-1">
+                <div className="space-y-1">
                   <label className="text-xs font-semibold text-[#53565A]">
-                    Current Parish / Convent / Ministry Assignment
+                    Current Parish / Convent Assignment <span className="font-normal text-[#53565A]/60">(Optional)</span>
                   </label>
                   <Input
-                    placeholder="Current Parish / Convent Assignment"
+                    placeholder="Current Parish / Convent Assignment (optional)"
                     value={currentAssignment}
                     onChange={(e) => setCurrentAssignment(e.target.value)}
                   />

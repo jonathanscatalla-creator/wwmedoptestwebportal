@@ -555,6 +555,7 @@ export interface CommunityProfile {
   husbandNickname?: string;
   husbandBirthDate?: string; // Optional; supports fuzzy dates (e.g., "June 14", "Jun 1980", "1980-06-14")
   husbandPhone?: string;
+  husbandMessengerName?: string; // Optional Facebook Messenger name
   husbandEmail?: string;
 
   wifeFirstName?: string;
@@ -563,6 +564,7 @@ export interface CommunityProfile {
   wifeNickname?: string;
   wifeBirthDate?: string; // Optional; supports fuzzy dates
   wifePhone?: string;
+  wifeMessengerName?: string; // Optional Facebook Messenger name
   wifeEmail?: string;
 
   civilWeddingDate?: string;
@@ -572,11 +574,13 @@ export interface CommunityProfile {
   religiousTitle?: string;
   religiousVocation?: ReligiousVocation;
   religiousOrder?: string;
+  clergyNickname?: string; // Preferred name / nickname
   clergyFirstName?: string;
   clergyLastName?: string; // Optional surname
   clergyFullName?: string;
   clergyBirthDate?: string; // Optional; supports fuzzy dates
   clergyPhone?: string;
+  clergyMessengerName?: string; // Optional Facebook Messenger name
   clergyEmail?: string;
   ordinationOrProfessionDate?: string;
   currentAssignment?: string;
