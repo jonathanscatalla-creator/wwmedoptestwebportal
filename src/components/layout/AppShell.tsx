@@ -354,9 +354,29 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </label>
                       <select
                         id="header-role-switcher"
-                        value={activeRole}
+                        value={
+                          accessTier === 'zet' &&
+                          ['/roster', '/weekend-scheduler', '/zet-approvals', '/safeguarding', '/audit-log'].some(
+                            (r) => pathname.startsWith(r)
+                          )
+                            ? `route:${
+                                ['/roster', '/weekend-scheduler', '/zet-approvals', '/safeguarding', '/audit-log'].find(
+                                  (r) => pathname.startsWith(r)
+                                )
+                              }`
+                            : activeRole
+                        }
                         onChange={(e) => {
-                          const nextRole = e.target.value as UserRole;
+                          const val = e.target.value;
+                          if (val.startsWith('route:')) {
+                            const targetRoute = val.slice('route:'.length);
+                            if (activeRole !== authenticatedRole) {
+                              setActiveRole(authenticatedRole);
+                            }
+                            router.push(targetRoute);
+                            return;
+                          }
+                          const nextRole = val as UserRole;
                           if (!switchableRoles.includes(nextRole)) return;
                           setActiveRole(nextRole);
                           router.push(getDefaultRouteForRole(nextRole));
@@ -379,6 +399,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                                   {r === 'zet_couple' ? '👑 ' : ''}View: {ROLE_METADATA[r].label}
                                 </option>
                               ))}
+                          </optgroup>
+                        )}
+                        {authenticatedTier === 'zet' && (
+                          <optgroup label="ZET Modules & Directory">
+                            <option value="route:/roster">Community Roster &amp; Directory</option>
+                            <option value="route:/weekend-scheduler">Weekend Scheduler</option>
+                            <option value="route:/zet-approvals">
+                              ZET Approvals{pendingZetApprovalsCount > 0 ? ` (${pendingZetApprovalsCount})` : ''}
+                            </option>
+                            <option value="route:/safeguarding">Safeguarding Vault</option>
+                            <option value="route:/audit-log">Audit Log</option>
                           </optgroup>
                         )}
                         <optgroup label="The Four Pillars">
@@ -441,8 +472,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </div>
 
-        {/* Row 2: Dedicated Full-Width Navigation Tab Bar (all Pillar & Portal tabs unobstructed on every screen size) */}
-        {showPortalChrome && (
+        {/* Row 2: Dedicated Full-Width Navigation Tab Bar (hidden for ZET view — ZET switches via dropdown only) */}
+        {showPortalChrome && accessTier !== 'zet' && (
           <div
             className={cn(
               visibleNavItems.length <= 5 && 'hidden sm:block',
@@ -589,7 +620,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </footer>
 
       {/* Narrow Phone / Cover-Screen Sticky Bottom Navigation (< sm) */}
-      {showPortalChrome && (
+      {showPortalChrome && accessTier !== 'zet' && (
         <nav
           aria-label="Mobile Bottom Navigation"
           className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-gray-100 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-md safe-pb sm:hidden"
