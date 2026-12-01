@@ -11,6 +11,7 @@ import {
   Clock,
   Crown,
   FileText,
+  Lock,
   Mail,
   MessageSquarePlus,
   Plus,
@@ -124,11 +125,12 @@ function WeekendAdminReportContent() {
   const normalizeReportForWeekend = (
     report: Omit<WeekendAdminReport, 'id' | 'updatedAt'> & { id?: string }
   ) => {
-    const mode = report.weekendMode ?? resolveWeekendMode(selectedWeekend);
+    const mode = resolveWeekendMode(selectedWeekend);
+    const derived = deriveModalityFromWeekendMode(mode);
     return {
       ...report,
-      weekendMode: mode,
-      durations: buildDurationsForMode(mode, report.durations),
+      ...derived,
+      durations: buildDurationsForMode(mode, report.durations, selectedWeekend?.sessionDates),
     };
   };
 
@@ -310,19 +312,10 @@ function WeekendAdminReportContent() {
     draft.couplesCompleted * 2 + draft.priestsCompleted + draft.religiousCompleted;
 
   const statusMeta = STATUS_META[draft.status];
-  const activeReportMode: WeekendMode = draft.weekendMode ?? resolveWeekendMode(selectedWeekend);
+  const activeReportMode: WeekendMode = resolveWeekendMode(selectedWeekend);
   const reportModeMeta = WEEKEND_MODE_META[activeReportMode];
   const is3reReport = activeReportMode === 'format_3re';
   const maxDurationSlots = is3reReport ? 6 : activeReportMode === 'live_in_2day' ? 2 : 3;
-
-  const handleReportModeChange = (nextMode: WeekendMode) => {
-    const derived = deriveModalityFromWeekendMode(nextMode);
-    setDraft((prev) => ({
-      ...prev,
-      ...derived,
-      durations: buildDurationsForMode(nextMode, prev.durations, selectedWeekend?.sessionDates),
-    }));
-  };
 
   return (
     <div className="space-y-6">
@@ -1024,97 +1017,68 @@ function WeekendAdminReportContent() {
           <div className="rounded-xl bg-[#FAFAF8] border border-slate-200 p-3.5 space-y-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200/80 pb-2.5">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#53565A]">
-                  Conducted Mode of the Weekend
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#53565A]">
+                    Conducted Mode of the Weekend
+                  </p>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                    <Lock className="h-3 w-3" />
+                    Locked by Weekend Scheduler
+                  </span>
+                </div>
                 <p className="text-[11px] text-slate-600 mt-0.5">
                   {reportModeMeta.scheduleSummary} • {reportModeMeta.shortDescription}
                 </p>
               </div>
-              <select
-                aria-label="Conducted Mode of the Weekend"
-                disabled={isLockedApproved}
-                value={activeReportMode}
-                onChange={(e) => handleReportModeChange(e.target.value as WeekendMode)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#53565A] shrink-0"
-              >
-                {(Object.keys(WEEKEND_MODE_META) as WeekendMode[]).map((m) => (
-                  <option key={m} value={m}>
-                    {WEEKEND_MODE_META[m].badgeLabel}
-                  </option>
-                ))}
-              </select>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${reportModeMeta.badgeClasses}`}
+                >
+                  <Lock className="h-3 w-3 opacity-75" />
+                  {reportModeMeta.badgeLabel}
+                </span>
+                {isZet && (
+                  <Link
+                    href="/weekend-scheduler"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#00A3AD]/40 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#007a82] hover:bg-[#00A3AD]/10 print:hidden"
+                  >
+                    Open Scheduler
+                  </Link>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Delivery Modality
+                  Delivery Modality <span className="text-slate-400 font-normal">(Locked)</span>
                 </label>
-                <select
-                  disabled={isLockedApproved}
-                  value={draft.deliveryMode}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      deliveryMode: e.target.value as WeekendAdminReport['deliveryMode'],
-                    })
-                  }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
-                >
-                  <option value="In-Person">In-Person</option>
-                  <option value="Online">Online</option>
-                  <option value="Hybrid">Hybrid</option>
-                </select>
+                <div className="w-full rounded-lg border border-slate-200 bg-slate-100/80 px-2.5 py-1.5 text-slate-700 font-semibold flex items-center justify-between">
+                  <span>{draft.deliveryMode}</span>
+                  <Lock className="h-3 w-3 text-slate-400" />
+                </div>
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Weekend Format
+                  Weekend Format <span className="text-slate-400 font-normal">(Locked)</span>
                 </label>
-                <select
-                  disabled={isLockedApproved}
-                  value={draft.weekendLength}
-                  onChange={(e) => {
-                    const nextLen = e.target.value as WeekendAdminReport['weekendLength'];
-                    if (nextLen === '3RE Wknd') {
-                      handleReportModeChange('format_3re');
-                    } else if (nextLen === '2D-Wknd') {
-                      handleReportModeChange('live_in_2day');
-                    } else {
-                      const nextMode: WeekendMode =
-                        activeReportMode === 'live_in_weekday' ||
-                        activeReportMode === 'live_out' ||
-                        activeReportMode === 'virtual_online'
-                          ? activeReportMode
-                          : 'live_in_3day';
-                      handleReportModeChange(nextMode);
-                    }
-                  }}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
-                >
-                  <option value="3D-Wknd">3D-Wknd</option>
-                  <option value="2D-Wknd">2D-Wknd</option>
-                  <option value="3RE Wknd">3RE Wknd (6 Sessions)</option>
-                </select>
+                <div className="w-full rounded-lg border border-slate-200 bg-slate-100/80 px-2.5 py-1.5 text-slate-700 font-semibold flex items-center justify-between">
+                  <span>
+                    {draft.weekendLength === '3RE Wknd'
+                      ? '3RE Wknd (6 Sessions)'
+                      : draft.weekendLength}
+                  </span>
+                  <Lock className="h-3 w-3 text-slate-400" />
+                </div>
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Accommodation
+                  Accommodation <span className="text-slate-400 font-normal">(Locked)</span>
                 </label>
-                <select
-                  disabled={isLockedApproved}
-                  value={draft.stayMode}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      stayMode: e.target.value as WeekendAdminReport['stayMode'],
-                    })
-                  }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
-                >
-                  <option value="Stay-in">Stay-in</option>
-                  <option value="Live-out">Live-out</option>
-                </select>
+                <div className="w-full rounded-lg border border-slate-200 bg-slate-100/80 px-2.5 py-1.5 text-slate-700 font-semibold flex items-center justify-between">
+                  <span>{draft.stayMode}</span>
+                  <Lock className="h-3 w-3 text-slate-400" />
+                </div>
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">

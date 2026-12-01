@@ -54,6 +54,8 @@ interface NavItem {
 const ALL_NAV_ITEMS: NavItem[] = [
   { key: 'overview', href: '/', label: 'Overview', shortLabel: 'Home', icon: LayoutDashboard },
   { key: 'zet_approvals', href: '/zet-approvals', label: 'ZET Approvals', shortLabel: 'Approvals', icon: ClipboardCheck },
+  { key: 'weekend_scheduler', href: '/weekend-scheduler', label: 'Weekend Scheduler', shortLabel: 'Wknd Sched', icon: CalendarClock },
+  { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
   { key: 'weekend', href: '/weekend', label: 'Pillar 1: Weekend', shortLabel: 'Weekend', icon: CalendarClock },
   { key: 'teams', href: '/teams', label: 'Pillar 2: Teams', shortLabel: 'Teams', icon: Users },
   { key: 'community', href: '/community', label: 'Pillar 3: Community', shortLabel: 'Community', icon: HeartHandshake },
@@ -77,6 +79,8 @@ function getNavItemsForRole(role: UserRole, isClergyReligious = false): NavItem[
     const keys: ModuleKey[] = [
       'overview',
       'zet_approvals',
+      'weekend_scheduler',
+      'admin_report',
       'weekend',
       'teams',
       'community',
@@ -90,6 +94,7 @@ function getNavItemsForRole(role: UserRole, isClergyReligious = false): NavItem[
   if (tier === 'pillar') {
     const keys: ModuleKey[] = [
       'overview',
+      ...(role === 'pillar_weekend' ? (['weekend_scheduler'] as ModuleKey[]) : []),
       'weekend',
       'teams',
       'community',
@@ -101,7 +106,7 @@ function getNavItemsForRole(role: UserRole, isClergyReligious = false): NavItem[
     return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
   }
   if (tier === 'presenting_team') {
-    const keys: ModuleKey[] = ['team_portal', 'weekend', 'my_profile'];
+    const keys: ModuleKey[] = ['team_portal', 'admin_report', 'weekend', 'my_profile'];
     return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
   }
   const keys: ModuleKey[] = ['member_portal', 'my_profile'];

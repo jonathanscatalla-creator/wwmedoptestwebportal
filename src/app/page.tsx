@@ -127,6 +127,26 @@ export default function BoardOverviewPage() {
               <CalendarClock className="h-4 w-4" />
               Live Run-Sheet
             </Link>
+            {(activeRole === 'zet_couple' ||
+              activeRole === 'zet_priest' ||
+              activeRole === 'pillar_weekend') && (
+              <Link
+                href="/weekend-scheduler"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#00A3AD] px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#00868F]"
+              >
+                <CalendarClock className="h-4 w-4" />
+                Weekend Scheduler
+              </Link>
+            )}
+            {(activeRole === 'zet_couple' || activeRole === 'zet_priest') && (
+              <Link
+                href="/weekend-admin-report"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#F0B323] bg-[#F0B323]/25 px-5 py-2 text-sm font-semibold text-amber-950 transition-colors hover:bg-[#F0B323]/40"
+              >
+                <Sparkles className="h-4 w-4 text-amber-700" />
+                Admin Reports (ZET)
+              </Link>
+            )}
           </div>
         </div>
       </div>

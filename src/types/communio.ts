@@ -27,6 +27,8 @@ export type ModuleKey =
   | 'library'
   | 'finance'
   | 'secretariat'
+  | 'weekend_scheduler'
+  | 'admin_report'
   | 'messenger'
   | 'safeguarding'
   | 'audit_log'

@@ -36,6 +36,7 @@ import {
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
+import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import type { CandidateCouple } from '@/types/communio';
 
 export default function PresentingTeamPortalPage() {
@@ -196,10 +197,17 @@ export default function PresentingTeamPortalPage() {
         <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <Badge variant="teal">
-              <Heart className="h-3.5 w-3.5" />
-              Presenting Team Assigned Weekend
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="teal">
+                <Heart className="h-3.5 w-3.5" />
+                Presenting Team Assigned Weekend
+              </Badge>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${WEEKEND_MODE_META[resolveWeekendMode(assignedWeekend)].badgeClasses}`}
+              >
+                {WEEKEND_MODE_META[resolveWeekendMode(assignedWeekend)].badgeLabel}
+              </span>
+            </div>
             <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
               {formatWeekendTitleName(assignedWeekend.startDate)} Weekend
             </h1>
@@ -234,7 +242,7 @@ export default function PresentingTeamPortalPage() {
             />
             <Link
               href={`/weekend-admin-report?weekendId=${assignedWeekend.id}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3.5 text-xs font-bold text-amber-950 hover:bg-[#F0B323]/35 transition-colors"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F0B323] px-4 text-xs font-bold text-slate-900 shadow-xs hover:bg-[#D89E1A] transition-colors"
             >
               Weekend Admin Report
             </Link>
