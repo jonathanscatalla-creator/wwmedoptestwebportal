@@ -856,6 +856,7 @@ export interface WeekendAdminReport {
   legacyAttachments?: LegacyReportAttachment[];
 
   // Modality
+  weekendMode?: WeekendMode;
   deliveryMode: 'In-Person' | 'Online' | 'Hybrid';
   weekendLength: '3D-Wknd' | '2D-Wknd' | '3RE Wknd';
   stayMode: 'Stay-in' | 'Live-out';

@@ -1,10 +1,84 @@
 import { formatWeekendName } from '@/lib/utils';
+import { resolveWeekendMode } from '@/lib/weekend-modes';
 import type {
   PresentingCoupleConcurrence,
   WeekendAdminReport,
   WeekendBatch,
+  WeekendDayDuration,
+  WeekendMode,
   WeekendTeamAssignment,
 } from '@/types/communio';
+
+export function deriveModalityFromWeekendMode(mode: WeekendMode): {
+  weekendMode: WeekendMode;
+  deliveryMode: WeekendAdminReport['deliveryMode'];
+  weekendLength: WeekendAdminReport['weekendLength'];
+  stayMode: WeekendAdminReport['stayMode'];
+} {
+  switch (mode) {
+    case 'live_in_3day':
+    case 'live_in_weekday':
+      return {
+        weekendMode: mode,
+        deliveryMode: 'In-Person',
+        weekendLength: '3D-Wknd',
+        stayMode: 'Stay-in',
+      };
+    case 'live_in_2day':
+      return {
+        weekendMode: mode,
+        deliveryMode: 'In-Person',
+        weekendLength: '2D-Wknd',
+        stayMode: 'Stay-in',
+      };
+    case 'live_out':
+      return {
+        weekendMode: mode,
+        deliveryMode: 'In-Person',
+        weekendLength: '3D-Wknd',
+        stayMode: 'Live-out',
+      };
+    case 'format_3re':
+      return {
+        weekendMode: mode,
+        deliveryMode: 'In-Person',
+        weekendLength: '3RE Wknd',
+        stayMode: 'Live-out',
+      };
+    case 'virtual_online':
+      return {
+        weekendMode: mode,
+        deliveryMode: 'Online',
+        weekendLength: '3D-Wknd',
+        stayMode: 'Live-out',
+      };
+  }
+}
+
+export function buildDurationsForMode(
+  mode: WeekendMode,
+  existing?: WeekendDayDuration[]
+): WeekendDayDuration[] {
+  const maxDays = mode === 'live_in_2day' ? 2 : 3;
+  const defaults: WeekendDayDuration[] =
+    mode === 'live_in_2day'
+      ? [
+          { day: 1, timeStarted: '07:30', timeEnded: '21:30' },
+          { day: 2, timeStarted: '07:30', timeEnded: '17:30' },
+        ]
+      : [
+          { day: 1, timeStarted: '19:00', timeEnded: '22:00' },
+          { day: 2, timeStarted: '07:30', timeEnded: '21:30' },
+          { day: 3, timeStarted: '07:30', timeEnded: '17:30' },
+        ];
+
+  return defaults.slice(0, maxDays).map((def, idx) => {
+    const prev = existing?.[idx];
+    return prev
+      ? { day: idx + 1, timeStarted: prev.timeStarted, timeEnded: prev.timeEnded }
+      : def;
+  });
+}
 
 export function buildConcurrenceSlots(
   adminTeamSlot: 'set_1' | 'set_2' | 'set_3',
@@ -53,6 +127,8 @@ export function createBlankAdminReport(
   const adminTeamSlot: 'set_1' | 'set_2' | 'set_3' = 'set_3';
   const adminTeamName = set3;
   const adminTeamIsZet = adminTeamName.toLowerCase().includes('jonathan');
+  const resolvedMode = resolveWeekendMode(weekend);
+  const modality = deriveModalityFromWeekendMode(resolvedMode);
 
   return {
     weekendId: weekend.id,
@@ -73,9 +149,7 @@ export function createBlankAdminReport(
     reminderCount: 0,
     legacyAttachments: [],
 
-    deliveryMode: 'In-Person',
-    weekendLength: '2D-Wknd',
-    stayMode: 'Stay-in',
+    ...modality,
     talkOutlineVersion: 'New AO Talks',
 
     couplesStart: 12,
@@ -85,14 +159,7 @@ export function createBlankAdminReport(
     religiousStart: 0,
     religiousCompleted: 0,
     discernedPreTeamCount: 2,
-    durations: [
-      { day: 1, timeStarted: '08:00', timeEnded: '21:30' },
-      { day: 2, timeStarted: '07:30', timeEnded: '17:30' },
-      { day: 3, timeStarted: '', timeEnded: '' },
-      { day: 4, timeStarted: '', timeEnded: '' },
-      { day: 5, timeStarted: '', timeEnded: '' },
-      { day: 6, timeStarted: '', timeEnded: '' },
-    ],
+    durations: buildDurationsForMode(resolvedMode),
 
     preTeamCandidates: [
       { id: 'pt-1', coupleNames: '', residenceArea: '', contactNo: '', emailAddress: '' },
@@ -170,6 +237,7 @@ export const SEED_WEEKEND_ADMIN_REPORTS: WeekendAdminReport[] = [
     reminderCount: 1,
     legacyAttachments: [],
 
+    weekendMode: 'live_in_3day',
     deliveryMode: 'In-Person',
     weekendLength: '3D-Wknd',
     stayMode: 'Stay-in',
@@ -186,9 +254,6 @@ export const SEED_WEEKEND_ADMIN_REPORTS: WeekendAdminReport[] = [
       { day: 1, timeStarted: '18:30', timeEnded: '22:00' },
       { day: 2, timeStarted: '07:30', timeEnded: '21:45' },
       { day: 3, timeStarted: '07:30', timeEnded: '17:30' },
-      { day: 4, timeStarted: '', timeEnded: '' },
-      { day: 5, timeStarted: '', timeEnded: '' },
-      { day: 6, timeStarted: '', timeEnded: '' },
     ],
 
     preTeamCandidates: [
