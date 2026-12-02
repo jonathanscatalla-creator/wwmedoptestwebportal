@@ -143,8 +143,8 @@ export default function CommunityHomePage() {
       <CommunityHomeCore />
 
       {/* Secondary Split: Invite Couples / Priests / Religious + Profile */}
-      <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-3 fold-hinge-safe">
-        <Card accentStrip="teal" className="lg:col-span-2">
+      <div className="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-3 fold-hinge-safe">
+        <Card accentStrip="teal" className="xl:col-span-2">
           <CardHeader>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">

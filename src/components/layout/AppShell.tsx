@@ -309,10 +309,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   // Adapt sidebar to device form factor:
-  // - Desktop (>=1024px): expanded by default
-  // - Unfolded foldable / tablet (768px-1023px): collapsed 68px icon rail by default for maximum content width
+  // - True Desktop (>=1024px with mouse/trackpad): expanded by default
+  // - Unfolded foldable (e.g. Galaxy Z Fold landscape/portrait) & touch tablet: collapsed 68px icon rail by default for maximum reading width
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)');
+    const mq = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
     const syncSidebar = (matches: boolean) => setSidebarOpen(matches);
     syncSidebar(mq.matches);
     const onChange = (e: MediaQueryListEvent) => syncSidebar(e.matches);

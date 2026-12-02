@@ -86,6 +86,72 @@ h1, h2, h3, h4, .font-heading {
   padding-right: max(0.75rem, env(safe-area-inset-right));
 }
 
+/* ============================================================================
+   Self-Adjusting Screen & Form-Factor Typography Scaling
+   Adapts automatically to Desktop, Bar Phone, Foldable Cover, Unfolded Foldable
+   (e.g. Samsung Galaxy Z Fold 6 in portrait or landscape), and Tablet.
+   ============================================================================ */
+
+/* Zero-flicker CSS fallback before JS hydration for touch foldables & tablets */
+@media (pointer: coarse) and (min-width: 640px) and (max-width: 1450px) {
+  html {
+    font-size: 19px;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 1000px) and (max-width: 1450px) {
+  html {
+    font-size: 20.5px;
+  }
+}
+
+/* Precise runtime form-factor adaptation via ScreenAdaptationProvider */
+html[data-device="desktop"] {
+  font-size: 16px;
+}
+
+html[data-device="foldable-cover"] {
+  font-size: 15px;
+}
+
+html[data-device="bar-phone"] {
+  font-size: 16.5px;
+}
+
+html[data-device="bar-phone-landscape"] {
+  font-size: 15.5px;
+}
+
+html[data-device="tablet"] {
+  font-size: 18px;
+}
+
+html[data-device="foldable-unfolded"] {
+  font-size: 19px;
+}
+
+/* Compensate for Chrome's Desktop-site / high-DPI scaling on unfolded foldables in landscape */
+@media (min-width: 960px) {
+  html[data-device="foldable-unfolded"] {
+    font-size: 20.5px;
+  }
+}
+
+/* Lift fixed-px micro-labels (10px/11px) on touch handhelds & foldables so text is never tiny */
+html[data-device="foldable-unfolded"] [class*="text-[10px]"],
+html[data-device="tablet"] [class*="text-[10px]"],
+html[data-device="bar-phone"] [class*="text-[10px]"] {
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+html[data-device="foldable-unfolded"] [class*="text-[11px]"],
+html[data-device="tablet"] [class*="text-[11px]"],
+html[data-device="bar-phone"] [class*="text-[11px]"] {
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
 /* Prevent iOS/mobile Safari auto-zoom on form controls while keeping desktop sizing crisp */
 @media (pointer: coarse) and (max-width: 639px) {
   input:not([type="checkbox"]):not([type="radio"]),
