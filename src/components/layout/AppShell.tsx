@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
+  Award,
   Bell,
   BookOpen,
+  Briefcase,
   Building2,
   CalendarClock,
   CalendarDays,
@@ -14,6 +16,7 @@ import {
   Eye,
   HeartHandshake,
   History,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -42,76 +45,190 @@ import {
   ROLE_METADATA,
 } from '@/lib/rbac';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
-import type { ModuleKey, UserRole } from '@/types/communio';
+import type { UserRole } from '@/types/communio';
 
 interface NavItem {
-  key: ModuleKey;
+  key: string;
   href: string;
   label: string;
   shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
-const ALL_NAV_ITEMS: NavItem[] = [
-  { key: 'overview', href: '/', label: 'Overview', shortLabel: 'Home', icon: LayoutDashboard },
-  { key: 'zet_approvals', href: '/zet-approvals', label: 'ZET Approvals', shortLabel: 'Approvals', icon: ClipboardCheck },
-  { key: 'weekend_scheduler', href: '/weekend-scheduler', label: 'Weekend Scheduler', shortLabel: 'Scheduler', icon: CalendarClock },
-  { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
-  { key: 'weekend', href: '/weekend', label: 'Pillar 1: Weekend', shortLabel: 'Weekend', icon: CalendarClock },
-  { key: 'teams', href: '/teams', label: 'Pillar 2: Teams', shortLabel: 'Teams', icon: Users },
-  { key: 'community', href: '/community', label: 'Pillar 3: Community', shortLabel: 'Community', icon: HeartHandshake },
-  { key: 'structure', href: '/structure', label: 'Pillar 4: Structure', shortLabel: 'Structure', icon: Building2 },
-  { key: 'library', href: '/library', label: 'Library', shortLabel: 'Library', icon: BookOpen },
-  { key: 'audit_log', href: '/audit-log', label: 'Audit Log', shortLabel: 'Audit', icon: History },
-  { key: 'scheduler', href: '/scheduler', label: 'Calendar', shortLabel: 'Calendar', icon: CalendarDays },
-  { key: 'team_portal', href: '/team-portal', label: 'Presenting Team', shortLabel: 'Presenting Team', icon: HeartHandshake },
-  { key: 'member_portal', href: '/member-portal', label: 'Home', shortLabel: 'Home', icon: LayoutDashboard },
-  { key: 'my_profile', href: '/my-profile', label: 'Our Profile', shortLabel: 'Our Profile', icon: UserCog },
-];
+interface NavGroup {
+  id: string;
+  heading?: string;
+  items: NavItem[];
+}
 
-function getNavItemsForRole(role: UserRole, isClergyReligious = false): NavItem[] {
+function getPersonalViewItems(isClergyReligious = false): NavItem[] {
+  return [
+    {
+      key: 'team_portal',
+      href: '/team-portal',
+      label: 'Presenting Team',
+      shortLabel: 'Presenting Team',
+      icon: HeartHandshake,
+    },
+    {
+      key: 'member_portal',
+      href: '/member-portal',
+      label: 'Community Home',
+      shortLabel: 'Community Home',
+      icon: Home,
+    },
+    {
+      key: 'my_profile',
+      href: '/my-profile',
+      label: isClergyReligious ? 'My Profile' : 'Our Profile',
+      shortLabel: isClergyReligious ? 'My Profile' : 'Our Profile',
+      icon: UserCog,
+    },
+  ];
+}
+
+function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGroup[] {
   const tier = getAccessTier(role);
-  const adaptProfileItem = (item: NavItem): NavItem =>
-    item.key === 'my_profile' && isClergyReligious
-      ? { ...item, label: 'My Profile', shortLabel: 'My Profile' }
-      : item;
+  const profileLabel = isClergyReligious ? 'My Profile' : 'Our Profile';
 
   if (tier === 'zet') {
-    const keys: ModuleKey[] = [
-      'overview',
-      'zet_approvals',
-      'weekend_scheduler',
-      'admin_report',
-      'weekend',
-      'teams',
-      'community',
-      'structure',
-      'library',
-      'audit_log',
-      'scheduler',
+    return [
+      {
+        id: 'zet-ops',
+        heading: 'Zone Ecclesial Team',
+        items: [
+          { key: 'overview', href: '/', label: 'Overview', shortLabel: 'Overview', icon: LayoutDashboard },
+          { key: 'zet_approvals', href: '/zet-approvals', label: 'ZET Approvals', shortLabel: 'Approvals', icon: ClipboardCheck },
+          { key: 'weekend_scheduler', href: '/weekend-scheduler', label: 'Weekend Scheduler', shortLabel: 'Scheduler', icon: CalendarClock },
+          { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
+          { key: 'weekend', href: '/weekend', label: 'Pillar 1: Weekend', shortLabel: 'Weekend', icon: CalendarClock },
+          { key: 'teams', href: '/teams', label: 'Pillar 2: Teams', shortLabel: 'Teams', icon: Users },
+          { key: 'community', href: '/community', label: 'Pillar 3: Community', shortLabel: 'Community', icon: HeartHandshake },
+          { key: 'structure', href: '/structure', label: 'Pillar 4: Structure', shortLabel: 'Structure', icon: Building2 },
+          { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
+          { key: 'library', href: '/library', label: 'Library', shortLabel: 'Library', icon: BookOpen },
+          { key: 'audit_log', href: '/audit-log', label: 'Audit Log', shortLabel: 'Audit', icon: History },
+          { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
+        ],
+      },
+      {
+        id: 'personal-views',
+        heading: 'Personal Views',
+        items: getPersonalViewItems(isClergyReligious),
+      },
     ];
-    return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
   }
-  if (tier === 'pillar') {
-    const keys: ModuleKey[] = [
-      'overview',
-      ...(role === 'pillar_weekend' ? (['weekend_scheduler'] as ModuleKey[]) : []),
-      'weekend',
-      'teams',
-      'community',
-      'structure',
-      'library',
-      ...(role === 'pillar_structure' ? (['audit_log'] as ModuleKey[]) : []),
-      'scheduler',
+
+  if (role === 'pillar_weekend') {
+    return [
+      {
+        id: 'pillar-weekend-ops',
+        heading: 'Pillar 1: The Weekend',
+        items: [
+          { key: 'weekend', href: '/weekend', label: 'Weekend Dashboard', shortLabel: 'Weekend', icon: CalendarClock },
+          { key: 'weekend_scheduler', href: '/weekend-scheduler', label: 'Weekend Scheduler', shortLabel: 'Scheduler', icon: CalendarDays },
+          { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
+          { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
+          { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
+          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Workspace', shortLabel: 'Workspace', icon: Briefcase },
+        ],
+      },
+      {
+        id: 'personal-views',
+        heading: 'Personal Views',
+        items: getPersonalViewItems(isClergyReligious),
+      },
     ];
-    return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
   }
+
+  if (role === 'pillar_teams') {
+    return [
+      {
+        id: 'pillar-teams-ops',
+        heading: 'Pillar 2: Teams',
+        items: [
+          { key: 'teams', href: '/teams', label: 'Teams Dashboard', shortLabel: 'Teams', icon: Users },
+          { key: 'library', href: '/library', label: 'Talk Outlines Library', shortLabel: 'Outlines', icon: BookOpen },
+          { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
+          { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
+          { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
+          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Workspace', shortLabel: 'Workspace', icon: Briefcase },
+        ],
+      },
+      {
+        id: 'personal-views',
+        heading: 'Personal Views',
+        items: getPersonalViewItems(isClergyReligious),
+      },
+    ];
+  }
+
+  if (role === 'pillar_community') {
+    return [
+      {
+        id: 'pillar-community-ops',
+        heading: 'Pillar 3: Community',
+        items: [
+          { key: 'community', href: '/community', label: 'Community Dashboard', shortLabel: 'Community', icon: HeartHandshake },
+          { key: 'scheduler', href: '/scheduler', label: 'Events & Calendar', shortLabel: 'Calendar', icon: CalendarDays },
+          { key: 'library', href: '/library', label: 'Enrichment Library', shortLabel: 'Enrichments', icon: BookOpen },
+          { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
+          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Workspace', shortLabel: 'Workspace', icon: Briefcase },
+        ],
+      },
+      {
+        id: 'personal-views',
+        heading: 'Personal Views',
+        items: getPersonalViewItems(isClergyReligious),
+      },
+    ];
+  }
+
+  if (role === 'pillar_structure') {
+    return [
+      {
+        id: 'pillar-structure-ops',
+        heading: 'Pillar 4: Structure',
+        items: [
+          { key: 'structure', href: '/structure', label: 'Structure & Finance', shortLabel: 'Structure', icon: Building2 },
+          { key: 'hall_of_servants', href: '/leadership/hall-of-servants', label: 'Hall of Servants', shortLabel: 'Servants', icon: Award },
+          { key: 'library', href: '/library', label: 'Secretariat Library', shortLabel: 'Library', icon: BookOpen },
+          { key: 'audit_log', href: '/audit-log', label: 'Audit Log', shortLabel: 'Audit', icon: History },
+          { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
+          { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
+          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Workspace', shortLabel: 'Workspace', icon: Briefcase },
+        ],
+      },
+      {
+        id: 'personal-views',
+        heading: 'Personal Views',
+        items: getPersonalViewItems(isClergyReligious),
+      },
+    ];
+  }
+
   if (tier === 'presenting_team') {
-    const keys: ModuleKey[] = ['team_portal', 'admin_report', 'my_profile'];
-    return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
+    return [
+      {
+        id: 'presenting-team-nav',
+        items: [
+          { key: 'team_portal', href: '/team-portal', label: 'Presenting Team', shortLabel: 'Presenting Team', icon: HeartHandshake },
+          { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
+          { key: 'my_profile', href: '/my-profile', label: profileLabel, shortLabel: profileLabel, icon: UserCog },
+        ],
+      },
+    ];
   }
-  const keys: ModuleKey[] = ['member_portal', 'my_profile'];
-  return keys.map((k) => adaptProfileItem(ALL_NAV_ITEMS.find((i) => i.key === k)!));
+
+  return [
+    {
+      id: 'community-home-nav',
+      items: [
+        { key: 'member_portal', href: '/member-portal', label: 'Home', shortLabel: 'Home', icon: Home },
+        { key: 'my_profile', href: '/my-profile', label: profileLabel, shortLabel: profileLabel, icon: UserCog },
+      ],
+    },
+  ];
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -223,7 +340,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const currentClaimedProfile = communityProfiles.find((p) => p.id === claimedProfileId);
   const isClergyReligious =
     activeRole === 'zet_priest' || currentClaimedProfile?.entityType === 'clergy_religious';
-  const visibleNavItems = getNavItemsForRole(activeRole, isClergyReligious);
+  const navGroups = getNavGroupsForRole(activeRole, isClergyReligious);
   const pendingZetApprovalsCount =
     boardAccountClaims.filter((c) => c.status === 'pending').length +
     pillarSubmissions.filter((s) => s.status === 'pending').length;
@@ -279,9 +396,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const renderSidebarContent = (expanded: boolean) => (
     <div className="flex h-full flex-col justify-between py-3">
-      {/* Top: Gemini-style Hamburger Toggle + WWME Brand */}
-      <div className="space-y-4">
-        <div className={cn('flex items-center px-3', expanded ? 'justify-between' : 'justify-center')}>
+      {/* Top: Gemini-style Hamburger Toggle + WWME Brand + Scrollable Grouped Nav */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <div className={cn('flex shrink-0 items-center px-3', expanded ? 'justify-between' : 'justify-center')}>
           <button
             type="button"
             onClick={() => {
@@ -319,77 +436,68 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </div>
 
-        {/* Navigation Links (Gemini-style clean pill rail) */}
-        <nav aria-label="Sidebar Navigation" className="space-y-1 px-2.5">
-          {visibleNavItems.map((item) => {
-            const Icon = item.icon;
-            const active =
-              item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                title={item.label}
-                className={cn(
-                  'group flex items-center gap-3 rounded-full px-3 py-2.5 text-xs font-medium transition-colors',
-                  !expanded && 'justify-center px-0',
-                  active
-                    ? 'bg-[#CB333B]/12 text-[#CB333B] font-semibold'
-                    : 'text-[#53565A] hover:bg-black/[0.05] hover:text-slate-900'
-                )}
-              >
-                <Icon
-                  className={cn(
-                    'h-[18px] w-[18px] shrink-0',
-                    active ? 'text-[#CB333B]' : 'text-[#53565A]/75 group-hover:text-slate-900'
-                  )}
-                />
-                {expanded && (
-                  <span className="truncate flex-1">{item.label}</span>
-                )}
-                {expanded && item.key === 'zet_approvals' && pendingZetApprovalsCount > 0 && (
-                  <span className="rounded-full bg-[#CB333B] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                    {pendingZetApprovalsCount}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-
-          {/* Community Roster Quick Access for ZET & Pillar Admins */}
-          {isAdminTier && (
-            <Link
-              href="/roster"
-              title="Community Roster"
-              className={cn(
-                'group flex items-center gap-3 rounded-full px-3 py-2.5 text-xs font-medium transition-colors',
-                !expanded && 'justify-center px-0',
-                pathname.startsWith('/roster')
-                  ? 'bg-[#CB333B]/12 text-[#CB333B] font-semibold'
-                  : 'text-[#53565A] hover:bg-black/[0.05] hover:text-slate-900'
+        {/* Navigation Links (Gemini-style clean pill rail, grouped by workflow + Personal Views) */}
+        <nav aria-label="Sidebar Navigation" className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2 space-y-3">
+          {navGroups.map((group, groupIdx) => (
+            <div key={group.id} className={cn(groupIdx > 0 && 'border-t border-gray-200/75 pt-2.5')}>
+              {expanded && group.heading && (
+                <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/60">
+                  {group.heading}
+                </p>
               )}
-            >
-              <Users
-                className={cn(
-                  'h-[18px] w-[18px] shrink-0',
-                  pathname.startsWith('/roster')
-                    ? 'text-[#CB333B]'
-                    : 'text-[#53565A]/75 group-hover:text-slate-900'
-                )}
-              />
-              {expanded && <span className="truncate flex-1">Community Roster</span>}
-              {expanded && accessTier === 'zet' && pendingRegistrationsCount > 0 && (
-                <span className="rounded-full bg-[#F0B323] px-1.5 py-0.5 text-[10px] font-bold text-slate-900">
-                  {pendingRegistrationsCount}
-                </span>
-              )}
-            </Link>
-          )}
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active =
+                    item.href === '/'
+                      ? pathname === '/'
+                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  return (
+                    <Link
+                      key={item.key}
+                      href={item.href}
+                      title={item.label}
+                      className={cn(
+                        'group flex items-center gap-3 rounded-full px-3 py-2 text-xs font-medium transition-colors',
+                        !expanded && 'justify-center px-0',
+                        active
+                          ? 'bg-[#CB333B]/12 text-[#CB333B] font-semibold'
+                          : 'text-[#53565A] hover:bg-black/[0.05] hover:text-slate-900'
+                      )}
+                    >
+                      <Icon
+                        className={cn(
+                          'h-[18px] w-[18px] shrink-0',
+                          active ? 'text-[#CB333B]' : 'text-[#53565A]/75 group-hover:text-slate-900'
+                        )}
+                      />
+                      {expanded && (
+                        <span className="truncate flex-1">{item.label}</span>
+                      )}
+                      {expanded && item.key === 'zet_approvals' && pendingZetApprovalsCount > 0 && (
+                        <span className="rounded-full bg-[#CB333B] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          {pendingZetApprovalsCount}
+                        </span>
+                      )}
+                      {expanded &&
+                        item.key === 'roster' &&
+                        accessTier === 'zet' &&
+                        pendingRegistrationsCount > 0 && (
+                          <span className="rounded-full bg-[#F0B323] px-1.5 py-0.5 text-[10px] font-bold text-slate-900">
+                            {pendingRegistrationsCount}
+                          </span>
+                        )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
       </div>
 
       {/* Bottom: Single View Switcher Dropdown (for authorized admins) + User Identity & Log Out */}
-      <div className="space-y-2.5 border-t border-gray-200/80 px-3 pt-3">
+      <div className="shrink-0 space-y-2.5 border-t border-gray-200/80 px-3 pt-3">
         {canSwitchViews && expanded && (
           <div className="space-y-1">
             <label

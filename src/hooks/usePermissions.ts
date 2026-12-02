@@ -75,7 +75,7 @@ export function usePermissions() {
   const needsZetApprovalForChanges = isPillar;
 
   const canEditAssignedWeekendMinorDetails =
-    isZET || role === 'pillar_weekend' || role === 'pillar_teams' || isPresentingTeam;
+    isZET || isPillar || isPresentingTeam;
 
   const canManageProfiles =
     isZET || role === 'pillar_weekend' || role === 'pillar_community' || role === 'pillar_structure';
