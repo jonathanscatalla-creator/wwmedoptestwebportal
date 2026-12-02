@@ -290,16 +290,16 @@ export function CommunityHomeCore() {
         <Link
           href={`/weekends/${myOriginalWeekend.id}`}
           onClick={() => setActiveWeekendId(myOriginalWeekend.id)}
-          className="group relative block h-28 sm:h-32 w-full overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 shadow-sm transition-all hover:border-[#CB333B]/50 hover:shadow-md"
+          className="group relative block min-h-[124px] sm:h-32 w-full overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 shadow-sm transition-all hover:border-[#CB333B]/50 hover:shadow-md"
         >
           <img
             src={myOriginalWeekend.classPhotoUrl || '/images/wwme-aug26-class-photo.jpg'}
             alt={`${formatWeekendTitleName(myOriginalWeekend.startDate)} Weekend Class Photo`}
-            className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+            className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-900/45 to-slate-950/60" />
-          <div className="absolute inset-0 flex items-end justify-between gap-3 p-3.5 sm:items-center sm:p-5 text-white">
-            <div className="min-w-0 space-y-1">
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-900/55 to-slate-950/65" />
+          <div className="relative flex min-h-[124px] sm:h-full flex-col items-start justify-end gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-5 text-white">
+            <div className="min-w-0 w-full sm:w-auto space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#F0B323] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-900 shadow-xs">
                   <Heart className="h-3 w-3 text-[#CB333B]" />
@@ -311,11 +311,11 @@ export function CommunityHomeCore() {
                   {myOriginalWeekend.venueName} • {myOriginalWeekend.startDate}
                 </span>
               </div>
-              <h1 className="font-heading text-base font-semibold tracking-tight text-white truncate sm:text-xl">
+              <h1 className="font-heading text-sm min-[380px]:text-base font-semibold tracking-tight text-white line-clamp-2 sm:truncate sm:text-xl">
                 {formatWeekendTitleName(myOriginalWeekend.startDate)} Weekend — Live Your Best Life in Love
               </h1>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#CB333B] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors group-hover:bg-[#B02A31]">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#CB333B] px-3 py-1.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-white shadow-sm transition-colors group-hover:bg-[#B02A31]">
               {myProfile?.entityType === 'clergy_religious'
                 ? 'My Weekend Page'
                 : 'Our Weekend Page'}
@@ -326,7 +326,7 @@ export function CommunityHomeCore() {
       )}
 
       {/* 2 & 3. 50/50 Split: Upcoming WWME DOP Events Calendar & 10/10 Dialogue Generator */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 items-start">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 fold-hinge-safe items-start">
         {/* LEFT HALF: Upcoming WWME DOP Events & Month Calendar */}
         <Card accentStrip="yellow" className="flex flex-col md:max-h-[430px]">
           <CardHeader className="py-3 sm:py-3.5 shrink-0">

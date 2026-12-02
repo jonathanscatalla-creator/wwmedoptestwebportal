@@ -185,33 +185,33 @@ export function MemberEventsCalendarModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-0 sm:p-4 lg:p-5"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="WWME DOP Events Month Calendar"
     >
       <div
-        className="relative flex w-full max-w-6xl max-h-[92vh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="relative flex w-full h-dvh sm:h-auto max-w-6xl sm:max-h-[92dvh] flex-col overflow-hidden rounded-none sm:rounded-2xl border-0 sm:border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-[#00A3AD]/10 via-white to-[#CB333B]/10 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#CB333B] text-white shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 border-b border-slate-200 bg-gradient-to-r from-[#00A3AD]/10 via-white to-[#CB333B]/10 px-3.5 py-3 sm:px-6 safe-pt">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#CB333B] text-white shadow-xs">
               <CalendarIcon className="h-4.5 w-4.5" />
             </div>
-            <div>
-              <h2 className="font-heading text-sm font-semibold text-[#53565A] sm:text-base">
+            <div className="min-w-0">
+              <h2 className="font-heading text-sm font-semibold text-[#53565A] sm:text-base truncate">
                 WWME DOP Community Calendar
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="hidden sm:block text-[11px] text-slate-500">
                 Includes 1:30 PM Pre-Salubong Enrichments, 3:30 PM Grand Salubong &amp; Community Gatherings
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
               <button
                 type="button"
@@ -221,8 +221,8 @@ export function MemberEventsCalendarModal({
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="min-w-[126px] text-center text-xs font-semibold text-[#53565A]">
-                {format(currentMonth, 'MMMM yyyy')}
+              <span className="min-w-[104px] sm:min-w-[126px] text-center text-xs font-semibold text-[#53565A]">
+                {format(currentMonth, 'MMM yyyy')}
               </span>
               <button
                 type="button"
@@ -246,7 +246,7 @@ export function MemberEventsCalendarModal({
         </div>
 
         {/* Quick Month-Jump Strip & Legend */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-2 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-3.5 py-2 sm:px-6">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 shrink-0 mr-1">
               Jump to:
@@ -287,12 +287,15 @@ export function MemberEventsCalendarModal({
         </div>
 
         {/* Body: Left Interactive Month Grid + Right Event Detail Drawer */}
-        <div className="grid flex-1 min-h-0 grid-cols-1 overflow-y-auto lg:grid-cols-12">
+        <div className="grid flex-1 min-h-0 grid-cols-1 overflow-y-auto lg:grid-cols-12 fold-hinge-safe">
           {/* Month Grid */}
-          <div className="p-3 sm:p-4 lg:col-span-8 lg:overflow-y-auto lg:border-r lg:border-slate-200">
-            <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500 pb-2">
+          <div className="p-2.5 sm:p-4 lg:col-span-8 lg:overflow-y-auto lg:border-r lg:border-slate-200">
+            <div className="grid grid-cols-7 gap-1 text-center text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 pb-1.5 sm:pb-2">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-                <div key={d}>{d}</div>
+                <div key={d}>
+                  <span className="min-[360px]:hidden">{d[0]}</span>
+                  <span className="hidden min-[360px]:inline">{d}</span>
+                </div>
               ))}
             </div>
 
@@ -314,22 +317,49 @@ export function MemberEventsCalendarModal({
                 return (
                   <div
                     key={day.toISOString()}
-                    className={`min-h-[82px] sm:min-h-[96px] rounded-xl border p-1.5 transition-colors ${
+                    onClick={() => {
+                      if (dayEvents.length > 0) {
+                        setSelectedEventId(dayEvents[0].id);
+                        setRsvpJustSaved(false);
+                      }
+                    }}
+                    className={`min-h-[48px] sm:min-h-[92px] rounded-lg sm:rounded-xl border p-1 sm:p-1.5 transition-colors ${
+                      dayEvents.length > 0 ? 'cursor-pointer' : ''
+                    } ${
                       inMonth ? 'bg-white' : 'bg-slate-50/70 opacity-50'
                     } ${
                       isSelectedDay
-                        ? 'border-[#CB333B] ring-1 ring-[#CB333B]/30'
+                        ? 'border-[#CB333B] ring-1 ring-[#CB333B]/30 bg-red-50/30'
                         : 'border-slate-100'
                     }`}
                   >
                     <p
-                      className={`text-[11px] font-semibold ${
+                      className={`text-[11px] font-semibold text-center sm:text-left ${
                         dayEvents.length > 0 ? 'text-[#CB333B]' : 'text-slate-500'
                       }`}
                     >
                       {format(day, 'd')}
                     </p>
-                    <div className="mt-1 space-y-1">
+
+                    {/* Compact colored dots on bar phones & foldable cover screens (<sm) */}
+                    {dayEvents.length > 0 && (
+                      <div className="mt-1 flex flex-wrap items-center justify-center gap-1 sm:hidden">
+                        {dayEvents.slice(0, 4).map((ev) => {
+                          const chip = getChipStyle(ev);
+                          return (
+                            <span
+                              key={ev.id}
+                              style={{ backgroundColor: chip.bg }}
+                              className="h-2 w-2 rounded-full"
+                              title={ev.title}
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Full labeled event chips on unfolded foldables, tablets & desktops (sm+) */}
+                    <div className="mt-1 hidden sm:block space-y-1">
                       {dayEvents.slice(0, 3).map((ev) => {
                         const chip = getChipStyle(ev);
                         const isPicked = ev.id === selectedEventId;
@@ -337,7 +367,8 @@ export function MemberEventsCalendarModal({
                           <button
                             key={ev.id}
                             type="button"
-                            onClick={() => {
+                            onClick={(e) => {
+                              e.stopPropagation();
                               setSelectedEventId(ev.id);
                               setRsvpJustSaved(false);
                             }}

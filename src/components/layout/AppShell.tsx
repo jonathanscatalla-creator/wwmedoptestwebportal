@@ -191,6 +191,28 @@ export function AppShell({ children }: { children: ReactNode }) {
     setMobileDrawerOpen(false);
   }, [pathname]);
 
+  // Adapt sidebar to device form factor:
+  // - Desktop (>=1024px): expanded by default
+  // - Unfolded foldable / tablet (768px-1023px): collapsed 68px icon rail by default for maximum content width
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const syncSidebar = (matches: boolean) => setSidebarOpen(matches);
+    syncSidebar(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => syncSidebar(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Close mobile drawer on Escape key
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileDrawerOpen]);
+
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const accessTier = getAccessTier(activeRole);
   const authenticatedTier = getAccessTier(authenticatedRole);
@@ -226,6 +248,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const daysUntilUpcoming = upcomingWeekend ? getDaysUntilWeekend(upcomingWeekend.startDate) : null;
   const countdownTitle = upcomingWeekend
     ? `${daysUntilUpcoming} ${daysUntilUpcoming === 1 ? 'day' : 'days'} to ${formatWeekendTitleName(upcomingWeekend.startDate)} Weekend`
+    : null;
+  const compactCountdownTitle = upcomingWeekend
+    ? `${daysUntilUpcoming}d to ${formatWeekendTitleName(upcomingWeekend.startDate)}`
     : null;
 
   const urgentAlertsCount = preWeekendTasks.filter(
@@ -581,7 +606,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]" />
           <aside
-            className="relative z-10 flex h-dvh w-64 flex-col bg-[#F4F5F7] shadow-2xl"
+            className="relative z-10 flex h-dvh w-[min(18rem,86vw)] flex-col overflow-y-auto bg-[#F4F5F7] shadow-2xl safe-pt safe-pb"
             onClick={(e) => e.stopPropagation()}
           >
             {renderSidebarContent(true)}
@@ -593,13 +618,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Minimalist Top Bar (no cluttered tabs) */}
         <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/95 backdrop-blur-md">
-          <div className="flex h-14 items-center justify-between gap-2 px-4 sm:px-6">
-            <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
                 aria-label="Open navigation menu"
-                className="inline-flex md:hidden h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#53565A] hover:bg-gray-100"
+                className="inline-flex md:hidden h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#53565A] hover:bg-gray-100"
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -627,15 +652,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                       : '/weekend'
                   }
                   onClick={() => setActiveWeekendId(upcomingWeekend.id)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F0B323]/25 px-3 py-1 text-[11px] font-semibold text-amber-950 hover:bg-[#F0B323]/40 transition-colors"
+                  className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-[#F0B323]/25 px-2.5 sm:px-3 py-1 text-[11px] font-semibold text-amber-950 hover:bg-[#F0B323]/40 transition-colors"
                 >
-                  <CalendarClock className="h-3.5 w-3.5 text-[#CB333B]" />
-                  <span className="truncate">{countdownTitle}</span>
+                  <CalendarClock className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                  <span className="truncate sm:hidden">{compactCountdownTitle}</span>
+                  <span className="hidden truncate sm:inline">{countdownTitle}</span>
                 </Link>
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               {upcomingWeekend && (
                 <InviteCoupleReligiousButton weekend={upcomingWeekend} variant="compact" />
               )}
@@ -676,7 +702,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* Preview Banner when ZET/Pillar is previewing another view */}
           {isPreviewingOtherView && (
             <div className="border-t border-[#F0B323]/40 bg-[#F0B323]/15">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-[#7A5800] sm:px-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs text-[#7A5800] sm:px-5 lg:px-6">
                 <span className="inline-flex items-center gap-1.5 font-medium">
                   <Eye className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
                   <span>
@@ -699,13 +725,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6">
-          <div className="mx-auto max-w-6xl min-w-0">{children}</div>
+        <main className="flex-1 px-3 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6">
+          <div className="mx-auto max-w-7xl 2xl:max-w-[1440px] min-w-0">{children}</div>
         </main>
 
         {/* Footer */}
         <footer className="border-t border-gray-100 bg-white py-4 safe-pb">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 sm:px-6 text-xs text-[#53565A]/75">
+          <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-3 sm:px-5 lg:px-6 text-xs text-[#53565A]/75">
             <div className="flex flex-wrap items-center gap-3">
               <img
                 src="/logos/WWME_Primary_Logo_BW_English.png"

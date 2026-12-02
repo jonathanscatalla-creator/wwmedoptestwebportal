@@ -474,20 +474,20 @@ function WeekendAdminReportContent() {
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex w-full sm:w-auto flex-wrap items-center gap-2 shrink-0">
             <input
               type="email"
               disabled={isLockedApproved}
               value={draft.adminTeamEmail ?? ''}
               onChange={(e) => setDraft({ ...draft, adminTeamEmail: e.target.value })}
               placeholder="Admin Team email address..."
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs min-w-[210px]"
+              className="w-full sm:w-auto sm:min-w-[210px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
             />
             <button
               type="button"
               onClick={handleSendEmailPrompt}
               disabled={reminderSending || isLockedApproved}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#00A3AD] hover:bg-[#00868f] disabled:opacity-50 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors"
+              className="inline-flex w-full sm:w-auto justify-center cursor-pointer items-center gap-1.5 rounded-lg bg-[#00A3AD] hover:bg-[#00868f] disabled:opacity-50 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors"
             >
               <Mail className="h-3.5 w-3.5" />
               {reminderSending ? 'Sending...' : 'Email Admin Prompt'}
@@ -1104,12 +1104,13 @@ function WeekendAdminReportContent() {
         </div>
 
         {/* SECTION 2: PARTICIPANTS & WEEKEND DURATION */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="space-y-2.5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 fold-hinge-safe">
+          <div className="space-y-2.5 min-w-0">
             <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-[#CB333B] border-b border-slate-200 pb-1.5">
               2. No. of Participants
             </h2>
-            <table className="w-full border border-slate-200 rounded-lg overflow-hidden">
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full overflow-hidden">
               <thead className="bg-slate-50 text-[11px] text-slate-600">
                 <tr>
                   <th className="py-2 px-3 text-left">Category</th>
@@ -1202,7 +1203,8 @@ function WeekendAdminReportContent() {
                 </tr>
               </tbody>
             </table>
-            <div className="flex items-center justify-between rounded-lg bg-amber-50/60 border border-amber-200 px-3 py-2">
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50/60 border border-amber-200 px-3 py-2">
               <span className="font-semibold text-amber-950">
                 No. of Discerned Pre-Team Couple Candidates:
               </span>
@@ -1219,7 +1221,7 @@ function WeekendAdminReportContent() {
             </div>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 min-w-0">
             <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-[#CB333B] border-b border-slate-200 pb-1.5">
               {is3reReport
                 ? '3RE Session Duration (Sessions 1–6 across 2 Weekends)'
@@ -1227,7 +1229,8 @@ function WeekendAdminReportContent() {
                   ? 'Weekend Duration (2-Day Compressed: Days 1–2)'
                   : 'Weekend Duration (Days 1–3)'}
             </h2>
-            <table className="w-full border border-slate-200 rounded-lg overflow-hidden">
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full overflow-hidden">
               <thead className="bg-slate-50 text-[11px] text-slate-600">
                 <tr>
                   <th className="py-2 px-3 text-left">{is3reReport ? 'Session' : 'Day'}</th>
@@ -1284,6 +1287,7 @@ function WeekendAdminReportContent() {
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
 

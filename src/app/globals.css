@@ -65,14 +65,47 @@ h1, h2, h3, h4, .font-heading {
   display: none;
 }
 
+.safe-pt {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
 .safe-pb {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Foldable inner-screen & dual-segment awareness (e.g., Samsung Galaxy Z Fold 6) */
+.safe-pl {
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+}
+
+.safe-pr {
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
+.safe-px {
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
+/* Prevent iOS/mobile Safari auto-zoom on form controls while keeping desktop sizing crisp */
+@media (pointer: coarse) and (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Foldable inner-screen & dual-segment awareness (Samsung Galaxy Z Fold, Pixel Fold, Surface Duo) */
 @media (horizontal-viewport-segments: 2) {
   .fold-hinge-safe {
     gap: max(1.5rem, env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));
+  }
+}
+
+/* Flex / tabletop mode awareness (Galaxy Z Flip / Z Fold landscape) */
+@media (vertical-viewport-segments: 2) {
+  .fold-vertical-safe {
+    gap: max(1.25rem, env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0));
   }
 }
 

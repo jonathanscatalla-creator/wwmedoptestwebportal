@@ -290,7 +290,7 @@ export default function PresentingTeamPortalPage() {
               Pick an upcoming WWME DOP Weekend and volunteer for an open Presenting Team role. Your sign-up updates the Weekend&apos;s Presenting Team &amp; Roster immediately.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2 fold-hinge-safe">
             {scheduledWeekends.length === 0 ? (
               <p className="col-span-full rounded-xl border border-dashed border-gray-200 bg-[#FAFAF8] p-6 text-center text-xs text-[#53565A]/75">
                 No upcoming Weekends are currently scheduled.
@@ -309,7 +309,7 @@ export default function PresentingTeamPortalPage() {
                 return (
                   <div
                     key={w.id}
-                    className={`rounded-2xl border p-4 space-y-3 transition-colors ${
+                    className={`rounded-2xl border p-3.5 sm:p-4 space-y-3 transition-colors ${
                       myAssignment
                         ? 'border-emerald-300 bg-emerald-50/35'
                         : isSelectedAssigned
@@ -318,7 +318,7 @@ export default function PresentingTeamPortalPage() {
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <h3 className="font-heading text-sm font-semibold text-[#53565A]">
                             {wkLabel}
@@ -331,7 +331,7 @@ export default function PresentingTeamPortalPage() {
                         </div>
                         <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#53565A]/80">
                           <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
-                          <span>
+                          <span className="truncate">
                             {w.venueName} • {w.startDate} to {w.endDate}
                           </span>
                         </p>
@@ -348,7 +348,7 @@ export default function PresentingTeamPortalPage() {
                       {wTeams.length === 0 ? (
                         <p className="text-[#53565A]/60">No presenting team assigned yet — slots open!</p>
                       ) : (
-                        <ul className="space-y-0.5 text-[#53565A]/85">
+                        <ul className="space-y-1 text-[#53565A]/85">
                           {wTeams
                             .filter((t) =>
                               ['set_1', 'set_2', 'set_3_mentor', 'presenting_priest', 'coordinators'].includes(
@@ -356,7 +356,7 @@ export default function PresentingTeamPortalPage() {
                               )
                             )
                             .map((t) => (
-                              <li key={t.id} className="flex items-center justify-between gap-2">
+                              <li key={t.id} className="flex flex-wrap items-center justify-between gap-1">
                                 <span className="text-[#53565A]/65">{ROLE_LABELS[t.roleType]}:</span>
                                 <strong className="text-[#53565A]">{t.coupleOrPriestName}</strong>
                               </li>
@@ -369,28 +369,28 @@ export default function PresentingTeamPortalPage() {
                     {myAssignment ? (
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                          <CheckCircle2 className="h-4 w-4" />
-                          Serving as {ROLE_LABELS[myAssignment.roleType]}
+                          <CheckCircle2 className="h-4 w-4 shrink-0" />
+                          <span>Serving as {ROLE_LABELS[myAssignment.roleType]}</span>
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setAssignedWeekendIdForTeam(w.id)}
-                            className="cursor-pointer rounded-lg border border-[#00A3AD]/40 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#007a82] hover:bg-[#00A3AD]/10"
+                            className="cursor-pointer rounded-lg border border-[#00A3AD]/40 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#007a82] hover:bg-[#00A3AD]/10"
                           >
                             Manage Below
                           </button>
                           <button
                             type="button"
                             onClick={() => handleWithdraw(w.id, myAssignment.roleType, wkLabel)}
-                            className="cursor-pointer rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#CB333B] hover:bg-red-50"
+                            className="cursor-pointer rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#CB333B] hover:bg-red-50"
                           >
                             Withdraw
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
                         <select
                           aria-label={`Select presenting role for ${wkLabel}`}
                           value={
@@ -405,7 +405,7 @@ export default function PresentingTeamPortalPage() {
                               [w.id]: e.target.value as TeamRoleType,
                             }))
                           }
-                          className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-[#53565A]"
+                          className="min-h-[40px] min-w-0 w-full sm:flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-[#53565A]"
                         >
                           {isClergy ? (
                             <option value="presenting_priest">Presenting Priest</option>
@@ -422,6 +422,7 @@ export default function PresentingTeamPortalPage() {
                           type="button"
                           size="sm"
                           variant="teal"
+                          className="w-full sm:w-auto shrink-0"
                           onClick={() => handleVolunteer(w.id, wkLabel)}
                         >
                           <Heart className="h-3.5 w-3.5" />
@@ -438,13 +439,13 @@ export default function PresentingTeamPortalPage() {
 
         {/* 2. Active Assigned Weekend Quick Management */}
         {assignedWeekend && (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 fold-hinge-safe">
             {/* Minor Weekend Logistics Updates */}
             <Card accentStrip="red">
               <CardHeader className="py-4">
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <Edit3 className="h-4 w-4 text-[#CB333B]" />
-                  Assigned Weekend Details ({formatWeekendTitleName(assignedWeekend.startDate)})
+                  <Edit3 className="h-4 w-4 shrink-0 text-[#CB333B]" />
+                  <span>Assigned Weekend Details ({formatWeekendTitleName(assignedWeekend.startDate)})</span>
                 </CardTitle>
                 <CardDescription>
                   Update theme or venue notes for your assigned Weekend.
@@ -482,7 +483,7 @@ export default function PresentingTeamPortalPage() {
                       placeholder="Venue address"
                     />
                   </div>
-                  <Button type="submit" size="sm" variant="primary">
+                  <Button type="submit" size="sm" variant="primary" className="w-full sm:w-auto">
                     <Save className="h-3.5 w-3.5" />
                     Save Weekend Updates
                   </Button>
@@ -493,11 +494,11 @@ export default function PresentingTeamPortalPage() {
             {/* Participating Couples on Assigned Weekend */}
             <Card accentStrip="yellow">
               <CardHeader className="py-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
                     <CardTitle className="flex items-center gap-2 text-base">
-                      <Users className="h-4 w-4 text-[#CB333B]" />
-                      Participating Couples ({weekendCandidates.length})
+                      <Users className="h-4 w-4 shrink-0 text-[#CB333B]" />
+                      <span>Participating Couples ({weekendCandidates.length})</span>
                     </CardTitle>
                     <CardDescription>
                       Check in couples and keep dietary or rooming notes current.
@@ -520,7 +521,7 @@ export default function PresentingTeamPortalPage() {
                     onSubmit={handleAddCouple}
                     className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3 space-y-2 text-xs"
                   >
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <Input
                         required
                         value={husbandNick}
@@ -540,7 +541,7 @@ export default function PresentingTeamPortalPage() {
                       onChange={setContactNumber}
                       placeholder="Mobile number (optional)"
                     />
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <Input
                         value={homeParish}
                         onChange={(e) => setHomeParish(e.target.value)}
@@ -583,7 +584,7 @@ export default function PresentingTeamPortalPage() {
                         >
                           {isEditing ? (
                             <div className="space-y-2">
-                              <div className="grid grid-cols-2 gap-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <Input
                                   value={editDraft.husbandNickname ?? ''}
                                   onChange={(e) =>
@@ -599,7 +600,7 @@ export default function PresentingTeamPortalPage() {
                                   placeholder="Wife"
                                 />
                               </div>
-                              <div className="grid grid-cols-2 gap-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <Input
                                   value={editDraft.roomNumber ?? ''}
                                   onChange={(e) =>

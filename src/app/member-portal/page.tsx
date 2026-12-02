@@ -143,14 +143,14 @@ export default function CommunityHomePage() {
       <CommunityHomeCore />
 
       {/* Secondary Split: Invite Couples / Priests / Religious + Profile */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-3 fold-hinge-safe">
         <Card accentStrip="teal" className="lg:col-span-2">
           <CardHeader>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
+              <div className="min-w-0">
                 <CardTitle className="flex items-center gap-2">
-                  <UserPlus className="h-5 w-5 text-[#00A3AD]" />
-                  Invite a Couple, Priest, or Religious to a WWME Weekend
+                  <UserPlus className="h-5 w-5 shrink-0 text-[#00A3AD]" />
+                  <span>Invite a Couple, Priest, or Religious to a WWME Weekend</span>
                 </CardTitle>
                 <CardDescription>
                   Share the gift of a WWME Weekend in seconds — send a personal invite or refer a couple, priest, or consecrated religious directly to Pillar 1 (The Weekend).
@@ -184,9 +184,9 @@ export default function CommunityHomePage() {
               </div>
             </div>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 fold-hinge-safe">
             {/* Option 1: Shareable Personal Invite */}
-            <div className="space-y-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
+            <div className="space-y-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5 sm:p-4">
               <h3 className="font-heading text-sm font-semibold text-[#53565A]">
                 Option 1: Send a Warm Personal Invite
               </h3>
@@ -199,7 +199,7 @@ export default function CommunityHomePage() {
                     : 'Name (e.g., Fr. Edgar or Sr. Grace)'
                 }
               />
-              <div className="rounded-xl border border-gray-200 bg-white p-3 text-xs leading-relaxed text-[#53565A]/85">
+              <div className="rounded-xl border border-gray-200 bg-white p-3 text-xs leading-relaxed text-[#53565A]/85 break-words">
                 {inviteMessage}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -237,7 +237,7 @@ export default function CommunityHomePage() {
             </div>
 
             {/* Option 2: Direct Referral to Pillar 1 */}
-            <div className="space-y-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
+            <div className="space-y-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5 sm:p-4">
               <h3 className="font-heading text-sm font-semibold text-[#53565A]">
                 Option 2: Refer {inviteeType === 'couple' ? 'a Couple' : 'a Priest / Religious'} ({upcomingTitle})
               </h3>
@@ -249,7 +249,7 @@ export default function CommunityHomePage() {
               )}
               <form onSubmit={handleReferInvitee} className="space-y-3">
                 {inviteeType === 'couple' ? (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <Input
                       required
                       value={refHusband}

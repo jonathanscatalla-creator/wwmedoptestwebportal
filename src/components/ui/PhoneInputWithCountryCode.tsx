@@ -88,7 +88,7 @@ export function PhoneInputWithCountryCode({
   };
 
   return (
-    <div className={`flex items-center gap-1.5 ${className}`}>
+    <div className={`flex min-w-0 items-center gap-1.5 ${className}`}>
       <select
         aria-label={`${ariaLabel} country code`}
         value={customMode ? '__other__' : selectedCode}
@@ -105,7 +105,7 @@ export function PhoneInputWithCountryCode({
             if (displayLocal) emitCombined(next, displayLocal);
           }
         }}
-        className="h-9 shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none"
+        className="min-h-[42px] max-w-[116px] sm:max-w-none shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none"
       >
         {COUNTRY_CODES.map((c) => (
           <option key={c.code} value={c.code}>
@@ -126,7 +126,7 @@ export function PhoneInputWithCountryCode({
             if (displayLocal) emitCombined(cleaned, displayLocal);
           }}
           placeholder="+1"
-          className="h-9 w-16 shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none"
+          className="min-h-[42px] w-16 shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none"
         />
       )}
 
@@ -137,7 +137,7 @@ export function PhoneInputWithCountryCode({
         value={displayLocal}
         onChange={(e) => emitCombined(activeCode, e.target.value)}
         placeholder={placeholder}
-        className="h-9 min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-xs text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+        className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-xs text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
       />
     </div>
   );

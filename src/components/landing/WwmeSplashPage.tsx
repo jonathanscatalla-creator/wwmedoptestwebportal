@@ -8,13 +8,13 @@ export function WwmeSplashPage() {
     <div id="top" className="min-h-screen bg-white text-[#53565A]">
       {/* Authentic www.wwme.ph Clean White Header */}
       <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 sm:h-20 max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-8">
           {/* Official WWME Logo */}
-          <Link href="/" className="flex items-center gap-2 shrink-0">
+          <Link href="/" className="flex min-w-0 items-center gap-2 shrink">
             <img
               src="/logos/WWME_Horizontal_Logo_RGB_1.png"
               alt="Worldwide Marriage Encounter Philippines"
-              className="h-12 w-auto object-contain sm:h-14"
+              className="h-8 min-[380px]:h-10 w-auto max-w-[155px] min-[380px]:max-w-none object-contain sm:h-14"
             />
           </Link>
 
@@ -41,7 +41,7 @@ export function WwmeSplashPage() {
           </nav>
 
           {/* Prominent WWME Web Portal Button → /login */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/apply"
               className="hidden sm:inline-flex lg:hidden items-center px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider bg-[#F0B323] text-slate-900 hover:bg-[#dfa419] transition-colors"
@@ -50,17 +50,19 @@ export function WwmeSplashPage() {
             </Link>
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#CB333B] bg-white px-4 py-2 text-xs font-semibold tracking-wide text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#CB333B] bg-white px-3 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-semibold tracking-wide text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors whitespace-nowrap"
             >
-              <Lock className="h-3.5 w-3.5" />
-              WWME Web Portal
+              <Lock className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                <span className="hidden min-[340px]:inline">WWME </span>Web Portal
+              </span>
             </Link>
           </div>
         </div>
       </header>
 
       {/* Full-Bleed www.wwme.ph Hero Banner */}
-      <section className="relative w-full overflow-hidden min-h-[500px] sm:min-h-[560px] lg:min-h-[620px] flex items-center">
+      <section className="relative w-full overflow-hidden min-h-[430px] sm:min-h-[540px] lg:min-h-[620px] flex items-center">
         <img
           src="/images/wwme-splash-hero.jpg"
           alt="Joyful couple embracing in a sunlit wildflower meadow"
@@ -68,25 +70,25 @@ export function WwmeSplashPage() {
         />
         {/* Subtle scrim on the right half so white headline stays ultra-legible */}
         <div
-          className="absolute inset-0 bg-gradient-to-r from-black/10 via-black/25 to-black/55"
+          className="absolute inset-0 bg-gradient-to-r from-black/25 via-black/35 to-black/60 sm:from-black/10 sm:via-black/25 sm:to-black/55"
           aria-hidden="true"
         />
 
-        <div className="relative mx-auto w-full max-w-7xl px-6 py-16 sm:px-10 lg:px-12">
-          <div className="ml-auto max-w-xl text-left sm:text-right space-y-6">
-            <h1 className="font-heading text-4xl sm:text-5xl lg:text-[56px] font-bold leading-[1.08] tracking-tight text-white drop-shadow-sm">
+        <div className="relative mx-auto w-full max-w-7xl px-4 py-12 sm:px-10 sm:py-16 lg:px-12">
+          <div className="ml-auto max-w-xl text-left sm:text-right space-y-5 sm:space-y-6">
+            <h1 className="font-heading text-3xl min-[380px]:text-4xl sm:text-5xl lg:text-[56px] font-bold leading-[1.08] tracking-tight text-white drop-shadow-sm">
               Live your best life in love
             </h1>
-            <div className="flex flex-wrap items-center sm:justify-end gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-1">
               <Link
                 href="/apply"
-                className="inline-flex items-center justify-center bg-[#F0B323] hover:bg-[#dfa419] px-8 py-4 text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-slate-900 shadow-md transition-colors"
+                className="inline-flex items-center justify-center bg-[#F0B323] hover:bg-[#dfa419] px-6 sm:px-8 py-3.5 sm:py-4 text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-slate-900 shadow-md transition-colors"
               >
                 BOOK A WEEKEND
               </Link>
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center gap-2 border border-white/85 bg-black/25 backdrop-blur-xs hover:bg-white hover:text-[#53565A] px-6 py-4 text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-white transition-colors"
+                className="inline-flex items-center justify-center gap-2 border border-white/85 bg-black/25 backdrop-blur-xs hover:bg-white hover:text-[#53565A] px-5 sm:px-6 py-3.5 sm:py-4 text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-white transition-colors"
               >
                 WWME Web Portal
               </Link>
@@ -96,7 +98,7 @@ export function WwmeSplashPage() {
       </section>
 
       {/* Minimalist Editorial Overview (www.wwme.ph Style) */}
-      <section id="about" className="mx-auto max-w-4xl px-6 py-16 sm:py-20 text-center space-y-5">
+      <section id="about" className="mx-auto max-w-4xl px-4 sm:px-6 py-12 sm:py-20 text-center space-y-4 sm:space-y-5">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#CB333B]">
           Worldwide Marriage Encounter • Diocese of Parañaque
         </p>
