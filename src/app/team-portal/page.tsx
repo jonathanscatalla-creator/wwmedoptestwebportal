@@ -1,17 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   CalendarClock,
   CheckCircle2,
+  ClipboardList,
   Edit3,
+  HandHeart,
   Heart,
   MapPin,
   Plus,
   Save,
   ShieldAlert,
   Users,
+  X,
 } from 'lucide-react';
 import {
   Badge,
@@ -22,49 +25,81 @@ import {
   CardHeader,
   CardTitle,
   Input,
-  StatCard,
-  WwmeWatermark,
 } from '@/components/ui/primitives';
+import { CommunityHomeCore } from '@/components/portal/CommunityHomeCore';
+import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { getDefaultRouteForRole } from '@/lib/rbac';
 import {
   formatCoupleName,
+  formatWeekendName,
   formatWeekendTitleName,
   getDaysUntilWeekend,
 } from '@/lib/utils';
-import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
-import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
-import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
-import type { CandidateCouple } from '@/types/communio';
+import type { CandidateCouple, TeamRoleType } from '@/types/communio';
+
+const ROLE_LABELS: Record<TeamRoleType, string> = {
+  set_1: '1st Set Presenting Couple',
+  set_2: '2nd Set Presenting Couple',
+  set_3_mentor: '3rd Set Couple (Mentor)',
+  presenting_priest: 'Presenting Priest',
+  coordinators: 'Coordinating Couple',
+  bell_ringer: 'Bell Ringers',
+  sacristan: 'Supplies / Sacristan',
+  registration_team: 'Registration Team',
+};
 
 export default function PresentingTeamPortalPage() {
   const { canEditAssignedWeekendMinorDetails, role } = usePermissions();
 
   const weekends = useCommunioStore((s) => s.weekends);
   const assignedWeekendIdForTeam = useCommunioStore((s) => s.assignedWeekendIdForTeam);
+  const setAssignedWeekendIdForTeam = useCommunioStore((s) => s.setAssignedWeekendIdForTeam);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
+  const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
+  const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const candidates = useCommunioStore((s) => s.candidates);
-  const preWeekendTasks = useCommunioStore((s) => s.preWeekendTasks);
-  const scheduleItems = useCommunioStore((s) => s.scheduleItems);
   const updateWeekendMinorDetails = useCommunioStore((s) => s.updateWeekendMinorDetails);
   const updateCandidateMinorDetails = useCommunioStore((s) => s.updateCandidateMinorDetails);
   const addCandidate = useCommunioStore((s) => s.addCandidate);
 
+  const myProfile =
+    communityProfiles.find((p) => p.id === claimedProfileId) ?? communityProfiles[0];
+  const isClergy = myProfile?.entityType === 'clergy_religious';
+  const myDisplayName = myProfile?.displayName ?? 'Presenting Team';
+  const myPhone = isClergy
+    ? myProfile?.clergyPhone ?? ''
+    : myProfile?.husbandPhone || myProfile?.wifePhone || '';
+
+  const scheduledWeekends = useMemo(
+    () =>
+      weekends
+        .filter((w) => w.status === 'active' || w.status === 'planning')
+        .sort((a, b) => a.startDate.localeCompare(b.startDate)),
+    [weekends]
+  );
+
+  const [volunteerRoleByWeekend, setVolunteerRoleByWeekend] = useState<
+    Record<string, TeamRoleType>
+  >({});
+  const [volunteerNotice, setVolunteerNotice] = useState<string | null>(null);
+
   const assignedWeekend =
-    weekends.find((w) => w.id === assignedWeekendIdForTeam) ?? weekends[0];
+    weekends.find((w) => w.id === assignedWeekendIdForTeam) ??
+    scheduledWeekends[0] ??
+    weekends[0];
 
   const [themeInput, setThemeInput] = useState(assignedWeekend?.theme ?? '');
   const [venueNameInput, setVenueNameInput] = useState(assignedWeekend?.venueName ?? '');
   const [venueAddressInput, setVenueAddressInput] = useState(assignedWeekend?.venueAddress ?? '');
   const [savedWeekendBanner, setSavedWeekendBanner] = useState(false);
 
-  // Inline editing state for a participating couple
   const [editingCandidateId, setEditingCandidateId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<Partial<CandidateCouple>>({});
 
-  // Quick-add participating couple form (for clean-slate assigned Weekend)
   const [showAddCouple, setShowAddCouple] = useState(false);
   const [husbandNick, setHusbandNick] = useState('');
   const [wifeNick, setWifeNick] = useState('');
@@ -82,14 +117,14 @@ export default function PresentingTeamPortalPage() {
               <ShieldAlert className="h-6 w-6" />
             </div>
             <h1 className="font-heading text-xl font-semibold text-[#53565A]">
-              Presenting Team Portal Access Restricted
+              Presenting Team Access Restricted
             </h1>
             <p className="text-sm text-[#53565A]/80">
-              This portal is reserved for Presenting Team members assigned to an upcoming WWME DOP Weekend, the Weekend Pillar, and ZET.
+              This space is reserved for Presenting Teams serving on WWME DOP Weekends, the Weekend Pillar, and ZET.
             </p>
             <div className="pt-2">
               <Link href={getDefaultRouteForRole(role)}>
-                <Button variant="primary">Go to Our Portal</Button>
+                <Button variant="primary">Go to Our Home</Button>
               </Link>
             </div>
           </CardContent>
@@ -98,23 +133,31 @@ export default function PresentingTeamPortalPage() {
     );
   }
 
-  if (!assignedWeekend) {
-    return (
-      <Card className="p-8 text-center">
-        <p className="text-sm text-[#53565A]">No Weekend is currently assigned to your Presenting Team.</p>
-      </Card>
+  const handleVolunteer = (weekendId: string, weekendLabel: string) => {
+    const selectedRole: TeamRoleType = isClergy
+      ? 'presenting_priest'
+      : volunteerRoleByWeekend[weekendId] ?? 'set_1';
+    updateTeamAssignment(weekendId, selectedRole, myDisplayName, myPhone);
+    setAssignedWeekendIdForTeam(weekendId);
+    setVolunteerNotice(
+      `Thank you, ${myDisplayName}! You are now volunteered as ${ROLE_LABELS[selectedRole]} for ${weekendLabel}.`
     );
-  }
+    setTimeout(() => setVolunteerNotice(null), 5000);
+  };
 
-  const teamRoster = weekendTeams.filter((t) => t.weekendId === assignedWeekend.id);
-  const weekendCandidates = candidates.filter((c) => c.weekendId === assignedWeekend.id);
-  const weekendTasks = preWeekendTasks.filter((t) => t.weekendId === assignedWeekend.id);
-  const completedTasks = weekendTasks.filter((t) => t.status === 'completed').length;
-  const weekendSchedule = scheduleItems.filter((s) => s.weekendId === assignedWeekend.id);
-  const daysLeft = getDaysUntilWeekend(assignedWeekend.startDate);
+  const handleWithdraw = (weekendId: string, roleType: TeamRoleType, weekendLabel: string) => {
+    updateTeamAssignment(weekendId, roleType, '', '');
+    setVolunteerNotice(`Removed ${myDisplayName} from ${weekendLabel} (${ROLE_LABELS[roleType]}).`);
+    setTimeout(() => setVolunteerNotice(null), 4000);
+  };
+
+  const weekendCandidates = assignedWeekend
+    ? candidates.filter((c) => c.weekendId === assignedWeekend.id)
+    : [];
 
   const handleSaveWeekendMinorChanges = (e: FormEvent) => {
     e.preventDefault();
+    if (!assignedWeekend) return;
     updateWeekendMinorDetails(assignedWeekend.id, {
       theme: themeInput.trim() || assignedWeekend.theme,
       venueName: venueNameInput.trim() || assignedWeekend.venueName,
@@ -158,7 +201,7 @@ export default function PresentingTeamPortalPage() {
 
   const handleAddCouple = (e: FormEvent) => {
     e.preventDefault();
-    if (!husbandNick.trim() || !wifeNick.trim()) return;
+    if (!assignedWeekend || !husbandNick.trim() || !wifeNick.trim()) return;
     addCandidate({
       weekendId: assignedWeekend.id,
       husbandName: husbandNick.trim(),
@@ -192,379 +235,198 @@ export default function PresentingTeamPortalPage() {
 
   return (
     <div className="space-y-6">
-      {/* Assigned Weekend Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
-        <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      {/* IDENTICAL TOP EXPERIENCE: Original Weekend Banner + Calendar + 10/10 Dialogue Generator */}
+      <CommunityHomeCore />
+
+      {/* BOTTOM PORTION: PRESENTING TEAM SERVICE & VOLUNTEERING */}
+      <div className="space-y-5 border-t border-gray-200/80 pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="teal">
-                <Heart className="h-3.5 w-3.5" />
-                Presenting Team Assigned Weekend
-              </Badge>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${WEEKEND_MODE_META[resolveWeekendMode(assignedWeekend)].badgeClasses}`}
-              >
-                {WEEKEND_MODE_META[resolveWeekendMode(assignedWeekend)].badgeLabel}
-              </span>
-            </div>
-            <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
-              {formatWeekendTitleName(assignedWeekend.startDate)} Weekend
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[#53565A]/80">
-              <MapPin className="h-4 w-4 text-[#CB333B]" />
-              <span>{assignedWeekend.venueName}</span>
-              <span>•</span>
-              <span>
-                {assignedWeekend.startDate} to {assignedWeekend.endDate}
-              </span>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00A3AD]">
+              Presenting Team Service
+            </p>
+            <h2 className="font-heading text-xl font-semibold text-[#53565A]">
+              Volunteer &amp; Manage Presenting Team Assignments
+            </h2>
+            <p className="text-xs text-[#53565A]/75">
+              Signed in as <strong className="text-[#53565A]">{myDisplayName}</strong> — volunteer to serve on upcoming scheduled Weekends and coordinate your assigned Weekend.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="yellow">
-              <CalendarClock className="h-3.5 w-3.5 text-[#CB333B]" />
-              {daysLeft >= 0 ? `${daysLeft} days to Weekend` : 'Completed Weekend'}
-            </Badge>
-            <Badge variant={assignedWeekend.status === 'completed' ? 'emerald' : 'red'}>
-              Status: {assignedWeekend.status.toUpperCase()}
-            </Badge>
-            <AddToCalendarButton
-              variant="default"
-              event={{
-                id: assignedWeekend.id,
-                title: `${formatWeekendTitleName(assignedWeekend.startDate)} Weekend`,
-                startDatetime: assignedWeekend.startDate,
-                endDatetime: assignedWeekend.endDate,
-                venueName: assignedWeekend.venueName,
-                venueAddress: assignedWeekend.venueAddress,
-                description: assignedWeekend.theme,
-              }}
-            />
+          {assignedWeekend && (
             <Link
               href={`/weekend-admin-report?weekendId=${assignedWeekend.id}`}
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F0B323] px-4 text-xs font-bold text-slate-900 shadow-xs hover:bg-[#D89E1A] transition-colors"
             >
+              <ClipboardList className="h-3.5 w-3.5" />
               Weekend Admin Report
             </Link>
-            <InviteCoupleReligiousButton weekend={assignedWeekend} variant="primary" />
-          </div>
+          )}
         </div>
-      </div>
 
-      {/* Status KPI Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Participating Couples"
-          value={String(weekendCandidates.length)}
-          subtext="Editable details for this Weekend"
-          accent="red"
-          icon={<Users className="h-5 w-5" />}
-        />
-        <StatCard
-          label="Presenting Team Roster"
-          value={String(teamRoster.length)}
-          subtext="Assigned couples, priest & support"
-          accent="teal"
-          icon={<Heart className="h-5 w-5" />}
-        />
-        <StatCard
-          label="Pre-Weekend Readiness"
-          value={`${completedTasks}/${weekendTasks.length}`}
-          subtext="Checklist tasks completed"
-          accent="yellow"
-          icon={<CheckCircle2 className="h-5 w-5" />}
-        />
-        <StatCard
-          label="AO2019 Schedule Slots"
-          value={String(weekendSchedule.length)}
-          subtext="Talks, dialogues & liturgical moments"
-          accent="orange"
-          icon={<CalendarClock className="h-5 w-5" />}
-        />
-      </div>
+        {volunteerNotice && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              {volunteerNotice}
+            </span>
+            <button
+              type="button"
+              onClick={() => setVolunteerNotice(null)}
+              className="text-emerald-700 hover:text-emerald-950"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
 
-      {/* Minor Weekend Updates + Participating Couples */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        {/* Left: Minor Updates to Assigned Weekend */}
-        <Card accentStrip="yellow" className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Edit3 className="h-4 w-4 text-[#CB333B]" />
-              Minor Weekend Updates
+        {/* 1. Volunteer to be a Presenting Team on Scheduled Weekends */}
+        <Card accentStrip="teal">
+          <CardHeader className="py-4">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <HandHeart className="h-4 w-4 text-[#00A3AD]" />
+              Volunteer for Scheduled Weekends
             </CardTitle>
             <CardDescription>
-              Update venue and logistics details for your assigned Weekend ({formatWeekendTitleName(assignedWeekend.startDate)}).
+              Pick an upcoming WWME DOP Weekend and volunteer for an open Presenting Team role. Your sign-up updates the Weekend&apos;s Presenting Team &amp; Roster immediately.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSaveWeekendMinorChanges} className="space-y-4">
-              {savedWeekendBanner && (
-                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  Assigned Weekend details updated!
-                </div>
-              )}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-[#53565A]">Venue Name</label>
-                <Input
-                  value={venueNameInput}
-                  onChange={(e) => setVenueNameInput(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-[#53565A]">Venue Address / Logistics Note</label>
-                <Input
-                  value={venueAddressInput}
-                  onChange={(e) => setVenueAddressInput(e.target.value)}
-                />
-              </div>
-              <Button type="submit" variant="primary" className="w-full">
-                <Save className="h-4 w-4 text-[#F0B323]" />
-                Save Minor Weekend Changes
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-
-        {/* Right: Participating Couple Details */}
-        <Card accentStrip="teal" className="lg:col-span-3">
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle>Participating Couples ({weekendCandidates.length})</CardTitle>
-                <CardDescription>
-                  Check and update participating couple nicknames, contact numbers, dietary/mobility needs, and arrival readiness.
-                </CardDescription>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setShowAddCouple((v) => !v)}
-              >
-                <Plus className="h-4 w-4 text-[#CB333B]" />
-                Add Couple
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {showAddCouple && (
-              <form
-                onSubmit={handleAddCouple}
-                className="grid grid-cols-1 gap-3 rounded-xl border border-[#F0B323]/40 bg-[#F0B323]/5 p-4 sm:grid-cols-2"
-              >
-                <Input
-                  required
-                  value={husbandNick}
-                  onChange={(e) => setHusbandNick(e.target.value)}
-                  placeholder="Husband Nickname *"
-                />
-                <Input
-                  required
-                  value={wifeNick}
-                  onChange={(e) => setWifeNick(e.target.value)}
-                  placeholder="Wife Nickname *"
-                />
-                <Input
-                  value={contactNumber}
-                  onChange={(e) => setContactNumber(e.target.value)}
-                  placeholder="Mobile Number (+63...)"
-                />
-                <Input
-                  value={homeParish}
-                  onChange={(e) => setHomeParish(e.target.value)}
-                  placeholder="Home Parish"
-                />
-                <Input
-                  value={dietary}
-                  onChange={(e) => setDietary(e.target.value)}
-                  placeholder="Dietary Restrictions"
-                />
-                <Input
-                  value={mobility}
-                  onChange={(e) => setMobility(e.target.value)}
-                  placeholder="Medical / Mobility Notes"
-                />
-                <div className="flex justify-end gap-2 sm:col-span-2">
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setShowAddCouple(false)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit" size="sm" variant="primary">
-                    Add Participating Couple
-                  </Button>
-                </div>
-              </form>
-            )}
-
-            {weekendCandidates.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center">
-                <Users className="mx-auto h-8 w-8 text-[#53565A]/40" />
-                <p className="mt-2 text-sm font-semibold text-[#53565A]">
-                  No participating couples added yet for this Weekend
-                </p>
-                <p className="mt-1 text-xs text-[#53565A]/70">
-                  Click &ldquo;Add Couple&rdquo; above to add a participating couple or update their arrival details.
-                </p>
-              </div>
+          <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {scheduledWeekends.length === 0 ? (
+              <p className="col-span-full rounded-xl border border-dashed border-gray-200 bg-[#FAFAF8] p-6 text-center text-xs text-[#53565A]/75">
+                No upcoming Weekends are currently scheduled.
+              </p>
             ) : (
-              weekendCandidates.map((c) => {
-                const isEditing = editingCandidateId === c.id;
+              scheduledWeekends.map((w) => {
+                const wkLabel = formatWeekendName(w.startDate);
+                const modeMeta = WEEKEND_MODE_META[resolveWeekendMode(w)];
+                const daysLeft = getDaysUntilWeekend(w.startDate);
+                const wTeams = weekendTeams.filter((t) => t.weekendId === w.id);
+                const myAssignment = wTeams.find(
+                  (t) => t.coupleOrPriestName.toLowerCase() === myDisplayName.toLowerCase()
+                );
+                const isSelectedAssigned = assignedWeekend?.id === w.id;
+
                 return (
                   <div
-                    key={c.id}
-                    className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-4 space-y-3"
+                    key={w.id}
+                    className={`rounded-2xl border p-4 space-y-3 transition-colors ${
+                      myAssignment
+                        ? 'border-emerald-300 bg-emerald-50/35'
+                        : isSelectedAssigned
+                        ? 'border-[#00A3AD]/50 bg-[#00A3AD]/[0.04]'
+                        : 'border-gray-200 bg-[#FAFAF8]'
+                    }`}
                   >
-                    {!isEditing ? (
-                      <>
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <h4 className="font-heading text-base font-semibold text-[#53565A]">
-                              {formatCoupleName(c.husbandNickname, c.wifeNickname)}
-                            </h4>
-                            <p className="text-xs text-[#53565A]/75">
-                              {c.homeParish} {c.contactNumber ? `• ${c.contactNumber}` : ''}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <ChangeHistoryButton
-                              entryId={c.id}
-                              entryLabel={formatCoupleName(c.husbandNickname, c.wifeNickname)}
-                            />
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => startEditingCouple(c)}
-                            >
-                              <Edit3 className="h-3.5 w-3.5" />
-                              Edit Details
-                            </Button>
-                          </div>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <h3 className="font-heading text-sm font-semibold text-[#53565A]">
+                            {wkLabel}
+                          </h3>
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${modeMeta.badgeClasses}`}
+                          >
+                            {modeMeta.badgeLabel}
+                          </span>
                         </div>
-                        <div className="grid grid-cols-1 gap-2 text-xs text-[#53565A]/80 sm:grid-cols-3">
-                          <p>
-                            <strong>Room:</strong> {c.roomNumber || 'TBD'}
-                          </p>
-                          <p>
-                            <strong>Dietary:</strong> {c.dietaryRestrictions || 'None'}
-                          </p>
-                          <p>
-                            <strong>Mobility:</strong> {c.medicalMobilityNotes || 'None'}
-                          </p>
+                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#53565A]/80">
+                          <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                          <span>
+                            {w.venueName} • {w.startDate} to {w.endDate}
+                          </span>
+                        </p>
+                      </div>
+                      <Badge variant="yellow" className="text-[10px]">
+                        <CalendarClock className="h-3 w-3 text-[#CB333B]" />
+                        {daysLeft}d away
+                      </Badge>
+                    </div>
+
+                    {/* Current Presenting Team on this Weekend */}
+                    <div className="rounded-xl border border-gray-200/80 bg-white p-2.5 text-[11px] space-y-1">
+                      <p className="font-semibold text-[#53565A]">Current Presenting Team:</p>
+                      {wTeams.length === 0 ? (
+                        <p className="text-[#53565A]/60">No presenting team assigned yet — slots open!</p>
+                      ) : (
+                        <ul className="space-y-0.5 text-[#53565A]/85">
+                          {wTeams
+                            .filter((t) =>
+                              ['set_1', 'set_2', 'set_3_mentor', 'presenting_priest', 'coordinators'].includes(
+                                t.roleType
+                              )
+                            )
+                            .map((t) => (
+                              <li key={t.id} className="flex items-center justify-between gap-2">
+                                <span className="text-[#53565A]/65">{ROLE_LABELS[t.roleType]}:</span>
+                                <strong className="text-[#53565A]">{t.coupleOrPriestName}</strong>
+                              </li>
+                            ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    {/* Volunteer / Withdraw Controls */}
+                    {myAssignment ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                          <CheckCircle2 className="h-4 w-4" />
+                          Serving as {ROLE_LABELS[myAssignment.roleType]}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setAssignedWeekendIdForTeam(w.id)}
+                            className="cursor-pointer rounded-lg border border-[#00A3AD]/40 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#007a82] hover:bg-[#00A3AD]/10"
+                          >
+                            Manage Below
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleWithdraw(w.id, myAssignment.roleType, wkLabel)}
+                            className="cursor-pointer rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#CB333B] hover:bg-red-50"
+                          >
+                            Withdraw
+                          </button>
                         </div>
-                        <div className="flex flex-wrap gap-2">
-                          <Badge variant={c.checkedIn ? 'emerald' : 'slate'}>
-                            {c.checkedIn ? 'Checked In' : 'Not Checked In'}
-                          </Badge>
-                          <Badge variant={c.nametagIssued ? 'emerald' : 'slate'}>
-                            {c.nametagIssued ? 'Nametag Issued' : 'Nametag Pending'}
-                          </Badge>
-                          <Badge variant={c.roomKeyIssued ? 'emerald' : 'slate'}>
-                            {c.roomKeyIssued ? 'Room Key Issued' : 'Room Key Pending'}
-                          </Badge>
-                        </div>
-                      </>
+                      </div>
                     ) : (
-                      <div className="space-y-3">
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          <Input
-                            value={editDraft.husbandNickname ?? ''}
-                            onChange={(e) =>
-                              setEditDraft((d) => ({ ...d, husbandNickname: e.target.value }))
-                            }
-                            placeholder="Husband Nickname"
-                          />
-                          <Input
-                            value={editDraft.wifeNickname ?? ''}
-                            onChange={(e) =>
-                              setEditDraft((d) => ({ ...d, wifeNickname: e.target.value }))
-                            }
-                            placeholder="Wife Nickname"
-                          />
-                          <Input
-                            value={editDraft.contactNumber ?? ''}
-                            onChange={(e) =>
-                              setEditDraft((d) => ({ ...d, contactNumber: e.target.value }))
-                            }
-                            placeholder="Mobile Number"
-                          />
-                          <Input
-                            value={editDraft.homeParish ?? ''}
-                            onChange={(e) =>
-                              setEditDraft((d) => ({ ...d, homeParish: e.target.value }))
-                            }
-                            placeholder="Home Parish"
-                          />
-                          <Input
-                            value={editDraft.roomNumber ?? ''}
-                            onChange={(e) =>
-                              setEditDraft((d) => ({ ...d, roomNumber: e.target.value }))
-                            }
-                            placeholder="Room Number"
-                          />
-                          <Input
-                            value={editDraft.dietaryRestrictions ?? ''}
-                            onChange={(e) =>
-                              setEditDraft((d) => ({ ...d, dietaryRestrictions: e.target.value }))
-                            }
-                            placeholder="Dietary Restrictions"
-                          />
-                          <Input
-                            value={editDraft.medicalMobilityNotes ?? ''}
-                            onChange={(e) =>
-                              setEditDraft((d) => ({ ...d, medicalMobilityNotes: e.target.value }))
-                            }
-                            placeholder="Medical / Mobility Notes"
-                            className="sm:col-span-2"
-                          />
-                        </div>
-                        <div className="flex flex-wrap gap-4 text-xs text-[#53565A]">
-                          <label className="inline-flex items-center gap-1.5">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(editDraft.checkedIn)}
-                              onChange={(e) =>
-                                setEditDraft((d) => ({ ...d, checkedIn: e.target.checked }))
-                              }
-                            />
-                            Checked In
-                          </label>
-                          <label className="inline-flex items-center gap-1.5">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(editDraft.nametagIssued)}
-                              onChange={(e) =>
-                                setEditDraft((d) => ({ ...d, nametagIssued: e.target.checked }))
-                              }
-                            />
-                            Nametag Issued
-                          </label>
-                          <label className="inline-flex items-center gap-1.5">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(editDraft.roomKeyIssued)}
-                              onChange={(e) =>
-                                setEditDraft((d) => ({ ...d, roomKeyIssued: e.target.checked }))
-                              }
-                            />
-                            Room Key Issued
-                          </label>
-                        </div>
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setEditingCandidateId(null)}
-                          >
-                            Cancel
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            onClick={() => saveCoupleMinorChanges(c.id)}
-                          >
-                            <Save className="h-3.5 w-3.5 text-[#F0B323]" />
-                            Save Couple Details
-                          </Button>
-                        </div>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <select
+                          aria-label={`Select presenting role for ${wkLabel}`}
+                          value={
+                            isClergy
+                              ? 'presenting_priest'
+                              : volunteerRoleByWeekend[w.id] ?? 'set_1'
+                          }
+                          disabled={isClergy}
+                          onChange={(e) =>
+                            setVolunteerRoleByWeekend((prev) => ({
+                              ...prev,
+                              [w.id]: e.target.value as TeamRoleType,
+                            }))
+                          }
+                          className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-[#53565A]"
+                        >
+                          {isClergy ? (
+                            <option value="presenting_priest">Presenting Priest</option>
+                          ) : (
+                            <>
+                              <option value="set_1">1st Set Presenting Couple</option>
+                              <option value="set_2">2nd Set Presenting Couple</option>
+                              <option value="set_3_mentor">3rd Set Couple (Mentor)</option>
+                              <option value="coordinators">Coordinating Couple</option>
+                            </>
+                          )}
+                        </select>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="teal"
+                          onClick={() => handleVolunteer(w.id, wkLabel)}
+                        >
+                          <Heart className="h-3.5 w-3.5" />
+                          Volunteer
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -573,6 +435,236 @@ export default function PresentingTeamPortalPage() {
             )}
           </CardContent>
         </Card>
+
+        {/* 2. Active Assigned Weekend Quick Management */}
+        {assignedWeekend && (
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            {/* Minor Weekend Logistics Updates */}
+            <Card accentStrip="red">
+              <CardHeader className="py-4">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Edit3 className="h-4 w-4 text-[#CB333B]" />
+                  Assigned Weekend Details ({formatWeekendTitleName(assignedWeekend.startDate)})
+                </CardTitle>
+                <CardDescription>
+                  Update theme or venue notes for your assigned Weekend.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {savedWeekendBanner && (
+                  <div className="mb-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800">
+                    <CheckCircle2 className="h-4 w-4" />
+                    Weekend details saved!
+                  </div>
+                )}
+                <form onSubmit={handleSaveWeekendMinorChanges} className="space-y-3 text-xs">
+                  <div>
+                    <label className="block font-semibold text-[#53565A] mb-1">Weekend Theme</label>
+                    <Input
+                      value={themeInput}
+                      onChange={(e) => setThemeInput(e.target.value)}
+                      placeholder="Weekend theme"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#53565A] mb-1">Venue Name</label>
+                    <Input
+                      value={venueNameInput}
+                      onChange={(e) => setVenueNameInput(e.target.value)}
+                      placeholder="Venue name"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#53565A] mb-1">Venue Address</label>
+                    <Input
+                      value={venueAddressInput}
+                      onChange={(e) => setVenueAddressInput(e.target.value)}
+                      placeholder="Venue address"
+                    />
+                  </div>
+                  <Button type="submit" size="sm" variant="primary">
+                    <Save className="h-3.5 w-3.5" />
+                    Save Weekend Updates
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            {/* Participating Couples on Assigned Weekend */}
+            <Card accentStrip="yellow">
+              <CardHeader className="py-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <CardTitle className="flex items-center gap-2 text-base">
+                      <Users className="h-4 w-4 text-[#CB333B]" />
+                      Participating Couples ({weekendCandidates.length})
+                    </CardTitle>
+                    <CardDescription>
+                      Check in couples and keep dietary or rooming notes current.
+                    </CardDescription>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowAddCouple((v) => !v)}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Couple
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {showAddCouple && (
+                  <form
+                    onSubmit={handleAddCouple}
+                    className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3 space-y-2 text-xs"
+                  >
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input
+                        required
+                        value={husbandNick}
+                        onChange={(e) => setHusbandNick(e.target.value)}
+                        placeholder="Husband nickname *"
+                      />
+                      <Input
+                        required
+                        value={wifeNick}
+                        onChange={(e) => setWifeNick(e.target.value)}
+                        placeholder="Wife nickname *"
+                      />
+                    </div>
+                    <PhoneInputWithCountryCode
+                      ariaLabel="Candidate couple mobile number"
+                      value={contactNumber}
+                      onChange={setContactNumber}
+                      placeholder="Mobile number (optional)"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input
+                        value={homeParish}
+                        onChange={(e) => setHomeParish(e.target.value)}
+                        placeholder="Home Parish"
+                      />
+                      <Input
+                        value={dietary}
+                        onChange={(e) => setDietary(e.target.value)}
+                        placeholder="Dietary notes"
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setShowAddCouple(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button type="submit" size="sm" variant="primary">
+                        Save Couple
+                      </Button>
+                    </div>
+                  </form>
+                )}
+
+                {weekendCandidates.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-gray-200 bg-[#FAFAF8] p-5 text-center text-xs text-[#53565A]/70">
+                    No participating couples listed for {formatWeekendName(assignedWeekend.startDate)} yet.
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-72 overflow-y-auto">
+                    {weekendCandidates.map((c) => {
+                      const isEditing = editingCandidateId === c.id;
+                      return (
+                        <div
+                          key={c.id}
+                          className="rounded-xl border border-gray-200 bg-white p-3 text-xs space-y-2"
+                        >
+                          {isEditing ? (
+                            <div className="space-y-2">
+                              <div className="grid grid-cols-2 gap-2">
+                                <Input
+                                  value={editDraft.husbandNickname ?? ''}
+                                  onChange={(e) =>
+                                    setEditDraft((d) => ({ ...d, husbandNickname: e.target.value }))
+                                  }
+                                  placeholder="Husband"
+                                />
+                                <Input
+                                  value={editDraft.wifeNickname ?? ''}
+                                  onChange={(e) =>
+                                    setEditDraft((d) => ({ ...d, wifeNickname: e.target.value }))
+                                  }
+                                  placeholder="Wife"
+                                />
+                              </div>
+                              <div className="grid grid-cols-2 gap-2">
+                                <Input
+                                  value={editDraft.roomNumber ?? ''}
+                                  onChange={(e) =>
+                                    setEditDraft((d) => ({ ...d, roomNumber: e.target.value }))
+                                  }
+                                  placeholder="Room #"
+                                />
+                                <Input
+                                  value={editDraft.dietaryRestrictions ?? ''}
+                                  onChange={(e) =>
+                                    setEditDraft((d) => ({
+                                      ...d,
+                                      dietaryRestrictions: e.target.value,
+                                    }))
+                                  }
+                                  placeholder="Dietary notes"
+                                />
+                              </div>
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => setEditingCandidateId(null)}
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="teal"
+                                  onClick={() => saveCoupleMinorChanges(c.id)}
+                                >
+                                  Save
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                <p className="font-semibold text-[#53565A]">
+                                  {formatCoupleName(c.husbandNickname, c.wifeNickname)}
+                                </p>
+                                <p className="text-[11px] text-[#53565A]/70">
+                                  Room {c.roomNumber || 'TBD'} • {c.dietaryRestrictions || 'No dietary notes'}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => startEditingCouple(c)}
+                                className="cursor-pointer rounded-lg border border-gray-200 px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD]"
+                              >
+                                Edit
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
       </div>
     </div>
   );
