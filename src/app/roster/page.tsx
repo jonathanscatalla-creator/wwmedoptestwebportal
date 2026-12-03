@@ -12,7 +12,6 @@ import {
   Plus,
   Search,
   ShieldCheck,
-  Trash2,
   UserCheck,
   UserPlus,
   X,
@@ -34,8 +33,9 @@ import {
 import { ProfileDossierModal } from '@/components/leadership/ProfileDossierModal';
 import { EcclesialMandateModal } from '@/components/leadership/EcclesialMandateModal';
 import { RosterMemberModal } from '@/components/roster/RosterMemberModal';
-import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
-import { formatWeekendName, fuzzyMatch } from '@/lib/utils';
+import { RosterProfileDetailModal } from '@/components/roster/RosterProfileDetailModal';
+import { CommunityProfileApprovalsQueue } from '@/components/roster/CommunityProfileApprovalsQueue';
+import { formatProfileDirectoryName, formatWeekendName, fuzzyMatch } from '@/lib/utils';
 import type { CommunityProfile, EcclesialMandate } from '@/types/communio';
 
 type LeadershipFilter = 'all' | 'NET' | 'ZET' | 'PILLAR' | 'PIONEER_MEMORIAM';
@@ -49,22 +49,27 @@ function MemberRosterVerificationContent() {
   const [leadershipFilter, setLeadershipFilter] = useState<LeadershipFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const [selectedProfile, setSelectedProfile] = useState<CommunityProfile | null>(null);
   const [dossierProfile, setDossierProfile] = useState<CommunityProfile | null>(null);
   const [historicalModalOpen, setHistoricalModalOpen] = useState(false);
   const [memberModalOpen, setMemberModalOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState<CommunityProfile | null>(null);
+  const [approvalBanner, setApprovalBanner] = useState<string | null>(null);
 
   useEffect(() => {
     if (searchParams.get('tab') === 'pending') setTab('pending');
   }, [searchParams]);
 
-  const { canManageProfiles, role } = usePermissions();
+  const { isZET, canManageProfiles, role } = usePermissions();
   const activeRole = useCommunioStore((s) => s.activeRole);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
   const approvePendingProfile = useCommunioStore((s) => s.approvePendingProfile);
   const rejectPendingProfile = useCommunioStore((s) => s.rejectPendingProfile);
   const deleteCommunityProfile = useCommunioStore((s) => s.deleteCommunityProfile);
+
+  // Strictly ONLY ZET and Continuity Pillar (Pillar 3: Community) can see the Edit button & edit roster profiles
+  const canEditRoster = isZET || activeRole === 'pillar_community';
 
   const canManageLeadership =
     activeRole === 'zet_couple' ||
@@ -236,6 +241,26 @@ function MemberRosterVerificationContent() {
           </div>
         </div>
       </div>
+
+      {/* ZET Edit Approval Confirmation Banner */}
+      {approvalBanner && (
+        <div className="flex items-start justify-between gap-3 rounded-2xl border border-[#F0B323]/60 bg-[#FFFDF7] px-4 py-3 text-xs font-semibold text-[#7A5800] shadow-xs">
+          <div className="flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00A3AD]" />
+            <span>{approvalBanner}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setApprovalBanner(null)}
+            className="text-slate-400 hover:text-slate-600"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Continuity Pillar & ZET Profile Change Approval Queue */}
+      <CommunityProfileApprovalsQueue />
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -439,150 +464,113 @@ function MemberRosterVerificationContent() {
           </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {approvedProfiles.map((p) => {
             const mandates = getMandatesForProfile(p);
+            const canonicalName = formatProfileDirectoryName(p);
+            const primaryMandate =
+              mandates.find((m) => isMandateCurrentlyActive(m)) ?? mandates[0] ?? null;
+
             return (
-              <Card key={p.id} accentStrip="teal" className="p-5 flex flex-col justify-between gap-3">
-                <div className="space-y-2">
+              <Card
+                key={p.id}
+                accentStrip="teal"
+                role="button"
+                tabIndex={0}
+                onClick={() => setSelectedProfile(p)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedProfile(p);
+                  }
+                }}
+                className="group cursor-pointer p-4 flex flex-col justify-between gap-2.5 transition-all hover:border-[#00A3AD]/60 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#00A3AD]/40"
+              >
+                <div className="space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="font-heading text-base font-semibold text-[#53565A]">
-                        {p.displayName}
-                      </h3>
-                      <p className="text-xs text-[#53565A]/75">
-                        {p.entityType === 'couple' ? 'Couple' : 'Priest / Religious'} • {p.homeParish}
-                        {p.vicariate ? ` (${p.vicariate})` : ''}
-                      </p>
-                    </div>
-                    <Badge variant="emerald">Verified</Badge>
+                    <h3 className="font-heading text-sm font-semibold text-[#53565A] group-hover:text-[#007a82] transition-colors leading-snug">
+                      {canonicalName}
+                    </h3>
+                    {p.maritalStatus === 'widowed' ? (
+                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#F3E8FF] px-2 py-0.5 text-[10px] font-semibold text-[#6B21A8]">
+                        🕊️ Solo
+                      </span>
+                    ) : (
+                      <Badge variant="emerald">Verified</Badge>
+                    )}
                   </div>
 
-                  {/* NET / ZET / Pillar / Pioneer / In Memoriam Badges */}
-                  {mandates.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      {mandates.slice(0, 3).map((m) => {
-                        const meta = ECCLESIAL_POSITION_META[m.position];
-                        const active = isMandateCurrentlyActive(m);
-                        const yr = `${m.startDate.slice(0, 4)}–${
-                          m.endDate ? m.endDate.slice(0, 4) : 'Now'
-                        }`;
+                  <p className="text-xs text-[#53565A]/75 truncate">
+                    {p.entityType === 'couple' ? 'Couple' : 'Priest / Religious'} •{' '}
+                    {p.homeParish || 'Diocese of Parañaque'}
+                  </p>
+
+                  <p className="text-[11px] font-medium text-[#00A3AD] truncate">
+                    {p.weekendDate
+                      ? formatWeekendName(p.weekendDate)
+                      : MEMBER_STATUS_LABELS[p.memberStatus]}
+                  </p>
+
+                  {primaryMandate && (
+                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                      {(() => {
+                        const meta = ECCLESIAL_POSITION_META[primaryMandate.position];
+                        const active = isMandateCurrentlyActive(primaryMandate);
                         return (
                           <span
-                            key={m.id}
                             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeBg} ${meta.badgeText}`}
                           >
-                            {meta.icon} {active ? 'Active' : 'Past'} {meta.shortLabel} ({yr})
+                            {meta.icon} {active ? 'Active' : 'Past'} {meta.shortLabel}
                           </span>
                         );
-                      })}
+                      })()}
                       {mandates.some((m) => m.isPioneer) && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-2 py-0.5 text-[10px] font-bold text-amber-950">
                           🌟 Pioneer
                         </span>
                       )}
-                      {mandates.some((m) => m.isInMemoriam) && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-semibold text-purple-900">
-                          🕊️ In Loving Memory
-                        </span>
-                      )}
                     </div>
                   )}
-
-                  <p className="text-xs text-[#00A3AD] font-medium">
-                    {MEMBER_STATUS_LABELS[p.memberStatus]}
-                    {p.weekendDate
-                      ? ` • ${formatWeekendName(p.weekendDate)}`
-                      : ''}
-                  </p>
-
-                  {/* Concise Directory Contact Details */}
-                  <div className="space-y-0.5 text-[11px] text-[#53565A]/80">
-                    {p.entityType === 'couple' ? (
-                      <>
-                        {(p.husbandPhone || p.wifePhone) && (
-                          <p className="truncate">
-                            📱{' '}
-                            {[
-                              p.husbandPhone && `${p.husbandNickname || 'H'}: ${p.husbandPhone}`,
-                              p.wifePhone && `${p.wifeNickname || 'W'}: ${p.wifePhone}`,
-                            ]
-                              .filter(Boolean)
-                              .join(' • ')}
-                          </p>
-                        )}
-                        {(p.husbandEmail || p.wifeEmail) && (
-                          <p className="truncate">
-                            ✉️ {[p.husbandEmail, p.wifeEmail].filter(Boolean).join(' • ')}
-                          </p>
-                        )}
-                        {p.homeAddress && (
-                          <p className="truncate text-[#53565A]/65">📍 {p.homeAddress}</p>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        {p.clergyPhone && <p className="truncate">📱 {p.clergyPhone}</p>}
-                        {p.clergyEmail && <p className="truncate">✉️ {p.clergyEmail}</p>}
-                        {p.currentAssignment && (
-                          <p className="truncate text-[#53565A]/65">⛪ {p.currentAssignment}</p>
-                        )}
-                      </>
-                    )}
-                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <ChangeHistoryButton entryId={p.id} entryLabel={p.displayName} />
-                    {canManageProfiles && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingProfile(p);
-                            setMemberModalOpen(true);
-                          }}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82] transition-colors"
-                        >
-                          <Edit3 className="h-3 w-3" />
-                          Edit
-                        </button>
-                        {p.id !== 'cp-master-zet' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  `Remove ${p.displayName} from the Community Roster? This change saves immediately.`
-                                )
-                              ) {
-                                deleteCommunityProfile(p.id);
-                              }
-                            }}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50/50 px-2.5 py-1.5 text-[11px] font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                            Delete
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setDossierProfile(p)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#CB333B]/30 bg-red-50/50 px-3 py-1.5 text-[11px] font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
-                  >
-                    <Crown className="h-3.5 w-3.5" />
-                    {canManageLeadership ? 'Leadership & Mandates' : 'View Leadership Dossier'}
-                  </button>
+                <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2">
+                  <span className="text-[11px] font-medium text-[#53565A]/60 group-hover:text-[#007a82] transition-colors">
+                    Click for full details →
+                  </span>
+                  {canEditRoster && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingProfile(p);
+                        setMemberModalOpen(true);
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82] transition-colors"
+                    >
+                      <Edit3 className="h-3 w-3" />
+                      Edit
+                    </button>
+                  )}
                 </div>
               </Card>
             );
           })}
         </div>
       )}
+
+      {/* Full Profile Details Modal (Opened by clicking any couple or priest card) */}
+      <RosterProfileDetailModal
+        open={Boolean(selectedProfile)}
+        onClose={() => setSelectedProfile(null)}
+        profile={selectedProfile}
+        mandates={selectedProfile ? getMandatesForProfile(selectedProfile) : []}
+        onEdit={(p) => {
+          setEditingProfile(p);
+          setMemberModalOpen(true);
+        }}
+        onOpenDossier={(p) => setDossierProfile(p)}
+        onDelete={(p) => deleteCommunityProfile(p.id)}
+      />
 
       {/* Add / Edit Roster Member Modal */}
       <RosterMemberModal
@@ -592,6 +580,10 @@ function MemberRosterVerificationContent() {
           setEditingProfile(null);
         }}
         editingProfile={editingProfile}
+        onSubmittedForApproval={(msg) => {
+          setApprovalBanner(msg);
+          setTimeout(() => setApprovalBanner(null), 8000);
+        }}
       />
 
       {/* Member Leadership Dossier Modal */}

@@ -741,6 +741,10 @@ export interface PillarApprovalSubmission {
   title: string;
   details: string;
   targetRecordLabel?: string;
+  targetProfileId?: string;
+  proposedProfilePatch?: Partial<CommunityProfile>;
+  approverRole?: 'pillar_community' | 'zet_or_continuity';
+  requesterEmail?: string;
   submittedAt: string;
   status: ApprovalState;
   reviewedBy?: string;

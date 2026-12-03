@@ -267,6 +267,12 @@ export default function MyProfileSelfServicePage() {
     if (isBoardOrZet) {
       updateCommunityProfile(activeProfile.id, profilePatch);
     } else {
+      const contactEmail =
+        husbandEmail.trim() ||
+        wifeEmail.trim() ||
+        clergyEmail.trim() ||
+        personalCalendarEmail.trim() ||
+        undefined;
       submitPillarProposal({
         module: 'community',
         pillarRole: role,
@@ -274,11 +280,15 @@ export default function MyProfileSelfServicePage() {
         kind: 'revision',
         title: `Profile Update Request: ${liveDisplayNamePreview || activeProfile.displayName}`,
         targetRecordLabel: activeProfile.displayName,
-        details: `Requested profile updates for ${liveDisplayNamePreview} (Parish: ${homeParish.trim() || 'unchanged'}, Mobile: ${husbandPhone || wifePhone || clergyPhone || 'unchanged'}). Pending ZET / DOP Board verification.`,
+        targetProfileId: activeProfile.id,
+        proposedProfilePatch: profilePatch,
+        approverRole: 'zet_or_continuity',
+        requesterEmail: contactEmail,
+        details: `Requested profile updates for ${liveDisplayNamePreview} (Parish: ${homeParish.trim() || 'unchanged'}, Mobile: ${husbandPhone || wifePhone || clergyPhone || 'unchanged'}${contactEmail ? `, Email: ${contactEmail}` : ''}). Pending Continuity Pillar (Pillar 3: Community) / ZET approval.`,
       });
     }
     setSavedBanner(true);
-    setTimeout(() => setSavedBanner(false), 6000);
+    setTimeout(() => setSavedBanner(false), 9000);
   };
 
   const renderFuzzyHint = (value: string) => {
@@ -375,7 +385,7 @@ export default function MyProfileSelfServicePage() {
           <span>
             {isBoardOrZet
               ? 'Your WWME DOP profile changes have been saved cleanly.'
-              : 'Thanks for submitting these changes! We will get back to you once our ZET and DOP Board have verified and updated your records.'}
+              : 'Thanks for submitting these changes! Your profile update has been sent to our Continuity Pillar (Pillar 3: Community) and ZET for approval. We will get back to you by email once your changes are approved and live.'}
           </span>
         </div>
       )}

@@ -667,6 +667,10 @@ interface CommunioState {
     title: string;
     details: string;
     targetRecordLabel?: string;
+    targetProfileId?: string;
+    proposedProfilePatch?: Partial<CommunityProfile>;
+    approverRole?: 'pillar_community' | 'zet_or_continuity';
+    requesterEmail?: string;
   }) => void;
   reviewPillarSubmission: (
     id: string,
@@ -3365,7 +3369,8 @@ export const useCommunioStore = create<CommunioState>()(
             ...state.pillarSubmissions,
           ],
         })),
-      reviewPillarSubmission: (id, decision, reviewNotes, reviewedBy) =>
+      reviewPillarSubmission: (id, decision, reviewNotes, reviewedBy) => {
+        const prevSub = get().pillarSubmissions.find((sub) => sub.id === id);
         set((state) => {
           const prev = state.pillarSubmissions.find((sub) => sub.id === id);
           const nextSubs = state.pillarSubmissions.map((sub) =>
@@ -3394,7 +3399,18 @@ export const useCommunioStore = create<CommunioState>()(
             pillarSubmissions: nextSubs,
             auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
           };
-        }),
+        });
+        if (
+          decision === 'approved' &&
+          prevSub?.targetProfileId &&
+          prevSub?.proposedProfilePatch
+        ) {
+          get().updateCommunityProfile(
+            prevSub.targetProfileId,
+            prevSub.proposedProfilePatch
+          );
+        }
+      },
 
       // ZET Pillar Email Invitations & Account Onboarding
       pillarInvitations: [],

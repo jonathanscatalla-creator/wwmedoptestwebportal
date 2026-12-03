@@ -26,6 +26,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
 import { BridgingFunnelAndMilestones } from '@/components/community/BridgingFunnelAndMilestones';
 import { PastoralCareAlertsCard } from '@/components/community/PastoralCareAlertsCard';
+import { CommunityProfileApprovalsQueue } from '@/components/roster/CommunityProfileApprovalsQueue';
 import { getNextUpcomingWeekend } from '@/lib/utils';
 
 export default function PillarCommunityPage() {
@@ -120,6 +121,9 @@ export default function PillarCommunityPage() {
           icon={<CalendarHeart className="h-5 w-5" />}
         />
       </div>
+
+      {/* Continuity Pillar & ZET Profile Change Approval Queue */}
+      <CommunityProfileApprovalsQueue />
 
       {/* Sunday Twin-Event Engine: Pillar 3 Pre-Salubong Enrichment Ownership */}
       {upcomingWeekend && <SundayProgramCard weekend={upcomingWeekend} compact />}

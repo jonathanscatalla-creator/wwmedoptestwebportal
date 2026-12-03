@@ -5,6 +5,7 @@ import { CheckCircle2, Church, Heart, Plus, X } from 'lucide-react';
 import { Button, Input } from '@/components/ui/primitives';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { usePermissions } from '@/hooks/usePermissions';
 import {
   formatCoupleDisplayName,
   formatClergyDisplayName,
@@ -21,11 +22,19 @@ interface RosterMemberModalProps {
   open: boolean;
   onClose: () => void;
   editingProfile?: CommunityProfile | null;
+  onSubmittedForApproval?: (message: string) => void;
 }
 
-export function RosterMemberModal({ open, onClose, editingProfile }: RosterMemberModalProps) {
+export function RosterMemberModal({
+  open,
+  onClose,
+  editingProfile,
+  onSubmittedForApproval,
+}: RosterMemberModalProps) {
+  const { isZET, role, profile: currentUserProfile } = usePermissions();
   const addCommunityProfile = useCommunioStore((s) => s.addCommunityProfile);
   const updateCommunityProfile = useCommunioStore((s) => s.updateCommunityProfile);
+  const submitPillarProposal = useCommunioStore((s) => s.submitPillarProposal);
   const weekends = useCommunioStore((s) => s.weekends);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
   const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
@@ -156,7 +165,25 @@ export function RosterMemberModal({ open, onClose, editingProfile }: RosterMembe
         memberStatus,
       };
       if (editingProfile) {
-        updateCommunityProfile(editingProfile.id, payload);
+        if (isZET) {
+          submitPillarProposal({
+            module: 'community',
+            pillarRole: role,
+            submittedByName: `${currentUserProfile.coupleNickname} (ZET)`,
+            kind: 'revision',
+            title: `ZET Roster Edit: ${editingProfile.displayName}`,
+            targetRecordLabel: editingProfile.displayName,
+            targetProfileId: editingProfile.id,
+            proposedProfilePatch: payload,
+            approverRole: 'pillar_community',
+            details: `ZET proposed roster updates for ${displayName} (Parish: ${payload.homeParish}, Status: ${memberStatus}, Mobile: ${payload.husbandPhone || payload.wifePhone || 'unchanged'}). Requires Continuity Pillar (Pillar 3: Community) approval before going live.`,
+          });
+          onSubmittedForApproval?.(
+            `Your ZET edits to ${editingProfile.displayName} have been sent to the Continuity Pillar (Pillar 3: Community) for approval before going live.`
+          );
+        } else {
+          updateCommunityProfile(editingProfile.id, payload);
+        }
       } else {
         addCommunityProfile({
           ...payload,
@@ -194,7 +221,25 @@ export function RosterMemberModal({ open, onClose, editingProfile }: RosterMembe
         memberStatus,
       };
       if (editingProfile) {
-        updateCommunityProfile(editingProfile.id, payload);
+        if (isZET) {
+          submitPillarProposal({
+            module: 'community',
+            pillarRole: role,
+            submittedByName: `${currentUserProfile.coupleNickname} (ZET)`,
+            kind: 'revision',
+            title: `ZET Roster Edit: ${editingProfile.displayName}`,
+            targetRecordLabel: editingProfile.displayName,
+            targetProfileId: editingProfile.id,
+            proposedProfilePatch: payload,
+            approverRole: 'pillar_community',
+            details: `ZET proposed roster updates for ${displayName} (Parish: ${payload.homeParish}, Status: ${memberStatus}, Mobile: ${payload.clergyPhone || 'unchanged'}). Requires Continuity Pillar (Pillar 3: Community) approval before going live.`,
+          });
+          onSubmittedForApproval?.(
+            `Your ZET edits to ${editingProfile.displayName} have been sent to the Continuity Pillar (Pillar 3: Community) for approval before going live.`
+          );
+        } else {
+          updateCommunityProfile(editingProfile.id, payload);
+        }
       } else {
         addCommunityProfile({
           ...payload,
@@ -224,7 +269,9 @@ export function RosterMemberModal({ open, onClose, editingProfile }: RosterMembe
               {editingProfile ? `Edit ${editingProfile.displayName}` : 'Add Member to Community Roster'}
             </h3>
             <p className="text-[11px] text-slate-500">
-              Changes save immediately and sync to the WWME DOP Master Directory.
+              {editingProfile && isZET
+                ? 'ZET edits are sent to the Continuity Pillar (Pillar 3: Community) for approval before going live.'
+                : 'Changes save immediately and sync to the WWME DOP Master Directory.'}
             </p>
           </div>
           <button
