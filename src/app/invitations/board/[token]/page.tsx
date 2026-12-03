@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
-  ArrowRight,
   CheckCircle2,
   Heart,
+  LogOut,
   Sparkles,
   XCircle,
 } from 'lucide-react';
@@ -16,11 +16,13 @@ import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
 
 export default function BoardInvitationAcceptancePage() {
   const params = useParams<{ token: string }>();
+  const router = useRouter();
   const token = decodeURIComponent(params?.token ?? '');
 
   const boardInvitations = useCommunioStore((s) => s.boardInvitations);
   const respondToBoardInvitation = useCommunioStore((s) => s.respondToBoardInvitation);
   const setClaimedProfileId = useCommunioStore((s) => s.setClaimedProfileId);
+  const logout = useCommunioStore((s) => s.logout);
 
   const [responseNotes, setResponseNotes] = useState('');
   const [showDeclineBox, setShowDeclineBox] = useState(false);
@@ -180,20 +182,30 @@ export default function BoardInvitationAcceptancePage() {
               </div>
             </div>
           ) : invitation.status === 'accepted' ? (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center space-y-3">
-              <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600" />
-              <p className="font-heading text-sm font-semibold text-emerald-950">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-center space-y-3">
+              <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600" />
+              <p className="font-heading text-base font-semibold text-emerald-950">
                 Welcome to the Diocese of Parañaque Zone Board!
               </p>
-              <p className="text-xs text-emerald-900">
-                Your <strong>{portfolioMeta.label}</strong> assignment is now active and your Pillar permissions have been granted.
+              <p className="text-xs text-emerald-900 leading-relaxed">
+                Your <strong>{portfolioMeta.label}</strong> assignment is now active.
               </p>
-              <div className="flex flex-wrap justify-center gap-2">
-                <Link href="/zet/board">
-                  <Button size="sm" variant="teal">
-                    View Zone Board <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
-                </Link>
+              <div className="rounded-xl border border-[#F0B323]/60 bg-[#FFFDF4] p-3.5 text-xs text-[#7A5800] leading-relaxed">
+                <strong>One quick step:</strong> Please <strong>log out and log back in</strong> so your collapsible left panel and Pillar dashboard update to reflect your new access.
+              </div>
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    logout();
+                    router.push('/login');
+                  }}
+                  className="bg-[#CB333B] text-white hover:bg-[#B02A31]"
+                >
+                  <LogOut className="h-3.5 w-3.5 text-[#F0B323]" />
+                  Log Out &amp; Sign In Again
+                </Button>
               </div>
             </div>
           ) : (

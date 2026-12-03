@@ -30,6 +30,7 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { getDefaultRouteForRole } from '@/lib/rbac';
+import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
 import { formatWeekendName, fuzzyMatch } from '@/lib/utils';
 import type { CommunityProfile, UserRole } from '@/types/communio';
 
@@ -203,11 +204,14 @@ export default function LoginPage() {
           setError(localCheck.error ?? 'Incorrect password for this account.');
           return;
         }
-        router.push('/member-portal');
+        router.push(getDefaultRouteForRole(localCheck.role ?? 'encountered_member'));
         return;
       }
 
-      const resolvedRole: UserRole = data.role ?? 'zet_couple';
+      const resolvedRole: UserRole =
+        !data.isMasterZet && matchedProfile?.activeBoardRole
+          ? getZoneBoardPortfolioMeta(matchedProfile.activeBoardRole).mappedPortalRole
+          : data.role ?? 'zet_couple';
       setAuthenticatedSession({
         email: data.email ?? resolvedEmail,
         role: resolvedRole,

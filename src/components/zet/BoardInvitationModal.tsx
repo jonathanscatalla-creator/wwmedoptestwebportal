@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { usePathname } from 'next/navigation';
-import { CheckCircle2, Heart, Sparkles, XCircle } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { CheckCircle2, Heart, LogOut, Sparkles, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
@@ -11,15 +11,24 @@ import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
  * Non-dismissible Login Interceptor Modal for pending Zone Board invitations.
  * Automatically greets an invited couple upon landing in the portal and lets them
  * "Accept with Joy" or "Discern Further / Decline with Regrets".
+ * Upon acceptance, prompts them to log out and log back in so their collapsible
+ * left sidebar reflects their new Pillar access.
  */
 export function BoardInvitationModal() {
   const pathname = usePathname();
+  const router = useRouter();
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const boardInvitations = useCommunioStore((s) => s.boardInvitations);
   const respondToBoardInvitation = useCommunioStore((s) => s.respondToBoardInvitation);
+  const logout = useCommunioStore((s) => s.logout);
 
   const [responseNotes, setResponseNotes] = useState('');
   const [showDeclineBox, setShowDeclineBox] = useState(false);
+  const [acceptedMeta, setAcceptedMeta] = useState<{
+    icon: string;
+    label: string;
+    shortLabel: string;
+  } | null>(null);
 
   // Do not intercept on auth/public invite pages
   if (
@@ -29,6 +38,50 @@ export function BoardInvitationModal() {
     pathname.startsWith('/welcome')
   ) {
     return null;
+  }
+
+  // Show the post-acceptance "Log Out & Log Back In" prompt until the user logs out
+  if (acceptedMeta) {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-3 sm:p-4">
+        <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-2xl">
+          <div className="border-b border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-[#FFFDF5] px-6 py-6 text-center">
+            <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
+            <h2 className="mt-3 font-heading text-xl font-bold text-[#53565A]">
+              Welcome to the Zone Board!
+            </h2>
+            <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-4 py-1 text-xs font-bold text-[#7A5800]">
+              <span>{acceptedMeta.icon}</span>
+              <span>{acceptedMeta.label}</span>
+            </div>
+          </div>
+
+          <div className="space-y-4 p-6 text-center text-sm text-[#53565A]">
+            <p className="leading-relaxed">
+              Thank you for saying <strong>&ldquo;Yes&rdquo;</strong> to servant leadership! Your{' '}
+              <strong>{acceptedMeta.shortLabel}</strong> access has been activated.
+            </p>
+            <div className="rounded-xl border border-[#F0B323]/60 bg-[#FFFDF4] p-4 text-xs text-[#7A5800] leading-relaxed">
+              <strong>One quick step:</strong> Please <strong>log out and log back in</strong> so your collapsible left panel and Pillar dashboard update to reflect your new access.
+            </div>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setAcceptedMeta(null);
+                  logout();
+                  router.push('/login');
+                }}
+                className="w-full sm:w-auto bg-[#CB333B] text-white hover:bg-[#B02A31]"
+              >
+                <LogOut className="h-4 w-4 text-[#F0B323]" />
+                Log Out &amp; Sign In Again
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (!claimedProfileId) return null;
@@ -125,13 +178,18 @@ export function BoardInvitationModal() {
             )}
             <Button
               variant="primary"
-              onClick={() =>
+              onClick={() => {
+                setAcceptedMeta({
+                  icon: portfolioMeta.icon,
+                  label: portfolioMeta.label,
+                  shortLabel: portfolioMeta.shortLabel,
+                });
                 respondToBoardInvitation(
                   pendingInvitation.id,
                   'accepted',
                   'Accepted with joy and gratitude!'
-                )
-              }
+                );
+              }}
               className="bg-[#CB333B] text-white hover:bg-[#B02A31]"
             >
               <Heart className="h-4 w-4 fill-[#F0B323] text-[#F0B323]" />
@@ -140,7 +198,7 @@ export function BoardInvitationModal() {
           </div>
           <p className="text-center text-[11px] text-[#53565A]/65">
             <CheckCircle2 className="mr-1 inline h-3 w-3 text-emerald-600" />
-            Accepting immediately activates your {portfolioMeta.shortLabel} portal access &amp; Zone Board membership.
+            After accepting, please log out and log back in so your left sidebar updates to {portfolioMeta.shortLabel}.
           </p>
         </div>
       </div>

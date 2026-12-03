@@ -622,7 +622,7 @@ interface CommunioState {
   verifyLocalRegisteredAccount: (
     email: string,
     password: string
-  ) => { found: boolean; ok: boolean; error?: string };
+  ) => { found: boolean; ok: boolean; error?: string; role?: UserRole };
   logout: () => void;
   completeFirstTimeZetSetup: (patch: Partial<Omit<CommunityProfile, 'id'>>) => void;
 
@@ -2988,14 +2988,20 @@ export const useCommunioStore = create<CommunioState>()(
             error: 'Incorrect password for this account. Please try again.',
           };
         }
+        const linkedProfile = get().communityProfiles.find(
+          (p) => p.id === acct.profileId
+        );
+        const effectiveRole: UserRole = linkedProfile?.activeBoardRole
+          ? getZoneBoardPortfolioMeta(linkedProfile.activeBoardRole).mappedPortalRole
+          : acct.role;
         set({
           isAuthenticated: true,
           authEmail: acct.email,
-          authenticatedRole: acct.role,
-          activeRole: acct.role,
+          authenticatedRole: effectiveRole,
+          activeRole: effectiveRole,
           claimedProfileId: acct.profileId,
         });
-        return { found: true, ok: true };
+        return { found: true, ok: true, role: effectiveRole };
       },
       logout: () =>
         set({
@@ -3514,8 +3520,7 @@ export const useCommunioStore = create<CommunioState>()(
 
           let nextProfiles = state.communityProfiles;
           let nextMandates = state.ecclesialMandates;
-          let nextActiveRole = state.activeRole;
-          let nextAuthRole = state.authenticatedRole;
+          let nextRegisteredAccounts = state.registeredAccounts;
 
           if (decision === 'accepted') {
             const meta = getZoneBoardPortfolioMeta(target.role);
@@ -3539,6 +3544,13 @@ export const useCommunioStore = create<CommunioState>()(
               return p;
             });
 
+            // Promote any registered login account linked to this profile so the new Pillar sidebar activates on re-login
+            nextRegisteredAccounts = state.registeredAccounts.map((acct) =>
+              acct.profileId === target.profileId
+                ? { ...acct, role: meta.mappedPortalRole }
+                : acct
+            );
+
             const startYear = new Date().getFullYear();
             const newMandate = {
               id: `mandate-board-${Date.now()}`,
@@ -3559,12 +3571,6 @@ export const useCommunioStore = create<CommunioState>()(
               updatedAt: now,
             };
             nextMandates = [newMandate, ...state.ecclesialMandates];
-
-            // Auto-grant Pillar permissions if the accepting couple is currently logged in
-            if (state.claimedProfileId === target.profileId) {
-              nextActiveRole = meta.mappedPortalRole;
-              nextAuthRole = meta.mappedPortalRole;
-            }
           }
 
           const auditEntry = createNextAuditEntry(
@@ -3588,8 +3594,7 @@ export const useCommunioStore = create<CommunioState>()(
             boardInvitations: nextInvites,
             communityProfiles: nextProfiles,
             ecclesialMandates: nextMandates,
-            activeRole: nextActiveRole,
-            authenticatedRole: nextAuthRole,
+            registeredAccounts: nextRegisteredAccounts,
             auditLogs: [...state.auditLogs, auditEntry],
           };
         });
