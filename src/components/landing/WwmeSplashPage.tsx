@@ -65,8 +65,8 @@ export function WwmeSplashPage() {
       <section className="relative w-full overflow-hidden min-h-[430px] sm:min-h-[540px] lg:min-h-[620px] flex items-center">
         <img
           src="/images/wwme-splash-hero.jpg"
-          alt="Joyful couple embracing in a sunlit wildflower meadow"
-          className="absolute inset-0 h-full w-full object-cover object-left sm:object-center"
+          alt="Joyful middle-aged Filipino couple walking hand in hand in a sunlit Philippine retreat garden"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
         {/* Subtle scrim on the right half so white headline stays ultra-legible */}
         <div
