@@ -70,6 +70,9 @@ export function RosterMemberModal({
   const [homeParish, setHomeParish] = useState('Diocese of Parañaque');
   const [homeAddress, setHomeAddress] = useState('');
   const [weekendDate, setWeekendDate] = useState('');
+  const [deeperWeekendDate, setDeeperWeekendDate] = useState('');
+  const [deeperWeekendBatchLabel, setDeeperWeekendBatchLabel] = useState('');
+  const [deeperVenue, setDeeperVenue] = useState('');
   const [memberStatus, setMemberStatus] = useState<MemberStatus>('encountered');
 
   useEffect(() => {
@@ -100,6 +103,9 @@ export function RosterMemberModal({
       setHomeParish(editingProfile.homeParish || 'Diocese of Parañaque');
       setHomeAddress(editingProfile.homeAddress ?? '');
       setWeekendDate(editingProfile.weekendDate ?? '');
+      setDeeperWeekendDate(editingProfile.deeperWeekendDate ?? '');
+      setDeeperWeekendBatchLabel(editingProfile.deeperWeekendBatchLabel ?? '');
+      setDeeperVenue(editingProfile.deeperVenue ?? '');
       setMemberStatus(editingProfile.memberStatus);
     } else {
       setEntityType('couple');
@@ -127,6 +133,9 @@ export function RosterMemberModal({
       setHomeParish('Diocese of Parañaque');
       setHomeAddress('');
       setWeekendDate('');
+      setDeeperWeekendDate('');
+      setDeeperWeekendBatchLabel('');
+      setDeeperVenue('');
       setMemberStatus('encountered');
     }
   }, [open, editingProfile]);
@@ -162,6 +171,12 @@ export function RosterMemberModal({
         homeParish: homeParish.trim() || 'Diocese of Parañaque',
         homeAddress: homeAddress.trim() || undefined,
         weekendDate: weekendDate.trim() || undefined,
+        deeperWeekendDate: deeperWeekendDate.trim() || undefined,
+        deeperWeekendBatchLabel: deeperWeekendBatchLabel.trim() || undefined,
+        deeperVenue: deeperVenue.trim() || undefined,
+        preTeamStatus: deeperWeekendDate.trim()
+          ? editingProfile?.preTeamStatus ?? ('deeper_completed' as const)
+          : editingProfile?.preTeamStatus,
         memberStatus,
       };
       if (editingProfile) {
@@ -176,7 +191,7 @@ export function RosterMemberModal({
             targetProfileId: editingProfile.id,
             proposedProfilePatch: payload,
             approverRole: 'pillar_community',
-            details: `ZET proposed roster updates for ${displayName} (Parish: ${payload.homeParish}, Status: ${memberStatus}, Mobile: ${payload.husbandPhone || payload.wifePhone || 'unchanged'}). Requires Continuity Pillar (Pillar 3: Community) approval before going live.`,
+            details: `ZET proposed roster updates for ${displayName} (Parish: ${payload.homeParish}, Status: ${memberStatus}, Deeper Weekend: ${payload.deeperWeekendDate || 'unchanged'}, Mobile: ${payload.husbandPhone || payload.wifePhone || 'unchanged'}). Requires Continuity Pillar (Pillar 3: Community) approval before going live.`,
           });
           onSubmittedForApproval?.(
             `Your ZET edits to ${editingProfile.displayName} have been sent to the Continuity Pillar (Pillar 3: Community) for approval before going live.`
@@ -218,6 +233,12 @@ export function RosterMemberModal({
         currentAssignment: homeParish.trim() || 'Diocese of Parañaque',
         homeAddress: homeAddress.trim() || undefined,
         weekendDate: weekendDate.trim() || undefined,
+        deeperWeekendDate: deeperWeekendDate.trim() || undefined,
+        deeperWeekendBatchLabel: deeperWeekendBatchLabel.trim() || undefined,
+        deeperVenue: deeperVenue.trim() || undefined,
+        preTeamStatus: deeperWeekendDate.trim()
+          ? editingProfile?.preTeamStatus ?? ('deeper_completed' as const)
+          : editingProfile?.preTeamStatus,
         memberStatus,
       };
       if (editingProfile) {
@@ -232,7 +253,7 @@ export function RosterMemberModal({
             targetProfileId: editingProfile.id,
             proposedProfilePatch: payload,
             approverRole: 'pillar_community',
-            details: `ZET proposed roster updates for ${displayName} (Parish: ${payload.homeParish}, Status: ${memberStatus}, Mobile: ${payload.clergyPhone || 'unchanged'}). Requires Continuity Pillar (Pillar 3: Community) approval before going live.`,
+            details: `ZET proposed roster updates for ${displayName} (Parish: ${payload.homeParish}, Status: ${memberStatus}, Deeper Weekend: ${payload.deeperWeekendDate || 'unchanged'}, Mobile: ${payload.clergyPhone || 'unchanged'}). Requires Continuity Pillar (Pillar 3: Community) approval before going live.`,
           });
           onSubmittedForApproval?.(
             `Your ZET edits to ${editingProfile.displayName} have been sent to the Continuity Pillar (Pillar 3: Community) for approval before going live.`
@@ -486,6 +507,51 @@ export function RosterMemberModal({
               />
             </div>
           )}
+
+          {/* National Deeper Weekend Attended */}
+          <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF5] p-3.5 space-y-2.5">
+            <div>
+              <p className="font-semibold text-[#53565A] text-xs">
+                National Deeper Weekend Attended (optional)
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Record the date (and optional batch/venue) when this{' '}
+                {entityType === 'couple' ? 'couple' : 'priest/religious'} attended the National Deeper Weekend.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Deeper Weekend Date
+                </label>
+                <Input
+                  value={deeperWeekendDate}
+                  onChange={(e) => setDeeperWeekendDate(e.target.value)}
+                  placeholder="e.g., 2025-11-14 or Nov 2025"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Batch Label (optional)
+                </label>
+                <Input
+                  value={deeperWeekendBatchLabel}
+                  onChange={(e) => setDeeperWeekendBatchLabel(e.target.value)}
+                  placeholder="e.g., National Deeper Batch 48"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Retreat Venue (optional)
+                </label>
+                <Input
+                  value={deeperVenue}
+                  onChange={(e) => setDeeperVenue(e.target.value)}
+                  placeholder="e.g., Maryridge, Tagaytay"
+                />
+              </div>
+            </div>
+          </div>
 
           {/* Presenting Team Weekend Tagging (Bidirectionally syncs with Weekend records) */}
           {editingProfile && (

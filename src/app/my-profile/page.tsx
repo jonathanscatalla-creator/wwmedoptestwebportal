@@ -94,6 +94,9 @@ export default function MyProfileSelfServicePage() {
 
   const [homeAddress, setHomeAddress] = useState('');
   const [homeParish, setHomeParish] = useState('');
+  const [deeperWeekendDate, setDeeperWeekendDate] = useState('');
+  const [deeperWeekendBatchLabel, setDeeperWeekendBatchLabel] = useState('');
+  const [deeperVenue, setDeeperVenue] = useState('');
   const [dietaryRestrictions, setDietaryRestrictions] = useState('');
   const [medicalMobilityNotes, setMedicalMobilityNotes] = useState('');
   const [emergencyContactName, setEmergencyContactName] = useState('');
@@ -150,6 +153,9 @@ export default function MyProfileSelfServicePage() {
 
     setHomeAddress(activeProfile.homeAddress ?? '');
     setHomeParish(activeProfile.homeParish ?? '');
+    setDeeperWeekendDate(activeProfile.deeperWeekendDate ?? '');
+    setDeeperWeekendBatchLabel(activeProfile.deeperWeekendBatchLabel ?? '');
+    setDeeperVenue(activeProfile.deeperVenue ?? '');
     setDietaryRestrictions(activeProfile.dietaryRestrictions ?? '');
     setMedicalMobilityNotes(activeProfile.medicalMobilityNotes ?? '');
     setEmergencyContactName(activeProfile.emergencyContactName ?? '');
@@ -254,6 +260,12 @@ export default function MyProfileSelfServicePage() {
       currentAssignment: !isCouple ? currentAssignment.trim() || undefined : undefined,
       homeAddress: homeAddress.trim() || undefined,
       homeParish: homeParish.trim(),
+      deeperWeekendDate: deeperWeekendDate.trim() || undefined,
+      deeperWeekendBatchLabel: deeperWeekendBatchLabel.trim() || undefined,
+      deeperVenue: deeperVenue.trim() || undefined,
+      preTeamStatus: deeperWeekendDate.trim()
+        ? activeProfile.preTeamStatus ?? ('deeper_completed' as const)
+        : activeProfile.preTeamStatus,
       dietaryRestrictions: dietaryRestrictions.trim() || 'None',
       medicalMobilityNotes: medicalMobilityNotes.trim() || 'None',
       emergencyContactName: emergencyContactName.trim() || undefined,
@@ -284,7 +296,7 @@ export default function MyProfileSelfServicePage() {
         proposedProfilePatch: profilePatch,
         approverRole: 'zet_or_continuity',
         requesterEmail: contactEmail,
-        details: `Requested profile updates for ${liveDisplayNamePreview} (Parish: ${homeParish.trim() || 'unchanged'}, Mobile: ${husbandPhone || wifePhone || clergyPhone || 'unchanged'}${contactEmail ? `, Email: ${contactEmail}` : ''}). Pending Continuity Pillar (Pillar 3: Community) / ZET approval.`,
+        details: `Requested profile updates for ${liveDisplayNamePreview} (Parish: ${homeParish.trim() || 'unchanged'}, Deeper Weekend: ${deeperWeekendDate.trim() || 'unchanged'}, Mobile: ${husbandPhone || wifePhone || clergyPhone || 'unchanged'}${contactEmail ? `, Email: ${contactEmail}` : ''}). Pending Continuity Pillar (Pillar 3: Community) / ZET approval.`,
       });
     }
     setSavedBanner(true);
@@ -903,6 +915,52 @@ export default function MyProfileSelfServicePage() {
               <p className="text-[11px] text-[#53565A]/70">
                 Used to target your preferred calendar account automatically when adding WWME DOP Weekends, Enrichments, and community events.
               </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* National Deeper Weekend Attended (Optional) */}
+        <Card accentStrip="yellow">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Sparkles className="h-4 w-4 text-[#F0B323]" />
+              National Deeper Weekend Attended (Optional)
+            </CardTitle>
+            <CardDescription>
+              If {isCouple ? 'you have' : 'you have'} attended a National Deeper Weekend, enter the date (and optional batch/venue) below.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+            <div className="space-y-1">
+              <label className="font-semibold text-[#53565A]">
+                Deeper Weekend Date
+              </label>
+              <Input
+                value={deeperWeekendDate}
+                onChange={(e) => setDeeperWeekendDate(e.target.value)}
+                placeholder="e.g., 2025-11-14 or Nov 2025"
+              />
+              {renderFuzzyHint(deeperWeekendDate)}
+            </div>
+            <div className="space-y-1">
+              <label className="font-semibold text-[#53565A]">
+                Batch Label (optional)
+              </label>
+              <Input
+                value={deeperWeekendBatchLabel}
+                onChange={(e) => setDeeperWeekendBatchLabel(e.target.value)}
+                placeholder="e.g., National Deeper Batch 48"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-semibold text-[#53565A]">
+                Retreat Venue (optional)
+              </label>
+              <Input
+                value={deeperVenue}
+                onChange={(e) => setDeeperVenue(e.target.value)}
+                placeholder="e.g., Maryridge Retreat House, Tagaytay"
+              />
             </div>
           </CardContent>
         </Card>
