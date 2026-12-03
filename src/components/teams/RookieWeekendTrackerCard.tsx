@@ -1,0 +1,459 @@
+'use client';
+
+import { useMemo, useState, type FormEvent } from 'react';
+import {
+  AlertTriangle,
+  Award,
+  CheckCircle2,
+  Heart,
+  Plus,
+  ShieldAlert,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Select,
+  Textarea,
+} from '@/components/ui/primitives';
+import { useCommunioStore } from '@/store/useCommunioStore';
+import { formatWeekendName } from '@/lib/utils';
+import type { RookiePresentationStatus } from '@/types/communio';
+
+const STATUS_BADGE: Record<
+  RookiePresentationStatus,
+  { label: string; variant: 'slate' | 'yellow' | 'emerald' | 'crimson' }
+> = {
+  assigned: { label: 'Assigned', variant: 'slate' },
+  in_progress: { label: 'In Progress', variant: 'yellow' },
+  completed_passed: { label: 'Completed & Passed', variant: 'emerald' },
+  needs_re_evaluation: { label: 'Needs Re-Evaluation', variant: 'crimson' },
+};
+
+const SET_LABEL: Record<'set_1' | 'set_2' | 'set_3', string> = {
+  set_1: 'Set 1',
+  set_2: 'Set 2',
+  set_3: 'Set 3',
+};
+
+export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) {
+  const rookieWeekendRecords = useCommunioStore((s) => s.rookieWeekendRecords);
+  const addRookieWeekendRecord = useCommunioStore((s) => s.addRookieWeekendRecord);
+  const updateRookieWeekendRecord = useCommunioStore((s) => s.updateRookieWeekendRecord);
+  const weekends = useCommunioStore((s) => s.weekends);
+  const weekendTeams = useCommunioStore((s) => s.weekendTeams);
+
+  const [showForm, setShowForm] = useState(false);
+  const [presentingCoupleName, setPresentingCoupleName] = useState('');
+  const [weekendId, setWeekendId] = useState(weekends[0]?.id ?? '');
+  const [talkSet, setTalkSet] = useState<'set_1' | 'set_2' | 'set_3'>('set_1');
+  const [presentationOrder, setPresentationOrder] = useState<1 | 2>(1);
+  const [observingAdminCouple, setObservingAdminCouple] = useState('');
+  const [workshopperCouple, setWorkshopperCouple] = useState('');
+  const [evaluationStatus, setEvaluationStatus] =
+    useState<RookiePresentationStatus>('assigned');
+  const [evaluatorFeedback, setEvaluatorFeedback] = useState('');
+  const [affirmationNotes, setAffirmationNotes] = useState('');
+  const [presentingPriestNote, setPresentingPriestNote] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  // Recency & Workshopping Governance Alerts
+  const recencyAlerts = useMemo(() => {
+    const now = Date.now();
+    const lastPresentedByCouple = new Map<string, { date: string; name: string }>();
+
+    for (const r of rookieWeekendRecords) {
+      const key = r.presentingCoupleName.trim().toLowerCase();
+      const prev = lastPresentedByCouple.get(key);
+      if (!prev || r.presentedAt > prev.date) {
+        lastPresentedByCouple.set(key, {
+          date: r.presentedAt,
+          name: r.presentingCoupleName,
+        });
+      }
+    }
+
+    for (const wt of weekendTeams) {
+      if (!wt.coupleOrPriestName.trim()) continue;
+      const w = weekends.find((wk) => wk.id === wt.weekendId);
+      if (!w) continue;
+      const key = wt.coupleOrPriestName.trim().toLowerCase();
+      const prev = lastPresentedByCouple.get(key);
+      if (!prev || w.startDate > prev.date) {
+        lastPresentedByCouple.set(key, {
+          date: w.startDate,
+          name: wt.coupleOrPriestName,
+        });
+      }
+    }
+
+    const alerts: { coupleName: string; monthsSince: number; level: 'warn_12' | 'redeeper_24'; lastDate: string }[] = [];
+    for (const { date, name } of lastPresentedByCouple.values()) {
+      const ts = new Date(date).getTime();
+      if (Number.isNaN(ts)) continue;
+      const months = Math.floor((now - ts) / (1000 * 60 * 60 * 24 * 30.4375));
+      if (months >= 24) {
+        alerts.push({ coupleName: name, monthsSince: months, level: 'redeeper_24', lastDate: date });
+      } else if (months >= 12) {
+        alerts.push({ coupleName: name, monthsSince: months, level: 'warn_12', lastDate: date });
+      }
+    }
+    return alerts.sort((a, b) => b.monthsSince - a.monthsSince);
+  }, [rookieWeekendRecords, weekendTeams, weekends]);
+
+  // Detect duplicate workshoppers across Sets 1-3 for the same couple
+  const duplicateWorkshopperCouples = useMemo(() => {
+    const byCouple = new Map<string, Set<string>>();
+    const flagged = new Set<string>();
+    for (const r of rookieWeekendRecords) {
+      const cKey = r.presentingCoupleName.trim().toLowerCase();
+      const wKey = r.workshopperCouple.trim().toLowerCase();
+      if (!byCouple.has(cKey)) byCouple.set(cKey, new Set());
+      const seen = byCouple.get(cKey)!;
+      if (seen.has(wKey)) {
+        flagged.add(r.presentingCoupleName);
+      } else {
+        seen.add(wKey);
+      }
+    }
+    return Array.from(flagged);
+  }, [rookieWeekendRecords]);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    if (!presentingCoupleName.trim()) {
+      setFormError('Presenting Couple name is required.');
+      return;
+    }
+    const wk = weekends.find((w) => w.id === weekendId);
+    const res = addRookieWeekendRecord({
+      presentingCoupleName: presentingCoupleName.trim(),
+      weekendId: wk?.id ?? 'custom',
+      weekendLabel: wk ? formatWeekendName(wk.startDate) : 'WWME DOP Weekend',
+      venueName: wk?.venueName ?? 'Diocese of Parañaque',
+      talkSet,
+      presentationOrder,
+      observingAdminCouple: observingAdminCouple.trim(),
+      workshopperCouple: workshopperCouple.trim(),
+      evaluationStatus,
+      evaluatorFeedback: evaluatorFeedback.trim() || undefined,
+      affirmationNotes: affirmationNotes.trim() || undefined,
+      presentingPriestNote: presentingPriestNote.trim() || undefined,
+      presentedAt: wk?.startDate ?? new Date().toISOString().slice(0, 10),
+    });
+
+    if (!res.ok) {
+      setFormError(res.error ?? 'Could not save Rookie Weekend record.');
+      return;
+    }
+
+    setPresentingCoupleName('');
+    setObservingAdminCouple('');
+    setWorkshopperCouple('');
+    setEvaluatorFeedback('');
+    setAffirmationNotes('');
+    setPresentingPriestNote('');
+    setShowForm(false);
+    setSavedNotice('Rookie Weekend presentation & affirmation saved.');
+    setTimeout(() => setSavedNotice(null), 4000);
+  };
+
+  return (
+    <Card accentStrip="yellow">
+      <CardHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Award className="h-5 w-5 text-[#F0B323]" />
+              Rookie Weekend Tracking &amp; Affirmation Engine
+            </CardTitle>
+            <CardDescription>
+              Track 1st &amp; 2nd presentations across Sets 1–3, enforce Observing Admin ≠ Workshopper governance, and publish encouraging affirmations to couples&apos; profiles.
+            </CardDescription>
+          </div>
+          {canManage && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => {
+                setFormError(null);
+                setShowForm((v) => !v);
+              }}
+            >
+              {showForm ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              {showForm ? 'Close' : 'Log Rookie Presentation'}
+            </Button>
+          )}
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        {savedNotice && (
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            {savedNotice}
+          </div>
+        )}
+
+        {/* Recency & Distinct Workshopper Governance Alerts */}
+        {(recencyAlerts.length > 0 || duplicateWorkshopperCouples.length > 0) && (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 fold-hinge-safe">
+            {recencyAlerts.length > 0 && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-2">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-950">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                  Presenting Team Recency Watch ({recencyAlerts.length})
+                </p>
+                <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                  {recencyAlerts.slice(0, 6).map((a) => (
+                    <div
+                      key={a.coupleName}
+                      className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg bg-white/80 px-2.5 py-1.5 text-[11px]"
+                    >
+                      <span className="font-semibold text-[#53565A]">{a.coupleName}</span>
+                      <Badge variant={a.level === 'redeeper_24' ? 'crimson' : 'yellow'}>
+                        {a.level === 'redeeper_24'
+                          ? `Re-Deepering Recommended (${a.monthsSince}m)`
+                          : `Inactive ${a.monthsSince}m`}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {duplicateWorkshopperCouples.length > 0 && (
+              <div className="rounded-xl border border-red-200 bg-red-50/60 p-3.5 space-y-1.5">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#CB333B]">
+                  <ShieldAlert className="h-4 w-4 shrink-0" />
+                  Distinct Workshopper Check
+                </p>
+                <p className="text-[11px] text-[#53565A]/85">
+                  Sets 1, 2, and 3 should be mentored by distinct workshopping couples. Review mentors for:{' '}
+                  <strong>{duplicateWorkshopperCouples.join(', ')}</strong>.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* New Rookie Evaluation Form */}
+        {showForm && canManage && (
+          <form
+            onSubmit={handleSubmit}
+            className="rounded-2xl border border-[#F0B323]/50 bg-[#FFFDF7] p-4 space-y-3"
+          >
+            <p className="text-xs font-semibold text-[#53565A]">
+              Record Rookie Weekend Evaluation &amp; Couple Affirmation
+            </p>
+            {formError && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-[#CB333B]">
+                {formError}
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#53565A]">
+                  Presenting Couple *
+                </label>
+                <Input
+                  required
+                  value={presentingCoupleName}
+                  onChange={(e) => setPresentingCoupleName(e.target.value)}
+                  placeholder="e.g., Jay❤️Ana Mangussad"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#53565A]">
+                  Weekend
+                </label>
+                <Select value={weekendId} onChange={(e) => setWeekendId(e.target.value)}>
+                  {weekends.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {formatWeekendName(w.startDate)} — {w.venueName}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#53565A]">
+                    Talk Set
+                  </label>
+                  <Select
+                    value={talkSet}
+                    onChange={(e) => setTalkSet(e.target.value as 'set_1' | 'set_2' | 'set_3')}
+                  >
+                    <option value="set_1">Set 1</option>
+                    <option value="set_2">Set 2</option>
+                    <option value="set_3">Set 3</option>
+                  </Select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#53565A]">
+                    Presentation #
+                  </label>
+                  <Select
+                    value={String(presentationOrder)}
+                    onChange={(e) => setPresentationOrder(Number(e.target.value) as 1 | 2)}
+                  >
+                    <option value="1">1st (Rookie)</option>
+                    <option value="2">2nd (Full)</option>
+                  </Select>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#53565A]">
+                  Workshopper Couple *
+                </label>
+                <Input
+                  required
+                  value={workshopperCouple}
+                  onChange={(e) => setWorkshopperCouple(e.target.value)}
+                  placeholder="e.g., Dado❤️Cory Hipolito"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#53565A]">
+                  Observing Admin Couple * (≠ Workshopper)
+                </label>
+                <Input
+                  required
+                  value={observingAdminCouple}
+                  onChange={(e) => setObservingAdminCouple(e.target.value)}
+                  placeholder="e.g., Enjie❤️Edna Vargas"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#53565A]">
+                  Evaluation Status
+                </label>
+                <Select
+                  value={evaluationStatus}
+                  onChange={(e) => setEvaluationStatus(e.target.value as RookiePresentationStatus)}
+                >
+                  <option value="assigned">Assigned</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="completed_passed">Completed &amp; Passed</option>
+                  <option value="needs_re_evaluation">Needs Re-Evaluation</option>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#53565A]">
+                  Admin Couple Affirmation Note (Displayed on Couple&apos;s Profile)
+                </label>
+                <Textarea
+                  rows={2}
+                  value={affirmationNotes}
+                  onChange={(e) => setAffirmationNotes(e.target.value)}
+                  placeholder="Warm encouraging message affirming their sacramental witness..."
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#53565A]">
+                  Presenting Priest / Evaluator Feedback
+                </label>
+                <Textarea
+                  rows={2}
+                  value={evaluatorFeedback}
+                  onChange={(e) => setEvaluatorFeedback(e.target.value)}
+                  placeholder="Outline adherence, pacing, and pastoral observations..."
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setShowForm(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" variant="primary">
+                <Sparkles className="h-3.5 w-3.5 text-[#F0B323]" />
+                Save Rookie Record
+              </Button>
+            </div>
+          </form>
+        )}
+
+        {/* Rookie Records List */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 fold-hinge-safe">
+          {rookieWeekendRecords.map((rec) => {
+            const meta = STATUS_BADGE[rec.evaluationStatus];
+            return (
+              <div
+                key={rec.id}
+                className="rounded-2xl border border-gray-200/80 bg-[#FAFAF8] p-4 space-y-2.5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="font-heading text-sm font-semibold text-[#53565A]">
+                      {rec.presentingCoupleName}
+                    </p>
+                    <p className="text-[11px] text-[#53565A]/75">
+                      {rec.weekendLabel} • {rec.venueName} ({rec.presentedAt})
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="gold">
+                      {rec.presentationOrder === 1 ? '🎖️ Rookie' : '🌟 2nd'} {SET_LABEL[rec.talkSet]}
+                    </Badge>
+                    <Badge variant={meta.variant}>{meta.label}</Badge>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-xl border border-gray-200/70 bg-white p-2.5 text-[11px]">
+                  <p>
+                    <span className="text-[#53565A]/65">Workshopper:</span>{' '}
+                    <strong className="text-[#53565A]">{rec.workshopperCouple}</strong>
+                  </p>
+                  <p>
+                    <span className="text-[#53565A]/65">Observing Admin:</span>{' '}
+                    <strong className="text-[#007a82]">{rec.observingAdminCouple}</strong>
+                  </p>
+                </div>
+
+                {rec.affirmationNotes && (
+                  <p className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF7] px-3 py-2 text-xs italic text-[#53565A]/90">
+                    <Heart className="mr-1.5 inline h-3.5 w-3.5 text-[#CB333B]" />
+                    &ldquo;{rec.affirmationNotes}&rdquo;
+                  </p>
+                )}
+
+                {canManage && rec.evaluationStatus !== 'completed_passed' && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button
+                      size="sm"
+                      variant="teal"
+                      onClick={() =>
+                        updateRookieWeekendRecord(rec.id, {
+                          evaluationStatus: 'completed_passed',
+                        })
+                      }
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Mark Passed
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

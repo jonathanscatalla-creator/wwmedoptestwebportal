@@ -46,6 +46,7 @@ import {
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
 import { WeekendSheetManager } from '@/components/weekend/WeekendSheetManager';
 import { VirtualTechConsole } from '@/components/weekend/VirtualTechConsole';
+import { PrayerVigilAndOfferingCard } from '@/components/weekend/PrayerVigilAndOfferingCard';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import {
   cn,
@@ -2159,6 +2160,11 @@ export default function WeekendLifecyclePage() {
           </Card>
           </div>
         </div>
+      )}
+
+      {/* 1:1 Candidate–Prayer Couple Matcher & Anonymous Talk 12 Love Offering Ledger */}
+      {activeWeekend && (
+        <PrayerVigilAndOfferingCard weekendId={activeWeekend.id} canManage={canEdit} />
       )}
     </div>
   );

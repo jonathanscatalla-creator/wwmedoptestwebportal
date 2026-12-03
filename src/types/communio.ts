@@ -96,6 +96,7 @@ export interface WeekendBatch {
   startDate: string;
   endDate: string;
   status: WeekendStatus;
+  anonymousOfferingCollected?: number;
   notes?: string;
   createdAt?: string;
   classPhotoUrl?: string;
@@ -218,6 +219,7 @@ export interface LoveCircle {
   meetingCadence: string;
   currentLcdjTopic: string;
   memberCount: number;
+  isBabyDialogueJourney?: boolean;
 }
 
 export interface EncounteredCouple {
@@ -943,6 +945,85 @@ export interface WeekendAdminReport {
   approvalRemarks?: string;
   updatedAt: string;
 }
+
+// ==============================================================================
+// Canonical Four Pillars Lifecycle Extensions (Migration 016)
+// ==============================================================================
+export type RookiePresentationStatus =
+  | 'assigned'
+  | 'in_progress'
+  | 'completed_passed'
+  | 'needs_re_evaluation';
+
+export type OnboardingStage =
+  | 'sunday_night_grad'
+  | 'reunion_attended'
+  | 'love_circle_assigned'
+  | 'active_dialoguing';
+
+export interface RookieWeekendRecord {
+  id: string;
+  presentingProfileId?: string;
+  presentingCoupleName: string;
+  weekendId: string;
+  weekendLabel: string;
+  venueName: string;
+  talkSet: 'set_1' | 'set_2' | 'set_3';
+  presentationOrder: 1 | 2;
+  observingAdminCouple: string;
+  workshopperCouple: string;
+  evaluationStatus: RookiePresentationStatus;
+  evaluatorFeedback?: string;
+  affirmationNotes?: string;
+  presentingPriestNote?: string;
+  zetNote?: string;
+  presentedAt: string;
+  updatedAt: string;
+}
+
+export interface CandidatePrayerMatch {
+  id: string;
+  weekendId: string;
+  candidateId: string;
+  prayerProfileId?: string;
+  prayerCoupleDisplayName: string;
+  palancaLetterReceived: boolean;
+  confirmedAttendingSalubong: boolean;
+  createdAt: string;
+}
+
+export interface PostWeekendBridgingRecord {
+  id: string;
+  profileId?: string;
+  coupleDisplayName: string;
+  weekendId: string;
+  weekendLabel: string;
+  homeParish: string;
+  currentStage: OnboardingStage;
+  reunionDate?: string;
+  reunionAttended: boolean;
+  assignedLoveCircleId?: string;
+  dialogueJourneyBatch?: string;
+  isBabyDj: boolean;
+  notes?: string;
+  updatedAt: string;
+}
+
+export type SatelliteUnitStatus = 'incubating' | 'active_satellite' | 'chartered_zone';
+
+export interface SatelliteUnit {
+  id: string;
+  unitName: string;
+  motherZone: string;
+  coordinatingCoupleName: string;
+  coordinatingPriestName?: string;
+  status: SatelliteUnitStatus;
+  candidateYieldCount?: number;
+  activeTeamsCount?: number;
+  notes?: string;
+  createdAt: string;
+}
+
 
 
 

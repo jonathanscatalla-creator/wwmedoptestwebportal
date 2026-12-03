@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
+import { PresentingAffirmationCard } from '@/components/profiles/PresentingAffirmationCard';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import {
   describeFuzzyDate,
@@ -883,7 +884,7 @@ export default function MyProfileSelfServicePage() {
             href="/member-portal"
             className="text-xs font-semibold text-[#53565A] hover:text-[#CB333B] hover:underline"
           >
-            ← Back to Member Portal
+            ← Back to Home
           </Link>
           <Button type="submit" variant="primary">
             <Save className="h-4 w-4" />
@@ -891,6 +892,9 @@ export default function MyProfileSelfServicePage() {
           </Button>
         </div>
       </form>
+
+      {/* Sacramental Witness & Presenting Team Affirmation Card */}
+      <PresentingAffirmationCard />
     </div>
   );
 }

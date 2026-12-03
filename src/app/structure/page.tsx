@@ -25,6 +25,7 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { HistoricalMandatesCsvImportCard } from '@/components/leadership/HistoricalMandatesCsvImportCard';
+import { GovernanceSatellitesAndReportCard } from '@/components/structure/GovernanceSatellitesAndReportCard';
 
 export default function PillarStructurePage() {
   const { canEditPillar, canAccessConfidentialVault } = usePermissions();
@@ -222,6 +223,9 @@ export default function PillarStructurePage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* 90-Day Mandate Expiration Watcher, Satellite Units & Biannual NET Report */}
+      <GovernanceSatellitesAndReportCard canManage={canManage} />
 
       {/* Retroactive NET, ZET & Pillar Leadership CSV Bulk Import */}
       <HistoricalMandatesCsvImportCard canManage={canManage} />

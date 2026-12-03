@@ -28,6 +28,7 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { ParishSelect } from '@/components/ui/ParishSelect';
+import { RookieWeekendTrackerCard } from '@/components/teams/RookieWeekendTrackerCard';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { DOP_PARISHES } from '@/lib/parishes';
@@ -658,6 +659,9 @@ export default function PillarTeamsPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Rookie Weekend Tracking & Affirmation Engine */}
+      <RookieWeekendTrackerCard canManage={canManage} />
     </div>
   );
 }

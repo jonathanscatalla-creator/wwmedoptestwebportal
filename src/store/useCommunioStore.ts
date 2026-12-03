@@ -83,9 +83,16 @@ import {
 } from '@/lib/pre-weekend';
 import { SEED_LIBRARY_DOCUMENTS } from '@/lib/library-seed';
 import type {
+  CandidatePrayerMatch,
   EcclesialLevel,
   EcclesialMandate,
   EcclesialPositionType,
+  OnboardingStage,
+  PostWeekendBridgingRecord,
+  RookiePresentationStatus,
+  RookieWeekendRecord,
+  SatelliteUnit,
+  SatelliteUnitStatus,
   ThreeReSession,
   WeekendAdminReport,
   WeekendFormat,
@@ -95,6 +102,12 @@ import type {
   WeekendRosterRole,
   WeekendSheetStatus,
 } from '@/types/communio';
+import {
+  SEED_CANDIDATE_PRAYER_MATCHES,
+  SEED_POST_WEEKEND_BRIDGING,
+  SEED_ROOKIE_WEEKEND_RECORDS,
+  SEED_SATELLITE_UNITS,
+} from '@/lib/four-pillars-lifecycle-seed';
 import { SEED_ECCLESIAL_MANDATES } from '@/lib/leadership-seed';
 import { SEED_WEEKEND_ADMIN_REPORTS } from '@/lib/admin-report-seed';
 import { WEEKEND_MODE_META, generateModeSchedule } from '@/lib/weekend-modes';
@@ -482,6 +495,46 @@ interface CommunioState {
     approverRole: 'ZET' | 'Pillar 1: The Weekend',
     remarks?: string
   ) => boolean;
+
+  // Canonical Four Pillars Lifecycle Extensions (Migration 016)
+  rookieWeekendRecords: RookieWeekendRecord[];
+  addRookieWeekendRecord: (
+    payload: Omit<RookieWeekendRecord, 'id' | 'updatedAt'>
+  ) => { ok: boolean; error?: string };
+  updateRookieWeekendRecord: (
+    id: string,
+    patch: Partial<Omit<RookieWeekendRecord, 'id'>>
+  ) => { ok: boolean; error?: string };
+
+  candidatePrayerMatches: CandidatePrayerMatch[];
+  upsertCandidatePrayerMatch: (payload: {
+    weekendId: string;
+    candidateId: string;
+    prayerProfileId?: string;
+    prayerCoupleDisplayName: string;
+  }) => void;
+  toggleCandidatePrayerMatchFlag: (
+    candidateId: string,
+    field: 'palancaLetterReceived' | 'confirmedAttendingSalubong'
+  ) => void;
+  updateWeekendAnonymousOffering: (weekendId: string, amount: number) => void;
+
+  postWeekendBridging: PostWeekendBridgingRecord[];
+  upsertPostWeekendBridging: (
+    payload: Omit<PostWeekendBridgingRecord, 'id' | 'updatedAt'> & { id?: string }
+  ) => void;
+  advanceBridgingStage: (
+    id: string,
+    nextStage: OnboardingStage,
+    extra?: { assignedLoveCircleId?: string; reunionDate?: string; isBabyDj?: boolean }
+  ) => void;
+  toggleLoveCircleBabyDj: (loveCircleId: string) => void;
+
+  satelliteUnits: SatelliteUnit[];
+  addSatelliteUnit: (
+    payload: Omit<SatelliteUnit, 'id' | 'createdAt'>
+  ) => void;
+  updateSatelliteUnitStatus: (id: string, status: SatelliteUnitStatus) => void;
 
   // Pre-Weekend Orchestration Engine
   preWeekendTasks: PreWeekendTask[];
@@ -2498,10 +2551,33 @@ export const useCommunioStore = create<CommunioState>()(
               new_data: { status: updated.status, submittedAt: nowIso },
             }
           );
+          // Auto-ingest recommended Pre-Team Candidates into Pillar 2 Discernment Pipeline
+          const existingManifestNames = new Set(
+            state.presentingTeamsManifest.map((m) => m.displayName.trim().toLowerCase())
+          );
+          const ingestedPreTeams: PresentingTeamManifest[] = (existing.preTeamCandidates ?? [])
+            .filter((row) => row.coupleNames.trim().length > 0)
+            .filter((row) => !existingManifestNames.has(row.coupleNames.trim().toLowerCase()))
+            .map((row, idx) => ({
+              id: `pt-ingest-${reportId}-${idx}-${Date.now()}`,
+              displayName: row.coupleNames.trim(),
+              entityType: 'couple' as const,
+              homeParish: row.residenceArea.trim() || 'Diocese of Parañaque',
+              status: 'discerned' as const,
+              currentSetWriting: 'none' as const,
+              talksCompletedCount: 0,
+              notes: `Auto-ingested from Weekend Admin Report (${existing.weekendScheduleLabel}). Contact: ${row.contactNo || 'N/A'}`,
+              updatedAt: nowIso,
+            }));
+
           return {
             weekendAdminReports: state.weekendAdminReports.map((r) =>
               r.id === reportId ? updated : r
             ),
+            presentingTeamsManifest:
+              ingestedPreTeams.length > 0
+                ? [...ingestedPreTeams, ...state.presentingTeamsManifest]
+                : state.presentingTeamsManifest,
             auditLogs: [...state.auditLogs, auditEntry],
           };
         }),
@@ -3583,6 +3659,185 @@ export const useCommunioStore = create<CommunioState>()(
           ),
         })),
 
+      // Canonical Four Pillars Lifecycle Extensions (Migration 016)
+      rookieWeekendRecords: SEED_ROOKIE_WEEKEND_RECORDS,
+      addRookieWeekendRecord: (payload) => {
+        const obs = payload.observingAdminCouple.trim().toLowerCase();
+        const ws = payload.workshopperCouple.trim().toLowerCase();
+        if (!obs || !ws) {
+          return { ok: false, error: 'Both Observing Admin Couple and Workshopper Couple are required.' };
+        }
+        if (obs === ws) {
+          return {
+            ok: false,
+            error: 'Governance Rule: The Observing Admin Couple cannot be the same couple who workshopped this set.',
+          };
+        }
+        const nowIso = new Date().toISOString();
+        set((state) => ({
+          rookieWeekendRecords: [
+            {
+              ...payload,
+              id: `rookie-${Date.now()}`,
+              updatedAt: nowIso,
+            },
+            ...state.rookieWeekendRecords,
+          ],
+        }));
+        return { ok: true };
+      },
+      updateRookieWeekendRecord: (id, patch) => {
+        let result: { ok: boolean; error?: string } = { ok: true };
+        set((state) => {
+          const existing = state.rookieWeekendRecords.find((r) => r.id === id);
+          if (!existing) return state;
+          const nextObs = (patch.observingAdminCouple ?? existing.observingAdminCouple).trim().toLowerCase();
+          const nextWs = (patch.workshopperCouple ?? existing.workshopperCouple).trim().toLowerCase();
+          if (nextObs === nextWs) {
+            result = {
+              ok: false,
+              error: 'Governance Rule: Observing Admin Couple must be different from Workshopper Couple.',
+            };
+            return state;
+          }
+          return {
+            rookieWeekendRecords: state.rookieWeekendRecords.map((r) =>
+              r.id === id ? { ...r, ...patch, updatedAt: new Date().toISOString() } : r
+            ),
+          };
+        });
+        return result;
+      },
+
+      candidatePrayerMatches: SEED_CANDIDATE_PRAYER_MATCHES,
+      upsertCandidatePrayerMatch: (payload) =>
+        set((state) => {
+          const existing = state.candidatePrayerMatches.find(
+            (m) => m.candidateId === payload.candidateId
+          );
+          if (existing) {
+            return {
+              candidatePrayerMatches: state.candidatePrayerMatches.map((m) =>
+                m.candidateId === payload.candidateId
+                  ? {
+                      ...m,
+                      prayerProfileId: payload.prayerProfileId,
+                      prayerCoupleDisplayName: payload.prayerCoupleDisplayName,
+                    }
+                  : m
+              ),
+            };
+          }
+          return {
+            candidatePrayerMatches: [
+              ...state.candidatePrayerMatches,
+              {
+                id: `pmatch-${Date.now()}`,
+                weekendId: payload.weekendId,
+                candidateId: payload.candidateId,
+                prayerProfileId: payload.prayerProfileId,
+                prayerCoupleDisplayName: payload.prayerCoupleDisplayName,
+                palancaLetterReceived: false,
+                confirmedAttendingSalubong: false,
+                createdAt: new Date().toISOString(),
+              },
+            ],
+          };
+        }),
+      toggleCandidatePrayerMatchFlag: (candidateId, field) =>
+        set((state) => ({
+          candidatePrayerMatches: state.candidatePrayerMatches.map((m) =>
+            m.candidateId === candidateId ? { ...m, [field]: !m[field] } : m
+          ),
+        })),
+      updateWeekendAnonymousOffering: (weekendId, amount) =>
+        set((state) => ({
+          weekends: state.weekends.map((w) =>
+            w.id === weekendId
+              ? { ...w, anonymousOfferingCollected: Math.max(0, Number(amount) || 0) }
+              : w
+          ),
+        })),
+
+      postWeekendBridging: SEED_POST_WEEKEND_BRIDGING,
+      upsertPostWeekendBridging: (payload) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const existing = payload.id
+            ? state.postWeekendBridging.find((b) => b.id === payload.id)
+            : state.postWeekendBridging.find(
+                (b) =>
+                  b.weekendId === payload.weekendId &&
+                  b.coupleDisplayName.trim().toLowerCase() ===
+                    payload.coupleDisplayName.trim().toLowerCase()
+              );
+          if (existing) {
+            return {
+              postWeekendBridging: state.postWeekendBridging.map((b) =>
+                b.id === existing.id ? { ...b, ...payload, id: existing.id, updatedAt: nowIso } : b
+              ),
+            };
+          }
+          return {
+            postWeekendBridging: [
+              {
+                ...payload,
+                id: payload.id || `bridge-${Date.now()}`,
+                updatedAt: nowIso,
+              },
+              ...state.postWeekendBridging,
+            ],
+          };
+        }),
+      advanceBridgingStage: (id, nextStage, extra) =>
+        set((state) => ({
+          postWeekendBridging: state.postWeekendBridging.map((b) =>
+            b.id === id
+              ? {
+                  ...b,
+                  currentStage: nextStage,
+                  reunionAttended:
+                    nextStage === 'reunion_attended' ||
+                    nextStage === 'love_circle_assigned' ||
+                    nextStage === 'active_dialoguing'
+                      ? true
+                      : b.reunionAttended,
+                  reunionDate: extra?.reunionDate ?? b.reunionDate,
+                  assignedLoveCircleId: extra?.assignedLoveCircleId ?? b.assignedLoveCircleId,
+                  isBabyDj: extra?.isBabyDj ?? b.isBabyDj,
+                  updatedAt: new Date().toISOString(),
+                }
+              : b
+          ),
+        })),
+      toggleLoveCircleBabyDj: (loveCircleId) =>
+        set((state) => ({
+          loveCircles: state.loveCircles.map((lc) =>
+            lc.id === loveCircleId
+              ? { ...lc, isBabyDialogueJourney: !lc.isBabyDialogueJourney }
+              : lc
+          ),
+        })),
+
+      satelliteUnits: SEED_SATELLITE_UNITS,
+      addSatelliteUnit: (payload) =>
+        set((state) => ({
+          satelliteUnits: [
+            {
+              ...payload,
+              id: `sat-${Date.now()}`,
+              createdAt: new Date().toISOString(),
+            },
+            ...state.satelliteUnits,
+          ],
+        })),
+      updateSatelliteUnitStatus: (id, status) =>
+        set((state) => ({
+          satelliteUnits: state.satelliteUnits.map((s) =>
+            s.id === id ? { ...s, status } : s
+          ),
+        })),
+
       resetDemoData: () =>
         set({
           isAuthenticated: false,
@@ -3625,6 +3880,10 @@ export const useCommunioStore = create<CommunioState>()(
           pillarSubmissions: [],
           presentingTeamsManifest: [],
           teamWorkshoppingLogs: [],
+          rookieWeekendRecords: SEED_ROOKIE_WEEKEND_RECORDS,
+          candidatePrayerMatches: SEED_CANDIDATE_PRAYER_MATCHES,
+          postWeekendBridging: SEED_POST_WEEKEND_BRIDGING,
+          satelliteUnits: SEED_SATELLITE_UNITS,
         }),
     }),
     {
@@ -3686,6 +3945,20 @@ export const useCommunioStore = create<CommunioState>()(
           communityProfiles: mergedProfiles,
           weekendRosters: mergedRosters,
           ecclesialMandates: mergedMandates,
+          rookieWeekendRecords:
+            persisted.rookieWeekendRecords && persisted.rookieWeekendRecords.length > 0
+              ? persisted.rookieWeekendRecords
+              : currentState.rookieWeekendRecords,
+          candidatePrayerMatches:
+            persisted.candidatePrayerMatches ?? currentState.candidatePrayerMatches,
+          postWeekendBridging:
+            persisted.postWeekendBridging && persisted.postWeekendBridging.length > 0
+              ? persisted.postWeekendBridging
+              : currentState.postWeekendBridging,
+          satelliteUnits:
+            persisted.satelliteUnits && persisted.satelliteUnits.length > 0
+              ? persisted.satelliteUnits
+              : currentState.satelliteUnits,
         };
       },
     }
