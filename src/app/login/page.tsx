@@ -46,8 +46,10 @@ export default function LoginPage() {
   // Mode: Sign In vs. Register (with Directory Lookup & Claim)
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
 
-  // Sign-In State
-  const [email, setEmail] = useState('');
+  // Sign-In State (accepts Email, Couple Name without heart, or Priest/Religious Name)
+  const [loginIdentifier, setLoginIdentifier] = useState('');
+  const [selectedSignInProfile, setSelectedSignInProfile] = useState<CommunityProfile | null>(null);
+  const [showSignInSuggestions, setShowSignInSuggestions] = useState(false);
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,30 +64,51 @@ export default function LoginPage() {
   const [claimConsent, setClaimConsent] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
 
-  const directoryMatches = useMemo(() => {
-    const q = lookupName.trim();
+  const normalizeQuery = (raw: string) =>
+    raw
+      .replace(/[❤️♥❤&+]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const buildProfileHaystack = (p: CommunityProfile) =>
+    normalizeQuery(
+      [
+        p.displayName,
+        p.husbandNickname,
+        p.husbandFirstName,
+        p.husbandLastName,
+        p.wifeNickname,
+        p.wifeFirstName,
+        p.wifeLastName,
+        p.clergyNickname,
+        p.clergyFullName,
+        p.religiousTitle,
+        p.husbandEmail,
+        p.wifeEmail,
+        p.clergyEmail,
+      ]
+        .filter(Boolean)
+        .join(' ')
+    );
+
+  const signInMatches = useMemo(() => {
+    const q = normalizeQuery(loginIdentifier);
     if (q.length < 2) return [];
     return communityProfiles
       .filter((p) => {
         if (p.approvalStatus === 'rejected') return false;
-        const haystack = [
-          p.displayName,
-          p.husbandNickname,
-          p.husbandFirstName,
-          p.husbandLastName,
-          p.wifeNickname,
-          p.wifeFirstName,
-          p.wifeLastName,
-          p.clergyNickname,
-          p.clergyFullName,
-          p.religiousTitle,
-          p.husbandEmail,
-          p.wifeEmail,
-          p.clergyEmail,
-        ]
-          .filter(Boolean)
-          .join(' ');
-        return fuzzyMatch(haystack, q);
+        return fuzzyMatch(buildProfileHaystack(p), q);
+      })
+      .slice(0, 6);
+  }, [communityProfiles, loginIdentifier]);
+
+  const directoryMatches = useMemo(() => {
+    const q = normalizeQuery(lookupName);
+    if (q.length < 2) return [];
+    return communityProfiles
+      .filter((p) => {
+        if (p.approvalStatus === 'rejected') return false;
+        return fuzzyMatch(buildProfileHaystack(p), q);
       })
       .slice(0, 6);
   }, [communityProfiles, lookupName]);
@@ -110,10 +133,42 @@ export default function LoginPage() {
     setSubmitting(true);
 
     try {
+      const rawId = loginIdentifier.trim();
+      let matchedProfile = selectedSignInProfile;
+      let resolvedEmail = rawId.toLowerCase();
+
+      // If user typed a couple name or priest/religious name instead of an email, resolve via fuzzy directory match
+      if (!rawId.includes('@')) {
+        if (!matchedProfile) {
+          matchedProfile = signInMatches[0] ?? null;
+        }
+        if (!matchedProfile) {
+          setError(
+            'We could not find a matching couple, priest/religious, or email in our directory. Please select a suggested match or enter your registered email address.'
+          );
+          return;
+        }
+        const profileEmail =
+          matchedProfile.entityType === 'couple'
+            ? matchedProfile.husbandEmail || matchedProfile.wifeEmail || ''
+            : matchedProfile.clergyEmail || '';
+        resolvedEmail = profileEmail
+          ? profileEmail.trim().toLowerCase()
+          : `${matchedProfile.id}@wwmedop.local`;
+      } else if (!matchedProfile) {
+        matchedProfile =
+          communityProfiles.find(
+            (p) =>
+              p.husbandEmail?.toLowerCase() === resolvedEmail ||
+              p.wifeEmail?.toLowerCase() === resolvedEmail ||
+              p.clergyEmail?.toLowerCase() === resolvedEmail
+          ) ?? null;
+      }
+
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({ email: resolvedEmail, password }),
       });
       const data = (await response.json()) as {
         ok?: boolean;
@@ -131,7 +186,7 @@ export default function LoginPage() {
       }
 
       // If this matches a locally registered account, verify its saved password first
-      const localCheck = verifyLocalRegisteredAccount(email, password);
+      const localCheck = verifyLocalRegisteredAccount(resolvedEmail, password);
       if (localCheck.found) {
         if (!localCheck.ok) {
           setError(localCheck.error ?? 'Incorrect password for this account.');
@@ -143,9 +198,9 @@ export default function LoginPage() {
 
       const resolvedRole: UserRole = data.role ?? 'zet_couple';
       setAuthenticatedSession({
-        email: data.email ?? email.trim().toLowerCase(),
+        email: data.email ?? resolvedEmail,
         role: resolvedRole,
-        profileId: data.profileId ?? 'cp-master-zet',
+        profileId: matchedProfile?.id ?? data.profileId ?? 'cp-master-zet',
       });
 
       router.push(getDefaultRouteForRole(resolvedRole));
@@ -202,7 +257,7 @@ export default function LoginPage() {
           Welcome to WWME DOP
         </h1>
         <p className="mt-1 text-xs text-[#53565A]/75">
-          Sign in with your portal credentials, or register to claim your WWME DOP directory profile.
+          Sign in with your email, couple name, or priest/religious name — or register to claim your WWME DOP directory profile.
         </p>
 
         {/* Sign In vs. Register Segmented Choice */}
@@ -245,7 +300,7 @@ export default function LoginPage() {
           <CardHeader>
             <CardTitle>Portal Sign In</CardTitle>
             <CardDescription>
-              Enter your email address and password to access the WWME Philippines Web Portal.
+              Enter your registered email address, couple name (no heart needed), or priest / religious name.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -259,15 +314,88 @@ export default function LoginPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-[#53565A]">
-                  Email Address (Username)
+                  Email Address, Couple Name, or Priest / Religious Name
                 </label>
-                <Input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email address"
-                />
+                <div className="relative">
+                  <Input
+                    type="text"
+                    required
+                    value={loginIdentifier}
+                    onFocus={() => setShowSignInSuggestions(true)}
+                    onChange={(e) => {
+                      setLoginIdentifier(e.target.value);
+                      setSelectedSignInProfile(null);
+                      setShowSignInSuggestions(true);
+                    }}
+                    placeholder="e.g., email@domain.com, Jonathan Eden, Jay Ana, or Fr. Edgar"
+                    className="pr-8"
+                  />
+                  {loginIdentifier && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginIdentifier('');
+                        setSelectedSignInProfile(null);
+                        setShowSignInSuggestions(false);
+                      }}
+                      aria-label="Clear input"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#CB333B]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Fuzzy Autocomplete Suggestions for Sign In */}
+                {showSignInSuggestions && !selectedSignInProfile && signInMatches.length > 0 && (
+                  <div className="rounded-xl border border-slate-200 bg-white shadow-md divide-y divide-slate-100 overflow-hidden">
+                    <p className="bg-slate-50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Possible Matches — Tap to Select
+                    </p>
+                    {signInMatches.map((p) => {
+                      const pEmail =
+                        p.entityType === 'couple'
+                          ? p.husbandEmail || p.wifeEmail || ''
+                          : p.clergyEmail || '';
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedSignInProfile(p);
+                            setLoginIdentifier(p.displayName);
+                            setShowSignInSuggestions(false);
+                          }}
+                          className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left hover:bg-[#FAFAF8] transition-colors"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[#53565A] truncate flex items-center gap-1.5">
+                              {p.entityType === 'couple' ? (
+                                <Heart className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                              ) : (
+                                <Church className="h-3 w-3 shrink-0 text-[#00A3AD]" />
+                              )}
+                              <span>{p.displayName}</span>
+                            </p>
+                            <p className="text-[11px] text-[#53565A]/70 truncate">
+                              {pEmail || p.homeParish}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-[10px] font-semibold text-[#007a82]">
+                            Select
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {selectedSignInProfile && (
+                  <p className="text-[11px] text-emerald-700 font-medium flex items-center gap-1">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    Signing in as <strong>{selectedSignInProfile.displayName}</strong>
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">

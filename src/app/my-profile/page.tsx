@@ -27,7 +27,9 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { PresentingAffirmationCard } from '@/components/profiles/PresentingAffirmationCard';
+import { PresentedWeekendsProfileCard } from '@/components/profiles/PresentedWeekendsProfileCard';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
+import { usePermissions } from '@/hooks/usePermissions';
 import {
   describeFuzzyDate,
   formatClergyDisplayName,
@@ -40,10 +42,13 @@ import type { PersonalCalendarProvider } from '@/types/communio';
 
 export default function MyProfileSelfServicePage() {
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
+  const { isZET, isPillar, role } = usePermissions();
+  const isBoardOrZet = isZET || isPillar;
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const setClaimedProfileId = useCommunioStore((s) => s.setClaimedProfileId);
   const updateCommunityProfile = useCommunioStore((s) => s.updateCommunityProfile);
+  const submitPillarProposal = useCommunioStore((s) => s.submitPillarProposal);
 
   const claimedProfiles = communityProfiles.filter((p) => p.isClaimed);
   const activeProfile =
@@ -211,7 +216,7 @@ export default function MyProfileSelfServicePage() {
       .filter(Boolean)
       .join(' ');
 
-    updateCommunityProfile(activeProfile.id, {
+    const profilePatch = {
       displayName: liveDisplayNamePreview,
       husbandFirstName: isCouple ? husbandFirstName.trim() || undefined : undefined,
       husbandLastName: isCouple ? husbandLastName.trim() || undefined : undefined,
@@ -253,9 +258,23 @@ export default function MyProfileSelfServicePage() {
       mediaOptIn,
       preferredCalendarProvider,
       personalCalendarEmail: personalCalendarEmail.trim() || undefined,
-    });
+    };
+
+    if (isBoardOrZet) {
+      updateCommunityProfile(activeProfile.id, profilePatch);
+    } else {
+      submitPillarProposal({
+        module: 'community',
+        pillarRole: role,
+        submittedByName: liveDisplayNamePreview || activeProfile.displayName,
+        kind: 'revision',
+        title: `Profile Update Request: ${liveDisplayNamePreview || activeProfile.displayName}`,
+        targetRecordLabel: activeProfile.displayName,
+        details: `Requested profile updates for ${liveDisplayNamePreview} (Parish: ${homeParish.trim() || 'unchanged'}, Mobile: ${husbandPhone || wifePhone || clergyPhone || 'unchanged'}). Pending ZET / DOP Board verification.`,
+      });
+    }
     setSavedBanner(true);
-    setTimeout(() => setSavedBanner(false), 3000);
+    setTimeout(() => setSavedBanner(false), 6000);
   };
 
   const renderFuzzyHint = (value: string) => {
@@ -295,9 +314,9 @@ export default function MyProfileSelfServicePage() {
                 value={activeProfile.id}
                 onChange={(e) => setClaimedProfileId(e.target.value)}
               >
-                {claimedProfiles.map((cp) => (
-                  <option key={cp.id} value={cp.id}>
-                    {cp.displayName}
+                {claimedProfiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.displayName}
                   </option>
                 ))}
               </Select>
@@ -307,9 +326,23 @@ export default function MyProfileSelfServicePage() {
       </div>
 
       {savedBanner && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700">
-          <CheckCircle2 className="h-4 w-4" />
-          Your WWME DOP profile changes have been saved cleanly.
+        <div
+          className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold ${
+            isBoardOrZet
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              : 'border-[#F0B323]/60 bg-[#FFFDF7] text-[#7A5800]'
+          }`}
+        >
+          {isBoardOrZet ? (
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          ) : (
+            <Heart className="mt-0.5 h-4 w-4 shrink-0 text-[#CB333B]" />
+          )}
+          <span>
+            {isBoardOrZet
+              ? 'Your WWME DOP profile changes have been saved cleanly.'
+              : 'Thanks for submitting these changes! We will get back to you once our ZET and DOP Board have verified and updated your records.'}
+          </span>
         </div>
       )}
 
@@ -892,6 +925,9 @@ export default function MyProfileSelfServicePage() {
           </Button>
         </div>
       </form>
+
+      {/* Add / Review Weekends Presented (with Archive Matching & ZET/Board Verification) */}
+      <PresentedWeekendsProfileCard />
 
       {/* Sacramental Witness & Presenting Team Affirmation Card */}
       <PresentingAffirmationCard />
