@@ -58,6 +58,7 @@ export function PresentedWeekendsProfileCard() {
   const weekends = useCommunioStore((s) => s.weekends);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
   const weekendRosters = useCommunioStore((s) => s.weekendRosters);
+  const rookieWeekendRecords = useCommunioStore((s) => s.rookieWeekendRecords);
   const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
   const createManagedWeekend = useCommunioStore((s) => s.createManagedWeekend);
   const submitPillarProposal = useCommunioStore((s) => s.submitPillarProposal);
@@ -74,6 +75,7 @@ export function PresentedWeekendsProfileCard() {
   const [selectedRole, setSelectedRole] = useState<TeamRoleType>(
     isClergy ? 'presenting_priest' : 'set_1'
   );
+  const [confirmAsRookie, setConfirmAsRookie] = useState(true);
   const [archiveQuery, setArchiveQuery] = useState('');
   const [selectedArchiveWeekend, setSelectedArchiveWeekend] = useState<WeekendBatch | null>(null);
   const [creatingNewWeekend, setCreatingNewWeekend] = useState(false);
@@ -86,6 +88,43 @@ export function PresentedWeekendsProfileCard() {
   } | null>(null);
 
   const todayIso = new Date().toISOString().slice(0, 10);
+
+  // Detect if this couple is presenting the selected Set (Set 1 / Set 2 / Set 3) for the very first time!
+  const selectedSetShortLabel =
+    selectedRole === 'set_1'
+      ? 'Set 1'
+      : selectedRole === 'set_2'
+      ? 'Set 2'
+      : selectedRole === 'set_3_mentor'
+      ? 'Set 3'
+      : null;
+
+  const isFirstTimeForSelectedSet = useMemo(() => {
+    if (isClergy || !selectedSetShortLabel) return false;
+    const normMe = normalizeForMatch(myDisplayName);
+    const hasPriorTeamSlot = weekendTeams.some(
+      (t) =>
+        t.roleType === selectedRole &&
+        normalizeForMatch(t.coupleOrPriestName) === normMe
+    );
+    const targetTalkSet =
+      selectedRole === 'set_1' ? 'set_1' : selectedRole === 'set_2' ? 'set_2' : 'set_3';
+    const hasPriorRookie = rookieWeekendRecords.some(
+      (r) =>
+        r.talkSet === targetTalkSet &&
+        (r.presentingProfileId === myProfile?.id ||
+          normalizeForMatch(r.presentingCoupleName) === normMe)
+    );
+    return !hasPriorTeamSlot && !hasPriorRookie;
+  }, [
+    isClergy,
+    selectedSetShortLabel,
+    selectedRole,
+    myDisplayName,
+    myProfile?.id,
+    weekendTeams,
+    rookieWeekendRecords,
+  ]);
 
   // Split associated Weekends cleanly into:
   // 1) Past "Weekends We/I Presented" vs. 2) "Upcoming Weekends"
@@ -222,6 +261,10 @@ export function PresentedWeekendsProfileCard() {
     const wkTitle = formatWeekendTitleName(wk.startDate);
     const roleLabel = PRESENTING_ROLE_LABELS[selectedRole];
     const mismatchReason = getSetMismatchInfo(wk, selectedRole);
+    const rookieTag =
+      isFirstTimeForSelectedSet && confirmAsRookie && selectedSetShortLabel
+        ? ` 🎉 [Rookie ${selectedSetShortLabel} Weekend]`
+        : '';
 
     // If a Set mismatch exists against the official record, ALWAYS flag to ZET & Teams Pillar co-approvers
     if (mismatchReason) {
@@ -230,9 +273,9 @@ export function PresentedWeekendsProfileCard() {
         pillarRole: role,
         submittedByName: myDisplayName,
         kind: 'revision',
-        title: `⚠️ SET MISMATCH FLAG — ${wkTitle} (${roleLabel})`,
+        title: `⚠️ SET MISMATCH FLAG — ${wkTitle} (${roleLabel})${rookieTag}`,
         targetRecordLabel: `${myDisplayName} → ${wkTitle}`,
-        details: `⚠️ SET MISMATCH FLAGGED FOR ZET & TEAMS PILLAR CO-APPROVERS:\n${mismatchReason}\nSubmitted by: ${myDisplayName} claiming ${roleLabel} for ${wkTitle} (${wk.startDate} at ${wk.venueName}).`,
+        details: `⚠️ SET MISMATCH FLAGGED FOR ZET & TEAMS PILLAR CO-APPROVERS:\n${mismatchReason}\nSubmitted by: ${myDisplayName} claiming ${roleLabel} for ${wkTitle} (${wk.startDate} at ${wk.venueName}).${rookieTag ? `\nAlso flagged as their Rookie ${selectedSetShortLabel} Weekend!` : ''}`,
       });
       setStatusBanner({
         kind: 'mismatch',
@@ -246,7 +289,9 @@ export function PresentedWeekendsProfileCard() {
       updateTeamAssignment(wk.id, selectedRole, myDisplayName, myPhone);
       setStatusBanner({
         kind: 'verified',
-        text: `Associated ${myDisplayName} with ${wkTitle} (${wk.venueName}) as ${roleLabel}.`,
+        text: rookieTag
+          ? `🎉 Congratulations on your Rookie ${selectedSetShortLabel} Weekend! Associated ${myDisplayName} with ${wkTitle} (${wk.venueName}) as ${roleLabel}.`
+          : `Associated ${myDisplayName} with ${wkTitle} (${wk.venueName}) as ${roleLabel}.`,
       });
     } else {
       submitPillarProposal({
@@ -254,13 +299,15 @@ export function PresentedWeekendsProfileCard() {
         pillarRole: role,
         submittedByName: myDisplayName,
         kind: 'new_entry',
-        title: `Presenting Team Weekend Association: ${wkTitle} (${roleLabel})`,
+        title: `Presenting Team Weekend Association: ${wkTitle} (${roleLabel})${rookieTag}`,
         targetRecordLabel: `${myDisplayName} → ${wkTitle}`,
-        details: `${myDisplayName} confirmed they presented on archived Weekend ${wkTitle} (${wk.startDate} at ${wk.venueName}) as ${roleLabel}. Pending ZET & Teams Pillar co-approval.`,
+        details: `${myDisplayName} confirmed they presented on archived Weekend ${wkTitle} (${wk.startDate} at ${wk.venueName}) as ${roleLabel}.${rookieTag ? ` 🎉 Marked as their Rookie ${selectedSetShortLabel} Weekend!` : ''} Pending ZET & Teams Pillar co-approval.`,
       });
       setStatusBanner({
         kind: 'pending',
-        text: 'Thanks for submitting these changes! We will get back to you once our ZET and Teams Pillar have verified and updated your records.',
+        text: rookieTag
+          ? `🎉 Woohoo — congrats on your Rookie ${selectedSetShortLabel} Weekend! Thanks for submitting these changes; we will get back to you once our ZET and Teams Pillar have verified and updated your records.`
+          : 'Thanks for submitting these changes! We will get back to you once our ZET and Teams Pillar have verified and updated your records.',
       });
     }
     resetForm();
@@ -415,6 +462,29 @@ export function PresentedWeekendsProfileCard() {
                   </div>
                 </div>
               </div>
+
+              {/* Excited First-Time Set / Rookie Weekend Celebration Prompt */}
+              {isFirstTimeForSelectedSet && selectedSetShortLabel && (
+                <div className="rounded-xl border border-[#F0B323] bg-gradient-to-r from-[#FFFDF2] via-[#FFF6D6] to-[#FFFDF2] p-3.5 text-xs space-y-2 shadow-2xs">
+                  <p className="font-heading text-sm font-bold text-[#CB333B] flex items-center gap-1.5">
+                    <span>🎉</span>
+                    <span>Woohoo!! Is this your Rookie {selectedSetShortLabel} Weekend?!</span>
+                  </p>
+                  <p className="text-[#53565A] leading-relaxed">
+                    We don&apos;t have a prior <strong>{selectedSetShortLabel}</strong> presentation on file for{' '}
+                    <strong>{myDisplayName}</strong> yet — what an exciting milestone in your sacramental witness!
+                  </p>
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-[#7A5800]">
+                    <input
+                      type="checkbox"
+                      checked={confirmAsRookie}
+                      onChange={(e) => setConfirmAsRookie(e.target.checked)}
+                      className="rounded border-amber-400 text-[#CB333B]"
+                    />
+                    <span>Yes! Mark this as our Rookie {selectedSetShortLabel} Weekend 🎖️</span>
+                  </label>
+                </div>
+              )}
 
               {/* Archive Match Confirmation Prompt with Live Set Mismatch Check */}
               {archiveMatches.length > 0 && !creatingNewWeekend && (

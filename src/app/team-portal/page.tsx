@@ -58,6 +58,7 @@ export default function PresentingTeamPortalPage() {
   const assignedWeekendIdForTeam = useCommunioStore((s) => s.assignedWeekendIdForTeam);
   const setAssignedWeekendIdForTeam = useCommunioStore((s) => s.setAssignedWeekendIdForTeam);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
+  const rookieWeekendRecords = useCommunioStore((s) => s.rookieWeekendRecords);
   const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
@@ -73,6 +74,27 @@ export default function PresentingTeamPortalPage() {
   const myPhone = isClergy
     ? myProfile?.clergyPhone ?? ''
     : myProfile?.husbandPhone || myProfile?.wifePhone || '';
+
+  const isFirstTimeVolunteeringForSet = (roleType: TeamRoleType): string | null => {
+    if (isClergy) return null;
+    const setLabel =
+      roleType === 'set_1' ? 'Set 1' : roleType === 'set_2' ? 'Set 2' : roleType === 'set_3_mentor' ? 'Set 3' : null;
+    if (!setLabel) return null;
+    const normMe = myDisplayName.replace(/[❤️♥❤&+]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    const hasPriorTeam = weekendTeams.some(
+      (t) =>
+        t.roleType === roleType &&
+        t.coupleOrPriestName.replace(/[❤️♥❤&+]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase() === normMe
+    );
+    const targetTalkSet = roleType === 'set_1' ? 'set_1' : roleType === 'set_2' ? 'set_2' : 'set_3';
+    const hasPriorRookie = rookieWeekendRecords.some(
+      (r) =>
+        r.talkSet === targetTalkSet &&
+        (r.presentingProfileId === myProfile?.id ||
+          r.presentingCoupleName.replace(/[❤️♥❤&+]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase() === normMe)
+    );
+    return !hasPriorTeam && !hasPriorRookie ? setLabel : null;
+  };
 
   const scheduledWeekends = useMemo(
     () =>
@@ -137,12 +159,15 @@ export default function PresentingTeamPortalPage() {
     const selectedRole: TeamRoleType = isClergy
       ? 'presenting_priest'
       : volunteerRoleByWeekend[weekendId] ?? 'set_1';
+    const rookieSet = isFirstTimeVolunteeringForSet(selectedRole);
     updateTeamAssignment(weekendId, selectedRole, myDisplayName, myPhone);
     setAssignedWeekendIdForTeam(weekendId);
     setVolunteerNotice(
-      `Thank you, ${myDisplayName}! You are now volunteered as ${ROLE_LABELS[selectedRole]} for ${weekendLabel}.`
+      rookieSet
+        ? `🎉 Woohoo!! Congratulations on volunteering for your Rookie ${rookieSet} Weekend (${weekendLabel}), ${myDisplayName}! We are cheering you on!`
+        : `Thank you, ${myDisplayName}! You are now volunteered as ${ROLE_LABELS[selectedRole]} for ${weekendLabel}.`
     );
-    setTimeout(() => setVolunteerNotice(null), 5000);
+    setTimeout(() => setVolunteerNotice(null), 6000);
   };
 
   const handleWithdraw = (weekendId: string, roleType: TeamRoleType, weekendLabel: string) => {
@@ -390,44 +415,59 @@ export default function PresentingTeamPortalPage() {
                         </div>
                       </div>
                     ) : (
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
-                        <select
-                          aria-label={`Select presenting role for ${wkLabel}`}
-                          value={
-                            isClergy
-                              ? 'presenting_priest'
-                              : volunteerRoleByWeekend[w.id] ?? 'set_1'
-                          }
-                          disabled={isClergy}
-                          onChange={(e) =>
-                            setVolunteerRoleByWeekend((prev) => ({
-                              ...prev,
-                              [w.id]: e.target.value as TeamRoleType,
-                            }))
-                          }
-                          className="min-h-[40px] min-w-0 w-full sm:flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-[#53565A]"
-                        >
-                          {isClergy ? (
-                            <option value="presenting_priest">Presenting Priest</option>
-                          ) : (
-                            <>
-                              <option value="set_1">1st Set Presenting Couple</option>
-                              <option value="set_2">2nd Set Presenting Couple</option>
-                              <option value="set_3_mentor">3rd Set Couple (Mentor)</option>
-                              <option value="coordinators">Coordinating Couple</option>
-                            </>
-                          )}
-                        </select>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="teal"
-                          className="w-full sm:w-auto shrink-0"
-                          onClick={() => handleVolunteer(w.id, wkLabel)}
-                        >
-                          <Heart className="h-3.5 w-3.5" />
-                          Volunteer
-                        </Button>
+                      <div className="space-y-2 pt-1">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                          <select
+                            aria-label={`Select presenting role for ${wkLabel}`}
+                            value={
+                              isClergy
+                                ? 'presenting_priest'
+                                : volunteerRoleByWeekend[w.id] ?? 'set_1'
+                            }
+                            disabled={isClergy}
+                            onChange={(e) =>
+                              setVolunteerRoleByWeekend((prev) => ({
+                                ...prev,
+                                [w.id]: e.target.value as TeamRoleType,
+                              }))
+                            }
+                            className="min-h-[40px] min-w-0 w-full sm:flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-[#53565A]"
+                          >
+                            {isClergy ? (
+                              <option value="presenting_priest">Presenting Priest</option>
+                            ) : (
+                              <>
+                                <option value="set_1">1st Set Presenting Couple</option>
+                                <option value="set_2">2nd Set Presenting Couple</option>
+                                <option value="set_3_mentor">3rd Set Couple (Mentor)</option>
+                                <option value="coordinators">Coordinating Couple</option>
+                              </>
+                            )}
+                          </select>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="teal"
+                            className="w-full sm:w-auto shrink-0"
+                            onClick={() => handleVolunteer(w.id, wkLabel)}
+                          >
+                            <Heart className="h-3.5 w-3.5" />
+                            Volunteer
+                          </Button>
+                        </div>
+                        {(() => {
+                          const chosenRole: TeamRoleType = isClergy
+                            ? 'presenting_priest'
+                            : volunteerRoleByWeekend[w.id] ?? 'set_1';
+                          const rookieSet = isFirstTimeVolunteeringForSet(chosenRole);
+                          if (!rookieSet) return null;
+                          return (
+                            <p className="rounded-xl border border-[#F0B323] bg-[#FFFDF2] px-3 py-2 text-[11px] font-semibold text-[#7A5800]">
+                              🎉 <span className="text-[#CB333B]">How exciting — is this your Rookie {rookieSet} Weekend?!</span>{' '}
+                              We&apos;re cheering you on as you say YES!
+                            </p>
+                          );
+                        })()}
                       </div>
                     )}
                   </div>
