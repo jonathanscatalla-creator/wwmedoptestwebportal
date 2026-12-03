@@ -173,9 +173,7 @@ export default function LoginPage() {
             (p) =>
               p.husbandEmail?.toLowerCase() === resolvedEmail ||
               p.wifeEmail?.toLowerCase() === resolvedEmail ||
-              p.clergyEmail?.toLowerCase() === resolvedEmail ||
-              p.personalCalendarEmail?.toLowerCase() === resolvedEmail ||
-              p.survivingSpouseEmail?.toLowerCase() === resolvedEmail
+              p.clergyEmail?.toLowerCase() === resolvedEmail
           ) ?? null;
       }
 
@@ -199,18 +197,7 @@ export default function LoginPage() {
         return;
       }
 
-      // 1. Master ZET always has direct super-admin access
-      if (data.isMasterZet) {
-        setAuthenticatedSession({
-          email: data.email ?? resolvedEmail,
-          role: data.role ?? 'zet_couple',
-          profileId: data.profileId ?? 'cp-master-zet',
-        });
-        router.push(getDefaultRouteForRole(data.role ?? 'zet_couple'));
-        return;
-      }
-
-      // 2. If this matches a locally registered account, verify password & approval status
+      // If this matches a locally registered account, verify its saved password first
       const localCheck = verifyLocalRegisteredAccount(resolvedEmail, password);
       if (localCheck.found) {
         if (!localCheck.ok) {
@@ -221,36 +208,14 @@ export default function LoginPage() {
         return;
       }
 
-      // 3. Roster Gate: Block users who are NOT yet in the WWME DOP Community Roster
-      if (!matchedProfile) {
-        setError(
-          'We could not find your email or name in the WWME Diocese of Parañaque Community Roster. If you are an encountered couple, priest, or religious not yet listed, please switch to the "Register" tab above to submit your profile for verification.'
-        );
-        return;
-      }
-
-      // 4. Approval Gate: Block users whose registration is still pending ZET / Continuity verification
-      if (matchedProfile.approvalStatus === 'pending_review') {
-        setError(
-          `Your profile (${matchedProfile.displayName}) is currently pending verification by our Continuity Pillar & ZET. We will notify you by email once your profile is approved and live.`
-        );
-        return;
-      }
-
-      if (matchedProfile.approvalStatus === 'rejected') {
-        setError(
-          'Your registration could not be verified at this time. Please reach out to the WWME DOP Secretariat or ZET for assistance.'
-        );
-        return;
-      }
-
-      const resolvedRole: UserRole = matchedProfile.activeBoardRole
-        ? getZoneBoardPortfolioMeta(matchedProfile.activeBoardRole).mappedPortalRole
-        : data.role ?? 'encountered_member';
+      const resolvedRole: UserRole =
+        !data.isMasterZet && matchedProfile?.activeBoardRole
+          ? getZoneBoardPortfolioMeta(matchedProfile.activeBoardRole).mappedPortalRole
+          : data.role ?? 'zet_couple';
       setAuthenticatedSession({
         email: data.email ?? resolvedEmail,
         role: resolvedRole,
-        profileId: matchedProfile.id,
+        profileId: matchedProfile?.id ?? data.profileId ?? 'cp-master-zet',
       });
 
       router.push(getDefaultRouteForRole(resolvedRole));
