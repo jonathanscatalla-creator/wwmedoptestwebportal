@@ -104,7 +104,7 @@ export function RosterProfileDetailModal({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="emerald">Verified</Badge>
-              <Badge variant="neutral">
+              <Badge variant="slate">
                 {isCouple ? 'Married Couple' : 'Priest / Religious'}
               </Badge>
               {profile.maritalStatus === 'widowed' && (
@@ -144,7 +144,7 @@ export function RosterProfileDetailModal({
                   : `${profile.wifeNickname || profile.wifeFirstName || 'Wife'} ${profile.wifeLastName || ''}`.trim()}
               </strong>
               {profile.dateOfPassing ? ` (Passed to Eternal Life: ${profile.dateOfPassing})` : ''}.
-              {profile.isPresenterEmeritus ? ' Honored as Presenter Emeritus / In Memoriam.' : ''}
+              {profile.memberStatus === 'presenter' ? ' Honored as Presenter Emeritus / In Memoriam.' : ''}
             </div>
           )}
 

@@ -742,7 +742,7 @@ export interface PillarApprovalSubmission {
   details: string;
   targetRecordLabel?: string;
   targetProfileId?: string;
-  proposedProfilePatch?: Partial<CommunityProfile>;
+  proposedProfilePatch?: Partial<Omit<CommunityProfile, 'id'>>;
   approverRole?: 'pillar_community' | 'zet_or_continuity';
   requesterEmail?: string;
   submittedAt: string;
