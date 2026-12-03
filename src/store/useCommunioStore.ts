@@ -3551,8 +3551,9 @@ export const useCommunioStore = create<CommunioState>()(
               startDate: now.slice(0, 10),
               isPioneer: false,
               isInMemoriam: false,
-              notes: `Accepted ZET invitation for ${meta.label}.`,
+              historicalNotes: `Accepted ZET invitation for ${meta.label}.`,
               createdAt: now,
+              updatedAt: now,
             };
             nextMandates = [newMandate, ...state.ecclesialMandates];
 
