@@ -3242,7 +3242,10 @@ export const useCommunioStore = create<CommunioState>()(
         }));
         return token;
       },
-      claimCommunityProfile: (id, userId) =>
+      claimCommunityProfile: (id, userId) => {
+        const stateBefore = get();
+        const target = stateBefore.communityProfiles.find((p) => p.id === id);
+        const nowIso = new Date().toISOString();
         set((state) => ({
           claimedProfileId: id,
           communityProfiles: state.communityProfiles.map((p) =>
@@ -3251,14 +3254,49 @@ export const useCommunioStore = create<CommunioState>()(
                   ...p,
                   isClaimed: true,
                   claimedByUserId: userId ?? `usr-claimed-${id}`,
-                  claimedAt: new Date().toISOString(),
+                  claimedAt: nowIso,
                   claimToken: undefined,
                   claimTokenExpiresAt: undefined,
-                  updatedAt: new Date().toISOString().slice(0, 10),
+                  updatedAt: nowIso.slice(0, 10),
                 }
               : p
           ),
-        })),
+          portalNotifications: target
+            ? [
+                {
+                  id: `notif-claim-${Date.now()}`,
+                  recipientRoles: ['zet_couple', 'zet_priest'],
+                  eventType: 'profile_change' as const,
+                  title: `Roster Entry Claimed: ${target.displayName}`,
+                  message: `${target.displayName} (${target.homeParish || 'Diocese of Parañaque'}) claimed their roster entry and activated their portal account.`,
+                  applicantName: target.displayName,
+                  href: '/roster',
+                  channelsDispatched: ['email', 'in_app'],
+                  readByRoles: [],
+                  createdAt: nowIso,
+                },
+                ...state.portalNotifications,
+              ].slice(0, 100)
+            : state.portalNotifications,
+        }));
+        if (target && typeof window !== 'undefined') {
+          const prefs = get().boardNotificationPrefs;
+          fetch('/api/notifications/account-claim', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              eventKind: 'roster_claim',
+              memberName: target.displayName,
+              entityType: target.entityType,
+              homeParish: target.homeParish,
+              registeredEmail:
+                target.husbandEmail || target.wifeEmail || target.clergyEmail,
+              profileId: target.id,
+              zetRecipients: [prefs.zet_couple, prefs.zet_priest].filter(Boolean),
+            }),
+          }).catch(() => {});
+        }
+      },
       unlinkClaimedProfile: (id) =>
         set((state) => ({
           claimedProfileId: state.claimedProfileId === id ? null : state.claimedProfileId,
@@ -3286,14 +3324,15 @@ export const useCommunioStore = create<CommunioState>()(
           };
         }
         const profileId = `cp-reg-${Date.now()}`;
+        const nowIso = new Date().toISOString();
         const newProfile: CommunityProfile = {
           ...profile,
           id: profileId,
           approvalStatus: 'pending_review',
           isClaimed: true,
           claimedByUserId: `usr-${profileId}`,
-          claimedAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString().slice(0, 10),
+          claimedAt: nowIso,
+          updatedAt: nowIso.slice(0, 10),
         };
         set((state) => ({
           communityProfiles: [newProfile, ...state.communityProfiles],
@@ -3306,7 +3345,38 @@ export const useCommunioStore = create<CommunioState>()(
               role: 'encountered_member',
             },
           ],
+          portalNotifications: [
+            {
+              id: `notif-reg-${Date.now()}`,
+              recipientRoles: ['zet_couple', 'zet_priest'],
+              eventType: 'profile_change' as const,
+              title: `New Portal Account Registered: ${newProfile.displayName}`,
+              message: `${newProfile.displayName} (${normalizedEmail}) registered a new portal account and is awaiting review.`,
+              applicantName: newProfile.displayName,
+              href: '/roster?tab=pending',
+              channelsDispatched: ['email', 'in_app'],
+              readByRoles: [],
+              createdAt: nowIso,
+            },
+            ...state.portalNotifications,
+          ].slice(0, 100),
         }));
+        if (typeof window !== 'undefined') {
+          const prefs = get().boardNotificationPrefs;
+          fetch('/api/notifications/account-claim', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              eventKind: 'new_registration',
+              memberName: newProfile.displayName,
+              entityType: newProfile.entityType,
+              homeParish: newProfile.homeParish,
+              registeredEmail: normalizedEmail,
+              profileId,
+              zetRecipients: [prefs.zet_couple, prefs.zet_priest].filter(Boolean),
+            }),
+          }).catch(() => {});
+        }
         return { ok: true, profileId };
       },
       claimAndRegisterExistingProfile: (profileId, credentials) => {
@@ -3326,6 +3396,8 @@ export const useCommunioStore = create<CommunioState>()(
             error: 'An account with this email address is already registered. Please sign in instead.',
           };
         }
+        const target = get().communityProfiles.find((p) => p.id === profileId);
+        const memberName = target?.displayName ?? normalizedEmail;
         const nowIso = new Date().toISOString();
         set((state) => ({
           isAuthenticated: true,
@@ -3357,7 +3429,38 @@ export const useCommunioStore = create<CommunioState>()(
               role: 'encountered_member',
             },
           ],
+          portalNotifications: [
+            {
+              id: `notif-claim-reg-${Date.now()}`,
+              recipientRoles: ['zet_couple', 'zet_priest'],
+              eventType: 'profile_change' as const,
+              title: `Roster Claimed & New Account: ${memberName}`,
+              message: `${memberName} (${normalizedEmail}) claimed their WWME DOP roster entry and registered a new portal account.`,
+              applicantName: memberName,
+              href: '/roster',
+              channelsDispatched: ['email', 'in_app'],
+              readByRoles: [],
+              createdAt: nowIso,
+            },
+            ...state.portalNotifications,
+          ].slice(0, 100),
         }));
+        if (typeof window !== 'undefined') {
+          const prefs = get().boardNotificationPrefs;
+          fetch('/api/notifications/account-claim', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              eventKind: 'roster_claim',
+              memberName,
+              entityType: target?.entityType ?? 'couple',
+              homeParish: target?.homeParish,
+              registeredEmail: normalizedEmail,
+              profileId,
+              zetRecipients: [prefs.zet_couple, prefs.zet_priest].filter(Boolean),
+            }),
+          }).catch(() => {});
+        }
         return { ok: true };
       },
       approvePendingProfile: (id) =>
