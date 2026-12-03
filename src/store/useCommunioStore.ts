@@ -126,7 +126,10 @@ import {
   SEED_ROOKIE_WEEKEND_RECORDS,
   SEED_SATELLITE_UNITS,
 } from '@/lib/four-pillars-lifecycle-seed';
-import { SEED_ECCLESIAL_MANDATES } from '@/lib/leadership-seed';
+import {
+  SEED_ECCLESIAL_MANDATES,
+  isMandateCurrentlyActive,
+} from '@/lib/leadership-seed';
 import { SEED_WEEKEND_ADMIN_REPORTS } from '@/lib/admin-report-seed';
 import { WEEKEND_MODE_META, generateModeSchedule } from '@/lib/weekend-modes';
 import {
@@ -730,7 +733,16 @@ interface CommunioState {
     responseNotes?: string
   ) => void;
   rescindBoardInvitation: (invitationId: string) => void;
-  relieveBoardMember: (profileId: string, reason?: string) => void;
+  assignBoardMemberDirectly: (payload: {
+    profileId: string;
+    role: ZoneBoardRole;
+    assignedBy: string;
+  }) => void;
+  relieveBoardMember: (
+    profileId: string,
+    reason?: string,
+    portfolioRole?: ZoneBoardRole
+  ) => void;
 
   // ZET & Board Multi-Channel Notification Preferences & In-App Alerts
   boardNotificationPrefs: Record<BoardNotificationRoleKey, BoardNotificationPreference>;
@@ -3049,9 +3061,7 @@ export const useCommunioStore = create<CommunioState>()(
           get().weekendTeams
         );
         const effectiveRole: UserRole =
-          acct.role === 'zet_couple' || acct.role === 'zet_priest'
-            ? acct.role
-            : resolvedFromProfile;
+          acct.role === 'zet_couple' ? 'zet_couple' : resolvedFromProfile;
         const upgradedHash = hashAccountPassword(normalized, password);
         set((state) => ({
           isAuthenticated: true,
@@ -3702,7 +3712,11 @@ export const useCommunioStore = create<CommunioState>()(
 
           if (decision === 'accepted') {
             const meta = getZoneBoardPortfolioMeta(target.role);
-            // Clear any previous holder of this exact board portfolio, then assign the accepting couple
+            const yesterdayIso = new Date(Date.now() - 86_400_000)
+              .toISOString()
+              .slice(0, 10);
+
+            // Clear any previous holder of this exact board portfolio, then assign the accepting member
             nextProfiles = state.communityProfiles.map((p) => {
               if (p.id === target.profileId) {
                 return {
@@ -3722,12 +3736,25 @@ export const useCommunioStore = create<CommunioState>()(
               return p;
             });
 
-            // Promote any registered login account linked to this profile so the new Pillar sidebar activates on re-login
-            nextRegisteredAccounts = state.registeredAccounts.map((acct) =>
-              acct.profileId === target.profileId
-                ? { ...acct, role: meta.mappedPortalRole }
-                : acct
-            );
+            // Promote accepting account (and retire previous ZET Priest account role if replacing ZET Priest)
+            nextRegisteredAccounts = state.registeredAccounts.map((acct) => {
+              if (acct.profileId === target.profileId) {
+                return { ...acct, role: meta.mappedPortalRole };
+              }
+              if (target.role === 'zet_priest' && acct.role === 'zet_priest') {
+                return { ...acct, role: 'presenting_team' as const };
+              }
+              return acct;
+            });
+
+            const baseMandates =
+              target.role === 'zet_priest'
+                ? state.ecclesialMandates.map((m) =>
+                    m.position === 'zet_priest' && isMandateCurrentlyActive(m)
+                      ? { ...m, endDate: yesterdayIso, updatedAt: now }
+                      : m
+                  )
+                : state.ecclesialMandates;
 
             const startYear = new Date().getFullYear();
             const newMandate = {
@@ -3737,10 +3764,13 @@ export const useCommunioStore = create<CommunioState>()(
               entityType:
                 state.communityProfiles.find((p) => p.id === target.profileId)
                   ?.entityType ?? ('couple' as const),
-              level: 'PILLAR' as const,
+              level: meta.mandateLevel,
               position: meta.mandatePosition,
               zoneName: 'Diocese of Parañaque',
-              termLabel: `${startYear}–${startYear + 3} Board (${meta.shortLabel})`,
+              termLabel:
+                meta.mandateLevel === 'ZET'
+                  ? `${startYear}–${startYear + 3} ZET Mandate`
+                  : `${startYear}–${startYear + 3} Board (${meta.shortLabel})`,
               startDate: now.slice(0, 10),
               isPioneer: false,
               isInMemoriam: false,
@@ -3748,7 +3778,7 @@ export const useCommunioStore = create<CommunioState>()(
               createdAt: now,
               updatedAt: now,
             };
-            nextMandates = [newMandate, ...state.ecclesialMandates];
+            nextMandates = [newMandate, ...baseMandates];
           }
 
           const auditEntry = createNextAuditEntry(
@@ -3787,11 +3817,121 @@ export const useCommunioStore = create<CommunioState>()(
           ),
         }));
       },
-      relieveBoardMember: (profileId, reason) => {
+      assignBoardMemberDirectly: ({ profileId, role, assignedBy }) => {
         const now = new Date().toISOString();
+        const yesterdayIso = new Date(Date.now() - 86_400_000)
+          .toISOString()
+          .slice(0, 10);
+        set((state) => {
+          const targetProfile = state.communityProfiles.find(
+            (p) => p.id === profileId
+          );
+          if (!targetProfile) return state;
+
+          const meta = getZoneBoardPortfolioMeta(role);
+
+          const nextProfiles = state.communityProfiles.map((p) => {
+            if (p.id === profileId) {
+              return {
+                ...p,
+                activeBoardRole: role,
+                boardAssignedAt: now,
+                updatedAt: now.slice(0, 10),
+              };
+            }
+            if (p.activeBoardRole === role) {
+              return {
+                ...p,
+                activeBoardRole: undefined,
+                boardAssignedAt: undefined,
+              };
+            }
+            return p;
+          });
+
+          const nextInvites = state.boardInvitations.map((inv) =>
+            inv.role === role && inv.status === 'pending'
+              ? { ...inv, status: 'rescinded' as const, updatedAt: now }
+              : inv
+          );
+
+          const baseMandates =
+            role === 'zet_priest'
+              ? state.ecclesialMandates.map((m) =>
+                  m.position === 'zet_priest' && isMandateCurrentlyActive(m)
+                    ? { ...m, endDate: yesterdayIso, updatedAt: now }
+                    : m
+                )
+              : state.ecclesialMandates;
+
+          const startYear = new Date().getFullYear();
+          const newMandate = {
+            id: `mandate-board-${Date.now()}`,
+            profileId,
+            leaderDisplayName: targetProfile.displayName,
+            entityType: targetProfile.entityType,
+            level: meta.mandateLevel,
+            position: meta.mandatePosition,
+            zoneName: 'Diocese of Parañaque',
+            termLabel:
+              meta.mandateLevel === 'ZET'
+                ? `${startYear}–${startYear + 3} ZET Mandate`
+                : `${startYear}–${startYear + 3} Board (${meta.shortLabel})`,
+            startDate: now.slice(0, 10),
+            isPioneer: false,
+            isInMemoriam: false,
+            historicalNotes: `Directly appointed as ${meta.label} by ${assignedBy}.`,
+            createdAt: now,
+            updatedAt: now,
+          };
+
+          const nextRegisteredAccounts = state.registeredAccounts.map((acct) => {
+            if (acct.profileId === profileId) {
+              return { ...acct, role: meta.mappedPortalRole };
+            }
+            if (role === 'zet_priest' && acct.role === 'zet_priest') {
+              return { ...acct, role: 'presenting_team' as const };
+            }
+            return acct;
+          });
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || assignedBy,
+            {
+              entity_type: 'board_assignment',
+              entry_id: profileId,
+              action: 'UPDATE',
+              old_data: null,
+              new_data: {
+                memberName: targetProfile.displayName,
+                activeBoardRole: role,
+                assignedBy,
+              },
+            }
+          );
+
+          return {
+            communityProfiles: nextProfiles,
+            boardInvitations: nextInvites,
+            ecclesialMandates: [newMandate, ...baseMandates],
+            registeredAccounts: nextRegisteredAccounts,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+      },
+      relieveBoardMember: (profileId, reason, portfolioRole) => {
+        const now = new Date().toISOString();
+        const yesterdayIso = new Date(Date.now() - 86_400_000)
+          .toISOString()
+          .slice(0, 10);
         set((state) => {
           const prev = state.communityProfiles.find((p) => p.id === profileId);
-          if (!prev || !prev.activeBoardRole) return state;
+          if (!prev) return state;
+          const roleToClear = portfolioRole ?? prev.activeBoardRole;
+          if (!roleToClear) return state;
+
+          const meta = getZoneBoardPortfolioMeta(roleToClear);
           const nextProfiles = state.communityProfiles.map((p) =>
             p.id === profileId
               ? {
@@ -3802,6 +3942,25 @@ export const useCommunioStore = create<CommunioState>()(
                 }
               : p
           );
+
+          const prevLower = prev.displayName.toLowerCase();
+          const nextMandates = state.ecclesialMandates.map((m) =>
+            (m.profileId === profileId ||
+              m.leaderDisplayName.toLowerCase() === prevLower) &&
+            m.position === meta.mandatePosition &&
+            isMandateCurrentlyActive(m)
+              ? { ...m, endDate: yesterdayIso, updatedAt: now }
+              : m
+          );
+
+          const downgradedRole: UserRole =
+            prev.memberStatus === 'presenter'
+              ? 'presenting_team'
+              : 'encountered_member';
+          const nextRegisteredAccounts = state.registeredAccounts.map((a) =>
+            a.profileId === profileId ? { ...a, role: downgradedRole } : a
+          );
+
           const auditEntry = createNextAuditEntry(
             state.auditLogs,
             state.authEmail || 'ZET',
@@ -3811,7 +3970,7 @@ export const useCommunioStore = create<CommunioState>()(
               action: 'UPDATE',
               old_data: {
                 coupleDisplayName: prev.displayName,
-                activeBoardRole: prev.activeBoardRole,
+                activeBoardRole: roleToClear,
               },
               new_data: {
                 coupleDisplayName: prev.displayName,
@@ -3822,6 +3981,8 @@ export const useCommunioStore = create<CommunioState>()(
           );
           return {
             communityProfiles: nextProfiles,
+            ecclesialMandates: nextMandates,
+            registeredAccounts: nextRegisteredAccounts,
             auditLogs: [...state.auditLogs, auditEntry],
           };
         });
@@ -4871,6 +5032,7 @@ export const useCommunioStore = create<CommunioState>()(
           'mand-hist-net-2004',
           'mand-pioneer-net-1979-couple',
           'mand-pioneer-zet-1984-couple',
+          'mand-zet-current-priest',
         ]);
         const customMandates = (persisted.ecclesialMandates ?? []).filter(
           (m) => !canonicalMandateIds.has(m.id) && !retiredFictionalMandateIds.has(m.id)

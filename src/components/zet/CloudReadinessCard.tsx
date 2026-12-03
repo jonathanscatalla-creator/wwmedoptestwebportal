@@ -98,7 +98,7 @@ export function CloudReadinessCard() {
             <Badge variant="emerald">Active</Badge>
           </div>
           <p className="text-[11px] leading-relaxed text-emerald-900">
-            Passwords are encrypted, your ZET accounts (<strong>Jonathan ❤️ Eden Catalla</strong> &amp; <strong>Fr. Edgar Moron</strong>) stay protected, and unlisted or unapproved visitors cannot enter.
+            Passwords are encrypted, your ZET accounts (ZET Coordinator Couple &amp; ZET Priest) stay protected, and unlisted or unapproved visitors cannot enter.
           </p>
         </div>
 

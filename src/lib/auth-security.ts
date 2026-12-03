@@ -60,7 +60,10 @@ export function resolvePortalRoleForProfile(
   }
 
   // 2. ZET Ecclesial Priest
-  if (activeMandates.some((m) => m.position === 'zet_priest')) {
+  if (
+    profile.activeBoardRole === 'zet_priest' ||
+    activeMandates.some((m) => m.position === 'zet_priest')
+  ) {
     return 'zet_priest';
   }
 

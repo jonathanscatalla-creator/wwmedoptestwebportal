@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -8,6 +9,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  UserCheck,
   X,
   XCircle,
 } from 'lucide-react';
@@ -32,6 +34,7 @@ interface AssignBoardModalProps {
   onClose: () => void;
   role: ZoneBoardRole | null;
   onInvitationSent?: (invitation: BoardInvitation, note: string) => void;
+  onDirectAssigned?: (memberName: string, roleLabel: string) => void;
 }
 
 export function AssignBoardModal({
@@ -39,6 +42,7 @@ export function AssignBoardModal({
   onClose,
   role,
   onInvitationSent,
+  onDirectAssigned,
 }: AssignBoardModalProps) {
   const { profile: zetProfile } = usePermissions();
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
@@ -46,6 +50,9 @@ export function AssignBoardModal({
   const weekends = useCommunioStore((s) => s.weekends);
   const rookieWeekendRecords = useCommunioStore((s) => s.rookieWeekendRecords);
   const sendBoardInvitation = useCommunioStore((s) => s.sendBoardInvitation);
+  const assignBoardMemberDirectly = useCommunioStore(
+    (s) => s.assignBoardMemberDirectly
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProfile, setSelectedProfile] = useState<CommunityProfile | null>(null);
@@ -66,17 +73,22 @@ export function AssignBoardModal({
     }
   }, [open, role]);
 
+  const portfolioMeta = role ? getZoneBoardPortfolioMeta(role) : null;
+  const isPriestRole = portfolioMeta?.targetEntityType === 'clergy_religious';
+
   const eligibleRoster = useMemo(() => {
-    return communityProfiles.filter(
-      (p) =>
-        p.approvalStatus !== 'pending_review' &&
-        p.approvalStatus !== 'rejected'
-    );
-  }, [communityProfiles]);
+    return communityProfiles.filter((p) => {
+      if (p.approvalStatus === 'pending_review' || p.approvalStatus === 'rejected') {
+        return false;
+      }
+      if (!portfolioMeta) return true;
+      return p.entityType === portfolioMeta.targetEntityType;
+    });
+  }, [communityProfiles, portfolioMeta]);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim();
-    if (!q) return eligibleRoster.slice(0, 8);
+    if (!q) return eligibleRoster.slice(0, isPriestRole ? 25 : 8);
     return eligibleRoster
       .filter((p) => {
         const haystack = [
@@ -89,7 +101,11 @@ export function AssignBoardModal({
           p.wifeFirstName,
           p.wifeLastName,
           p.clergyNickname,
+          p.clergyFirstName,
+          p.clergyLastName,
           p.clergyFullName,
+          p.religiousTitle,
+          p.currentAssignment,
           p.homeParish,
           p.batchNumber ? `Batch ${p.batchNumber}` : '',
           p.weekendDate ? formatWeekendName(p.weekendDate) : '',
@@ -98,8 +114,8 @@ export function AssignBoardModal({
           .join(' ');
         return fuzzyMatch(haystack, q);
       })
-      .slice(0, 12);
-  }, [eligibleRoster, searchQuery]);
+      .slice(0, isPriestRole ? 25 : 12);
+  }, [eligibleRoster, searchQuery, isPriestRole]);
 
   const qualification = useMemo(() => {
     if (!selectedProfile) return null;
@@ -111,9 +127,7 @@ export function AssignBoardModal({
     );
   }, [selectedProfile, weekendTeams, weekends, rookieWeekendRecords]);
 
-  if (!open || !role) return null;
-
-  const portfolioMeta = getZoneBoardPortfolioMeta(role);
+  if (!open || !role || !portfolioMeta) return null;
 
   const handleSelectProfile = (p: CommunityProfile) => {
     setSelectedProfile(p);
@@ -121,6 +135,18 @@ export function AssignBoardModal({
     const defaultEmail =
       p.husbandEmail || p.wifeEmail || p.clergyEmail || p.personalCalendarEmail || '';
     setRecipientEmail(defaultEmail);
+  };
+
+  const handleDirectAssign = () => {
+    if (!selectedProfile) return;
+    const memberName = formatProfileDirectoryName(selectedProfile);
+    assignBoardMemberDirectly({
+      profileId: selectedProfile.id,
+      role,
+      assignedBy: `${zetProfile.coupleNickname} (ZET)`,
+    });
+    onDirectAssigned?.(memberName, portfolioMeta.label);
+    onClose();
   };
 
   const handleDispatch = async () => {
@@ -207,10 +233,14 @@ export function AssignBoardModal({
               </Badge>
             </div>
             <h2 className="mt-1 font-heading text-base font-semibold text-[#53565A] sm:text-lg">
-              Nominate to {portfolioMeta.label}
+              {isPriestRole
+                ? 'Invite or Assign ZET Ecclesial Priest'
+                : `Nominate to ${portfolioMeta.label}`}
             </h2>
             <p className="text-xs text-[#53565A]/75">
-              Search the Diocese of Parañaque roster, review canonical advisories, and send a personal discernment invitation.
+              {isPriestRole
+                ? 'Select any priest from the Diocese of Parañaque directory to invite as ZET Priest — or assign directly.'
+                : 'Search the Diocese of Parañaque roster, review canonical advisories, and send a personal discernment invitation or assign directly.'}
             </p>
           </div>
           <button
@@ -224,54 +254,77 @@ export function AssignBoardModal({
         </div>
 
         <div className="space-y-5 p-5 text-xs">
-          {/* Step 1: Couple Typeahead Search */}
+          {/* Step 1: Directory Search */}
           <div className="space-y-2.5">
             <label className="block font-heading text-xs font-semibold text-[#53565A]">
-              1. Search Diocesan Roster (Husband/Wife Name, Nickname, Parish, or Batch)
+              {isPriestRole
+                ? '1. Select Priest from Diocesan Directory (Name, Nickname, or Assignment)'
+                : '1. Search Diocesan Roster (Husband/Wife Name, Nickname, Parish, or Batch)'}
             </label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Type couple name, parish, or batch number..."
+                placeholder={
+                  isPriestRole
+                    ? 'Search priest name (e.g., Fr. Ricky, Fr. Willie, Fr. Lorenz, Bishop Tony)...'
+                    : 'Type couple name, parish, or batch number...'
+                }
                 className="pl-9"
               />
             </div>
 
             {!selectedProfile ? (
-              <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 bg-[#FAFAF8]">
-                {searchResults.length === 0 ? (
-                  <p className="p-4 text-center text-xs text-slate-500">
-                    No matching couples or clergy found in the verified roster.
+              <div className="space-y-2">
+                <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 bg-[#FAFAF8]">
+                  {searchResults.length === 0 ? (
+                    <p className="p-4 text-center text-xs text-slate-500">
+                      {isPriestRole
+                        ? 'No matching priests or religious found in the verified directory.'
+                        : 'No matching couples found in the verified roster.'}
+                    </p>
+                  ) : (
+                    searchResults.map((p) => {
+                      const display = formatProfileDirectoryName(p);
+                      const email = p.husbandEmail || p.wifeEmail || p.clergyEmail;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => handleSelectProfile(p)}
+                          className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-white transition-colors"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#53565A] truncate">
+                              {display}
+                            </p>
+                            <p className="text-[11px] text-[#53565A]/70 truncate">
+                              {p.currentAssignment || p.homeParish || 'Diocese of Parañaque'}
+                              {p.weekendDate ? ` • ${formatWeekendName(p.weekendDate)}` : ''}
+                              {email ? ` • ${email}` : ''}
+                            </p>
+                          </div>
+                          <span className="shrink-0 rounded-full border border-[#CB333B]/30 bg-red-50/70 px-2.5 py-0.5 text-[11px] font-semibold text-[#CB333B]">
+                            Select
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+                {isPriestRole && (
+                  <p className="text-[11px] text-[#53565A]/70">
+                    Need to add a new priest who is not yet in the directory? Add them first in{' '}
+                    <Link
+                      href="/roster"
+                      onClick={onClose}
+                      className="font-semibold text-[#007a82] underline"
+                    >
+                      Community Roster (/roster)
+                    </Link>
+                    , then select them here.
                   </p>
-                ) : (
-                  searchResults.map((p) => {
-                    const display = formatProfileDirectoryName(p);
-                    const email = p.husbandEmail || p.wifeEmail || p.clergyEmail;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => handleSelectProfile(p)}
-                        className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-white transition-colors"
-                      >
-                        <div className="min-w-0">
-                          <p className="font-semibold text-[#53565A] truncate">
-                            {display}
-                          </p>
-                          <p className="text-[11px] text-[#53565A]/70 truncate">
-                            {p.homeParish || 'Diocese of Parañaque'}
-                            {p.weekendDate ? ` • ${formatWeekendName(p.weekendDate)}` : ''}
-                            {email ? ` • ${email}` : ''}
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded-full border border-[#CB333B]/30 bg-red-50/70 px-2.5 py-0.5 text-[11px] font-semibold text-[#CB333B]">
-                          Select
-                        </span>
-                      </button>
-                    );
-                  })
                 )}
               </div>
             ) : (
@@ -281,9 +334,15 @@ export function AssignBoardModal({
                     {formatProfileDirectoryName(selectedProfile)}
                   </p>
                   <p className="text-[11px] text-[#53565A]/75">
-                    {selectedProfile.homeParish}
-                    {selectedProfile.husbandEmail || selectedProfile.wifeEmail || selectedProfile.clergyEmail
-                      ? ` • ${selectedProfile.husbandEmail || selectedProfile.wifeEmail || selectedProfile.clergyEmail}`
+                    {selectedProfile.currentAssignment || selectedProfile.homeParish}
+                    {selectedProfile.husbandEmail ||
+                    selectedProfile.wifeEmail ||
+                    selectedProfile.clergyEmail
+                      ? ` • ${
+                          selectedProfile.husbandEmail ||
+                          selectedProfile.wifeEmail ||
+                          selectedProfile.clergyEmail
+                        }`
                       : ' • No email on file (will stage in-app & direct link)'}
                   </p>
                 </div>
@@ -292,7 +351,7 @@ export function AssignBoardModal({
                   variant="outline"
                   onClick={() => setSelectedProfile(null)}
                 >
-                  Change Couple
+                  {isPriestRole ? 'Change Priest' : 'Change Couple'}
                 </Button>
               </div>
             )}
@@ -341,7 +400,8 @@ export function AssignBoardModal({
                 <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
                   <span>
-                    🟢 <strong>Fully Qualified under Standard Guidelines.</strong> This couple meets all canonical Board formation &amp; community benchmarks.
+                    🟢 <strong>Fully Qualified under Standard Guidelines.</strong> This{' '}
+                    {isPriestRole ? 'priest' : 'couple'} meets all canonical Board formation &amp; community benchmarks.
                   </span>
                 </div>
               ) : (
@@ -359,7 +419,9 @@ export function AssignBoardModal({
           {selectedProfile && (
             <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-[#FAFAF8] p-4">
               <p className="font-heading text-xs font-semibold text-[#53565A]">
-                3. Choose How to Notify the Candidate Couple
+                {isPriestRole
+                  ? '3. Choose How to Notify the Priest (if Sending Invitation)'
+                  : '3. Choose How to Notify the Candidate Couple (if Sending Invitation)'}
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {(
@@ -409,7 +471,11 @@ export function AssignBoardModal({
                     type="email"
                     value={recipientEmail}
                     onChange={(e) => setRecipientEmail(e.target.value)}
-                    placeholder="couple@email.com (optional if sharing direct link manually)"
+                    placeholder={
+                      isPriestRole
+                        ? 'priest@email.com (optional if sharing direct link manually)'
+                        : 'couple@email.com (optional if sharing direct link manually)'
+                    }
                   />
                 </div>
               )}
@@ -442,10 +508,19 @@ export function AssignBoardModal({
           )}
         </div>
 
-        {/* Footer — Submit is ALWAYS enabled once a couple is selected (Advisory, Never Blocking) */}
+        {/* Footer — Both Assign Directly Now & Send Invitation stay enabled (Advisory, Never Blocking) */}
         <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-[#FAFAF8] px-5 py-3.5">
           <Button size="sm" variant="outline" onClick={onClose}>
             Cancel
+          </Button>
+          <Button
+            size="sm"
+            variant="teal"
+            disabled={!selectedProfile || sending}
+            onClick={handleDirectAssign}
+          >
+            <UserCheck className="h-3.5 w-3.5" />
+            Assign Directly Now
           </Button>
           <Button
             size="sm"

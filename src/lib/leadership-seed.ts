@@ -128,25 +128,6 @@ export const SEED_ECCLESIAL_MANDATES: EcclesialMandate[] = [
     createdAt: '2024-06-01T08:00:00+08:00',
     updatedAt: '2026-12-01T08:00:00+08:00',
   },
-  {
-    id: 'mand-zet-current-priest',
-    profileId: 'pr-dop-001',
-    leaderDisplayName: 'Fr. Edgar Moron',
-    entityType: 'clergy_religious',
-    level: 'ZET',
-    position: 'zet_priest',
-    zoneName: 'Diocese of Parañaque',
-    termLabel: '2024–2027 Current Mandate',
-    startDate: '2024-06-01',
-    endDate: '2027-05-31',
-    isPioneer: false,
-    isInMemoriam: false,
-    historicalNotes:
-      'Spiritual Director for the Diocese of Parañaque Zone; championing clergy renewal and joint sacramental leadership across parishes.',
-    recordedBy: 'Zone Secretariat',
-    createdAt: '2024-06-01T08:00:00+08:00',
-    updatedAt: '2026-12-01T08:00:00+08:00',
-  },
 
   // Active DOP Board Pillar Assignments (Diocese of Parañaque)
   {

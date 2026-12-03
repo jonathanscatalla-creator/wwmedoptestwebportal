@@ -1109,6 +1109,7 @@ export interface SatelliteUnit {
 // Zone Board Composition, Advisory Qualification Engine & Invitations (Mig 019)
 // ==============================================================================
 export type ZoneBoardRole =
+  | 'zet_priest'
   | 'pillar_weekend'
   | 'pillar_teams'
   | 'pillar_community'

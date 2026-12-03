@@ -97,11 +97,11 @@ export const DEMO_BOARD_PROFILES: BoardProfile[] = [
   },
   {
     id: 'prof-zet-priest',
-    coupleNickname: 'Fr. Edgar Moron',
-    priestTitle: 'Fr. Edgar',
+    coupleNickname: 'ZET Ecclesial Priest',
+    priestTitle: 'ZET Priest',
     role: 'zet_priest',
-    phone: '0920-6722029',
-    email: 'fathereguys@gmail.com',
+    phone: '',
+    email: '',
     homeParish: 'Diocese of Parañaque',
   },
   {

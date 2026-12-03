@@ -6,6 +6,7 @@ import {
   getAccessTier,
   getCanonicalPillarLabel,
 } from '@/lib/rbac';
+import { isMandateCurrentlyActive } from '@/lib/leadership-seed';
 import type {
   CanonicalPillar,
   EventType,
@@ -61,7 +62,44 @@ export function getAssignedPillarModule(role: UserRole): PillarAssignedModule | 
 export function usePermissions() {
   const role = useCommunioStore((s) => s.activeRole);
   const authenticatedRole = useCommunioStore((s) => s.authenticatedRole);
-  const profile = DEMO_BOARD_PROFILES.find((p) => p.role === role) ?? DEMO_BOARD_PROFILES[0];
+  const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
+  const baseProfile = DEMO_BOARD_PROFILES.find((p) => p.role === role) ?? DEMO_BOARD_PROFILES[0];
+
+  const activeZetPriestProfile =
+    communityProfiles.find((p) => p.activeBoardRole === 'zet_priest') ??
+    (() => {
+      const m = ecclesialMandates.find(
+        (mand) => mand.position === 'zet_priest' && isMandateCurrentlyActive(mand)
+      );
+      if (!m) return undefined;
+      return communityProfiles.find(
+        (p) =>
+          p.id === m.profileId ||
+          p.displayName.toLowerCase() === m.leaderDisplayName.toLowerCase()
+      );
+    })();
+
+  const activeZetPriestMandate = ecclesialMandates.find(
+    (mand) => mand.position === 'zet_priest' && isMandateCurrentlyActive(mand)
+  );
+
+  const profile =
+    role === 'zet_priest' && (activeZetPriestProfile || activeZetPriestMandate)
+      ? {
+          ...baseProfile,
+          coupleNickname:
+            activeZetPriestProfile?.displayName ||
+            activeZetPriestMandate?.leaderDisplayName ||
+            baseProfile.coupleNickname,
+          priestTitle:
+            activeZetPriestProfile?.displayName ||
+            activeZetPriestMandate?.leaderDisplayName ||
+            baseProfile.priestTitle,
+          email: activeZetPriestProfile?.clergyEmail || baseProfile.email,
+          phone: activeZetPriestProfile?.clergyPhone || baseProfile.phone,
+        }
+      : baseProfile;
 
   const accessTier = getAccessTier(role);
   const isZET = accessTier === 'zet';

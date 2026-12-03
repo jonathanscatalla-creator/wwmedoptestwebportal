@@ -66,8 +66,32 @@ export function ZoneBoardDashboardView() {
   } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  const findPortfolioHolder = (role: ZoneBoardRole) => {
+    const direct = communityProfiles.find((p) => p.activeBoardRole === role);
+    if (direct) return direct;
+    if (role === 'zet_priest') {
+      const activeMandate = ecclesialMandates.find(
+        (m) => m.position === 'zet_priest' && isMandateCurrentlyActive(m)
+      );
+      if (activeMandate) {
+        return communityProfiles.find(
+          (p) =>
+            p.id === activeMandate.profileId ||
+            p.displayName.toLowerCase() ===
+              activeMandate.leaderDisplayName.toLowerCase()
+        );
+      }
+    }
+    return undefined;
+  };
+
+  const zetPriestHolder = findPortfolioHolder('zet_priest');
+  const pendingZetPriestInvite = boardInvitations.find(
+    (inv) => inv.role === 'zet_priest' && inv.status === 'pending'
+  );
+
   const occupiedCount = ZONE_BOARD_PORTFOLIOS.filter((pf) =>
-    communityProfiles.some((p) => p.activeBoardRole === pf.role)
+    Boolean(findPortfolioHolder(pf.role))
   ).length;
   const pendingInvites = boardInvitations.filter((inv) => inv.status === 'pending');
   const vacantCount = ZONE_BOARD_PORTFOLIOS.length - occupiedCount;
@@ -132,14 +156,32 @@ export function ZoneBoardDashboardView() {
               Zone Board Composition &amp; Servant Leader Invitations
             </h1>
             <p className="max-w-2xl text-sm text-[#53565A]/80">
-              View the active Diocesan Board across all Four Pillars, nominate couples with real-time canonical qualification advisories (always advisory, never blocking), and dispatch formal discernment invitations.
+              View the active Diocesan Board across the ZET &amp; Four Pillars, invite any priest from the directory as ZET Ecclesial Priest, nominate couples with non-blocking advisories, and modify appointments anytime.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CB333B]/30 bg-[#CB333B]/[0.06] px-3 py-1 font-semibold text-[#CB333B]">
                 👑 ZET Coordinator Couple: {activeZetCoupleName}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00A3AD]/30 bg-[#00A3AD]/[0.06] px-3 py-1 font-semibold text-[#006b73]">
-                ⛪ ZET Ecclesial Priest: {activeZetPriestName}
+              <span className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#00A3AD]/30 bg-[#00A3AD]/[0.06] px-3 py-1 font-semibold text-[#006b73]">
+                <span>
+                  ⛪ ZET Ecclesial Priest:{' '}
+                  {zetPriestHolder
+                    ? formatProfileDirectoryName(zetPriestHolder)
+                    : pendingZetPriestInvite
+                    ? `Pending (${pendingZetPriestInvite.coupleDisplayName})`
+                    : activeZetPriestName && activeZetPriestName !== 'Fr. Edgar Moron'
+                    ? activeZetPriestName
+                    : 'Not Yet Assigned'}
+                </span>
+                {isZET && (
+                  <button
+                    type="button"
+                    onClick={() => setAssignRole('zet_priest')}
+                    className="ml-1 cursor-pointer rounded-full border border-[#00A3AD]/40 bg-white px-2 py-0.5 text-[10px] font-bold text-[#007a82] hover:bg-[#00A3AD] hover:text-white transition-colors"
+                  >
+                    {zetPriestHolder ? 'Modify' : '+ Invite / Set ZET Priest'}
+                  </button>
+                )}
               </span>
             </div>
           </div>
@@ -205,16 +247,16 @@ export function ZoneBoardDashboardView() {
       {/* KPI Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
-          label="Active Board Portfolios"
+          label="Active ZET & Board Seats"
           value={`${occupiedCount} / ${ZONE_BOARD_PORTFOLIOS.length}`}
-          subtext="Serving across the Four Pillars"
+          subtext="ZET Priest + Four Pillars"
           accent="emerald"
           icon={<ShieldCheck className="h-5 w-5" />}
         />
         <StatCard
           label="Pending Discernment Invites"
           value={String(pendingInvites.length)}
-          subtext="Awaiting couple response"
+          subtext="Awaiting priest or couple response"
           accent="yellow"
           icon={<Clock className="h-5 w-5" />}
         />
@@ -227,15 +269,14 @@ export function ZoneBoardDashboardView() {
         />
       </div>
 
-      {/* 7 Interactive Board Portfolio Cards */}
+      {/* Interactive ZET & Board Portfolio Cards */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {ZONE_BOARD_PORTFOLIOS.map((portfolio) => {
-          const holder = communityProfiles.find(
-            (p) => p.activeBoardRole === portfolio.role
-          );
+          const holder = findPortfolioHolder(portfolio.role);
           const pendingInvite = boardInvitations.find(
             (inv) => inv.role === portfolio.role && inv.status === 'pending'
           );
+          const isPriestSeat = portfolio.role === 'zet_priest';
 
           const isOccupied = Boolean(holder);
           const isPending = !holder && Boolean(pendingInvite);
@@ -366,7 +407,7 @@ export function ZoneBoardDashboardView() {
                         className="flex-1"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
-                        Reassign
+                        Modify / Reassign
                       </Button>
                       <Button
                         size="sm"
@@ -377,7 +418,7 @@ export function ZoneBoardDashboardView() {
                               `Relieve ${formatProfileDirectoryName(holder)} from ${portfolio.label}? The seat will return to vacant.`
                             )
                           ) {
-                            relieveBoardMember(holder.id);
+                            relieveBoardMember(holder.id, undefined, portfolio.role);
                           }
                         }}
                         className="border-red-200 text-[#CB333B] hover:bg-red-50"
@@ -415,7 +456,9 @@ export function ZoneBoardDashboardView() {
                     </div>
                   ) : (
                     <span className="text-[11px] text-[#7A5800]">
-                      Awaiting couple acceptance
+                      {isPriestSeat
+                        ? 'Awaiting priest acceptance'
+                        : 'Awaiting couple acceptance'}
                     </span>
                   )
                 ) : isZET ? (
@@ -426,7 +469,9 @@ export function ZoneBoardDashboardView() {
                     className="w-full bg-[#CB333B] text-white hover:bg-[#B02A31]"
                   >
                     <Plus className="h-3.5 w-3.5 text-[#F0B323]" />
-                    Nominate Couple to Board
+                    {isPriestSeat
+                      ? 'Invite Priest to ZET Board'
+                      : 'Nominate Couple to Board'}
                   </Button>
                 ) : (
                   <span className="text-[11px] text-[#53565A]/60">
@@ -499,6 +544,11 @@ export function ZoneBoardDashboardView() {
           setFeedbackBanner({
             message: note,
             acceptUrl: inv.acceptUrl,
+          });
+        }}
+        onDirectAssigned={(memberName, roleLabel) => {
+          setFeedbackBanner({
+            message: `${memberName} has been assigned directly as ${roleLabel} on the ZET & Zone Board.`,
           });
         }}
       />
