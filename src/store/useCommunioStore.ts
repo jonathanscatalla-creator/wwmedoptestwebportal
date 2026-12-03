@@ -5,7 +5,9 @@ import { persist } from 'zustand/middleware';
 import type {
   BoardAccountClaim,
   BoardActionItem,
+  BoardInvitation,
   BoardMeeting,
+  BoardQualificationSnapshot,
   CandidateCouple,
   CandidatePalancaManifest,
   CandidatePipelineStage,
@@ -52,7 +54,9 @@ import type {
   WeekendLedgerEntry,
   WeekendSundayProgram,
   WeekendTeamAssignment,
+  ZoneBoardRole,
 } from '@/types/communio';
+import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
 import {
   SEED_ACTION_ITEMS,
   SEED_BOARD_MEETINGS,
@@ -694,6 +698,28 @@ interface CommunioState {
     phone?: string;
     profileId?: string;
   }) => void;
+
+  // Zone Board Composition & Invitation System (Migration 019)
+  boardInvitations: BoardInvitation[];
+  sendBoardInvitation: (payload: {
+    profileId: string;
+    coupleDisplayName: string;
+    coupleEmail?: string;
+    invitedBy: string;
+    role: ZoneBoardRole;
+    customMessage: string;
+    qualificationSnapshot: BoardQualificationSnapshot;
+    deliveryMode?: 'email' | 'in_app_and_link';
+    acceptUrl?: string;
+    invitationToken?: string;
+  }) => BoardInvitation;
+  respondToBoardInvitation: (
+    invitationId: string,
+    decision: 'accepted' | 'declined',
+    responseNotes?: string
+  ) => void;
+  rescindBoardInvitation: (invitationId: string) => void;
+  relieveBoardMember: (profileId: string, reason?: string) => void;
 
   // Presenting Team Assigned Weekend Scope & Minor Edits
   assignedWeekendIdForTeam: string;
@@ -3410,6 +3436,208 @@ export const useCommunioStore = create<CommunioState>()(
             prevSub.proposedProfilePatch
           );
         }
+      },
+
+      // Zone Board Composition & Invitation System (Migration 019)
+      boardInvitations: [],
+      sendBoardInvitation: (payload) => {
+        const now = new Date().toISOString();
+        const token =
+          payload.invitationToken ||
+          `zbi-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        const invitation: BoardInvitation = {
+          id: `board-inv-${Date.now()}`,
+          profileId: payload.profileId,
+          coupleDisplayName: payload.coupleDisplayName,
+          coupleEmail: payload.coupleEmail,
+          invitedBy: payload.invitedBy,
+          role: payload.role,
+          invitationToken: token,
+          customMessage: payload.customMessage,
+          status: 'pending',
+          qualificationSnapshot: payload.qualificationSnapshot,
+          deliveryMode: payload.deliveryMode ?? 'in_app_and_link',
+          acceptUrl: payload.acceptUrl,
+          createdAt: now,
+          updatedAt: now,
+        };
+        set((state) => {
+          // Rescind any older pending invitation for the exact same role
+          const cleaned = state.boardInvitations.map((inv) =>
+            inv.role === payload.role && inv.status === 'pending'
+              ? { ...inv, status: 'rescinded' as const, updatedAt: now }
+              : inv
+          );
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || payload.invitedBy,
+            {
+              entity_type: 'board_invitation',
+              entry_id: invitation.id,
+              action: 'CREATE',
+              old_data: null,
+              new_data: {
+                coupleDisplayName: invitation.coupleDisplayName,
+                role: invitation.role,
+                isFullyQualified: invitation.qualificationSnapshot.isFullyQualified,
+                status: invitation.status,
+              },
+            }
+          );
+          return {
+            boardInvitations: [invitation, ...cleaned],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return invitation;
+      },
+      respondToBoardInvitation: (invitationId, decision, responseNotes) => {
+        const now = new Date().toISOString();
+        set((state) => {
+          const target = state.boardInvitations.find((inv) => inv.id === invitationId);
+          if (!target) return state;
+
+          const nextInvites = state.boardInvitations.map((inv) =>
+            inv.id === invitationId
+              ? {
+                  ...inv,
+                  status: decision,
+                  responseNotes: responseNotes?.trim() || undefined,
+                  respondedAt: now,
+                  updatedAt: now,
+                }
+              : inv
+          );
+
+          let nextProfiles = state.communityProfiles;
+          let nextMandates = state.ecclesialMandates;
+          let nextActiveRole = state.activeRole;
+          let nextAuthRole = state.authenticatedRole;
+
+          if (decision === 'accepted') {
+            const meta = getZoneBoardPortfolioMeta(target.role);
+            // Clear any previous holder of this exact board portfolio, then assign the accepting couple
+            nextProfiles = state.communityProfiles.map((p) => {
+              if (p.id === target.profileId) {
+                return {
+                  ...p,
+                  activeBoardRole: target.role,
+                  boardAssignedAt: now,
+                  updatedAt: now.slice(0, 10),
+                };
+              }
+              if (p.activeBoardRole === target.role) {
+                return {
+                  ...p,
+                  activeBoardRole: undefined,
+                  boardAssignedAt: undefined,
+                };
+              }
+              return p;
+            });
+
+            const startYear = new Date().getFullYear();
+            const newMandate = {
+              id: `mandate-board-${Date.now()}`,
+              profileId: target.profileId,
+              leaderDisplayName: target.coupleDisplayName,
+              entityType:
+                state.communityProfiles.find((p) => p.id === target.profileId)
+                  ?.entityType ?? ('couple' as const),
+              level: 'PILLAR' as const,
+              position: meta.mandatePosition,
+              zoneName: 'Diocese of Parañaque',
+              termLabel: `${startYear}–${startYear + 3} Board (${meta.shortLabel})`,
+              startDate: now.slice(0, 10),
+              isPioneer: false,
+              isInMemoriam: false,
+              notes: `Accepted ZET invitation for ${meta.label}.`,
+              createdAt: now,
+            };
+            nextMandates = [newMandate, ...state.ecclesialMandates];
+
+            // Auto-grant Pillar permissions if the accepting couple is currently logged in
+            if (state.claimedProfileId === target.profileId) {
+              nextActiveRole = meta.mappedPortalRole;
+              nextAuthRole = meta.mappedPortalRole;
+            }
+          }
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || target.coupleDisplayName,
+            {
+              entity_type: 'board_invitation',
+              entry_id: invitationId,
+              action: 'UPDATE',
+              old_data: { status: target.status, role: target.role },
+              new_data: {
+                status: decision,
+                role: target.role,
+                coupleDisplayName: target.coupleDisplayName,
+                responseNotes: responseNotes?.trim() || undefined,
+              },
+            }
+          );
+
+          return {
+            boardInvitations: nextInvites,
+            communityProfiles: nextProfiles,
+            ecclesialMandates: nextMandates,
+            activeRole: nextActiveRole,
+            authenticatedRole: nextAuthRole,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+      },
+      rescindBoardInvitation: (invitationId) => {
+        const now = new Date().toISOString();
+        set((state) => ({
+          boardInvitations: state.boardInvitations.map((inv) =>
+            inv.id === invitationId
+              ? { ...inv, status: 'rescinded' as const, updatedAt: now }
+              : inv
+          ),
+        }));
+      },
+      relieveBoardMember: (profileId, reason) => {
+        const now = new Date().toISOString();
+        set((state) => {
+          const prev = state.communityProfiles.find((p) => p.id === profileId);
+          if (!prev || !prev.activeBoardRole) return state;
+          const nextProfiles = state.communityProfiles.map((p) =>
+            p.id === profileId
+              ? {
+                  ...p,
+                  activeBoardRole: undefined,
+                  boardAssignedAt: undefined,
+                  updatedAt: now.slice(0, 10),
+                }
+              : p
+          );
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || 'ZET',
+            {
+              entity_type: 'board_assignment',
+              entry_id: profileId,
+              action: 'UPDATE',
+              old_data: {
+                coupleDisplayName: prev.displayName,
+                activeBoardRole: prev.activeBoardRole,
+              },
+              new_data: {
+                coupleDisplayName: prev.displayName,
+                activeBoardRole: null,
+                reason: reason || 'Relieved / Reassigned by ZET',
+              },
+            }
+          );
+          return {
+            communityProfiles: nextProfiles,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
       },
 
       // ZET Pillar Email Invitations & Account Onboarding

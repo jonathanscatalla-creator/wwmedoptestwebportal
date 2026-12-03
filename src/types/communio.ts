@@ -634,6 +634,10 @@ export interface CommunityProfile {
   deeperPresentingPriest?: string;
   preTeamStatus?: PreTeamStage;
 
+  // Zone Board Composition (Migration 019)
+  activeBoardRole?: ZoneBoardRole;
+  boardAssignedAt?: string;
+
   // Personal Calendar Sync Preferences
   preferredCalendarProvider?: PersonalCalendarProvider;
   personalCalendarEmail?: string;
@@ -1100,6 +1104,54 @@ export interface SatelliteUnit {
   notes?: string;
   createdAt: string;
 }
+
+// ==============================================================================
+// Zone Board Composition, Advisory Qualification Engine & Invitations (Mig 019)
+// ==============================================================================
+export type ZoneBoardRole =
+  | 'pillar_weekend'
+  | 'pillar_teams'
+  | 'pillar_community'
+  | 'pillar_structure_secretariat'
+  | 'pillar_structure_finance'
+  | 'safeguarding_officer'
+  | 'satellite_coordinator';
+
+export type BoardInvitationStatus = 'pending' | 'accepted' | 'declined' | 'rescinded';
+
+export interface BoardQualificationCheck {
+  key: 'deeper_weekend' | 'active_presenting' | 'talk_sets' | 'local_community';
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface BoardQualificationSnapshot {
+  isFullyQualified: boolean;
+  checks: BoardQualificationCheck[];
+  advisoryMessage: string;
+  evaluatedAt: string;
+}
+
+export interface BoardInvitation {
+  id: string;
+  profileId: string;
+  coupleDisplayName: string;
+  coupleEmail?: string;
+  invitedBy: string;
+  role: ZoneBoardRole;
+  invitationToken: string;
+  customMessage: string;
+  status: BoardInvitationStatus;
+  responseNotes?: string;
+  respondedAt?: string;
+  qualificationSnapshot: BoardQualificationSnapshot;
+  deliveryMode?: 'email' | 'in_app_and_link';
+  acceptUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 
 
 

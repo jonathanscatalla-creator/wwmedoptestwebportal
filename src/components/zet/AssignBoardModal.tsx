@@ -1,0 +1,385 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Mail,
+  Search,
+  Send,
+  ShieldCheck,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { Badge, Button, Input } from '@/components/ui/primitives';
+import { useCommunioStore } from '@/store/useCommunioStore';
+import { usePermissions } from '@/hooks/usePermissions';
+import {
+  buildDefaultBoardInvitationMessage,
+  evaluateBoardQualifications,
+  getZoneBoardPortfolioMeta,
+} from '@/lib/zone-board';
+import { formatProfileDirectoryName, formatWeekendName, fuzzyMatch } from '@/lib/utils';
+import type { BoardInvitation, CommunityProfile, ZoneBoardRole } from '@/types/communio';
+
+interface AssignBoardModalProps {
+  open: boolean;
+  onClose: () => void;
+  role: ZoneBoardRole | null;
+  onInvitationSent?: (invitation: BoardInvitation, note: string) => void;
+}
+
+export function AssignBoardModal({
+  open,
+  onClose,
+  role,
+  onInvitationSent,
+}: AssignBoardModalProps) {
+  const { profile: zetProfile } = usePermissions();
+  const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const weekendTeams = useCommunioStore((s) => s.weekendTeams);
+  const weekends = useCommunioStore((s) => s.weekends);
+  const rookieWeekendRecords = useCommunioStore((s) => s.rookieWeekendRecords);
+  const sendBoardInvitation = useCommunioStore((s) => s.sendBoardInvitation);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedProfile, setSelectedProfile] = useState<CommunityProfile | null>(null);
+  const [customMessage, setCustomMessage] = useState('');
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (!open) {
+      setSearchQuery('');
+      setSelectedProfile(null);
+      setCustomMessage('');
+      setSending(false);
+    }
+  }, [open, role]);
+
+  const eligibleRoster = useMemo(() => {
+    return communityProfiles.filter(
+      (p) =>
+        p.approvalStatus !== 'pending_review' &&
+        p.approvalStatus !== 'rejected'
+    );
+  }, [communityProfiles]);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim();
+    if (!q) return eligibleRoster.slice(0, 8);
+    return eligibleRoster
+      .filter((p) => {
+        const haystack = [
+          p.displayName,
+          formatProfileDirectoryName(p),
+          p.husbandNickname,
+          p.husbandFirstName,
+          p.husbandLastName,
+          p.wifeNickname,
+          p.wifeFirstName,
+          p.wifeLastName,
+          p.clergyNickname,
+          p.clergyFullName,
+          p.homeParish,
+          p.batchNumber ? `Batch ${p.batchNumber}` : '',
+          p.weekendDate ? formatWeekendName(p.weekendDate) : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return fuzzyMatch(haystack, q);
+      })
+      .slice(0, 12);
+  }, [eligibleRoster, searchQuery]);
+
+  const qualification = useMemo(() => {
+    if (!selectedProfile) return null;
+    return evaluateBoardQualifications(
+      selectedProfile,
+      weekendTeams,
+      weekends,
+      rookieWeekendRecords
+    );
+  }, [selectedProfile, weekendTeams, weekends, rookieWeekendRecords]);
+
+  if (!open || !role) return null;
+
+  const portfolioMeta = getZoneBoardPortfolioMeta(role);
+
+  const handleSelectProfile = (p: CommunityProfile) => {
+    setSelectedProfile(p);
+    setCustomMessage(buildDefaultBoardInvitationMessage(p, role));
+  };
+
+  const handleDispatch = async () => {
+    if (!selectedProfile || !qualification) return;
+    setSending(true);
+    const coupleName = formatProfileDirectoryName(selectedProfile);
+    const coupleEmail =
+      selectedProfile.husbandEmail ||
+      selectedProfile.wifeEmail ||
+      selectedProfile.clergyEmail ||
+      selectedProfile.personalCalendarEmail ||
+      undefined;
+    const token = `zbi-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const invitedBy = `${zetProfile.coupleNickname} (ZET)`;
+
+    let deliveryMode: 'email' | 'in_app_and_link' = 'in_app_and_link';
+    let acceptUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/invitations/board/${token}`
+        : `/invitations/board/${token}`;
+    let deliveryNote = `In-app invitation staged for ${coupleName}.`;
+
+    try {
+      const res = await fetch('/api/invites/board', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          toEmail: coupleEmail,
+          coupleName,
+          roleLabel: portfolioMeta.label,
+          customMessage: customMessage.trim(),
+          invitedBy,
+          invitationToken: token,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          deliveryMode?: 'email' | 'in_app_and_link';
+          acceptUrl?: string;
+          note?: string;
+        };
+        if (data.deliveryMode) deliveryMode = data.deliveryMode;
+        if (data.acceptUrl) acceptUrl = data.acceptUrl;
+        if (data.note) deliveryNote = data.note;
+      }
+    } catch {
+      // Graceful fallback to local in-app & link staging
+    }
+
+    const created = sendBoardInvitation({
+      profileId: selectedProfile.id,
+      coupleDisplayName: coupleName,
+      coupleEmail,
+      invitedBy,
+      role,
+      customMessage: customMessage.trim(),
+      qualificationSnapshot: qualification,
+      deliveryMode,
+      acceptUrl,
+      invitationToken: token,
+    });
+
+    setSending(false);
+    onInvitationSent?.(created, deliveryNote);
+    onClose();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-white/95 backdrop-blur px-5 py-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant="gold">
+                {portfolioMeta.icon} {portfolioMeta.pillarGroup}
+              </Badge>
+            </div>
+            <h2 className="mt-1 font-heading text-base font-semibold text-[#53565A] sm:text-lg">
+              Nominate to {portfolioMeta.label}
+            </h2>
+            <p className="text-xs text-[#53565A]/75">
+              Search the Diocese of Parañaque roster, review canonical advisories, and send a personal discernment invitation.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-5 p-5 text-xs">
+          {/* Step 1: Couple Typeahead Search */}
+          <div className="space-y-2.5">
+            <label className="block font-heading text-xs font-semibold text-[#53565A]">
+              1. Search Diocesan Roster (Husband/Wife Name, Nickname, Parish, or Batch)
+            </label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Type couple name, parish, or batch number..."
+                className="pl-9"
+              />
+            </div>
+
+            {!selectedProfile ? (
+              <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 bg-[#FAFAF8]">
+                {searchResults.length === 0 ? (
+                  <p className="p-4 text-center text-xs text-slate-500">
+                    No matching couples or clergy found in the verified roster.
+                  </p>
+                ) : (
+                  searchResults.map((p) => {
+                    const display = formatProfileDirectoryName(p);
+                    const email = p.husbandEmail || p.wifeEmail || p.clergyEmail;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleSelectProfile(p)}
+                        className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-white transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#53565A] truncate">
+                            {display}
+                          </p>
+                          <p className="text-[11px] text-[#53565A]/70 truncate">
+                            {p.homeParish || 'Diocese of Parañaque'}
+                            {p.weekendDate ? ` • ${formatWeekendName(p.weekendDate)}` : ''}
+                            {email ? ` • ${email}` : ''}
+                          </p>
+                        </div>
+                        <span className="shrink-0 rounded-full border border-[#CB333B]/30 bg-red-50/70 px-2.5 py-0.5 text-[11px] font-semibold text-[#CB333B]">
+                          Select
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#00A3AD]/40 bg-[#00A3AD]/[0.05] px-4 py-3">
+                <div>
+                  <p className="font-heading text-sm font-semibold text-[#53565A]">
+                    {formatProfileDirectoryName(selectedProfile)}
+                  </p>
+                  <p className="text-[11px] text-[#53565A]/75">
+                    {selectedProfile.homeParish}
+                    {selectedProfile.husbandEmail || selectedProfile.wifeEmail || selectedProfile.clergyEmail
+                      ? ` • ${selectedProfile.husbandEmail || selectedProfile.wifeEmail || selectedProfile.clergyEmail}`
+                      : ' • No email on file (will stage in-app & direct link)'}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSelectedProfile(null)}
+                >
+                  Change Couple
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* Step 2: Advisory Qualification Engine ("Advisory, Never Blocking") */}
+          {selectedProfile && qualification && (
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-[#FAFAF8] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-heading text-xs font-semibold text-[#53565A] flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-[#00A3AD]" />
+                  2. Canonical Qualification Advisory (Philippine Secretariat &amp; Asian Outline)
+                </p>
+                <Badge variant={qualification.isFullyQualified ? 'emerald' : 'amber'}>
+                  {qualification.isFullyQualified
+                    ? '🟢 Fully Qualified'
+                    : '🟡 Pastoral Prerogative'}
+                </Badge>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {qualification.checks.map((chk) => (
+                  <div
+                    key={chk.key}
+                    className={`flex items-start gap-2 rounded-xl border p-2.5 text-xs ${
+                      chk.passed
+                        ? 'border-emerald-200 bg-emerald-50/60 text-emerald-950'
+                        : 'border-amber-200 bg-amber-50/60 text-amber-950'
+                    }`}
+                  >
+                    {chk.passed ? (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    ) : (
+                      <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-semibold">{chk.label}</p>
+                      <p className="text-[11px] opacity-80">{chk.detail}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Advisory Banner — Never Blocking */}
+              {qualification.isFullyQualified ? (
+                <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                  <span>
+                    🟢 <strong>Fully Qualified under Standard Guidelines.</strong> This couple meets all canonical Board formation &amp; community benchmarks.
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-start gap-2 rounded-xl border border-[#F0B323]/70 bg-[#FFFDF4] px-3.5 py-2.5 text-xs text-[#7A5800]">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#F68D2E]" />
+                  <span>
+                    🟡 <strong>{qualification.advisoryMessage}</strong>
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Step 3: Invitation Message Composer */}
+          {selectedProfile && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="font-heading text-xs font-semibold text-[#53565A]">
+                  3. Personal Pastoral Invitation Message (Editable)
+                </label>
+                <span className="inline-flex items-center gap-1 text-[11px] text-[#007a82]">
+                  <Mail className="h-3.5 w-3.5" />
+                  Delivered in-app &amp; via email link
+                </span>
+              </div>
+              <textarea
+                rows={7}
+                value={customMessage}
+                onChange={(e) => setCustomMessage(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs leading-relaxed text-[#53565A] focus:border-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]/20"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Footer — Submit is ALWAYS enabled once a couple is selected (Advisory, Never Blocking) */}
+        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-[#FAFAF8] px-5 py-3.5">
+          <Button size="sm" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={!selectedProfile || sending}
+            onClick={handleDispatch}
+            className="bg-[#CB333B] text-white hover:bg-[#B02A31]"
+          >
+            <Send className="h-3.5 w-3.5 text-[#F0B323]" />
+            {sending ? 'Dispatching Invitation...' : 'Send In-App & Email Invitation'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

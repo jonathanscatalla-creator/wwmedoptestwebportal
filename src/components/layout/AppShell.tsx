@@ -45,6 +45,7 @@ import {
   ROLE_METADATA,
 } from '@/lib/rbac';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
+import { BoardInvitationModal } from '@/components/zet/BoardInvitationModal';
 import type { UserRole } from '@/types/communio';
 
 interface NavItem {
@@ -98,6 +99,7 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
         heading: 'Zone Ecclesial Team',
         items: [
           { key: 'overview', href: '/', label: 'Overview', shortLabel: 'Overview', icon: LayoutDashboard },
+          { key: 'zet_board', href: '/zet/board', label: 'Zone Board', shortLabel: 'Board', icon: Crown },
           { key: 'zet_approvals', href: '/zet-approvals', label: 'ZET Approvals', shortLabel: 'Approvals', icon: ClipboardCheck },
           { key: 'weekend_scheduler', href: '/weekend-scheduler', label: 'Weekend Scheduler', shortLabel: 'Scheduler', icon: CalendarClock },
           { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
@@ -882,6 +884,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </footer>
       </div>
+
+      {/* Global Login Interceptor for Pending Zone Board Invitations */}
+      <BoardInvitationModal />
     </div>
   );
 }
