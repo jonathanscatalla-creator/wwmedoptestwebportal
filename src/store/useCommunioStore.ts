@@ -3265,13 +3265,13 @@ export const useCommunioStore = create<CommunioState>()(
             ? [
                 {
                   id: `notif-claim-${Date.now()}`,
-                  recipientRoles: ['zet_couple', 'zet_priest'],
+                  recipientRoles: ['zet_couple', 'zet_priest'] as BoardNotificationRoleKey[],
                   eventType: 'profile_change' as const,
                   title: `Roster Entry Claimed: ${target.displayName}`,
                   message: `${target.displayName} (${target.homeParish || 'Diocese of Parañaque'}) claimed their roster entry and activated their portal account.`,
                   applicantName: target.displayName,
                   href: '/roster',
-                  channelsDispatched: ['email', 'in_app'],
+                  channelsDispatched: ['email', 'in_app'] as BoardNotificationChannel[],
                   readByRoles: [],
                   createdAt: nowIso,
                 },
@@ -3348,13 +3348,13 @@ export const useCommunioStore = create<CommunioState>()(
           portalNotifications: [
             {
               id: `notif-reg-${Date.now()}`,
-              recipientRoles: ['zet_couple', 'zet_priest'],
+              recipientRoles: ['zet_couple', 'zet_priest'] as BoardNotificationRoleKey[],
               eventType: 'profile_change' as const,
               title: `New Portal Account Registered: ${newProfile.displayName}`,
               message: `${newProfile.displayName} (${normalizedEmail}) registered a new portal account and is awaiting review.`,
               applicantName: newProfile.displayName,
               href: '/roster?tab=pending',
-              channelsDispatched: ['email', 'in_app'],
+              channelsDispatched: ['email', 'in_app'] as BoardNotificationChannel[],
               readByRoles: [],
               createdAt: nowIso,
             },
@@ -3432,13 +3432,13 @@ export const useCommunioStore = create<CommunioState>()(
           portalNotifications: [
             {
               id: `notif-claim-reg-${Date.now()}`,
-              recipientRoles: ['zet_couple', 'zet_priest'],
+              recipientRoles: ['zet_couple', 'zet_priest'] as BoardNotificationRoleKey[],
               eventType: 'profile_change' as const,
               title: `Roster Claimed & New Account: ${memberName}`,
               message: `${memberName} (${normalizedEmail}) claimed their WWME DOP roster entry and registered a new portal account.`,
               applicantName: memberName,
               href: '/roster',
-              channelsDispatched: ['email', 'in_app'],
+              channelsDispatched: ['email', 'in_app'] as BoardNotificationChannel[],
               readByRoles: [],
               createdAt: nowIso,
             },
