@@ -2991,7 +2991,30 @@ export const useCommunioStore = create<CommunioState>()(
         const linkedProfile = get().communityProfiles.find(
           (p) => p.id === acct.profileId
         );
-        const effectiveRole: UserRole = linkedProfile?.activeBoardRole
+        if (!linkedProfile) {
+          return {
+            found: true,
+            ok: false,
+            error:
+              'We could not find an approved WWME DOP roster record for this account. Please register or contact the Secretariat.',
+          };
+        }
+        if (linkedProfile.approvalStatus === 'pending_review') {
+          return {
+            found: true,
+            ok: false,
+            error: `Your profile (${linkedProfile.displayName}) is currently pending verification by our Continuity Pillar & ZET. We will get back to you by email once your account is approved and live.`,
+          };
+        }
+        if (linkedProfile.approvalStatus === 'rejected') {
+          return {
+            found: true,
+            ok: false,
+            error:
+              'Your registration could not be verified at this time. Please reach out to the WWME DOP Secretariat or ZET for assistance.',
+          };
+        }
+        const effectiveRole: UserRole = linkedProfile.activeBoardRole
           ? getZoneBoardPortfolioMeta(linkedProfile.activeBoardRole).mappedPortalRole
           : acct.role;
         set({
