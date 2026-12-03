@@ -1154,6 +1154,53 @@ export interface BoardInvitation {
   updatedAt: string;
 }
 
+// ==============================================================================
+// ZET & Board Multi-Channel Notification Preferences & In-App Alerts
+// ==============================================================================
+export type BoardNotificationChannel =
+  | 'email'
+  | 'in_app'
+  | 'whatsapp'
+  | 'messenger'
+  | 'sms';
+
+export type BoardNotificationRoleKey =
+  | 'zet_couple'
+  | 'zet_priest'
+  | 'pillar_weekend'
+  | 'pillar_teams'
+  | 'pillar_community'
+  | 'pillar_structure';
+
+export interface BoardNotificationPreference {
+  roleKey: BoardNotificationRoleKey;
+  roleLabel: string;
+  channels: Record<BoardNotificationChannel, boolean>;
+  emailAddress?: string;
+  whatsappNumber?: string;
+  messengerHandle?: string;
+  smsNumber?: string;
+  notifyOnWeekendRegistration: boolean;
+  notifyOnProfileApprovals: boolean;
+  notifyOnBoardEvents: boolean;
+  updatedAt: string;
+}
+
+export interface PortalNotification {
+  id: string;
+  recipientRoles: BoardNotificationRoleKey[];
+  eventType: 'weekend_registration' | 'profile_change' | 'board_invite' | 'general';
+  title: string;
+  message: string;
+  applicantName?: string;
+  weekendCode?: string;
+  href?: string;
+  channelsDispatched: BoardNotificationChannel[];
+  readByRoles: string[];
+  createdAt: string;
+}
+
+
 
 
 

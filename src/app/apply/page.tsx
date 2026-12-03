@@ -67,6 +67,8 @@ export default function BookWeekendPublicPage() {
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const weekends = useCommunioStore((s) => s.weekends);
   const addCandidate = useCommunioStore((s) => s.addCandidate);
+  const boardNotificationPrefs = useCommunioStore((s) => s.boardNotificationPrefs);
+  const addPortalNotification = useCommunioStore((s) => s.addPortalNotification);
 
   const availableWeekends = useMemo(() => {
     const open = weekends
@@ -356,6 +358,56 @@ export default function BookWeekendPublicPage() {
               ? `${person1FullName.trim()} & ${wifeFullName.trim()}`
               : person1FullName.trim(),
           },
+        }),
+      }).catch(() => {});
+
+      // Dispatch configured ZET & Board notifications (Default: Email to ZET, In-App to Pillar 1, plus any WhatsApp/Messenger/SMS enabled)
+      const applicantDisplay = isCouple
+        ? `${person1Nickname.trim() || person1FullName.trim()} ❤️ ${wifeNickname.trim() || wifeFullName.trim()}`
+        : person1FullName.trim();
+      const subscribedPrefs = Object.values(boardNotificationPrefs).filter(
+        (pref) => pref.notifyOnWeekendRegistration
+      );
+      const inAppRoles = subscribedPrefs
+        .filter((pref) => pref.channels.in_app)
+        .map((pref) => pref.roleKey);
+      const activeChannelsSet = new Set<
+        'email' | 'in_app' | 'whatsapp' | 'messenger' | 'sms'
+      >();
+      for (const pref of subscribedPrefs) {
+        (
+          ['email', 'in_app', 'whatsapp', 'messenger', 'sms'] as const
+        ).forEach((ch) => {
+          if (pref.channels[ch]) activeChannelsSet.add(ch);
+        });
+      }
+
+      if (inAppRoles.length > 0) {
+        addPortalNotification({
+          recipientRoles: inAppRoles,
+          eventType: 'weekend_registration',
+          title: `New Weekend Registration — ${weekendCode}`,
+          message: `${applicantDisplay} (${effectiveCity}) registered for ${weekendCode} (${selectedModeMeta.label}).`,
+          applicantName: applicantDisplay,
+          weekendCode,
+          href: `/weekends/${selectedWeekend.id}/pre-weekend`,
+          channelsDispatched: Array.from(activeChannelsSet),
+        });
+      }
+
+      fetch('/api/notifications/weekend-registration', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          applicantType,
+          applicantName: applicantDisplay,
+          weekendCode,
+          weekendVenue: selectedWeekend.venueName,
+          conductedMode: selectedModeMeta.label,
+          homeParishOrCity: effectiveCity,
+          contactSummary,
+          registrationId,
+          recipients: subscribedPrefs,
         }),
       }).catch(() => {});
     }

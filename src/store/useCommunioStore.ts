@@ -8,6 +8,9 @@ import type {
   BoardInvitation,
   BoardInviteDeliveryChannel,
   BoardMeeting,
+  BoardNotificationChannel,
+  BoardNotificationPreference,
+  BoardNotificationRoleKey,
   BoardQualificationSnapshot,
   CandidateCouple,
   CandidatePalancaManifest,
@@ -31,6 +34,7 @@ import type {
   PillarAssignedModule,
   PillarInvitation,
   PillarSubmissionKind,
+  PortalNotification,
   PotluckItem,
   PotluckType,
   PrayerVigilSlot,
@@ -722,6 +726,26 @@ interface CommunioState {
   ) => void;
   rescindBoardInvitation: (invitationId: string) => void;
   relieveBoardMember: (profileId: string, reason?: string) => void;
+
+  // ZET & Board Multi-Channel Notification Preferences & In-App Alerts
+  boardNotificationPrefs: Record<BoardNotificationRoleKey, BoardNotificationPreference>;
+  updateBoardNotificationPreference: (
+    roleKey: BoardNotificationRoleKey,
+    patch: Partial<Omit<BoardNotificationPreference, 'roleKey'>>
+  ) => void;
+  portalNotifications: PortalNotification[];
+  addPortalNotification: (payload: {
+    recipientRoles: BoardNotificationRoleKey[];
+    eventType: PortalNotification['eventType'];
+    title: string;
+    message: string;
+    applicantName?: string;
+    weekendCode?: string;
+    href?: string;
+    channelsDispatched: BoardNotificationChannel[];
+  }) => void;
+  markPortalNotificationRead: (id: string, roleKey: string) => void;
+  markAllPortalNotificationsRead: (roleKey: string) => void;
 
   // Presenting Team Assigned Weekend Scope & Minor Edits
   assignedWeekendIdForTeam: string;
@@ -3648,6 +3672,173 @@ export const useCommunioStore = create<CommunioState>()(
           };
         });
       },
+
+      // ZET & Board Multi-Channel Notification Preferences & In-App Alerts
+      boardNotificationPrefs: {
+        zet_couple: {
+          roleKey: 'zet_couple',
+          roleLabel: 'ZET Coordinator Couple',
+          channels: {
+            email: true,
+            in_app: true,
+            whatsapp: false,
+            messenger: false,
+            sms: false,
+          },
+          emailAddress: '',
+          whatsappNumber: '',
+          messengerHandle: '',
+          smsNumber: '',
+          notifyOnWeekendRegistration: true,
+          notifyOnProfileApprovals: true,
+          notifyOnBoardEvents: true,
+          updatedAt: '2026-12-03',
+        },
+        zet_priest: {
+          roleKey: 'zet_priest',
+          roleLabel: 'ZET Ecclesial Priest',
+          channels: {
+            email: true,
+            in_app: true,
+            whatsapp: false,
+            messenger: false,
+            sms: false,
+          },
+          emailAddress: '',
+          whatsappNumber: '',
+          messengerHandle: '',
+          smsNumber: '',
+          notifyOnWeekendRegistration: true,
+          notifyOnProfileApprovals: true,
+          notifyOnBoardEvents: true,
+          updatedAt: '2026-12-03',
+        },
+        pillar_weekend: {
+          roleKey: 'pillar_weekend',
+          roleLabel: 'Pillar 1: The Weekend Coordinator',
+          channels: {
+            email: false,
+            in_app: true,
+            whatsapp: false,
+            messenger: false,
+            sms: false,
+          },
+          emailAddress: '',
+          whatsappNumber: '',
+          messengerHandle: '',
+          smsNumber: '',
+          notifyOnWeekendRegistration: true,
+          notifyOnProfileApprovals: false,
+          notifyOnBoardEvents: true,
+          updatedAt: '2026-12-03',
+        },
+        pillar_teams: {
+          roleKey: 'pillar_teams',
+          roleLabel: 'Pillar 2: Teams Coordinator',
+          channels: {
+            email: false,
+            in_app: true,
+            whatsapp: false,
+            messenger: false,
+            sms: false,
+          },
+          emailAddress: '',
+          whatsappNumber: '',
+          messengerHandle: '',
+          smsNumber: '',
+          notifyOnWeekendRegistration: false,
+          notifyOnProfileApprovals: true,
+          notifyOnBoardEvents: true,
+          updatedAt: '2026-12-03',
+        },
+        pillar_community: {
+          roleKey: 'pillar_community',
+          roleLabel: 'Pillar 3: Community (Continuity) Coordinator',
+          channels: {
+            email: false,
+            in_app: true,
+            whatsapp: false,
+            messenger: false,
+            sms: false,
+          },
+          emailAddress: '',
+          whatsappNumber: '',
+          messengerHandle: '',
+          smsNumber: '',
+          notifyOnWeekendRegistration: false,
+          notifyOnProfileApprovals: true,
+          notifyOnBoardEvents: true,
+          updatedAt: '2026-12-03',
+        },
+        pillar_structure: {
+          roleKey: 'pillar_structure',
+          roleLabel: 'Pillar 4: Structure (Secretariat & Finance)',
+          channels: {
+            email: false,
+            in_app: true,
+            whatsapp: false,
+            messenger: false,
+            sms: false,
+          },
+          emailAddress: '',
+          whatsappNumber: '',
+          messengerHandle: '',
+          smsNumber: '',
+          notifyOnWeekendRegistration: false,
+          notifyOnProfileApprovals: false,
+          notifyOnBoardEvents: true,
+          updatedAt: '2026-12-03',
+        },
+      },
+      updateBoardNotificationPreference: (roleKey, patch) =>
+        set((state) => {
+          const prev = state.boardNotificationPrefs[roleKey];
+          if (!prev) return state;
+          const nextPref: BoardNotificationPreference = {
+            ...prev,
+            ...patch,
+            channels: patch.channels
+              ? { ...prev.channels, ...patch.channels }
+              : prev.channels,
+            updatedAt: new Date().toISOString().slice(0, 10),
+          };
+          return {
+            boardNotificationPrefs: {
+              ...state.boardNotificationPrefs,
+              [roleKey]: nextPref,
+            },
+          };
+        }),
+      portalNotifications: [],
+      addPortalNotification: (payload) =>
+        set((state) => ({
+          portalNotifications: [
+            {
+              id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              ...payload,
+              readByRoles: [],
+              createdAt: new Date().toISOString(),
+            },
+            ...state.portalNotifications,
+          ].slice(0, 100),
+        })),
+      markPortalNotificationRead: (id, roleKey) =>
+        set((state) => ({
+          portalNotifications: state.portalNotifications.map((n) =>
+            n.id === id && !n.readByRoles.includes(roleKey)
+              ? { ...n, readByRoles: [...n.readByRoles, roleKey] }
+              : n
+          ),
+        })),
+      markAllPortalNotificationsRead: (roleKey) =>
+        set((state) => ({
+          portalNotifications: state.portalNotifications.map((n) =>
+            n.recipientRoles.includes(roleKey as BoardNotificationRoleKey) &&
+            !n.readByRoles.includes(roleKey)
+              ? { ...n, readByRoles: [...n.readByRoles, roleKey] }
+              : n
+          ),
+        })),
 
       // ZET Pillar Email Invitations & Account Onboarding
       pillarInvitations: [],

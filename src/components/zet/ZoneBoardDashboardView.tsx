@@ -32,6 +32,7 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { AssignBoardModal } from '@/components/zet/AssignBoardModal';
+import { BoardNotificationSettingsCard } from '@/components/zet/BoardNotificationSettingsCard';
 import {
   ZONE_BOARD_PORTFOLIOS,
   getZoneBoardPortfolioMeta,
@@ -470,6 +471,9 @@ export function ZoneBoardDashboardView() {
           </CardContent>
         </Card>
       )}
+
+      {/* Tailorable Multi-Channel Notification Preferences for All ZET Board Members */}
+      <BoardNotificationSettingsCard />
 
       {/* Board Assignment & Advisory Qualification Modal */}
       <AssignBoardModal

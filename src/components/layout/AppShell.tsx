@@ -5,7 +5,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Award,
-  Bell,
   BookOpen,
   Briefcase,
   Building2,
@@ -46,6 +45,7 @@ import {
 } from '@/lib/rbac';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { BoardInvitationModal } from '@/components/zet/BoardInvitationModal';
+import { BoardNotificationsBell } from '@/components/layout/BoardNotificationsBell';
 import type { UserRole } from '@/types/communio';
 
 interface NavItem {
@@ -777,19 +777,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               {upcomingWeekend && (
                 <InviteCoupleReligiousButton weekend={upcomingWeekend} variant="compact" />
               )}
-              {activeWeekend && isAdminTier && (
-                <Link
-                  href={`/weekends/${activeWeekend.id}/pre-weekend`}
-                  title="Pre-Weekend Urgent Alerts"
-                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-[#FAFAF8] text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
-                >
-                  <Bell className="h-4 w-4" />
-                  {urgentAlertsCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[10px] font-bold text-white">
-                      {urgentAlertsCount}
-                    </span>
-                  )}
-                </Link>
+              {isAdminTier && (
+                <BoardNotificationsBell urgentTasksCount={urgentAlertsCount} />
               )}
               {accessTier === 'zet' && pendingRegistrationsCount > 0 && (
                 <Link
