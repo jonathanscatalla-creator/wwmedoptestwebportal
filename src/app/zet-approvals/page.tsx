@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/primitives';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { PillarInviteManager } from '@/components/zet/PillarInviteManager';
+import { TeamChangeCoApprovalQueue } from '@/components/teams/TeamChangeCoApprovalQueue';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { ROLE_METADATA, getDefaultRouteForRole } from '@/lib/rbac';
@@ -53,7 +54,7 @@ const KIND_LABELS: Record<PillarSubmissionKind, string> = {
 };
 
 export default function ZetApprovalsPage() {
-  const { isZET, profile, role } = usePermissions();
+  const { isZET, canCoApproveTeamsChanges, profile, role } = usePermissions();
 
   const boardAccountClaims = useCommunioStore((s) => s.boardAccountClaims);
   const submitBoardAccountClaim = useCommunioStore((s) => s.submitBoardAccountClaim);
@@ -81,6 +82,28 @@ export default function ZetApprovalsPage() {
   const [claimedRole, setClaimedRole] = useState<ClaimableBoardRole>('pillar_weekend');
   const [justification, setJustification] = useState('');
 
+  if (!isZET && canCoApproveTeamsChanges) {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <Badge variant="teal">Pillar 2: Teams Co-Approver Queue</Badge>
+            <h1 className="mt-1 font-heading text-xl font-semibold text-[#53565A]">
+              Presenting Team Verifications &amp; Set Mismatch Flags
+            </h1>
+            <p className="text-xs text-[#53565A]/75">
+              ZET and Pillar 2 (Teams) co-approve Presenting Team Weekend associations and profile updates.
+            </p>
+          </div>
+          <Link href="/teams">
+            <Button size="sm" variant="outline">Back to Pillar 2: Teams</Button>
+          </Link>
+        </div>
+        <TeamChangeCoApprovalQueue />
+      </div>
+    );
+  }
+
   if (!isZET) {
     return (
       <div className="mx-auto max-w-2xl py-10">
@@ -93,7 +116,7 @@ export default function ZetApprovalsPage() {
               ZET Super-Admin Access Required
             </h1>
             <p className="text-sm text-[#53565A]/80">
-              Board account verification and Pillar approval queues are reserved exclusively for the Zone Ecclesial Team (ZET Couple &amp; ZET Priest).
+              Board account verification and Pillar approval queues are reserved for the Zone Ecclesial Team (and Pillar 2: Teams for Presenting Team co-approvals).
             </p>
             <div className="pt-2">
               <Link href={getDefaultRouteForRole(role)}>

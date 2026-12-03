@@ -72,6 +72,7 @@ export function usePermissions() {
 
   const canApproveBoardClaims = isZET;
   const canApprovePillarSubmissions = isZET;
+  const canCoApproveTeamsChanges = isZET || role === 'pillar_teams';
   const needsZetApprovalForChanges = isPillar;
 
   const canEditAssignedWeekendMinorDetails =
@@ -202,6 +203,7 @@ export function usePermissions() {
     assignedPillarModule,
     canApproveBoardClaims,
     canApprovePillarSubmissions,
+    canCoApproveTeamsChanges,
     needsZetApprovalForChanges,
     canEditAssignedWeekendMinorDetails,
     canManageProfiles,

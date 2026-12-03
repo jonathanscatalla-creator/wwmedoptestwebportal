@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/primitives';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { RookieWeekendTrackerCard } from '@/components/teams/RookieWeekendTrackerCard';
+import { TeamChangeCoApprovalQueue } from '@/components/teams/TeamChangeCoApprovalQueue';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { DOP_PARISHES } from '@/lib/parishes';
@@ -659,6 +660,9 @@ export default function PillarTeamsPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Co-Approver Queue: ZET & Pillar 2 (Teams) Verification & Set Mismatch Flags */}
+      <TeamChangeCoApprovalQueue />
 
       {/* Rookie Weekend Tracking & Affirmation Engine */}
       <RookieWeekendTrackerCard canManage={canManage} />
