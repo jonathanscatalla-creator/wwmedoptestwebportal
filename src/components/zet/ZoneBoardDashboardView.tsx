@@ -306,6 +306,12 @@ export function ZoneBoardDashboardView() {
                     </p>
                     <p className="text-[11px] text-[#53565A]/75">
                       Sent {new Date(pendingInvite.createdAt).toLocaleDateString()} •{' '}
+                      {pendingInvite.deliveryChannel === 'in_app'
+                        ? '🔔 In-App Only'
+                        : pendingInvite.deliveryChannel === 'email'
+                        ? '✉️ Email Only'
+                        : '🔔✉️ In-App & Email'}{' '}
+                      •{' '}
                       {pendingInvite.qualificationSnapshot.isFullyQualified
                         ? '🟢 Fully Qualified'
                         : '🟡 Pastoral Prerogative'}

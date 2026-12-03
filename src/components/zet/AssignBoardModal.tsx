@@ -20,7 +20,12 @@ import {
   getZoneBoardPortfolioMeta,
 } from '@/lib/zone-board';
 import { formatProfileDirectoryName, formatWeekendName, fuzzyMatch } from '@/lib/utils';
-import type { BoardInvitation, CommunityProfile, ZoneBoardRole } from '@/types/communio';
+import type {
+  BoardInvitation,
+  BoardInviteDeliveryChannel,
+  CommunityProfile,
+  ZoneBoardRole,
+} from '@/types/communio';
 
 interface AssignBoardModalProps {
   open: boolean;
@@ -45,6 +50,9 @@ export function AssignBoardModal({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProfile, setSelectedProfile] = useState<CommunityProfile | null>(null);
   const [customMessage, setCustomMessage] = useState('');
+  const [deliveryChannel, setDeliveryChannel] =
+    useState<BoardInviteDeliveryChannel>('both');
+  const [recipientEmail, setRecipientEmail] = useState('');
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
@@ -52,6 +60,8 @@ export function AssignBoardModal({
       setSearchQuery('');
       setSelectedProfile(null);
       setCustomMessage('');
+      setDeliveryChannel('both');
+      setRecipientEmail('');
       setSending(false);
     }
   }, [open, role]);
@@ -108,18 +118,16 @@ export function AssignBoardModal({
   const handleSelectProfile = (p: CommunityProfile) => {
     setSelectedProfile(p);
     setCustomMessage(buildDefaultBoardInvitationMessage(p, role));
+    const defaultEmail =
+      p.husbandEmail || p.wifeEmail || p.clergyEmail || p.personalCalendarEmail || '';
+    setRecipientEmail(defaultEmail);
   };
 
   const handleDispatch = async () => {
     if (!selectedProfile || !qualification) return;
     setSending(true);
     const coupleName = formatProfileDirectoryName(selectedProfile);
-    const coupleEmail =
-      selectedProfile.husbandEmail ||
-      selectedProfile.wifeEmail ||
-      selectedProfile.clergyEmail ||
-      selectedProfile.personalCalendarEmail ||
-      undefined;
+    const coupleEmail = recipientEmail.trim() || undefined;
     const token = `zbi-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     const invitedBy = `${zetProfile.coupleNickname} (ZET)`;
 
@@ -128,33 +136,38 @@ export function AssignBoardModal({
       typeof window !== 'undefined'
         ? `${window.location.origin}/invitations/board/${token}`
         : `/invitations/board/${token}`;
-    let deliveryNote = `In-app invitation staged for ${coupleName}.`;
+    let deliveryNote =
+      deliveryChannel === 'in_app'
+        ? `In-app invitation staged for ${coupleName}. It will greet them on their next portal login.`
+        : `Invitation staged for ${coupleName}.`;
 
-    try {
-      const res = await fetch('/api/invites/board', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          toEmail: coupleEmail,
-          coupleName,
-          roleLabel: portfolioMeta.label,
-          customMessage: customMessage.trim(),
-          invitedBy,
-          invitationToken: token,
-        }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as {
-          deliveryMode?: 'email' | 'in_app_and_link';
-          acceptUrl?: string;
-          note?: string;
-        };
-        if (data.deliveryMode) deliveryMode = data.deliveryMode;
-        if (data.acceptUrl) acceptUrl = data.acceptUrl;
-        if (data.note) deliveryNote = data.note;
+    if (deliveryChannel === 'email' || deliveryChannel === 'both') {
+      try {
+        const res = await fetch('/api/invites/board', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            toEmail: coupleEmail,
+            coupleName,
+            roleLabel: portfolioMeta.label,
+            customMessage: customMessage.trim(),
+            invitedBy,
+            invitationToken: token,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            deliveryMode?: 'email' | 'in_app_and_link';
+            acceptUrl?: string;
+            note?: string;
+          };
+          if (data.deliveryMode) deliveryMode = data.deliveryMode;
+          if (data.acceptUrl) acceptUrl = data.acceptUrl;
+          if (data.note) deliveryNote = data.note;
+        }
+      } catch {
+        // Graceful fallback to local link staging
       }
-    } catch {
-      // Graceful fallback to local in-app & link staging
     }
 
     const created = sendBoardInvitation({
@@ -165,6 +178,7 @@ export function AssignBoardModal({
       role,
       customMessage: customMessage.trim(),
       qualificationSnapshot: qualification,
+      deliveryChannel,
       deliveryMode,
       acceptUrl,
       invitationToken: token,
@@ -341,16 +355,81 @@ export function AssignBoardModal({
             </div>
           )}
 
-          {/* Step 3: Invitation Message Composer */}
+          {/* Step 3: Notification Channel Choice (Email, In-App, or Both) */}
+          {selectedProfile && (
+            <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-[#FAFAF8] p-4">
+              <p className="font-heading text-xs font-semibold text-[#53565A]">
+                3. Choose How to Notify the Candidate Couple
+              </p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    {
+                      id: 'both',
+                      title: 'In-App & Email',
+                      hint: 'Popup on login + email link',
+                    },
+                    {
+                      id: 'in_app',
+                      title: 'In-App Only',
+                      hint: 'Popup modal on portal login',
+                    },
+                    {
+                      id: 'email',
+                      title: 'Email Only',
+                      hint: 'Email with direct accept link',
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setDeliveryChannel(opt.id)}
+                    className={`cursor-pointer rounded-xl border p-2.5 text-left transition-colors ${
+                      deliveryChannel === opt.id
+                        ? 'border-[#CB333B] bg-white ring-1 ring-[#CB333B]/30 shadow-xs'
+                        : 'border-slate-200 bg-white/60 hover:border-slate-300'
+                    }`}
+                  >
+                    <p className="text-xs font-semibold text-[#53565A]">
+                      {opt.id === 'both' ? '🔔✉️ ' : opt.id === 'in_app' ? '🔔 ' : '✉️ '}
+                      {opt.title}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#53565A]/70">{opt.hint}</p>
+                  </button>
+                ))}
+              </div>
+
+              {(deliveryChannel === 'email' || deliveryChannel === 'both') && (
+                <div className="pt-1">
+                  <label className="mb-1 block text-[11px] font-semibold text-[#53565A]">
+                    Recipient Email Address
+                  </label>
+                  <Input
+                    type="email"
+                    value={recipientEmail}
+                    onChange={(e) => setRecipientEmail(e.target.value)}
+                    placeholder="couple@email.com (optional if sharing direct link manually)"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Step 4: Invitation Message Composer */}
           {selectedProfile && (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <label className="font-heading text-xs font-semibold text-[#53565A]">
-                  3. Personal Pastoral Invitation Message (Editable)
+                  4. Personal Pastoral Invitation Message (Editable)
                 </label>
                 <span className="inline-flex items-center gap-1 text-[11px] text-[#007a82]">
                   <Mail className="h-3.5 w-3.5" />
-                  Delivered in-app &amp; via email link
+                  {deliveryChannel === 'in_app'
+                    ? 'Delivered in-app only'
+                    : deliveryChannel === 'email'
+                    ? 'Delivered via email link'
+                    : 'Delivered in-app & via email link'}
                 </span>
               </div>
               <textarea
@@ -376,7 +455,13 @@ export function AssignBoardModal({
             className="bg-[#CB333B] text-white hover:bg-[#B02A31]"
           >
             <Send className="h-3.5 w-3.5 text-[#F0B323]" />
-            {sending ? 'Dispatching Invitation...' : 'Send In-App & Email Invitation'}
+            {sending
+              ? 'Dispatching Invitation...'
+              : deliveryChannel === 'in_app'
+              ? 'Send In-App Invitation'
+              : deliveryChannel === 'email'
+              ? 'Send Email Invitation'
+              : 'Send In-App & Email Invitation'}
           </Button>
         </div>
       </div>

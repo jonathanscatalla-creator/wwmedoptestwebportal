@@ -34,7 +34,10 @@ export function BoardInvitationModal() {
   if (!claimedProfileId) return null;
 
   const pendingInvitation = boardInvitations.find(
-    (inv) => inv.profileId === claimedProfileId && inv.status === 'pending'
+    (inv) =>
+      inv.profileId === claimedProfileId &&
+      inv.status === 'pending' &&
+      inv.deliveryChannel !== 'email'
   );
 
   if (!pendingInvitation) return null;

@@ -6,6 +6,7 @@ import type {
   BoardAccountClaim,
   BoardActionItem,
   BoardInvitation,
+  BoardInviteDeliveryChannel,
   BoardMeeting,
   BoardQualificationSnapshot,
   CandidateCouple,
@@ -709,6 +710,7 @@ interface CommunioState {
     role: ZoneBoardRole;
     customMessage: string;
     qualificationSnapshot: BoardQualificationSnapshot;
+    deliveryChannel?: BoardInviteDeliveryChannel;
     deliveryMode?: 'email' | 'in_app_and_link';
     acceptUrl?: string;
     invitationToken?: string;
@@ -3456,6 +3458,7 @@ export const useCommunioStore = create<CommunioState>()(
           customMessage: payload.customMessage,
           status: 'pending',
           qualificationSnapshot: payload.qualificationSnapshot,
+          deliveryChannel: payload.deliveryChannel ?? 'both',
           deliveryMode: payload.deliveryMode ?? 'in_app_and_link',
           acceptUrl: payload.acceptUrl,
           createdAt: now,

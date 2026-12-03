@@ -1118,6 +1118,7 @@ export type ZoneBoardRole =
   | 'satellite_coordinator';
 
 export type BoardInvitationStatus = 'pending' | 'accepted' | 'declined' | 'rescinded';
+export type BoardInviteDeliveryChannel = 'both' | 'in_app' | 'email';
 
 export interface BoardQualificationCheck {
   key: 'deeper_weekend' | 'active_presenting' | 'talk_sets' | 'local_community';
@@ -1146,6 +1147,7 @@ export interface BoardInvitation {
   responseNotes?: string;
   respondedAt?: string;
   qualificationSnapshot: BoardQualificationSnapshot;
+  deliveryChannel?: BoardInviteDeliveryChannel;
   deliveryMode?: 'email' | 'in_app_and_link';
   acceptUrl?: string;
   createdAt: string;
