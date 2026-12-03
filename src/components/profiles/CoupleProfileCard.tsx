@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui/primitives';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
-import { getWeddingMilestone } from '@/lib/utils';
+import { formatProfileDirectoryName, getWeddingMilestone } from '@/lib/utils';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
 import type { CommunityProfile } from '@/types/communio';
 
@@ -41,18 +41,25 @@ export function CoupleProfileCard({
   onUnlinkClaim,
 }: CoupleProfileCardProps) {
   const weddingDate = profile.churchWeddingDate ?? profile.civilWeddingDate;
-  const milestoneInfo = weddingDate ? getWeddingMilestone(weddingDate) : null;
+  const isWidowed = profile.maritalStatus === 'widowed';
+  const milestoneInfo = weddingDate && !isWidowed ? getWeddingMilestone(weddingDate) : null;
+  const canonicalName = formatProfileDirectoryName(profile);
 
   return (
-    <Card accentStrip="red" className="flex h-full flex-col justify-between p-4 sm:p-5">
+    <Card accentStrip={isWidowed ? 'yellow' : 'red'} className="flex h-full flex-col justify-between p-4 sm:p-5">
       <div className="space-y-4">
         {/* Header: Conjugal Display Name + Milestone & Status */}
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-heading text-lg font-semibold text-[#53565A]">
-                {profile.displayName}
+                {canonicalName}
               </h3>
+              {isWidowed && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#D8B4FE] bg-[#F3E8FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B21A8]">
+                  🕊️ Solo Encountered / In Memoriam
+                </span>
+              )}
               {milestoneInfo?.milestone && (
                 <Badge variant="yellow">
                   <Sparkles className="h-3 w-3" />
@@ -62,7 +69,11 @@ export function CoupleProfileCard({
             </div>
             <p className="mt-0.5 text-xs text-[#53565A]/75">
               1 Unified Conjugal Entry
-              {weddingDate ? ` • Wedding: ${weddingDate}` : ''}
+              {weddingDate
+                ? isWidowed
+                  ? ` • Sacramentally United: ${weddingDate}`
+                  : ` • Wedding: ${weddingDate}`
+                : ''}
               {profile.sponsoringCouple ? ` • Sponsor: ${profile.sponsoringCouple}` : ''}
             </p>
           </div>

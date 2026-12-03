@@ -252,6 +252,89 @@ export function formatCoupleDisplayName(input: {
 }
 
 /**
+ * Canonical WWME Widow/Widower display name standard:
+ * - Surviving Wife: "Nena of †Pol Santos"
+ * - Surviving Husband: "Pol of †Nena Santos"
+ */
+export function formatWidowedDisplayName(input: {
+  deceasedPartner: 'husband' | 'wife';
+  husbandNickname?: string;
+  husbandFirstName?: string;
+  husbandLastName?: string;
+  wifeNickname?: string;
+  wifeFirstName?: string;
+  wifeLastName?: string;
+}): string {
+  const hName = (input.husbandNickname || input.husbandFirstName || 'Husband').trim();
+  const wName = (input.wifeNickname || input.wifeFirstName || 'Wife').trim();
+  const surname = (input.husbandLastName || input.wifeLastName || '').trim();
+  const base =
+    input.deceasedPartner === 'husband'
+      ? `${wName} of †${hName}`
+      : `${hName} of †${wName}`;
+  return surname ? `${base} ${surname}` : base;
+}
+
+/**
+ * Returns the canonical directory display name for any CommunityProfile,
+ * automatically enforcing "[Surviving] of †[Deceased]" for widowed entries.
+ */
+export function formatProfileDirectoryName(profile: {
+  displayName: string;
+  maritalStatus?: 'active_married' | 'widowed' | 'separated';
+  deceasedPartner?: 'none' | 'husband' | 'wife';
+  husbandNickname?: string;
+  husbandFirstName?: string;
+  husbandLastName?: string;
+  wifeNickname?: string;
+  wifeFirstName?: string;
+  wifeLastName?: string;
+}): string {
+  if (
+    profile.maritalStatus === 'widowed' &&
+    (profile.deceasedPartner === 'husband' || profile.deceasedPartner === 'wife')
+  ) {
+    return formatWidowedDisplayName({
+      deceasedPartner: profile.deceasedPartner,
+      husbandNickname: profile.husbandNickname,
+      husbandFirstName: profile.husbandFirstName,
+      husbandLastName: profile.husbandLastName,
+      wifeNickname: profile.wifeNickname,
+      wifeFirstName: profile.wifeFirstName,
+      wifeLastName: profile.wifeLastName,
+    });
+  }
+  return profile.displayName;
+}
+
+/**
+ * Formats large-print nametag lines for community assemblies & Salubong:
+ * - Widowed: primary = "NENA", secondary = "of †Pol"
+ * - Standard: primary = displayName, secondary = ""
+ */
+export function formatNametagLines(profile: {
+  displayName: string;
+  maritalStatus?: 'active_married' | 'widowed' | 'separated';
+  deceasedPartner?: 'none' | 'husband' | 'wife';
+  husbandNickname?: string;
+  husbandFirstName?: string;
+  wifeNickname?: string;
+  wifeFirstName?: string;
+}): { primary: string; secondary: string } {
+  if (
+    profile.maritalStatus === 'widowed' &&
+    (profile.deceasedPartner === 'husband' || profile.deceasedPartner === 'wife')
+  ) {
+    const hName = (profile.husbandNickname || profile.husbandFirstName || 'Husband').trim();
+    const wName = (profile.wifeNickname || profile.wifeFirstName || 'Wife').trim();
+    return profile.deceasedPartner === 'husband'
+      ? { primary: wName.toUpperCase(), secondary: `of †${hName}` }
+      : { primary: hName.toUpperCase(), secondary: `of †${wName}` };
+  }
+  return { primary: profile.displayName, secondary: '' };
+}
+
+/**
  * Formats a priest or religious display name with optional surname and congregation/order.
  */
 export function formatClergyDisplayName(input: {

@@ -618,12 +618,34 @@ export interface CommunityProfile {
   directoryOptIn: boolean;
   mediaOptIn: boolean;
 
+  // Widow & Widower Memorial Continuity (Migration 017 — Single Conjugal Record)
+  maritalStatus?: ConjugalMaritalStatus;
+  deceasedPartner?: DeceasedSpouseType;
+  dateOfPassing?: string;
+  memorialNotes?: string;
+  survivingSpousePhone?: string;
+  survivingSpouseEmail?: string;
+
   // Personal Calendar Sync Preferences
   preferredCalendarProvider?: PersonalCalendarProvider;
   personalCalendarEmail?: string;
 
   createdByRole?: UserRole;
   updatedAt: string;
+}
+
+export type ConjugalMaritalStatus = 'active_married' | 'widowed' | 'separated';
+export type DeceasedSpouseType = 'none' | 'husband' | 'wife';
+
+export interface PastoralCareAlert {
+  id: string;
+  profileId: string;
+  coupleDisplayName: string;
+  homeParish?: string;
+  alertType: 'bereavement' | 'anniversary_remembrance' | 'pastoral_followup';
+  message: string;
+  isResolved: boolean;
+  createdAt: string;
 }
 
 export type PersonalCalendarProvider = 'google' | 'outlook' | 'apple_ics';

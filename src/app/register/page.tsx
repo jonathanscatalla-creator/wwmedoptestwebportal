@@ -32,6 +32,7 @@ import {
   describeFuzzyDate,
   formatClergyDisplayName,
   formatCoupleDisplayName,
+  formatWidowedDisplayName,
 } from '@/lib/utils';
 import { DOP_PARISHES, DOP_VICARIATES } from '@/lib/parishes';
 import { RELIGIOUS_VOCATION_LABELS } from '@/lib/profiles-seed';
@@ -48,6 +49,9 @@ function PublicRegisterContent() {
   const registeredAccounts = useCommunioStore((s) => s.registeredAccounts);
 
   const [entityType, setEntityType] = useState<ProfileEntityType>('couple');
+  const [maritalStatus, setMaritalStatus] = useState<'active_married' | 'widowed'>('active_married');
+  const [deceasedPartner, setDeceasedPartner] = useState<'husband' | 'wife'>('husband');
+  const [dateOfPassing, setDateOfPassing] = useState('');
   const [email, setEmail] = useState(prefillEmail);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -149,17 +153,38 @@ function PublicRegisterContent() {
     setError(null);
 
     const isCouple = entityType === 'couple';
+    const isWidowed = isCouple && maritalStatus === 'widowed';
+
+    // Candidate Intake Guardrail: Widowed individuals cannot register as a Candidate Couple
+    if (isWidowed && wwmeTrack === 'candidate') {
+      setError(
+        'An original Marriage Encounter Weekend requires both living spouses. Widowed spouses enter the portal as an Encountered Community Member honoring their past Weekend with their late spouse.'
+      );
+      setWwmeTrack('encountered');
+      return;
+    }
+
     const hNick = husbandNick.trim() || husbandFirst.trim();
     const wNick = wifeNick.trim() || wifeFirst.trim();
     const displayName = isCouple
-      ? formatCoupleDisplayName({
-          husbandFirstName: husbandFirst,
-          husbandNickname: hNick,
-          husbandLastName: husbandLast,
-          wifeFirstName: wifeFirst,
-          wifeNickname: wNick,
-          wifeLastName: wifeLast,
-        })
+      ? isWidowed
+        ? formatWidowedDisplayName({
+            deceasedPartner,
+            husbandFirstName: husbandFirst,
+            husbandNickname: hNick,
+            husbandLastName: husbandLast,
+            wifeFirstName: wifeFirst,
+            wifeNickname: wNick,
+            wifeLastName: wifeLast,
+          })
+        : formatCoupleDisplayName({
+            husbandFirstName: husbandFirst,
+            husbandNickname: hNick,
+            husbandLastName: husbandLast,
+            wifeFirstName: wifeFirst,
+            wifeNickname: wNick,
+            wifeLastName: wifeLast,
+          })
       : formatClergyDisplayName({
           religiousTitle,
           clergyFirstName,
@@ -193,13 +218,21 @@ function PublicRegisterContent() {
 
     const isValidMobile = (phone: string) => phone.replace(/\D/g, '').length >= 7;
     if (entityType === 'couple') {
-      if (!isValidMobile(husbandPhone)) {
-        setError('Please enter a valid mobile number with country code for Husband.');
-        return;
-      }
-      if (!isValidMobile(wifePhone)) {
-        setError('Please enter a valid mobile number with country code for Wife.');
-        return;
+      if (isWidowed) {
+        const survivingMob = deceasedPartner === 'husband' ? wifePhone : husbandPhone;
+        if (!isValidMobile(survivingMob)) {
+          setError('Please enter a valid mobile number with country code for the surviving spouse.');
+          return;
+        }
+      } else {
+        if (!isValidMobile(husbandPhone)) {
+          setError('Please enter a valid mobile number with country code for Husband.');
+          return;
+        }
+        if (!isValidMobile(wifePhone)) {
+          setError('Please enter a valid mobile number with country code for Wife.');
+          return;
+        }
       }
     } else if (!isValidMobile(clergyPhone)) {
       setError('Please enter a valid mobile number with country code.');
@@ -214,18 +247,25 @@ function PublicRegisterContent() {
       {
         entityType,
         displayName,
+        maritalStatus: isCouple ? maritalStatus : 'active_married',
+        deceasedPartner: isWidowed ? deceasedPartner : 'none',
+        dateOfPassing: isWidowed ? dateOfPassing.trim() || undefined : undefined,
+        survivingSpousePhone: isWidowed
+          ? (deceasedPartner === 'husband' ? wifePhone : husbandPhone).trim()
+          : undefined,
+        survivingSpouseEmail: isWidowed ? email.trim() : undefined,
         husbandFirstName: isCouple ? husbandFirst.trim() : undefined,
         husbandLastName: isCouple ? husbandLast.trim() || undefined : undefined,
         husbandNickname: isCouple ? hNick : undefined,
         husbandBirthDate: isCouple ? husbandBirthDate.trim() || undefined : undefined,
-        husbandPhone: isCouple ? husbandPhone.trim() : undefined,
-        husbandEmail: isCouple ? email.trim() : undefined,
+        husbandPhone: isCouple ? husbandPhone.trim() || undefined : undefined,
+        husbandEmail: isCouple && (!isWidowed || deceasedPartner === 'wife') ? email.trim() : undefined,
         wifeFirstName: isCouple ? wifeFirst.trim() : undefined,
         wifeLastName: isCouple ? wifeLast.trim() || undefined : undefined,
         wifeNickname: isCouple ? wNick : undefined,
         wifeBirthDate: isCouple ? wifeBirthDate.trim() || undefined : undefined,
-        wifePhone: isCouple ? wifePhone.trim() : undefined,
-        wifeEmail: isCouple ? email.trim() : undefined,
+        wifePhone: isCouple ? wifePhone.trim() || undefined : undefined,
+        wifeEmail: isCouple && (!isWidowed || deceasedPartner === 'husband') ? email.trim() : undefined,
         churchWeddingDate: isCouple ? churchWeddingDate.trim() || undefined : undefined,
         civilWeddingDate: isCouple ? civilWeddingDate.trim() || undefined : undefined,
         religiousTitle: !isCouple ? religiousTitle.trim() : undefined,
@@ -379,6 +419,106 @@ function PublicRegisterContent() {
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
+        )}
+
+        {/* Scenario A: Marital Status Selector for Couples (Active Married vs. Widowed / Solo Encountered) */}
+        {entityType === 'couple' && (
+          <Card accentStrip="yellow">
+            <CardHeader>
+              <CardTitle className="text-base">Marital Status (Unified Conjugal Record)</CardTitle>
+              <CardDescription>
+                In WWME, once encountered, always family. Widowed spouses retain their unified couple record honored as &ldquo;[Surviving] of †[Deceased]&rdquo;.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMaritalStatus('active_married')}
+                  className={`cursor-pointer rounded-xl border px-3.5 py-2.5 text-left font-semibold transition-colors ${
+                    maritalStatus === 'active_married'
+                      ? 'border-[#CB333B] bg-red-50/50 text-[#CB333B]'
+                      : 'border-gray-200 bg-white text-[#53565A]'
+                  }`}
+                >
+                  Active Married / Candidate Couple
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMaritalStatus('widowed');
+                    setWwmeTrack('encountered');
+                  }}
+                  className={`cursor-pointer rounded-xl border px-3.5 py-2.5 text-left font-semibold transition-colors ${
+                    maritalStatus === 'widowed'
+                      ? 'border-[#6B21A8] bg-[#F3E8FF] text-[#6B21A8]'
+                      : 'border-gray-200 bg-white text-[#53565A]'
+                  }`}
+                >
+                  🕊️ Widowed / Solo Encountered Member
+                </button>
+              </div>
+
+              {maritalStatus === 'widowed' && (
+                <div className="rounded-xl border border-[#D8B4FE] bg-[#F3E8FF]/40 p-3.5 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="mb-1 block font-semibold text-[#6B21A8]">
+                        Deceased Partner *
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDeceasedPartner('husband')}
+                          className={`cursor-pointer rounded-lg border px-2.5 py-2 font-semibold ${
+                            deceasedPartner === 'husband'
+                              ? 'border-[#6B21A8] bg-[#6B21A8] text-white'
+                              : 'border-purple-200 bg-white text-[#53565A]'
+                          }`}
+                        >
+                          Husband is Deceased
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeceasedPartner('wife')}
+                          className={`cursor-pointer rounded-lg border px-2.5 py-2 font-semibold ${
+                            deceasedPartner === 'wife'
+                              ? 'border-[#6B21A8] bg-[#6B21A8] text-white'
+                              : 'border-purple-200 bg-white text-[#53565A]'
+                          }`}
+                        >
+                          Wife is Deceased
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-semibold text-[#6B21A8]">
+                        Date of Passing (Optional)
+                      </label>
+                      <Input
+                        type="date"
+                        value={dateOfPassing}
+                        onChange={(e) => setDateOfPassing(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-[#6B21A8]">
+                    <strong>Canonical Name Preview:</strong>{' '}
+                    {formatWidowedDisplayName({
+                      deceasedPartner,
+                      husbandFirstName: husbandFirst,
+                      husbandNickname: husbandNick || husbandFirst || 'Husband',
+                      husbandLastName: husbandLast,
+                      wifeFirstName: wifeFirst,
+                      wifeNickname: wifeNick || wifeFirst || 'Wife',
+                      wifeLastName: wifeLast,
+                    })}{' '}
+                    • Automatically enrolled as an <strong>Encountered Community Member</strong> (retaining your past Weekend with your late spouse).
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         )}
 
         {/* Step 1: Account Credentials */}

@@ -25,6 +25,7 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
 import { BridgingFunnelAndMilestones } from '@/components/community/BridgingFunnelAndMilestones';
+import { PastoralCareAlertsCard } from '@/components/community/PastoralCareAlertsCard';
 import { getNextUpcomingWeekend } from '@/lib/utils';
 
 export default function PillarCommunityPage() {
@@ -226,6 +227,9 @@ export default function PillarCommunityPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Bereavement & Pastoral Care Alerts (ZET Priest & Community) */}
+      <PastoralCareAlertsCard canManage={canManage} />
 
       {/* 3-Stage Post-Weekend Bridging Funnel, Milestone Watcher & Baby DJ Cells */}
       <BridgingFunnelAndMilestones canManage={canManage} />

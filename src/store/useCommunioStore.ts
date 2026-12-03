@@ -88,6 +88,7 @@ import type {
   EcclesialMandate,
   EcclesialPositionType,
   OnboardingStage,
+  PastoralCareAlert,
   PostWeekendBridgingRecord,
   RookiePresentationStatus,
   RookieWeekendRecord,
@@ -102,6 +103,7 @@ import type {
   WeekendRosterRole,
   WeekendSheetStatus,
 } from '@/types/communio';
+import { formatWidowedDisplayName } from '@/lib/utils';
 import {
   SEED_CANDIDATE_PRAYER_MATCHES,
   SEED_POST_WEEKEND_BRIDGING,
@@ -535,6 +537,20 @@ interface CommunioState {
     payload: Omit<SatelliteUnit, 'id' | 'createdAt'>
   ) => void;
   updateSatelliteUnitStatus: (id: string, status: SatelliteUnitStatus) => void;
+
+  // Widow & Widower Life Cycle & Memorial Continuity (Migration 017)
+  pastoralCareAlerts: PastoralCareAlert[];
+  reportSpousalPassing: (
+    profileId: string,
+    payload: {
+      deceasedPartner: 'husband' | 'wife';
+      dateOfPassing?: string;
+      memorialNotes?: string;
+      survivingSpousePhone?: string;
+      survivingSpouseEmail?: string;
+    }
+  ) => { ok: boolean; formattedName?: string };
+  resolvePastoralCareAlert: (alertId: string) => void;
 
   // Pre-Weekend Orchestration Engine
   preWeekendTasks: PreWeekendTask[];
@@ -3838,6 +3854,151 @@ export const useCommunioStore = create<CommunioState>()(
           ),
         })),
 
+      // Widow & Widower Life Cycle & Memorial Continuity (Migration 017)
+      pastoralCareAlerts: [],
+      reportSpousalPassing: (profileId, payload) => {
+        let formattedName: string | undefined;
+        set((state) => {
+          const existing = state.communityProfiles.find((p) => p.id === profileId);
+          if (!existing || existing.entityType !== 'couple') return state;
+
+          const nowIso = new Date().toISOString();
+          const newDisplayName = formatWidowedDisplayName({
+            deceasedPartner: payload.deceasedPartner,
+            husbandNickname: existing.husbandNickname,
+            husbandFirstName: existing.husbandFirstName,
+            husbandLastName: existing.husbandLastName,
+            wifeNickname: existing.wifeNickname,
+            wifeFirstName: existing.wifeFirstName,
+            wifeLastName: existing.wifeLastName,
+          });
+          formattedName = newDisplayName;
+
+          const deceasedName =
+            payload.deceasedPartner === 'husband'
+              ? existing.husbandNickname || existing.husbandFirstName || 'Husband'
+              : existing.wifeNickname || existing.wifeFirstName || 'Wife';
+          const oldNameLower = existing.displayName.trim().toLowerCase();
+
+          const updatedProfile: CommunityProfile = {
+            ...existing,
+            displayName: newDisplayName,
+            maritalStatus: 'widowed',
+            deceasedPartner: payload.deceasedPartner,
+            dateOfPassing: payload.dateOfPassing || existing.dateOfPassing,
+            memorialNotes: payload.memorialNotes || existing.memorialNotes,
+            survivingSpousePhone: payload.survivingSpousePhone || existing.survivingSpousePhone,
+            survivingSpouseEmail: payload.survivingSpouseEmail || existing.survivingSpouseEmail,
+            husbandEmail:
+              payload.deceasedPartner === 'wife' && payload.survivingSpouseEmail
+                ? payload.survivingSpouseEmail
+                : existing.husbandEmail,
+            wifeEmail:
+              payload.deceasedPartner === 'husband' && payload.survivingSpouseEmail
+                ? payload.survivingSpouseEmail
+                : existing.wifeEmail,
+            husbandPhone:
+              payload.deceasedPartner === 'wife' && payload.survivingSpousePhone
+                ? payload.survivingSpousePhone
+                : existing.husbandPhone,
+            wifePhone:
+              payload.deceasedPartner === 'husband' && payload.survivingSpousePhone
+                ? payload.survivingSpousePhone
+                : existing.wifePhone,
+            updatedAt: nowIso,
+          };
+
+          // 1. Automated Bereavement Alert for ZET Priest & Love Circle Coordinator
+          const bereavementAlert: PastoralCareAlert = {
+            id: `pcalert-${Date.now()}`,
+            profileId: existing.id,
+            coupleDisplayName: newDisplayName,
+            homeParish: existing.homeParish,
+            alertType: 'bereavement',
+            message: `Spousal passing reported for ${newDisplayName}${payload.dateOfPassing ? ` (Date of Passing: ${payload.dateOfPassing})` : ''}. Please arrange Mass intentions and Love Circle pastoral care.`,
+            isResolved: false,
+            createdAt: nowIso,
+          };
+
+          // 2. Auto-transition active Presenting Team status -> Presenter Emeritus / In Memoriam
+          const nextPresentingManifest = state.presentingTeamsManifest.map((m) =>
+            m.profileId === existing.id || m.displayName.trim().toLowerCase() === oldNameLower
+              ? {
+                  ...m,
+                  displayName: newDisplayName,
+                  status: 'on_leave' as const,
+                  notes: `${m.notes ? `${m.notes} ` : ''}[Transferred to Presenter Emeritus / In Memoriam following the passing of †${deceasedName}. Qualified to serve as Workshopper, Formation Mentor, or Prayer Partner.]`,
+                  updatedAt: nowIso,
+                }
+              : m
+          );
+
+          // 3. Cascade memorial displayName across rosters, teams, and mandates
+          const nextRosters = state.weekendRosters.map((r) =>
+            r.participantId === existing.id || r.participantName.trim().toLowerCase() === oldNameLower
+              ? { ...r, participantName: newDisplayName, updatedAt: nowIso }
+              : r
+          );
+          const nextTeams = state.weekendTeams.map((t) =>
+            t.coupleOrPriestName.trim().toLowerCase() === oldNameLower
+              ? { ...t, coupleOrPriestName: newDisplayName }
+              : t
+          );
+          const nextMandates = state.ecclesialMandates.map((m) =>
+            m.profileId === existing.id || m.leaderDisplayName.trim().toLowerCase() === oldNameLower
+              ? { ...m, leaderDisplayName: newDisplayName, updatedAt: nowIso }
+              : m
+          );
+
+          // 4. Credential Continuity: re-bind registered account email to surviving spouse if provided
+          const nextRegisteredAccounts = payload.survivingSpouseEmail
+            ? state.registeredAccounts.map((a) =>
+                a.profileId === existing.id
+                  ? { ...a, email: payload.survivingSpouseEmail!.trim().toLowerCase() }
+                  : a
+              )
+            : state.registeredAccounts;
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'community_profile',
+              tab_name: 'Community_Profiles',
+              entry_id: existing.id,
+              action: 'UPDATE',
+              old_data: { displayName: existing.displayName, maritalStatus: existing.maritalStatus ?? 'active_married' },
+              new_data: {
+                displayName: newDisplayName,
+                maritalStatus: 'widowed',
+                deceasedPartner: payload.deceasedPartner,
+                dateOfPassing: payload.dateOfPassing,
+              },
+            }
+          );
+
+          return {
+            communityProfiles: state.communityProfiles.map((p) =>
+              p.id === existing.id ? updatedProfile : p
+            ),
+            pastoralCareAlerts: [bereavementAlert, ...state.pastoralCareAlerts],
+            presentingTeamsManifest: nextPresentingManifest,
+            weekendRosters: nextRosters,
+            weekendTeams: nextTeams,
+            ecclesialMandates: nextMandates,
+            registeredAccounts: nextRegisteredAccounts,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return { ok: Boolean(formattedName), formattedName };
+      },
+      resolvePastoralCareAlert: (alertId) =>
+        set((state) => ({
+          pastoralCareAlerts: state.pastoralCareAlerts.map((a) =>
+            a.id === alertId ? { ...a, isResolved: true } : a
+          ),
+        })),
+
       resetDemoData: () =>
         set({
           isAuthenticated: false,
@@ -3884,6 +4045,7 @@ export const useCommunioStore = create<CommunioState>()(
           candidatePrayerMatches: SEED_CANDIDATE_PRAYER_MATCHES,
           postWeekendBridging: SEED_POST_WEEKEND_BRIDGING,
           satelliteUnits: SEED_SATELLITE_UNITS,
+          pastoralCareAlerts: [],
         }),
     }),
     {
@@ -3959,6 +4121,8 @@ export const useCommunioStore = create<CommunioState>()(
             persisted.satelliteUnits && persisted.satelliteUnits.length > 0
               ? persisted.satelliteUnits
               : currentState.satelliteUnits,
+          pastoralCareAlerts:
+            persisted.pastoralCareAlerts ?? currentState.pastoralCareAlerts,
         };
       },
     }

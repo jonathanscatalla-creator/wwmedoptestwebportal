@@ -444,11 +444,11 @@ export function CommunityHomeCore() {
                   <MessageCircleHeart className="h-4 w-4 text-[#CB333B] shrink-0" />
                   10/10 Daily Dialogue
                 </CardTitle>
-                <div className="inline-flex shrink-0 rounded-full border border-gray-200 bg-[#FAFAF8] p-0.5">
+                <div className="inline-flex flex-wrap shrink-0 rounded-full border border-gray-200 bg-[#FAFAF8] p-0.5">
                   <button
                     type="button"
                     onClick={() => handleVocationSwitch('couple')}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 sm:px-3 py-1 text-[11px] font-semibold transition-colors ${
                       vocation === 'couple'
                         ? 'bg-[#CB333B] text-white shadow-xs'
                         : 'text-[#53565A] hover:text-[#CB333B]'
@@ -460,14 +460,16 @@ export function CommunityHomeCore() {
                   <button
                     type="button"
                     onClick={() => handleVocationSwitch('religious')}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 sm:px-3 py-1 text-[11px] font-semibold transition-colors ${
                       vocation === 'religious'
                         ? 'bg-[#00A3AD] text-white shadow-xs'
                         : 'text-[#53565A] hover:text-[#00A3AD]'
                     }`}
                   >
                     <Church className="h-3 w-3" />
-                    Priest / Religious
+                    {myProfile?.maritalStatus === 'widowed'
+                      ? '🕊️ Scripture / Personal Prayer'
+                      : 'Priest / Religious'}
                   </button>
                 </div>
               </div>

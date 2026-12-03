@@ -28,6 +28,7 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { PresentingAffirmationCard } from '@/components/profiles/PresentingAffirmationCard';
 import { PresentedWeekendsProfileCard } from '@/components/profiles/PresentedWeekendsProfileCard';
+import { ReportSpousalPassingModal } from '@/components/profiles/ReportSpousalPassingModal';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { usePermissions } from '@/hooks/usePermissions';
 import {
@@ -35,6 +36,7 @@ import {
   formatClergyDisplayName,
   formatCoupleDisplayName,
   formatCoupleName,
+  formatProfileDirectoryName,
   formatWeekendName,
 } from '@/lib/utils';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
@@ -101,6 +103,7 @@ export default function MyProfileSelfServicePage() {
     useState<PersonalCalendarProvider>('google');
   const [personalCalendarEmail, setPersonalCalendarEmail] = useState('');
   const [savedBanner, setSavedBanner] = useState(false);
+  const [bereavementModalOpen, setBereavementModalOpen] = useState(false);
 
   useEffect(() => {
     if (!activeProfile) return;
@@ -294,16 +297,46 @@ export default function MyProfileSelfServicePage() {
         <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <Badge variant="emerald">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Claimed &amp; Verified Self-Service Portal
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="emerald">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Claimed &amp; Verified Self-Service Portal
+              </Badge>
+              {activeProfile.maritalStatus === 'widowed' && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#D8B4FE] bg-[#F3E8FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B21A8]">
+                  🕊️ Solo / In Memoriam
+                </span>
+              )}
+            </div>
             <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
-              Dearest {warmGreetingName}, welcome to your WWME DOP profile!
+              Dearest {activeProfile.maritalStatus === 'widowed' ? formatProfileDirectoryName(activeProfile) : warmGreetingName}, welcome to your WWME DOP profile!
             </h1>
             <p className="mt-1 text-sm text-[#53565A]/80">
               Only your preferred {isCouple ? 'nicknames are' : 'nickname is'} required — all other details below are completely optional.
             </p>
+            {activeProfile.maritalStatus === 'widowed' && (
+              <div className="mt-3 rounded-xl border border-[#D8B4FE] bg-[#F3E8FF]/55 px-3.5 py-2.5 text-xs text-[#6B21A8]">
+                🕊️ Sacramentally united with{' '}
+                <strong>
+                  †
+                  {activeProfile.deceasedPartner === 'husband'
+                    ? `${activeProfile.husbandNickname || activeProfile.husbandFirstName || 'Husband'} ${activeProfile.husbandLastName || ''}`.trim()
+                    : `${activeProfile.wifeNickname || activeProfile.wifeFirstName || 'Wife'} ${activeProfile.wifeLastName || ''}`.trim()}
+                </strong>
+                {activeProfile.churchWeddingDate ? ` on ${activeProfile.churchWeddingDate}` : ''}. Continuing the journey in community love.
+              </div>
+            )}
+            {isCouple && (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => setBereavementModalOpen(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#D8B4FE] bg-[#F3E8FF]/60 px-3 py-1 text-xs font-semibold text-[#6B21A8] hover:bg-[#F3E8FF] transition-colors"
+                >
+                  🕊️ Update Marital Status / Report Spousal Passing
+                </button>
+              </div>
+            )}
           </div>
           {claimedProfiles.length > 1 && (
             <div className="w-full sm:w-56">
@@ -316,7 +349,7 @@ export default function MyProfileSelfServicePage() {
               >
                 {claimedProfiles.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.displayName}
+                    {formatProfileDirectoryName(p)}
                   </option>
                 ))}
               </Select>
@@ -931,6 +964,13 @@ export default function MyProfileSelfServicePage() {
 
       {/* Sacramental Witness & Presenting Team Affirmation Card */}
       <PresentingAffirmationCard />
+
+      {/* Bereavement & Memorial Honors Transition Modal */}
+      <ReportSpousalPassingModal
+        open={bereavementModalOpen}
+        onClose={() => setBereavementModalOpen(false)}
+        profile={activeProfile}
+      />
     </div>
   );
 }

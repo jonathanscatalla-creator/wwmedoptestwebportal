@@ -17,6 +17,8 @@ import {
   isMandateCurrentlyActive,
 } from '@/lib/leadership-seed';
 import { EcclesialMandateModal } from '@/components/leadership/EcclesialMandateModal';
+import { ReportSpousalPassingModal } from '@/components/profiles/ReportSpousalPassingModal';
+import { formatProfileDirectoryName } from '@/lib/utils';
 import type { CommunityProfile, EcclesialMandate } from '@/types/communio';
 
 interface ProfileDossierModalProps {
@@ -36,10 +38,17 @@ export function ProfileDossierModal({
 
   const [mandateModalOpen, setMandateModalOpen] = useState(false);
   const [editingMandate, setEditingMandate] = useState<EcclesialMandate | null>(null);
+  const [bereavementModalOpen, setBereavementModalOpen] = useState(false);
 
   const canManageMandates =
     activeRole === 'zet_couple' ||
     activeRole === 'zet_priest' ||
+    activeRole === 'pillar_structure';
+
+  const canReportBereavement =
+    activeRole === 'zet_couple' ||
+    activeRole === 'zet_priest' ||
+    activeRole === 'pillar_community' ||
     activeRole === 'pillar_structure';
 
   const profileMandates = useMemo(() => {
@@ -54,6 +63,13 @@ export function ProfileDossierModal({
   }, [ecclesialMandates, profile]);
 
   if (!open || !profile) return null;
+
+  const isWidowed = profile.maritalStatus === 'widowed';
+  const canonicalName = formatProfileDirectoryName(profile);
+  const deceasedLabel =
+    profile.deceasedPartner === 'husband'
+      ? `${profile.husbandNickname || profile.husbandFirstName || 'Husband'} ${profile.husbandLastName || ''}`.trim()
+      : `${profile.wifeNickname || profile.wifeFirstName || 'Wife'} ${profile.wifeLastName || ''}`.trim();
 
   return (
     <>
@@ -75,7 +91,7 @@ export function ProfileDossierModal({
                   WWME Philippines • Member Leadership Dossier
                 </p>
                 <h2 className="mt-0.5 font-heading text-lg font-bold sm:text-xl">
-                  {profile.displayName}
+                  {canonicalName}
                 </h2>
                 <p className="mt-0.5 flex items-center gap-1.5 text-xs text-white/85">
                   <MapPin className="h-3.5 w-3.5 text-[#F0B323]" />
@@ -91,6 +107,25 @@ export function ProfileDossierModal({
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            {isWidowed && (
+              <div className="mt-3 rounded-xl border border-[#D8B4FE]/60 bg-[#F3E8FF]/95 px-3.5 py-2 text-xs text-[#6B21A8]">
+                🕊️ Sacramentally united with <strong>†{deceasedLabel}</strong>
+                {profile.churchWeddingDate ? ` on ${profile.churchWeddingDate}` : ''}. Continuing the journey in community love.
+              </div>
+            )}
+
+            {canReportBereavement && profile.entityType === 'couple' && (
+              <div className="mt-2.5">
+                <button
+                  type="button"
+                  onClick={() => setBereavementModalOpen(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3 py-1 text-[11px] font-semibold text-white hover:bg-white/25 transition-colors"
+                >
+                  🕊️ Update Marital Status / Report Spousal Passing
+                </button>
+              </div>
+            )}
 
             {/* Badge Banner directly beneath name */}
             {profileMandates.length > 0 && (
@@ -269,6 +304,12 @@ export function ProfileDossierModal({
         }}
         profile={profile}
         editingMandate={editingMandate}
+      />
+
+      <ReportSpousalPassingModal
+        open={bereavementModalOpen}
+        onClose={() => setBereavementModalOpen(false)}
+        profile={profile}
       />
     </>
   );
