@@ -63,6 +63,11 @@ import type {
 } from '@/types/communio';
 import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
 import {
+  hashAccountPassword,
+  resolvePortalRoleForProfile,
+  verifyAccountPassword,
+} from '@/lib/auth-security';
+import {
   SEED_ACTION_ITEMS,
   SEED_BOARD_MEETINGS,
   SEED_FORMATION_PIPELINE,
@@ -3005,7 +3010,7 @@ export const useCommunioStore = create<CommunioState>()(
         if (!acct) {
           return { found: false, ok: false };
         }
-        if (acct.password !== password) {
+        if (!verifyAccountPassword(normalized, password, acct.password)) {
           return {
             found: true,
             ok: false,
@@ -3015,16 +3020,54 @@ export const useCommunioStore = create<CommunioState>()(
         const linkedProfile = get().communityProfiles.find(
           (p) => p.id === acct.profileId
         );
-        const effectiveRole: UserRole = linkedProfile?.activeBoardRole
-          ? getZoneBoardPortfolioMeta(linkedProfile.activeBoardRole).mappedPortalRole
-          : acct.role;
-        set({
+        if (!linkedProfile) {
+          return {
+            found: true,
+            ok: false,
+            error:
+              'We could not find an approved WWME DOP roster record for this account. Please register or contact the Secretariat.',
+          };
+        }
+        if (linkedProfile.approvalStatus === 'pending_review') {
+          return {
+            found: true,
+            ok: false,
+            error: `Your profile (${linkedProfile.displayName}) is currently pending verification by our Continuity Pillar & ZET. We will notify you by email once your account is approved and live.`,
+          };
+        }
+        if (linkedProfile.approvalStatus === 'rejected') {
+          return {
+            found: true,
+            ok: false,
+            error:
+              'Your registration could not be verified at this time. Please reach out to the WWME DOP Secretariat or ZET for assistance.',
+          };
+        }
+        const resolvedFromProfile = resolvePortalRoleForProfile(
+          linkedProfile,
+          get().ecclesialMandates,
+          get().weekendTeams
+        );
+        const effectiveRole: UserRole =
+          acct.role === 'zet_couple' || acct.role === 'zet_priest'
+            ? acct.role
+            : resolvedFromProfile;
+        const upgradedHash = hashAccountPassword(normalized, password);
+        set((state) => ({
           isAuthenticated: true,
           authEmail: acct.email,
           authenticatedRole: effectiveRole,
           activeRole: effectiveRole,
           claimedProfileId: acct.profileId,
-        });
+          registeredAccounts:
+            acct.password !== upgradedHash || acct.role !== effectiveRole
+              ? state.registeredAccounts.map((a) =>
+                  a.email.toLowerCase() === normalized
+                    ? { ...a, password: upgradedHash, role: effectiveRole }
+                    : a
+                )
+              : state.registeredAccounts,
+        }));
         return { found: true, ok: true, role: effectiveRole };
       },
       logout: () =>
@@ -3340,7 +3383,7 @@ export const useCommunioStore = create<CommunioState>()(
             ...state.registeredAccounts,
             {
               email: normalizedEmail,
-              password: credentials.password,
+              password: hashAccountPassword(normalizedEmail, credentials.password),
               profileId,
               role: 'encountered_member',
             },
@@ -3396,14 +3439,22 @@ export const useCommunioStore = create<CommunioState>()(
             error: 'An account with this email address is already registered. Please sign in instead.',
           };
         }
-        const target = get().communityProfiles.find((p) => p.id === profileId);
+        const stateSnap = get();
+        const target = stateSnap.communityProfiles.find((p) => p.id === profileId);
         const memberName = target?.displayName ?? normalizedEmail;
+        const resolvedRole: UserRole = target
+          ? resolvePortalRoleForProfile(
+              target,
+              stateSnap.ecclesialMandates,
+              stateSnap.weekendTeams
+            )
+          : 'encountered_member';
         const nowIso = new Date().toISOString();
         set((state) => ({
           isAuthenticated: true,
           authEmail: normalizedEmail,
-          authenticatedRole: 'encountered_member',
-          activeRole: 'encountered_member',
+          authenticatedRole: resolvedRole,
+          activeRole: resolvedRole,
           claimedProfileId: profileId,
           communityProfiles: state.communityProfiles.map((p) =>
             p.id === profileId
@@ -3424,9 +3475,9 @@ export const useCommunioStore = create<CommunioState>()(
             ...state.registeredAccounts,
             {
               email: normalizedEmail,
-              password: credentials.password,
+              password: hashAccountPassword(normalizedEmail, credentials.password),
               profileId,
-              role: 'encountered_member',
+              role: resolvedRole,
             },
           ],
           portalNotifications: [
@@ -4017,7 +4068,9 @@ export const useCommunioStore = create<CommunioState>()(
                 a.email.toLowerCase() === normalizedEmail
                   ? {
                       ...a,
-                      password: password || a.password,
+                      password: password
+                        ? hashAccountPassword(normalizedEmail, password)
+                        : a.password,
                       role: assignedRole,
                     }
                   : a
@@ -4026,7 +4079,7 @@ export const useCommunioStore = create<CommunioState>()(
                 ...state.registeredAccounts,
                 {
                   email: normalizedEmail,
-                  password,
+                  password: hashAccountPassword(normalizedEmail, password),
                   role: assignedRole,
                   profileId: resolvedProfileId,
                 },

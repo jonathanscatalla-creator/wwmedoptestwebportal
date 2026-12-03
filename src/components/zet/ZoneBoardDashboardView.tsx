@@ -33,6 +33,8 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { AssignBoardModal } from '@/components/zet/AssignBoardModal';
 import { BoardNotificationSettingsCard } from '@/components/zet/BoardNotificationSettingsCard';
+import { CloudReadinessCard } from '@/components/zet/CloudReadinessCard';
+import { isMandateCurrentlyActive } from '@/lib/leadership-seed';
 import {
   ZONE_BOARD_PORTFOLIOS,
   getZoneBoardPortfolioMeta,
@@ -43,9 +45,19 @@ import type { BoardInvitation, ZoneBoardRole } from '@/types/communio';
 export function ZoneBoardDashboardView() {
   const { isZET } = usePermissions();
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
   const boardInvitations = useCommunioStore((s) => s.boardInvitations);
   const rescindBoardInvitation = useCommunioStore((s) => s.rescindBoardInvitation);
   const relieveBoardMember = useCommunioStore((s) => s.relieveBoardMember);
+
+  const activeZetCoupleName =
+    ecclesialMandates.find(
+      (m) => m.position === 'zet_couple' && isMandateCurrentlyActive(m)
+    )?.leaderDisplayName || 'Jonathan ❤️ Eden Catalla';
+  const activeZetPriestName =
+    ecclesialMandates.find(
+      (m) => m.position === 'zet_priest' && isMandateCurrentlyActive(m)
+    )?.leaderDisplayName || 'Fr. Edgar Moron';
 
   const [assignRole, setAssignRole] = useState<ZoneBoardRole | null>(null);
   const [feedbackBanner, setFeedbackBanner] = useState<{
@@ -124,10 +136,10 @@ export function ZoneBoardDashboardView() {
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CB333B]/30 bg-[#CB333B]/[0.06] px-3 py-1 font-semibold text-[#CB333B]">
-                👑 ZET Coordinator Couple: Jonathan ❤️ Eden
+                👑 ZET Coordinator Couple: {activeZetCoupleName}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00A3AD]/30 bg-[#00A3AD]/[0.06] px-3 py-1 font-semibold text-[#006b73]">
-                ⛪ ZET Ecclesial Priest: Fr. Chito
+                ⛪ ZET Ecclesial Priest: {activeZetPriestName}
               </span>
             </div>
           </div>
@@ -471,6 +483,9 @@ export function ZoneBoardDashboardView() {
           </CardContent>
         </Card>
       )}
+
+      {/* Real-World Readiness & Cloud Sync Status (ZET Only) */}
+      <CloudReadinessCard />
 
       {/* Tailorable Multi-Channel Notification Preferences for All ZET Board Members */}
       <BoardNotificationSettingsCard />

@@ -98,17 +98,16 @@ export async function POST(request: Request) {
       }
     }
 
-    // 3. Direct portal access without forcing a profile registration wizard.
-    //    If MASTER_ZET_EMAIL is not yet configured in Vercel env vars, allow
-    //    initial super-admin preview access; otherwise grant standard member role.
-    const isPreviewUnconfigured = !masterZetEmail;
+    // 3. Roster-gated member sign-in check:
+    //    Client /login enforces approved roster membership and mandate-based roles
+    //    for all non-env logins so unrecognized users cannot enter unvetted.
     return NextResponse.json({
       ok: true,
-      isMasterZet: isPreviewUnconfigured,
+      isMasterZet: false,
       isNewAccount: false,
-      role: isPreviewUnconfigured ? 'zet_couple' : 'encountered_member',
+      role: 'encountered_member',
       email,
-      profileId: isPreviewUnconfigured ? 'cp-master-zet' : `member-${email}`,
+      profileId: `member-${email}`,
     });
   } catch {
     return NextResponse.json(

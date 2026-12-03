@@ -30,7 +30,7 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { getDefaultRouteForRole } from '@/lib/rbac';
-import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
+import { isMasterZetEmail, resolvePortalRoleForProfile } from '@/lib/auth-security';
 import { formatWeekendName, fuzzyMatch } from '@/lib/utils';
 import type { CommunityProfile, UserRole } from '@/types/communio';
 
@@ -40,6 +40,8 @@ export default function LoginPage() {
   const setAuthenticatedSession = useCommunioStore((s) => s.setAuthenticatedSession);
   const verifyLocalRegisteredAccount = useCommunioStore((s) => s.verifyLocalRegisteredAccount);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
+  const weekendTeams = useCommunioStore((s) => s.weekendTeams);
   const registeredAccounts = useCommunioStore((s) => s.registeredAccounts);
   const claimAndRegisterExistingProfile = useCommunioStore(
     (s) => s.claimAndRegisterExistingProfile
@@ -168,13 +170,21 @@ export default function LoginPage() {
           ? profileEmail.trim().toLowerCase()
           : `${matchedProfile.id}@wwmedop.local`;
       } else if (!matchedProfile) {
-        matchedProfile =
-          communityProfiles.find(
-            (p) =>
-              p.husbandEmail?.toLowerCase() === resolvedEmail ||
-              p.wifeEmail?.toLowerCase() === resolvedEmail ||
-              p.clergyEmail?.toLowerCase() === resolvedEmail
-          ) ?? null;
+        if (isMasterZetEmail(resolvedEmail)) {
+          matchedProfile =
+            communityProfiles.find((p) => p.id === 'cp-master-zet') ?? null;
+        }
+        if (!matchedProfile) {
+          matchedProfile =
+            communityProfiles.find(
+              (p) =>
+                p.husbandEmail?.toLowerCase() === resolvedEmail ||
+                p.wifeEmail?.toLowerCase() === resolvedEmail ||
+                p.clergyEmail?.toLowerCase() === resolvedEmail ||
+                p.personalCalendarEmail?.toLowerCase() === resolvedEmail ||
+                p.survivingSpouseEmail?.toLowerCase() === resolvedEmail
+            ) ?? null;
+        }
       }
 
       const response = await fetch('/api/auth/login', {
@@ -197,7 +207,18 @@ export default function LoginPage() {
         return;
       }
 
-      // If this matches a locally registered account, verify its saved password first
+      // 1. Master ZET always receives direct super-admin access
+      if (data.isMasterZet) {
+        setAuthenticatedSession({
+          email: data.email ?? resolvedEmail,
+          role: 'zet_couple',
+          profileId: 'cp-master-zet',
+        });
+        router.push(getDefaultRouteForRole('zet_couple'));
+        return;
+      }
+
+      // 2. If this matches a locally registered account, verify hashed password & approval status
       const localCheck = verifyLocalRegisteredAccount(resolvedEmail, password);
       if (localCheck.found) {
         if (!localCheck.ok) {
@@ -208,14 +229,39 @@ export default function LoginPage() {
         return;
       }
 
-      const resolvedRole: UserRole =
-        !data.isMasterZet && matchedProfile?.activeBoardRole
-          ? getZoneBoardPortfolioMeta(matchedProfile.activeBoardRole).mappedPortalRole
-          : data.role ?? 'zet_couple';
+      // 3. Roster Gate: Block users who are NOT yet in the WWME DOP Community Roster
+      if (!matchedProfile) {
+        setError(
+          'We could not find your email or name in the WWME Diocese of Parañaque Community Roster. If you are an encountered couple, priest, or religious not yet listed, please switch to the "Register" tab above to submit your profile for verification.'
+        );
+        return;
+      }
+
+      // 4. Approval Gate: Block profiles pending ZET / Continuity verification
+      if (matchedProfile.approvalStatus === 'pending_review') {
+        setError(
+          `Your profile (${matchedProfile.displayName}) is currently pending verification by our Continuity Pillar & ZET. We will notify you by email once your profile is approved and live.`
+        );
+        return;
+      }
+
+      if (matchedProfile.approvalStatus === 'rejected') {
+        setError(
+          'Your registration could not be verified at this time. Please reach out to the WWME DOP Secretariat or ZET for assistance.'
+        );
+        return;
+      }
+
+      // 5. Resolve exact role from mandates (preserving ZET access for cp-master-zet & ZET Priest)
+      const resolvedRole = resolvePortalRoleForProfile(
+        matchedProfile,
+        ecclesialMandates,
+        weekendTeams
+      );
       setAuthenticatedSession({
         email: data.email ?? resolvedEmail,
         role: resolvedRole,
-        profileId: matchedProfile?.id ?? data.profileId ?? 'cp-master-zet',
+        profileId: matchedProfile.id,
       });
 
       router.push(getDefaultRouteForRole(resolvedRole));
