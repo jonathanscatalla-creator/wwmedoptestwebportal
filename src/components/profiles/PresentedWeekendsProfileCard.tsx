@@ -57,7 +57,7 @@ export function PresentedWeekendsProfileCard() {
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
   const weekendRosters = useCommunioStore((s) => s.weekendRosters);
   const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
-  const createWeekend = useCommunioStore((s) => s.createWeekend);
+  const createManagedWeekend = useCommunioStore((s) => s.createManagedWeekend);
   const submitPillarProposal = useCommunioStore((s) => s.submitPillarProposal);
 
   const myProfile =
@@ -213,15 +213,14 @@ export function PresentedWeekendsProfileCard() {
     }
 
     if (isBoardOrZet) {
-      const nextBatch = Math.max(0, ...weekends.map((w) => w.batchNumber || 0)) + 1;
-      const newId = createWeekend({
-        batchNumber: nextBatch,
+      const newId = createManagedWeekend({
         title: wkTitle,
+        format: 'Live-in 3-Day',
         startDate: newStartDate,
         endDate: end,
         venueName: venue,
         venueAddress: venue,
-        status: 'completed',
+        sheetStatus: 'Completed',
       });
       if (newId) {
         updateTeamAssignment(newId, selectedRole, myDisplayName, myPhone);
