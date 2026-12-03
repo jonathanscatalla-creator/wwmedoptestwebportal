@@ -39,6 +39,7 @@ export default function LoginPage() {
   const setAuthenticatedSession = useCommunioStore((s) => s.setAuthenticatedSession);
   const verifyLocalRegisteredAccount = useCommunioStore((s) => s.verifyLocalRegisteredAccount);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const registeredAccounts = useCommunioStore((s) => s.registeredAccounts);
   const claimAndRegisterExistingProfile = useCommunioStore(
     (s) => s.claimAndRegisterExistingProfile
   );
@@ -63,6 +64,16 @@ export default function LoginPage() {
   const [claimConfirmPassword, setClaimConfirmPassword] = useState('');
   const [claimConsent, setClaimConsent] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
+
+  const isProfileAlreadyRegistered = (p: CommunityProfile): boolean => {
+    if (p.isClaimed || Boolean(p.claimedAt) || p.id === 'cp-master-zet') return true;
+    const emails = [p.husbandEmail, p.wifeEmail, p.clergyEmail]
+      .filter(Boolean)
+      .map((e) => e!.trim().toLowerCase());
+    return registeredAccounts.some(
+      (a) => a.profileId === p.id || emails.includes(a.email.trim().toLowerCase())
+    );
+  };
 
   const normalizeQuery = (raw: string) =>
     raw
@@ -515,8 +526,14 @@ export default function LoginPage() {
                               {p.homeParish ? ` • ${p.homeParish}` : ''}
                             </p>
                           </div>
-                          <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#00A3AD]/10 px-2.5 py-1 text-[11px] font-semibold text-[#007a82]">
-                            Review Info
+                          <span
+                            className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                              isProfileAlreadyRegistered(p)
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-[#00A3AD]/10 text-[#007a82]'
+                            }`}
+                          >
+                            {isProfileAlreadyRegistered(p) ? 'Already Registered' : 'Review Info'}
                             <ArrowRight className="h-3 w-3" />
                           </span>
                         </button>
@@ -541,12 +558,26 @@ export default function LoginPage() {
               </div>
             )}
 
-            {/* Step 2: Present Existing Directory Info & Ask if They Want to Claim It */}
+            {/* Step 2: Present Existing Directory Info & Check if Already Registered */}
             {selectedProfile && (
-              <div className="rounded-2xl border border-[#00A3AD]/40 bg-[#00A3AD]/[0.04] p-4 space-y-3">
+              <div
+                className={`rounded-2xl border p-4 space-y-3 ${
+                  isProfileAlreadyRegistered(selectedProfile)
+                    ? 'border-emerald-300 bg-emerald-50/40'
+                    : 'border-[#00A3AD]/40 bg-[#00A3AD]/[0.04]'
+                }`}
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <Badge variant="teal">Found in WWME DOP Master Directory</Badge>
+                    <Badge
+                      variant={
+                        isProfileAlreadyRegistered(selectedProfile) ? 'emerald' : 'teal'
+                      }
+                    >
+                      {isProfileAlreadyRegistered(selectedProfile)
+                        ? 'Already Registered on WWME DOP Portal'
+                        : 'Found in WWME DOP Master Directory'}
+                    </Badge>
                     <h3 className="mt-1.5 font-heading text-base font-semibold text-[#53565A]">
                       {selectedProfile.displayName}
                     </h3>
@@ -671,7 +702,32 @@ export default function LoginPage() {
                   </p>
                 </div>
 
-                {!wantsToClaim ? (
+                {isProfileAlreadyRegistered(selectedProfile) ? (
+                  <div className="rounded-xl border border-emerald-200 bg-white p-3.5 space-y-2.5">
+                    <div className="flex items-start gap-2 text-xs text-emerald-900">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <p className="leading-relaxed">
+                        <strong>You already have a registered profile!</strong> Good news,{' '}
+                        <strong>{selectedProfile.displayName}</strong> — your account is already active on the WWME DOP Web Portal. Please sign in instead of registering again.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      className="w-full"
+                      onClick={() => {
+                        setSelectedSignInProfile(selectedProfile);
+                        setLoginIdentifier(selectedProfile.displayName);
+                        setShowSignInSuggestions(false);
+                        setMode('signin');
+                        setError(null);
+                      }}
+                    >
+                      <LogIn className="h-4 w-4" />
+                      Sign In as {selectedProfile.displayName}
+                    </Button>
+                  </div>
+                ) : !wantsToClaim ? (
                   <div className="space-y-2 pt-1">
                     <p className="text-xs font-semibold text-[#53565A]">
                       Is this you? Would you like to claim this information as you register?

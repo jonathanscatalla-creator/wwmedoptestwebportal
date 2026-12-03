@@ -44,6 +44,8 @@ function PublicRegisterContent() {
 
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const registerNewMember = useCommunioStore((s) => s.registerNewMember);
+  const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const registeredAccounts = useCommunioStore((s) => s.registeredAccounts);
 
   const [entityType, setEntityType] = useState<ProfileEntityType>('couple');
   const [email, setEmail] = useState(prefillEmail);
@@ -102,9 +104,79 @@ function PublicRegisterContent() {
   const [error, setError] = useState<string | null>(null);
   const [submittedName, setSubmittedName] = useState<string | null>(null);
 
+  const normStr = (raw: string) =>
+    raw
+      .replace(/[❤️♥❤&+]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+
+  const findExistingRegisteredProfile = (candidateEmail: string, candidateName: string) => {
+    const cleanEmail = candidateEmail.trim().toLowerCase();
+    const cleanName = normStr(candidateName);
+
+    return communityProfiles.find((p) => {
+      if (p.approvalStatus === 'rejected') return false;
+      const emails = [p.husbandEmail, p.wifeEmail, p.clergyEmail]
+        .filter(Boolean)
+        .map((e) => e!.trim().toLowerCase());
+      const alreadyRegistered =
+        p.isClaimed ||
+        Boolean(p.claimedAt) ||
+        p.id === 'cp-master-zet' ||
+        registeredAccounts.some((a) => a.profileId === p.id || emails.includes(a.email.toLowerCase()));
+      if (!alreadyRegistered) return false;
+
+      if (cleanEmail && emails.includes(cleanEmail)) return true;
+      if (cleanName.length >= 4) {
+        const pNorm = normStr(p.displayName);
+        if (pNorm === cleanName) return true;
+        const pCoupleNick = normStr(
+          [p.husbandNickname || p.husbandFirstName, p.wifeNickname || p.wifeFirstName]
+            .filter(Boolean)
+            .join(' ')
+        );
+        if (pCoupleNick.length >= 4 && (cleanName.includes(pCoupleNick) || pCoupleNick.includes(cleanName))) {
+          return true;
+        }
+      }
+      return false;
+    });
+  };
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    const isCouple = entityType === 'couple';
+    const hNick = husbandNick.trim() || husbandFirst.trim();
+    const wNick = wifeNick.trim() || wifeFirst.trim();
+    const displayName = isCouple
+      ? formatCoupleDisplayName({
+          husbandFirstName: husbandFirst,
+          husbandNickname: hNick,
+          husbandLastName: husbandLast,
+          wifeFirstName: wifeFirst,
+          wifeNickname: wNick,
+          wifeLastName: wifeLast,
+        })
+      : formatClergyDisplayName({
+          religiousTitle,
+          clergyFirstName,
+          clergyLastName,
+          religiousOrder:
+            religiousOrder && !religiousOrder.toLowerCase().includes('diocesan')
+              ? religiousOrder.split(' ')[0]
+              : '',
+        });
+
+    const existingRegistered = findExistingRegisteredProfile(email, displayName);
+    if (existingRegistered) {
+      setError(
+        `Good news — you already have a registered profile (${existingRegistered.displayName}) on the WWME DOP Web Portal! Please go to the Sign In page instead of registering again.`
+      );
+      return;
+    }
 
     if (password.length < 8) {
       setError('Password must be at least 8 characters long.');
@@ -133,28 +205,6 @@ function PublicRegisterContent() {
       setError('Please enter a valid mobile number with country code.');
       return;
     }
-
-    const isCouple = entityType === 'couple';
-    const hNick = husbandNick.trim() || husbandFirst.trim();
-    const wNick = wifeNick.trim() || wifeFirst.trim();
-    const displayName = isCouple
-      ? formatCoupleDisplayName({
-          husbandFirstName: husbandFirst,
-          husbandNickname: hNick,
-          husbandLastName: husbandLast,
-          wifeFirstName: wifeFirst,
-          wifeNickname: wNick,
-          wifeLastName: wifeLast,
-        })
-      : formatClergyDisplayName({
-          religiousTitle,
-          clergyFirstName,
-          clergyLastName,
-          religiousOrder:
-            religiousOrder && !religiousOrder.toLowerCase().includes('diocesan')
-              ? religiousOrder.split(' ')[0]
-              : '',
-        });
 
     const combinedClergyFullName = [clergyFirstName.trim(), clergyLastName.trim()]
       .filter(Boolean)
