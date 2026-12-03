@@ -148,6 +148,8 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
         heading: 'Pillar 2: Teams',
         items: [
           { key: 'teams', href: '/teams', label: 'Teams Dashboard', shortLabel: 'Teams', icon: Users },
+          { key: 'teams_deeper', href: '/teams/deeper', label: 'National Deeper Hub', shortLabel: 'Deeper', icon: Award },
+          { key: 'teams_pre_teams', href: '/teams/pre-teams', label: 'Pre-Team Gatekeeper', shortLabel: 'Pre-Teams', icon: ClipboardCheck },
           { key: 'library', href: '/library', label: 'Talk Outlines Library', shortLabel: 'Outlines', icon: BookOpen },
           { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },

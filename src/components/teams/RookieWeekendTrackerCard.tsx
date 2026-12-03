@@ -49,6 +49,7 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
   const updateRookieWeekendRecord = useCommunioStore((s) => s.updateRookieWeekendRecord);
   const weekends = useCommunioStore((s) => s.weekends);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
+  const weekendRosters = useCommunioStore((s) => s.weekendRosters);
 
   const [showForm, setShowForm] = useState(false);
   const [presentingCoupleName, setPresentingCoupleName] = useState('');
@@ -66,39 +67,60 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   // Recency & Workshopping Governance Alerts
+  // Unifies couple names ("Jay❤️Ana" & "Jay❤️Ana Mangussad" -> "jay ana") across ALL sources
   const recencyAlerts = useMemo(() => {
     const now = Date.now();
+    const coupleKey = (raw: string) => {
+      const tokens = raw
+        .replace(/[❤️♥❤&+]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase()
+        .split(' ')
+        .filter(Boolean);
+      return tokens.slice(0, 2).join(' ');
+    };
+
     const lastPresentedByCouple = new Map<string, { date: string; name: string }>();
 
-    for (const r of rookieWeekendRecords) {
-      const key = r.presentingCoupleName.trim().toLowerCase();
+    const recordDate = (name: string, date: string) => {
+      if (!name.trim() || !date) return;
+      const key = coupleKey(name);
+      if (!key) return;
       const prev = lastPresentedByCouple.get(key);
-      if (!prev || r.presentedAt > prev.date) {
+      if (!prev || date > prev.date) {
         lastPresentedByCouple.set(key, {
-          date: r.presentedAt,
-          name: r.presentingCoupleName,
+          date,
+          name: name.length >= (prev?.name.length ?? 0) ? name : prev!.name,
         });
       }
+    };
+
+    for (const r of rookieWeekendRecords) {
+      recordDate(r.presentingCoupleName, r.presentedAt);
     }
 
     for (const wt of weekendTeams) {
-      if (!wt.coupleOrPriestName.trim()) continue;
       const w = weekends.find((wk) => wk.id === wt.weekendId);
-      if (!w) continue;
-      const key = wt.coupleOrPriestName.trim().toLowerCase();
-      const prev = lastPresentedByCouple.get(key);
-      if (!prev || w.startDate > prev.date) {
-        lastPresentedByCouple.set(key, {
-          date: w.startDate,
-          name: wt.coupleOrPriestName,
-        });
+      if (w) recordDate(wt.coupleOrPriestName, w.startDate);
+    }
+
+    for (const wr of weekendRosters) {
+      if (
+        wr.role === 'Presenting Couple' ||
+        wr.role === 'Team Couple' ||
+        wr.role === 'Team Priest' ||
+        wr.role === 'Head Couple'
+      ) {
+        const w = weekends.find((wk) => wk.id === wr.weekendId);
+        if (w) recordDate(wr.participantName, w.startDate);
       }
     }
 
     const alerts: { coupleName: string; monthsSince: number; level: 'warn_12' | 'redeeper_24'; lastDate: string }[] = [];
     for (const { date, name } of lastPresentedByCouple.values()) {
       const ts = new Date(date).getTime();
-      if (Number.isNaN(ts)) continue;
+      if (Number.isNaN(ts) || ts > now) continue;
       const months = Math.floor((now - ts) / (1000 * 60 * 60 * 24 * 30.4375));
       if (months >= 24) {
         alerts.push({ coupleName: name, monthsSince: months, level: 'redeeper_24', lastDate: date });
@@ -107,7 +129,7 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
       }
     }
     return alerts.sort((a, b) => b.monthsSince - a.monthsSince);
-  }, [rookieWeekendRecords, weekendTeams, weekends]);
+  }, [rookieWeekendRecords, weekendTeams, weekendRosters, weekends]);
 
   // Detect duplicate workshoppers across Sets 1-3 for the same couple
   const duplicateWorkshopperCouples = useMemo(() => {

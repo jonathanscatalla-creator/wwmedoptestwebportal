@@ -28,6 +28,7 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { PresentingAffirmationCard } from '@/components/profiles/PresentingAffirmationCard';
 import { PresentedWeekendsProfileCard } from '@/components/profiles/PresentedWeekendsProfileCard';
+import { DeeperFormationMilestoneCard } from '@/components/profiles/DeeperFormationMilestoneCard';
 import { ReportSpousalPassingModal } from '@/components/profiles/ReportSpousalPassingModal';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -961,6 +962,9 @@ export default function MyProfileSelfServicePage() {
 
       {/* Add / Review Weekends Presented (with Archive Matching & ZET/Board Verification) */}
       <PresentedWeekendsProfileCard />
+
+      {/* National Deeper Weekend Formation Milestone Card */}
+      <DeeperFormationMilestoneCard profile={activeProfile} />
 
       {/* Sacramental Witness & Presenting Team Affirmation Card */}
       <PresentingAffirmationCard />

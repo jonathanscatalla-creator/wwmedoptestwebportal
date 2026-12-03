@@ -626,12 +626,63 @@ export interface CommunityProfile {
   survivingSpousePhone?: string;
   survivingSpouseEmail?: string;
 
+  // National Deeper Weekend Formation Attributes (Migration 018 — NET Authority)
+  deeperWeekendDate?: string;
+  deeperWeekendBatchLabel?: string;
+  deeperVenue?: string;
+  deeperPresentingCouple?: string;
+  deeperPresentingPriest?: string;
+  preTeamStatus?: PreTeamStage;
+
   // Personal Calendar Sync Preferences
   preferredCalendarProvider?: PersonalCalendarProvider;
   personalCalendarEmail?: string;
 
   createdByRole?: UserRole;
   updatedAt: string;
+}
+
+export type PreTeamStage =
+  | 'discerned'
+  | 'kickoff_1_completed'
+  | 'kickoff_2_completed'
+  | 'endorsed_to_net'
+  | 'deeper_completed'
+  | 're_deeper_required';
+
+export interface DeeperWeekendRecord {
+  id: string;
+  tier: 'national_net';
+  batchLabel: string;
+  startDate: string;
+  endDate: string;
+  venueName: string;
+  venueAddress?: string;
+  presentingCoupleName: string;
+  presentingPriestName: string;
+  endorsingNetLabel: string;
+  hostZone: string;
+  totalCandidateCouples: number;
+  totalCandidatePriests: number;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DeeperWeekendParticipant {
+  id: string;
+  deeperWeekendId: string;
+  profileId?: string;
+  participantName: string;
+  participantType: 'couple' | 'priest_religious';
+  sponsoringZone: string;
+  discernmentVerified: boolean;
+  kickoff1Attended: boolean;
+  kickoff2Attended: boolean;
+  endorsedByZet: boolean;
+  attendanceStatus: 'registered' | 'attended_commissioned' | 'did_not_finish';
+  assignedWorkshopperCouple?: string;
+  createdAt: string;
 }
 
 export type ConjugalMaritalStatus = 'active_married' | 'widowed' | 'separated';

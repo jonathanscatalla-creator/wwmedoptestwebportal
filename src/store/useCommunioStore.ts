@@ -84,6 +84,8 @@ import {
 import { SEED_LIBRARY_DOCUMENTS } from '@/lib/library-seed';
 import type {
   CandidatePrayerMatch,
+  DeeperWeekendParticipant,
+  DeeperWeekendRecord,
   EcclesialLevel,
   EcclesialMandate,
   EcclesialPositionType,
@@ -551,6 +553,32 @@ interface CommunioState {
     }
   ) => { ok: boolean; formattedName?: string };
   resolvePastoralCareAlert: (alertId: string) => void;
+
+  // National Deeper Weekend Registry & Pre-Team Formation Gateway (Migration 018)
+  deeperWeekends: DeeperWeekendRecord[];
+  deeperWeekendParticipants: DeeperWeekendParticipant[];
+  createDeeperWeekend: (
+    payload: Omit<
+      DeeperWeekendRecord,
+      'id' | 'tier' | 'totalCandidateCouples' | 'totalCandidatePriests' | 'createdAt' | 'updatedAt'
+    >
+  ) => string;
+  addDeeperWeekendParticipant: (
+    payload: Omit<DeeperWeekendParticipant, 'id' | 'attendanceStatus' | 'createdAt'>
+  ) => void;
+  updateDeeperParticipantChecklist: (
+    participantId: string,
+    patch: Partial<
+      Pick<
+        DeeperWeekendParticipant,
+        'discernmentVerified' | 'kickoff1Attended' | 'kickoff2Attended' | 'endorsedByZet' | 'assignedWorkshopperCouple'
+      >
+    >
+  ) => void;
+  commissionDeeperParticipant: (
+    participantId: string,
+    assignedWorkshopperCouple?: string
+  ) => void;
 
   // Pre-Weekend Orchestration Engine
   preWeekendTasks: PreWeekendTask[];
@@ -3999,6 +4027,155 @@ export const useCommunioStore = create<CommunioState>()(
           ),
         })),
 
+      // National Deeper Weekend Registry & Pre-Team Formation Gateway (Migration 018)
+      deeperWeekends: [],
+      deeperWeekendParticipants: [],
+      createDeeperWeekend: (payload) => {
+        const id = `deeper-${Date.now()}`;
+        const nowIso = new Date().toISOString();
+        set((state) => ({
+          deeperWeekends: [
+            {
+              ...payload,
+              id,
+              tier: 'national_net',
+              totalCandidateCouples: 0,
+              totalCandidatePriests: 0,
+              createdAt: nowIso,
+              updatedAt: nowIso,
+            },
+            ...state.deeperWeekends,
+          ],
+        }));
+        return id;
+      },
+      addDeeperWeekendParticipant: (payload) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const alreadyExists = state.deeperWeekendParticipants.some(
+            (p) =>
+              p.deeperWeekendId === payload.deeperWeekendId &&
+              p.participantName.trim().toLowerCase() === payload.participantName.trim().toLowerCase()
+          );
+          if (alreadyExists) return state;
+
+          const created: DeeperWeekendParticipant = {
+            ...payload,
+            id: `dp-${Date.now()}`,
+            attendanceStatus: 'registered',
+            createdAt: nowIso,
+          };
+          const nextParticipants = [created, ...state.deeperWeekendParticipants];
+          const nextDeeperWeekends = state.deeperWeekends.map((dw) => {
+            if (dw.id !== payload.deeperWeekendId) return dw;
+            const list = nextParticipants.filter((p) => p.deeperWeekendId === dw.id);
+            return {
+              ...dw,
+              totalCandidateCouples: list.filter((p) => p.participantType === 'couple').length,
+              totalCandidatePriests: list.filter((p) => p.participantType === 'priest_religious').length,
+              updatedAt: nowIso,
+            };
+          });
+          return {
+            deeperWeekendParticipants: nextParticipants,
+            deeperWeekends: nextDeeperWeekends,
+          };
+        }),
+      updateDeeperParticipantChecklist: (participantId, patch) =>
+        set((state) => ({
+          deeperWeekendParticipants: state.deeperWeekendParticipants.map((p) =>
+            p.id === participantId ? { ...p, ...patch } : p
+          ),
+        })),
+      commissionDeeperParticipant: (participantId, assignedWorkshopperCouple) =>
+        set((state) => {
+          const participant = state.deeperWeekendParticipants.find((p) => p.id === participantId);
+          if (!participant) return state;
+          const dw = state.deeperWeekends.find((w) => w.id === participant.deeperWeekendId);
+          const nowIso = new Date().toISOString();
+
+          const nextParticipants = state.deeperWeekendParticipants.map((p) =>
+            p.id === participantId
+              ? {
+                  ...p,
+                  attendanceStatus: 'attended_commissioned' as const,
+                  assignedWorkshopperCouple:
+                    assignedWorkshopperCouple?.trim() || p.assignedWorkshopperCouple,
+                }
+              : p
+          );
+
+          // 1. Automatically update CommunityProfile Deeper milestone attributes
+          const normName = participant.participantName.trim().toLowerCase();
+          const nextProfiles = state.communityProfiles.map((prof) => {
+            const matched =
+              (participant.profileId && prof.id === participant.profileId) ||
+              prof.displayName.trim().toLowerCase() === normName;
+            if (!matched || !dw) return prof;
+            return {
+              ...prof,
+              deeperWeekendDate: dw.endDate,
+              deeperWeekendBatchLabel: dw.batchLabel,
+              deeperVenue: dw.venueName,
+              deeperPresentingCouple: dw.presentingCoupleName,
+              deeperPresentingPriest: dw.presentingPriestName,
+              preTeamStatus: 'deeper_completed' as const,
+              updatedAt: nowIso,
+            };
+          });
+
+          // 2. Automated Post-Deeper Workshopping Handshake: unlock Set 1 Workshopping in Pillar 2
+          const existingManifest = state.presentingTeamsManifest.find(
+            (m) =>
+              (participant.profileId && m.profileId === participant.profileId) ||
+              m.displayName.trim().toLowerCase() === normName
+          );
+          const nextManifest = existingManifest
+            ? state.presentingTeamsManifest.map((m) =>
+                m.id === existingManifest.id
+                  ? {
+                      ...m,
+                      status: 'writing_set_1' as const,
+                      currentSetWriting: 'set_1' as const,
+                      deeperWeekendDate: dw?.endDate ?? m.deeperWeekendDate,
+                      deeperWeekendVenue: dw?.venueName ?? m.deeperWeekendVenue,
+                      assignedWorkshopperCouple:
+                        assignedWorkshopperCouple?.trim() || m.assignedWorkshopperCouple,
+                      updatedAt: nowIso,
+                    }
+                  : m
+              )
+            : [
+                {
+                  id: `pt-deeper-${Date.now()}`,
+                  profileId: participant.profileId,
+                  displayName: participant.participantName,
+                  entityType:
+                    participant.participantType === 'priest_religious'
+                      ? ('priest' as const)
+                      : ('couple' as const),
+                  homeParish: participant.sponsoringZone || 'Diocese of Parañaque',
+                  status: 'writing_set_1' as const,
+                  deeperWeekendDate: dw?.endDate,
+                  deeperWeekendVenue: dw?.venueName,
+                  assignedWorkshopperCouple: assignedWorkshopperCouple?.trim() || undefined,
+                  currentSetWriting: 'set_1' as const,
+                  talksCompletedCount: 0,
+                  notes: dw
+                    ? `Commissioned at ${dw.batchLabel} (${dw.venueName}) under ${dw.presentingCoupleName} & ${dw.presentingPriestName}. Ready for Set 1 Workshopping.`
+                    : 'Commissioned at National Deeper Weekend. Ready for Set 1 Workshopping.',
+                  updatedAt: nowIso,
+                },
+                ...state.presentingTeamsManifest,
+              ];
+
+          return {
+            deeperWeekendParticipants: nextParticipants,
+            communityProfiles: nextProfiles,
+            presentingTeamsManifest: nextManifest,
+          };
+        }),
+
       resetDemoData: () =>
         set({
           isAuthenticated: false,
@@ -4046,6 +4223,8 @@ export const useCommunioStore = create<CommunioState>()(
           postWeekendBridging: SEED_POST_WEEKEND_BRIDGING,
           satelliteUnits: SEED_SATELLITE_UNITS,
           pastoralCareAlerts: [],
+          deeperWeekends: [],
+          deeperWeekendParticipants: [],
         }),
     }),
     {
@@ -4098,6 +4277,10 @@ export const useCommunioStore = create<CommunioState>()(
         );
         const mergedMandates = [...currentState.ecclesialMandates, ...customMandates];
 
+        // Purge retired fictional placeholder Rookie & Bridging IDs while preserving all real user entries
+        const retiredPlaceholderRookieIds = new Set(['rookie-1', 'rookie-2', 'rookie-3', 'rookie-4']);
+        const retiredPlaceholderBridgeIds = new Set(['bridge-1', 'bridge-2']);
+
         return {
           ...currentState,
           ...persisted,
@@ -4107,22 +4290,23 @@ export const useCommunioStore = create<CommunioState>()(
           communityProfiles: mergedProfiles,
           weekendRosters: mergedRosters,
           ecclesialMandates: mergedMandates,
-          rookieWeekendRecords:
-            persisted.rookieWeekendRecords && persisted.rookieWeekendRecords.length > 0
-              ? persisted.rookieWeekendRecords
-              : currentState.rookieWeekendRecords,
+          rookieWeekendRecords: (persisted.rookieWeekendRecords ?? []).filter(
+            (r) => !retiredPlaceholderRookieIds.has(r.id)
+          ),
           candidatePrayerMatches:
             persisted.candidatePrayerMatches ?? currentState.candidatePrayerMatches,
-          postWeekendBridging:
-            persisted.postWeekendBridging && persisted.postWeekendBridging.length > 0
-              ? persisted.postWeekendBridging
-              : currentState.postWeekendBridging,
+          postWeekendBridging: (persisted.postWeekendBridging ?? []).filter(
+            (b) => !retiredPlaceholderBridgeIds.has(b.id)
+          ),
           satelliteUnits:
             persisted.satelliteUnits && persisted.satelliteUnits.length > 0
               ? persisted.satelliteUnits
               : currentState.satelliteUnits,
           pastoralCareAlerts:
             persisted.pastoralCareAlerts ?? currentState.pastoralCareAlerts,
+          deeperWeekends: persisted.deeperWeekends ?? currentState.deeperWeekends,
+          deeperWeekendParticipants:
+            persisted.deeperWeekendParticipants ?? currentState.deeperWeekendParticipants,
         };
       },
     }

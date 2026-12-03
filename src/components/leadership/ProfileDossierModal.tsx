@@ -18,6 +18,7 @@ import {
 } from '@/lib/leadership-seed';
 import { EcclesialMandateModal } from '@/components/leadership/EcclesialMandateModal';
 import { ReportSpousalPassingModal } from '@/components/profiles/ReportSpousalPassingModal';
+import { DeeperFormationMilestoneCard } from '@/components/profiles/DeeperFormationMilestoneCard';
 import { formatProfileDirectoryName } from '@/lib/utils';
 import type { CommunityProfile, EcclesialMandate } from '@/types/communio';
 
@@ -292,6 +293,10 @@ export function ProfileDossierModal({
                 })}
               </div>
             )}
+
+            <div className="mt-4">
+              <DeeperFormationMilestoneCard profile={profile} />
+            </div>
           </div>
         </div>
       </div>
