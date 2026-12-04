@@ -7,8 +7,10 @@ import {
   getFullProfiles,
   isPortalStorageConfigured,
   readPortalState,
+  writePortalState,
 } from '@/lib/server/portal-state-store';
 import {
+  hashAccountPassword,
   isMasterZetEmail,
   resolvePortalRoleForProfile,
   verifyAccountPassword,
@@ -81,9 +83,11 @@ export async function authenticateMember(input: {
   const masterZetPassword = process.env.MASTER_ZET_INITIAL_PASSWORD ?? '';
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const matchesMasterEmail =
+    Boolean(email) && (email === masterZetEmail || isMasterZetEmail(email));
 
-  if (masterZetEmail && (email === masterZetEmail || isMasterZetEmail(email))) {
-    if (masterZetPassword && safeStringEqual(password, masterZetPassword)) {
+  if (matchesMasterEmail && masterZetPassword) {
+    if (safeStringEqual(password, masterZetPassword)) {
       return succeed({ email, role: 'zet_couple', profileId: 'cp-master-zet', isMasterZet: true });
     }
     if (supabaseUrl && supabaseAnon) {
@@ -95,7 +99,7 @@ export async function authenticateMember(input: {
         return succeed({ email, role: 'zet_couple', profileId: 'cp-master-zet', isMasterZet: true });
       }
     }
-    if (email === masterZetEmail) {
+    if (masterZetEmail && email === masterZetEmail) {
       return fail('Incorrect password for the Master ZET super-admin account.');
     }
   }
@@ -108,9 +112,13 @@ export async function authenticateMember(input: {
     const accounts = getAccounts(state);
 
     let profile: CommunityProfile | undefined;
-    if (email) {
+    if (matchesMasterEmail) {
+      profile = profiles.find((p) => p.id === 'cp-master-zet');
+    }
+    if (!profile && email) {
       profile = profiles.find((p) => profileEmails(p).includes(email));
-    } else if (input.profileId) {
+    }
+    if (!profile && input.profileId) {
       profile = profiles.find((p) => p.id === input.profileId);
     }
 
@@ -168,6 +176,26 @@ export async function authenticateMember(input: {
           isMasterZet: role === 'zet_couple' || role === 'zet_priest',
         });
       }
+    }
+
+    // If Master ZET has no env password and no saved account yet, bootstrap their password securely on first login
+    if (matchesMasterEmail && !masterZetPassword && profile) {
+      const hashed = hashAccountPassword(email, password);
+      const nextState: Record<string, unknown> = {
+        ...(state ?? {}),
+        communityProfiles: profiles,
+        registeredAccounts: [
+          ...accounts,
+          { email, password: hashed, profileId: profile.id, role: 'zet_couple' },
+        ],
+      };
+      await writePortalState(nextState, email, envelope?.version ?? 0);
+      return succeed({
+        email,
+        role: 'zet_couple',
+        profileId: profile.id,
+        isMasterZet: true,
+      });
     }
 
     if (profile) {

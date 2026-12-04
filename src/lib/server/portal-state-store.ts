@@ -254,11 +254,34 @@ export function getFullProfiles(state: Record<string, unknown> | null): Communit
   const cloud = Array.isArray(state?.communityProfiles)
     ? (state!.communityProfiles as CommunityProfile[])
     : null;
-  if (!cloud) return FULL_DIRECTORY_PROFILES;
-  return cloud.map((p) => {
+  if (!cloud || cloud.length === 0) return FULL_DIRECTORY_PROFILES;
+
+  const deletedIds = new Set(
+    Array.isArray(state?.deletedProfileIds)
+      ? (state!.deletedProfileIds as string[])
+      : []
+  );
+
+  const cloudIds = new Set<string>();
+  const merged = cloud.map((p) => {
+    cloudIds.add(p.id);
     const seed = seedById.get(p.id);
-    return seed ? ({ ...seed, ...p } as CommunityProfile) : p;
+    if (!seed) return p;
+    const out: Record<string, unknown> = { ...seed };
+    for (const [k, v] of Object.entries(p)) {
+      if (v !== undefined && v !== null && v !== '') {
+        out[k] = v;
+      }
+    }
+    return out as unknown as CommunityProfile;
   });
+
+  for (const seed of FULL_DIRECTORY_PROFILES) {
+    if (!cloudIds.has(seed.id) && !deletedIds.has(seed.id)) {
+      merged.push(seed);
+    }
+  }
+  return merged;
 }
 
 export function getAccounts(state: Record<string, unknown> | null): AccountRecord[] {
