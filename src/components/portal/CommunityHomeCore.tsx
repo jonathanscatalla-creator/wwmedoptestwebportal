@@ -11,6 +11,7 @@ import {
   Copy,
   Heart,
   MapPin,
+  Maximize2,
   MessageCircleHeart,
   Pause,
   Play,
@@ -36,9 +37,14 @@ import {
   type DialogueVocation,
   type ReligiousDialogueAspect,
 } from '@/lib/dialogue-questions';
+import { NINETY_DAY_GUARANTEE_QUESTIONS } from '@/lib/ninety-day-guarantee';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { MissionCallToActionCard } from '@/components/portal/MissionCallToActionCard';
+import {
+  DialogueGeneratorModal,
+  type DialogueSourceTab,
+} from '@/components/portal/DialogueGeneratorModal';
 import { getDialectCopy, getLocalizedDialogueQuestion } from '@/lib/i18n/dialects';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import {
@@ -218,6 +224,9 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
   }, [weekends, communityEvents, myProfile?.entityType]);
 
   // 10/10 Dialogue Generator State
+  const [dqSourceTab, setDqSourceTab] = useState<DialogueSourceTab>('ninety_day');
+  const [ninetyDayIndex, setNinetyDayIndex] = useState<number>(0);
+  const [dqModalOpen, setDqModalOpen] = useState<boolean>(false);
   const [vocation, setVocation] = useState<DialogueVocation>(
     myProfile?.entityType === 'clergy_religious' ? 'religious' : 'couple'
   );
@@ -247,17 +256,29 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
     return () => window.clearInterval(id);
   }, [timerRunning, timerPhase]);
 
+  const ninetyDayNormalizedSet = useMemo(() => {
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    return new Set(NINETY_DAY_GUARANTEE_QUESTIONS.map((q) => norm(q.question)));
+  }, []);
+
   const filteredQuestions = useMemo(() => {
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     return DIALOGUE_QUESTIONS.filter((q) => {
       if (q.vocation !== vocation) return false;
       if (selectedAspect !== 'all' && q.aspect !== selectedAspect) return false;
+      if (ninetyDayNormalizedSet.has(norm(q.question))) return false;
       return true;
     });
-  }, [vocation, selectedAspect]);
+  }, [vocation, selectedAspect, ninetyDayNormalizedSet]);
 
   const activeQuestion =
     filteredQuestions[questionIndex % Math.max(1, filteredQuestions.length)] ??
     DIALOGUE_QUESTIONS[0];
+
+  const currentNinetyDay =
+    NINETY_DAY_GUARANTEE_QUESTIONS[ninetyDayIndex] ?? NINETY_DAY_GUARANTEE_QUESTIONS[0];
+
+  const localizedRandomQuestion = getLocalizedDialogueQuestion(activeQuestion, activeDialect);
 
   const handleVocationSwitch = (next: DialogueVocation) => {
     setVocation(next);
@@ -276,9 +297,11 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
 
   const handleCopyQuestion = async () => {
     try {
-      await navigator.clipboard.writeText(
-        `10/10 Daily Dialogue Question:\n"${activeQuestion.question}"`
-      );
+      const textToCopy =
+        dqSourceTab === 'ninety_day'
+          ? `Day ${currentNinetyDay.day} of 90 — "${currentNinetyDay.question}"`
+          : `10/10 Daily Dialogue Question:\n"${localizedRandomQuestion}"`;
+      await navigator.clipboard.writeText(textToCopy);
       setCopiedQuestion(true);
       setTimeout(() => setCopiedQuestion(false), 2000);
     } catch {
@@ -466,7 +489,7 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
         </Card>
         </div>
 
-        {/* RIGHT HALF: 10/10 Daily Dialogue Question Generator */}
+        {/* RIGHT HALF: 10/10 Daily Dialogue Question Generator — click box to open full-screen pop-up */}
         <div className="flex flex-col gap-3">
           <Card accentStrip="red" className="flex flex-col">
             <CardHeader className="py-3 sm:py-3.5">
@@ -475,112 +498,208 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                   <MessageCircleHeart className="h-4 w-4 text-[#CB333B] shrink-0" />
                   {dialectCopy.dqHeading}
                 </CardTitle>
-                <div className="inline-flex flex-wrap shrink-0 rounded-full border border-gray-200 bg-[#FAFAF8] p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => handleVocationSwitch('couple')}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 sm:px-3 py-1 text-[11px] font-semibold transition-colors ${
-                      vocation === 'couple'
-                        ? 'bg-[#CB333B] text-white shadow-xs'
-                        : 'text-[#53565A] hover:text-[#CB333B]'
-                    }`}
-                  >
-                    <Heart className="h-3 w-3" />
-                    Married Couple
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleVocationSwitch('religious')}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 sm:px-3 py-1 text-[11px] font-semibold transition-colors ${
-                      vocation === 'religious'
-                        ? 'bg-[#00A3AD] text-white shadow-xs'
-                        : 'text-[#53565A] hover:text-[#00A3AD]'
-                    }`}
-                  >
-                    <Church className="h-3 w-3" />
-                    {myProfile?.maritalStatus === 'widowed'
-                      ? '🕊️ Scripture / Personal Prayer'
-                      : 'Priest / Religious'}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setDqModalOpen(true)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-[#FAFAF8] px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
+                  title="Open full-screen dialogue pop-up"
+                >
+                  <Maximize2 className="h-3 w-3" />
+                  Pop-up
+                </button>
               </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-2.5 p-3.5 sm:p-4">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {/* Source Tabs: 90-Day Guarantee vs Random Question */}
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedAspect('all');
-                    setQuestionIndex(0);
-                  }}
-                  className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                    selectedAspect === 'all'
-                      ? 'bg-[#53565A] text-white'
-                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                  onClick={() => setDqSourceTab('ninety_day')}
+                  className={`cursor-pointer rounded-lg py-1.5 px-2 text-xs font-montserrat-medium transition-colors ${
+                    dqSourceTab === 'ninety_day'
+                      ? 'bg-[#CB333B] text-white shadow-2xs'
+                      : 'text-[#53565A] hover:text-[#CB333B]'
                   }`}
                 >
-                  All Aspects
+                  90-Day Guarantee
                 </button>
-                {Object.entries(aspectLabels).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => {
-                      setSelectedAspect(key);
-                      setQuestionIndex(0);
-                    }}
-                    className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                      selectedAspect === key
-                        ? vocation === 'couple'
-                          ? 'bg-[#CB333B] text-white'
-                          : 'bg-[#00A3AD] text-white'
-                        : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
-                    }`}
+                <button
+                  type="button"
+                  onClick={() => setDqSourceTab('random')}
+                  className={`cursor-pointer rounded-lg py-1.5 px-2 text-xs font-montserrat-medium transition-colors ${
+                    dqSourceTab === 'random'
+                      ? 'bg-[#00A3AD] text-white shadow-2xs'
+                      : 'text-[#53565A] hover:text-[#007a82]'
+                  }`}
+                >
+                  Random Question
+                </button>
+              </div>
+
+              {dqSourceTab === 'ninety_day' ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Select 90-Day Guarantee Day"
+                    value={ninetyDayIndex}
+                    onChange={(e) => setNinetyDayIndex(Number(e.target.value))}
+                    className="h-8 rounded-full border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A]"
                   >
-                    {label}
-                  </button>
-                ))}
-              </div>
+                    {NINETY_DAY_GUARANTEE_QUESTIONS.map((q, idx) => (
+                      <option key={q.id} value={idx}>
+                        Day {q.day} of 90
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setNinetyDayIndex((ninetyDayIndex + 1) % 90)}
+                  >
+                    Next Day
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                    {copiedQuestion ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        Copied!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        Copy
+                      </>
+                    )}
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex flex-wrap shrink-0 rounded-full border border-gray-200 bg-[#FAFAF8] p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => handleVocationSwitch('couple')}
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          vocation === 'couple'
+                            ? 'bg-[#CB333B] text-white shadow-xs'
+                            : 'text-[#53565A] hover:text-[#CB333B]'
+                        }`}
+                      >
+                        <Heart className="h-3 w-3" />
+                        Couple
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleVocationSwitch('religious')}
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          vocation === 'religious'
+                            ? 'bg-[#00A3AD] text-white shadow-xs'
+                            : 'text-[#53565A] hover:text-[#00A3AD]'
+                        }`}
+                      >
+                        <Church className="h-3 w-3" />
+                        {myProfile?.maritalStatus === 'widowed' ? 'Personal Prayer' : 'Priest/Religious'}
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
+                        <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
+                        New
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                        {copiedQuestion ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
-                  <Shuffle className="h-4 w-4 text-[#F0B323]" />
-                  New 10/10 Question
-                </Button>
-                <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
-                  {copiedQuestion ? (
-                    <>
-                      <Check className="h-4 w-4 text-emerald-600" />
-                      Copied!
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-4 w-4" />
-                      Copy Prompt
-                    </>
-                  )}
-                </Button>
-              </div>
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAspect('all');
+                        setQuestionIndex(0);
+                      }}
+                      className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                        selectedAspect === 'all'
+                          ? 'bg-[#53565A] text-white'
+                          : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                      }`}
+                    >
+                      All Aspects
+                    </button>
+                    {Object.entries(aspectLabels).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          setSelectedAspect(key);
+                          setQuestionIndex(0);
+                        }}
+                        className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                          selectedAspect === key
+                            ? vocation === 'couple'
+                              ? 'bg-[#CB333B] text-white'
+                              : 'bg-[#00A3AD] text-white'
+                            : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
 
-              <div className="rounded-2xl border border-[#F0B323]/40 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3.5 sm:p-4 space-y-2.5">
+              {/* Clickable Dialogue Prompt Box — opens full-screen pop-up */}
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setDqModalOpen(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setDqModalOpen(true);
+                  }
+                }}
+                className="cursor-pointer rounded-2xl border border-[#F0B323]/40 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3.5 sm:p-4 space-y-2.5 transition-all hover:border-[#CB333B]/50 hover:shadow-sm"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge variant={vocation === 'couple' ? 'red' : 'teal'}>
-                    <Sparkles className="h-3 w-3" />
-                    {currentAspectLabel}
-                  </Badge>
-                  <span className="text-[11px] text-[#53565A]/65">
-                    {filteredQuestions.length} prompts
+                  {dqSourceTab === 'ninety_day' ? (
+                    <Badge variant="red">Day {currentNinetyDay.day} of 90</Badge>
+                  ) : (
+                    <Badge variant={vocation === 'couple' ? 'red' : 'teal'}>
+                      <Sparkles className="h-3 w-3" />
+                      {currentAspectLabel}
+                    </Badge>
+                  )}
+                  <span className="text-[11px] font-semibold text-[#007a82]">
+                    Tap to open full-screen pop-up →
                   </span>
                 </div>
 
                 <blockquote className="font-heading text-sm font-montserrat-medium leading-relaxed text-[#53565A] sm:text-base">
-                  &ldquo;{getLocalizedDialogueQuestion(activeQuestion, activeDialect)}&rdquo;
+                  {dqSourceTab === 'ninety_day' ? (
+                    <>
+                      <span className="font-bold text-[#CB333B]">
+                        Day {currentNinetyDay.day} of 90:
+                      </span>{' '}
+                      &ldquo;{currentNinetyDay.question}&rdquo;
+                    </>
+                  ) : (
+                    <>&ldquo;{localizedRandomQuestion}&rdquo;</>
+                  )}
                 </blockquote>
                 <p className="text-[11px] font-montserrat-light text-[#53565A]/70">
                   {dialectCopy.dqPrivacyNote}
                 </p>
 
-                <div className="border-t border-[#F0B323]/30 pt-2.5">
+                <div
+                  className="border-t border-[#F0B323]/30 pt-2.5"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs">
                     <Timer className="h-3.5 w-3.5 text-[#CB333B]" />
                     <span className="font-semibold text-[#53565A]">
@@ -616,6 +735,47 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
           </Card>
         </div>
       </div>
+
+      {/* Full-Screen Mobile-Friendly Dialogue Generator Pop-Up */}
+      <DialogueGeneratorModal
+        open={dqModalOpen}
+        onClose={() => setDqModalOpen(false)}
+        sourceTab={dqSourceTab}
+        onChangeSourceTab={setDqSourceTab}
+        ninetyDayIndex={ninetyDayIndex}
+        onChangeNinetyDayIndex={setNinetyDayIndex}
+        vocation={vocation}
+        onSwitchVocation={handleVocationSwitch}
+        isWidowed={myProfile?.maritalStatus === 'widowed'}
+        aspectLabels={aspectLabels}
+        selectedAspect={selectedAspect}
+        onSelectAspect={(a) => {
+          setSelectedAspect(a);
+          setQuestionIndex(0);
+        }}
+        currentAspectLabel={currentAspectLabel}
+        randomQuestionText={localizedRandomQuestion}
+        randomPoolCount={filteredQuestions.length}
+        onNextRandomQuestion={handleGenerateNextQuestion}
+        copiedQuestion={copiedQuestion}
+        onCopyQuestion={handleCopyQuestion}
+        timerPhase={timerPhase}
+        timerRunning={timerRunning}
+        secondsLeft={secondsLeft}
+        onToggleTimer={() => setTimerRunning((r) => !r)}
+        onResetTimer={() => {
+          setTimerRunning(false);
+          setTimerPhase('writing');
+          setSecondsLeft(TEN_MINUTES_SECONDS);
+        }}
+        onSwitchTimerPhase={() => {
+          setTimerRunning(false);
+          setTimerPhase((p) => (p === 'writing' ? 'sharing' : 'writing'));
+          setSecondsLeft(TEN_MINUTES_SECONDS);
+        }}
+        dqHeading={dialectCopy.dqHeading}
+        dqPrivacyNote={dialectCopy.dqPrivacyNote}
+      />
 
       {/* Floating Interactive Month Calendar Pop-Up */}
       <MemberEventsCalendarModal
