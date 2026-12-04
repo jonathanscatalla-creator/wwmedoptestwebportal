@@ -38,6 +38,7 @@ import {
 } from '@/lib/dialogue-questions';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
+import { MissionCallToActionCard } from '@/components/portal/MissionCallToActionCard';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import {
   MemberEventsCalendarModal,
@@ -336,10 +337,16 @@ export function CommunityHomeCore() {
         onClose={() => setDetailWeekendId(null)}
       />
 
-      {/* 2 & 3. 50/50 Split: Upcoming WWME DOP Events Calendar & 10/10 Dialogue Generator */}
+      {/* 2 & 3. 50/50 Split: Mission-Driven Call to Action + Upcoming Events & 10/10 Dialogue Generator */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 fold-hinge-safe items-start">
-        {/* LEFT HALF: Upcoming WWME DOP Events & Month Calendar */}
-        <Card accentStrip="yellow" className="flex flex-col md:max-h-[430px]">
+        {/* LEFT HALF: Mission-Driven Call to Action ("Give a Weekend" / "Invite a Couple or Priest") + Upcoming Events */}
+        <div className="space-y-4">
+          <MissionCallToActionCard
+            myProfile={myProfile}
+            onOpenWeekendDetail={(id) => setDetailWeekendId(id)}
+            onOpenCalendar={() => openCalendarPopup()}
+          />
+          <Card accentStrip="yellow" className="flex flex-col md:max-h-[340px]">
           <CardHeader className="py-3 sm:py-3.5 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
@@ -453,6 +460,7 @@ export function CommunityHomeCore() {
             )}
           </CardContent>
         </Card>
+        </div>
 
         {/* RIGHT HALF: 10/10 Daily Dialogue Question Generator */}
         <div className="flex flex-col gap-3">

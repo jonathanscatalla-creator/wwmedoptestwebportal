@@ -1222,6 +1222,39 @@ export interface PortalNotification {
   createdAt: string;
 }
 
+export type PresenterPreferredRole =
+  | 'presenting_couple'
+  | 'presenting_priest'
+  | 'admin_couple';
+
+export interface PresenterWeekendAvailability {
+  id: string;
+  weekendId: string;
+  profileId: string;
+  presenterName: string;
+  rolePreferred: PresenterPreferredRole;
+  preferredTalkSet?: 'set_1' | 'set_2' | 'set_3' | 'any';
+  notes?: string;
+  status: 'submitted' | 'acknowledged';
+  createdAt: string;
+}
+
+export interface CandidateReferral {
+  id: string;
+  referringProfileId: string;
+  referringName: string;
+  prospectType: 'couple' | 'clergy_religious';
+  husbandName?: string;
+  wifeName?: string;
+  clergyName?: string;
+  contactNumber?: string;
+  email?: string;
+  targetWeekendId?: string;
+  notes?: string;
+  status: 'submitted_to_pillar_1' | 'contacted' | 'registered';
+  createdAt: string;
+}
+
 
 
 

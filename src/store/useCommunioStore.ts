@@ -59,7 +59,9 @@ import type {
   WeekendLedgerEntry,
   WeekendSundayProgram,
   WeekendTeamAssignment,
+  CandidateReferral,
   EventPhoto,
+  PresenterWeekendAvailability,
   ZoneBoardRole,
 } from '@/types/communio';
 import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
@@ -647,6 +649,14 @@ interface CommunioState {
   updateEventPhoto: (id: string, patch: Partial<Omit<EventPhoto, 'id' | 'path' | 'uploadedAt'>>) => void;
   deleteEventPhoto: (id: string) => void;
   setProfilePhotoPath: (profileId: string, photoPath: string | undefined) => void;
+  presenterAvailabilities: PresenterWeekendAvailability[];
+  submitPresenterAvailability: (
+    entry: Omit<PresenterWeekendAvailability, 'id' | 'status' | 'createdAt'>
+  ) => string;
+  candidateReferrals: CandidateReferral[];
+  submitCandidateReferral: (
+    entry: Omit<CandidateReferral, 'id' | 'status' | 'createdAt'>
+  ) => string;
   claimedProfileId: string | null;
   setClaimedProfileId: (id: string | null) => void;
   addCommunityProfile: (profile: Omit<CommunityProfile, 'id' | 'updatedAt'>) => void;
@@ -3140,6 +3150,81 @@ export const useCommunioStore = create<CommunioState>()(
               : p
           ),
         })),
+      presenterAvailabilities: [],
+      submitPresenterAvailability: (entry) => {
+        const id = `avail-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const nowIso = new Date().toISOString();
+        const wk = get().weekends.find((w) => w.id === entry.weekendId);
+        const wkLabel = wk ? wk.title || wk.startDate : entry.weekendId;
+        const roleLabel =
+          entry.rolePreferred === 'presenting_priest'
+            ? 'Presenting Priest'
+            : entry.rolePreferred === 'admin_couple'
+            ? 'Admin Couple'
+            : 'Presenting Couple';
+        set((state) => ({
+          presenterAvailabilities: [
+            { ...entry, id, status: 'submitted', createdAt: nowIso },
+            ...(state.presenterAvailabilities ?? []),
+          ],
+          portalNotifications: [
+            {
+              id: `notif-avail-${Date.now()}`,
+              recipientRoles: ['zet_couple', 'zet_priest', 'pillar_teams'] as BoardNotificationRoleKey[],
+              eventType: 'general' as const,
+              title: `Presenter Availability: ${entry.presenterName}`,
+              message: `${entry.presenterName} expressed availability to serve as ${roleLabel} for ${wkLabel}${
+                entry.preferredTalkSet && entry.preferredTalkSet !== 'any'
+                  ? ` (${entry.preferredTalkSet.toUpperCase().replace('_', ' ')})`
+                  : ''
+              }.`,
+              applicantName: entry.presenterName,
+              href: '/teams',
+              channelsDispatched: ['in_app'] as BoardNotificationChannel[],
+              readByRoles: [],
+              createdAt: nowIso,
+            },
+            ...state.portalNotifications,
+          ].slice(0, 100),
+        }));
+        return id;
+      },
+      candidateReferrals: [],
+      submitCandidateReferral: (entry) => {
+        const id = `ref-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const nowIso = new Date().toISOString();
+        const prospectName =
+          entry.prospectType === 'clergy_religious'
+            ? entry.clergyName || 'Priest / Religious'
+            : [entry.husbandName, entry.wifeName].filter(Boolean).join(' ❤️ ') || 'Candidate Couple';
+        const wk = entry.targetWeekendId
+          ? get().weekends.find((w) => w.id === entry.targetWeekendId)
+          : undefined;
+        set((state) => ({
+          candidateReferrals: [
+            { ...entry, id, status: 'submitted_to_pillar_1', createdAt: nowIso },
+            ...(state.candidateReferrals ?? []),
+          ],
+          portalNotifications: [
+            {
+              id: `notif-ref-${Date.now()}`,
+              recipientRoles: ['zet_couple', 'zet_priest', 'pillar_weekend'] as BoardNotificationRoleKey[],
+              eventType: 'weekend_registration' as const,
+              title: `New Weekend Referral: ${prospectName}`,
+              message: `${entry.referringName} invited/referred ${prospectName}${
+                wk ? ` for ${wk.title || wk.startDate}` : ''
+              }. Please follow up with a warm pastoral invitation.`,
+              applicantName: prospectName,
+              href: '/weekend',
+              channelsDispatched: ['in_app'] as BoardNotificationChannel[],
+              readByRoles: [],
+              createdAt: nowIso,
+            },
+            ...state.portalNotifications,
+          ].slice(0, 100),
+        }));
+        return id;
+      },
       completeFirstTimeZetSetup: (patch) =>
         set((state) => ({
           isProfileCompleted: true,
