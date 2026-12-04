@@ -151,7 +151,11 @@ function addMinutesToTime(hhmm: string, deltaMinutes: number): string {
 }
 
 import { getSwitchableRolesForAuthenticatedRole } from '@/lib/rbac';
-import { formatWeekendName } from '@/lib/utils';
+import {
+  doesNameMatchProfile,
+  formatWeekendName,
+  normalizeMemberNameKey,
+} from '@/lib/utils';
 import {
   computeAuditRecordHash,
   type AuditAction,
@@ -288,6 +292,16 @@ interface CommunioState {
   }) => string;
   weekendTeams: WeekendTeamAssignment[];
   updateTeamAssignment: (weekendId: string, roleType: TeamRoleType, coupleOrPriestName: string, contactPhone: string) => void;
+  reassignTeamAssignment: (
+    assignmentId: string,
+    patch: {
+      weekendId?: string;
+      roleType?: TeamRoleType;
+      coupleOrPriestName?: string;
+      contactPhone?: string;
+    }
+  ) => void;
+  removeTeamAssignmentById: (assignmentId: string) => void;
   candidates: CandidateCouple[];
   addCandidate: (candidate: Omit<CandidateCouple, 'id'>) => void;
   updateCandidatePayment: (id: string, status: RegFeeStatus, amountPaid: number) => void;
@@ -486,7 +500,12 @@ interface CommunioState {
   }) => void;
   updateWeekendRosterMember: (
     rosterId: string,
-    patch: Partial<Pick<WeekendRosterEntry, 'role' | 'attendanceStatus'>>
+    patch: Partial<
+      Pick<
+        WeekendRosterEntry,
+        'role' | 'attendanceStatus' | 'participantName' | 'participantId' | 'participantType'
+      >
+    >
   ) => void;
   removeWeekendRosterMember: (rosterId: string) => void;
 
@@ -989,6 +1008,7 @@ export const useCommunioStore = create<CommunioState>()(
       updateTeamAssignment: (weekendId, roleType, coupleOrPriestName, contactPhone) =>
         set((state) => {
           const trimmed = coupleOrPriestName.trim();
+          const trimmedNorm = normalizeMemberNameKey(trimmed);
           const exists = state.weekendTeams.find(
             (t) => t.weekendId === weekendId && t.roleType === roleType
           );
@@ -1012,18 +1032,23 @@ export const useCommunioStore = create<CommunioState>()(
           let nextProfiles = state.communityProfiles;
 
           // If clearing or replacing an existing team member, clean up their old presenting roster row if no other team slot on this Weekend references them
-          if (exists && (!trimmed || exists.coupleOrPriestName.toLowerCase() !== trimmed.toLowerCase())) {
-            const oldNameLower = exists.coupleOrPriestName.toLowerCase();
+          if (
+            exists &&
+            (!trimmed || normalizeMemberNameKey(exists.coupleOrPriestName) !== trimmedNorm)
+          ) {
+            const oldNorm = normalizeMemberNameKey(exists.coupleOrPriestName);
             nextTeams = nextTeams.filter((t) => t.id !== exists.id);
             const stillOnWeekendTeam = nextTeams.some(
-              (t) => t.weekendId === weekendId && t.coupleOrPriestName.toLowerCase() === oldNameLower
+              (t) =>
+                t.weekendId === weekendId &&
+                normalizeMemberNameKey(t.coupleOrPriestName) === oldNorm
             );
             if (!stillOnWeekendTeam) {
               nextRosters = nextRosters.filter(
                 (r) =>
                   !(
                     r.weekendId === weekendId &&
-                    r.participantName.toLowerCase() === oldNameLower &&
+                    normalizeMemberNameKey(r.participantName) === oldNorm &&
                     r.role !== 'Weekender'
                   )
               );
@@ -1031,33 +1056,46 @@ export const useCommunioStore = create<CommunioState>()(
           }
 
           if (!trimmed) {
+            const auditEntry = exists
+              ? createNextAuditEntry(
+                  state.auditLogs,
+                  state.authEmail || state.activeRole,
+                  {
+                    entity_type: 'weekend_team',
+                    entry_id: weekendId,
+                    parent_record_id: weekendId,
+                    action: 'DELETE',
+                    old_data: { ...exists },
+                    new_data: null,
+                  }
+                )
+              : null;
             return {
               weekendTeams: nextTeams,
               weekendRosters: nextRosters,
+              ...(auditEntry ? { auditLogs: [...state.auditLogs, auditEntry] } : {}),
             };
           }
 
           // Upsert weekendTeams row
-          if (exists && exists.coupleOrPriestName.toLowerCase() === trimmed.toLowerCase()) {
-            nextTeams = nextTeams.map((t) =>
-              t.id === exists.id ? { ...t, coupleOrPriestName: trimmed, contactPhone } : t
-            );
+          let nextTeamRecord: WeekendTeamAssignment;
+          if (exists && normalizeMemberNameKey(exists.coupleOrPriestName) === trimmedNorm) {
+            nextTeamRecord = { ...exists, coupleOrPriestName: trimmed, contactPhone };
+            nextTeams = nextTeams.map((t) => (t.id === exists.id ? nextTeamRecord : t));
           } else {
-            nextTeams = [
-              ...nextTeams,
-              {
-                id: `tm-${Date.now()}-${roleType}`,
-                weekendId,
-                roleType,
-                coupleOrPriestName: trimmed,
-                contactPhone,
-              },
-            ];
+            nextTeamRecord = {
+              id: `tm-${Date.now()}-${roleType}-${Math.random().toString(36).slice(2, 5)}`,
+              weekendId,
+              roleType,
+              coupleOrPriestName: trimmed,
+              contactPhone,
+            };
+            nextTeams = [...nextTeams, nextTeamRecord];
           }
 
           // Find matching CommunityProfile to link & upgrade memberStatus -> 'presenter'
-          const matchedProfile = state.communityProfiles.find(
-            (p) => p.displayName.toLowerCase() === trimmed.toLowerCase()
+          const matchedProfile = state.communityProfiles.find((p) =>
+            doesNameMatchProfile(trimmed, p)
           );
           if (matchedProfile && isPresentingRole && matchedProfile.memberStatus !== 'presenter') {
             nextProfiles = nextProfiles.map((p) =>
@@ -1073,14 +1111,21 @@ export const useCommunioStore = create<CommunioState>()(
             (r) =>
               r.weekendId === weekendId &&
               (matchedProfile
-                ? r.participantId === matchedProfile.id
-                : r.participantName.toLowerCase() === trimmed.toLowerCase()) &&
+                ? r.participantId === matchedProfile.id ||
+                  doesNameMatchProfile(r.participantName, matchedProfile)
+                : normalizeMemberNameKey(r.participantName) === trimmedNorm) &&
               r.role !== 'Weekender'
           );
           if (existingRoster) {
             nextRosters = nextRosters.map((r) =>
               r.rosterId === existingRoster.rosterId
-                ? { ...r, participantName: trimmed, role: mappedRosterRole, updatedAt: nowIso }
+                ? {
+                    ...r,
+                    participantId: matchedProfile?.id ?? r.participantId,
+                    participantName: trimmed,
+                    role: mappedRosterRole,
+                    updatedAt: nowIso,
+                  }
                 : r
             );
           } else {
@@ -1103,10 +1148,269 @@ export const useCommunioStore = create<CommunioState>()(
             ];
           }
 
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_team',
+              entry_id: weekendId,
+              parent_record_id: weekendId,
+              action: exists ? 'UPDATE' : 'CREATE',
+              old_data: exists ? { ...exists } : null,
+              new_data: { ...nextTeamRecord },
+            }
+          );
+
           return {
             weekendTeams: nextTeams,
             weekendRosters: nextRosters,
             communityProfiles: nextProfiles,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+
+      reassignTeamAssignment: (assignmentId, patch) =>
+        set((state) => {
+          const existing = state.weekendTeams.find((t) => t.id === assignmentId);
+          if (!existing) return state;
+
+          const nextWeekendId = patch.weekendId ?? existing.weekendId;
+          const nextRoleType = patch.roleType ?? existing.roleType;
+          const nextName = (patch.coupleOrPriestName ?? existing.coupleOrPriestName).trim();
+          const nextPhone = patch.contactPhone ?? existing.contactPhone;
+
+          if (!nextName) {
+            // Treat blank name as removal
+            const oldNorm = normalizeMemberNameKey(existing.coupleOrPriestName);
+            const nextTeams = state.weekendTeams.filter((t) => t.id !== assignmentId);
+            const stillOnOld = nextTeams.some(
+              (t) =>
+                t.weekendId === existing.weekendId &&
+                normalizeMemberNameKey(t.coupleOrPriestName) === oldNorm
+            );
+            const nextRosters = stillOnOld
+              ? state.weekendRosters
+              : state.weekendRosters.filter(
+                  (r) =>
+                    !(
+                      r.weekendId === existing.weekendId &&
+                      normalizeMemberNameKey(r.participantName) === oldNorm &&
+                      r.role !== 'Weekender'
+                    )
+                );
+            const auditEntry = createNextAuditEntry(
+              state.auditLogs,
+              state.authEmail || state.activeRole,
+              {
+                entity_type: 'weekend_team',
+                entry_id: existing.weekendId,
+                parent_record_id: existing.weekendId,
+                action: 'DELETE',
+                old_data: { ...existing },
+                new_data: null,
+              }
+            );
+            return {
+              weekendTeams: nextTeams,
+              weekendRosters: nextRosters,
+              auditLogs: [...state.auditLogs, auditEntry],
+            };
+          }
+
+          const oldNorm = normalizeMemberNameKey(existing.coupleOrPriestName);
+          const nextNorm = normalizeMemberNameKey(nextName);
+          const isPresentingRole =
+            nextRoleType === 'set_1' ||
+            nextRoleType === 'set_2' ||
+            nextRoleType === 'set_3_mentor' ||
+            nextRoleType === 'presenting_priest';
+          const mappedRosterRole: WeekendRosterRole =
+            nextRoleType === 'presenting_priest'
+              ? 'Team Priest'
+              : isPresentingRole
+              ? 'Presenting Couple'
+              : 'Team Couple';
+
+          // Check if another assignment already occupies the destination (weekendId, roleType)
+          const displaced = state.weekendTeams.find(
+            (t) =>
+              t.id !== assignmentId &&
+              t.weekendId === nextWeekendId &&
+              t.roleType === nextRoleType
+          );
+
+          const updatedRecord: WeekendTeamAssignment = {
+            ...existing,
+            weekendId: nextWeekendId,
+            roleType: nextRoleType,
+            coupleOrPriestName: nextName,
+            contactPhone: nextPhone,
+          };
+
+          // Replace existing record and drop any displaced record in that destination slot
+          const nextTeams = state.weekendTeams
+            .filter((t) => !displaced || t.id !== displaced.id)
+            .map((t) => (t.id === assignmentId ? updatedRecord : t));
+
+          let nextRosters = state.weekendRosters;
+          let nextProfiles = state.communityProfiles;
+
+          // Clean up old person's roster entry on old weekend if they moved weekends or got replaced
+          if (existing.weekendId !== nextWeekendId || oldNorm !== nextNorm) {
+            const stillOnOldWeekend = nextTeams.some(
+              (t) =>
+                t.weekendId === existing.weekendId &&
+                normalizeMemberNameKey(t.coupleOrPriestName) === oldNorm
+            );
+            if (!stillOnOldWeekend) {
+              nextRosters = nextRosters.filter(
+                (r) =>
+                  !(
+                    r.weekendId === existing.weekendId &&
+                    normalizeMemberNameKey(r.participantName) === oldNorm &&
+                    r.role !== 'Weekender'
+                  )
+              );
+            }
+          }
+
+          // Clean up displaced person's roster entry if they no longer have a team slot on destination weekend
+          if (displaced) {
+            const displacedNorm = normalizeMemberNameKey(displaced.coupleOrPriestName);
+            const displacedStillOnTeam = nextTeams.some(
+              (t) =>
+                t.weekendId === nextWeekendId &&
+                normalizeMemberNameKey(t.coupleOrPriestName) === displacedNorm
+            );
+            if (!displacedStillOnTeam) {
+              nextRosters = nextRosters.filter(
+                (r) =>
+                  !(
+                    r.weekendId === nextWeekendId &&
+                    normalizeMemberNameKey(r.participantName) === displacedNorm &&
+                    r.role !== 'Weekender'
+                  )
+              );
+            }
+          }
+
+          // Link profile and upsert destination roster entry
+          const matchedProfile = state.communityProfiles.find((p) =>
+            doesNameMatchProfile(nextName, p)
+          );
+          if (matchedProfile && isPresentingRole && matchedProfile.memberStatus !== 'presenter') {
+            nextProfiles = nextProfiles.map((p) =>
+              p.id === matchedProfile.id
+                ? { ...p, memberStatus: 'presenter', updatedAt: new Date().toISOString().slice(0, 10) }
+                : p
+            );
+          }
+
+          const nowIso = new Date().toISOString();
+          const targetWeekend = state.weekends.find((w) => w.id === nextWeekendId);
+          const defaultAttendance: WeekendRosterAttendance =
+            targetWeekend?.status === 'completed' ? 'Attended' : 'Confirmed';
+
+          const existingDestRoster = nextRosters.find(
+            (r) =>
+              r.weekendId === nextWeekendId &&
+              (matchedProfile
+                ? r.participantId === matchedProfile.id ||
+                  doesNameMatchProfile(r.participantName, matchedProfile)
+                : normalizeMemberNameKey(r.participantName) === nextNorm) &&
+              r.role !== 'Weekender'
+          );
+
+          if (existingDestRoster) {
+            nextRosters = nextRosters.map((r) =>
+              r.rosterId === existingDestRoster.rosterId
+                ? {
+                    ...r,
+                    participantId: matchedProfile?.id ?? r.participantId,
+                    participantName: nextName,
+                    role: mappedRosterRole,
+                    updatedAt: nowIso,
+                  }
+                : r
+            );
+          } else {
+            nextRosters = [
+              {
+                rosterId: `ros-team-${Date.now()}-${nextRoleType}`,
+                weekendId: nextWeekendId,
+                participantType:
+                  nextRoleType === 'presenting_priest' ||
+                  matchedProfile?.entityType === 'clergy_religious'
+                    ? 'Priest'
+                    : 'Couple',
+                participantId: matchedProfile?.id ?? `team-${nextRoleType}-${nextWeekendId}`,
+                participantName: nextName,
+                role: mappedRosterRole,
+                attendanceStatus: defaultAttendance,
+                updatedAt: nowIso,
+              },
+              ...nextRosters,
+            ];
+          }
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_team',
+              entry_id: nextWeekendId,
+              parent_record_id: nextWeekendId,
+              action: 'UPDATE',
+              old_data: { ...existing },
+              new_data: { ...updatedRecord },
+            }
+          );
+
+          return {
+            weekendTeams: nextTeams,
+            weekendRosters: nextRosters,
+            communityProfiles: nextProfiles,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+
+      removeTeamAssignmentById: (assignmentId) =>
+        set((state) => {
+          const existing = state.weekendTeams.find((t) => t.id === assignmentId);
+          if (!existing) return state;
+          const oldNorm = normalizeMemberNameKey(existing.coupleOrPriestName);
+          const nextTeams = state.weekendTeams.filter((t) => t.id !== assignmentId);
+          const stillOnWeekend = nextTeams.some(
+            (t) =>
+              t.weekendId === existing.weekendId &&
+              normalizeMemberNameKey(t.coupleOrPriestName) === oldNorm
+          );
+          const nextRosters = stillOnWeekend
+            ? state.weekendRosters
+            : state.weekendRosters.filter(
+                (r) =>
+                  !(
+                    r.weekendId === existing.weekendId &&
+                    normalizeMemberNameKey(r.participantName) === oldNorm &&
+                    r.role !== 'Weekender'
+                  )
+              );
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_team',
+              entry_id: existing.weekendId,
+              parent_record_id: existing.weekendId,
+              action: 'DELETE',
+              old_data: { ...existing },
+              new_data: null,
+            }
+          );
+          return {
+            weekendTeams: nextTeams,
+            weekendRosters: nextRosters,
+            auditLogs: [...state.auditLogs, auditEntry],
           };
         }),
 
@@ -2483,16 +2787,45 @@ export const useCommunioStore = create<CommunioState>()(
           let nextTeams = state.weekendTeams;
           let nextProfiles = state.communityProfiles;
 
+          const oldNorm = normalizeMemberNameKey(existing.participantName);
+          const newNorm = normalizeMemberNameKey(updated.participantName);
+          const nameChanged = oldNorm !== newNorm;
+
+          const prof = state.communityProfiles.find(
+            (p) =>
+              p.id === updated.participantId ||
+              doesNameMatchProfile(updated.participantName, p)
+          );
+          const phone =
+            prof?.entityType === 'clergy_religious'
+              ? prof.clergyPhone ?? ''
+              : prof?.husbandPhone || prof?.wifePhone || '';
+
           if (isPresentingRole) {
-            const prof = state.communityProfiles.find((p) => p.id === updated.participantId);
-            const phone =
-              prof?.entityType === 'clergy_religious'
-                ? prof.clergyPhone ?? ''
-                : prof?.husbandPhone || prof?.wifePhone || '';
+            if (nameChanged) {
+              // If the old participant had a team slot on this Weekend, transfer that slot to the replacement!
+              const existingOldSlot = nextTeams.find(
+                (t) =>
+                  t.weekendId === updated.weekendId &&
+                  normalizeMemberNameKey(t.coupleOrPriestName) === oldNorm
+              );
+              if (existingOldSlot) {
+                nextTeams = nextTeams.map((t) =>
+                  t.id === existingOldSlot.id
+                    ? {
+                        ...t,
+                        coupleOrPriestName: updated.participantName,
+                        contactPhone: phone || t.contactPhone,
+                      }
+                    : t
+                );
+              }
+            }
+
             const alreadyOnTeam = nextTeams.some(
               (t) =>
                 t.weekendId === updated.weekendId &&
-                t.coupleOrPriestName.toLowerCase() === updated.participantName.toLowerCase()
+                normalizeMemberNameKey(t.coupleOrPriestName) === newNorm
             );
             if (!alreadyOnTeam) {
               const roleType: TeamRoleType =
@@ -2523,12 +2856,13 @@ export const useCommunioStore = create<CommunioState>()(
               );
             }
           } else {
-            // Demoted to Weekender -> remove from weekendTeams for this Weekend
+            // Demoted to Weekender -> remove both old & new names from weekendTeams for this Weekend
             nextTeams = nextTeams.filter(
               (t) =>
                 !(
                   t.weekendId === updated.weekendId &&
-                  t.coupleOrPriestName.toLowerCase() === updated.participantName.toLowerCase()
+                  (normalizeMemberNameKey(t.coupleOrPriestName) === oldNorm ||
+                    normalizeMemberNameKey(t.coupleOrPriestName) === newNorm)
                 )
             );
           }

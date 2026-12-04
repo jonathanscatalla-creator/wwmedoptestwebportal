@@ -23,7 +23,7 @@ import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { RosterProfileDetailModal } from '@/components/roster/RosterProfileDetailModal';
 import { ProfileDossierModal } from '@/components/leadership/ProfileDossierModal';
 import { DocViewerModal } from '@/components/library/DocViewerModal';
-import { ProfileFormDrawer } from '@/components/profiles/ProfileFormDrawer';
+import { RosterMemberModal } from '@/components/roster/RosterMemberModal';
 import {
   ECCLESIAL_POSITION_META,
   isMandateCurrentlyActive,
@@ -134,7 +134,7 @@ export function GlobalTagPopupHost() {
   const openTagPopup = useTagPopupStore((s) => s.openTagPopup);
   const closePopupByKey = useTagPopupStore((s) => s.closePopupByKey);
 
-  const { isZET, role, canEdit } = usePermissions();
+  const { canEdit } = usePermissions();
   const weekends = useCommunioStore((s) => s.weekends);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
@@ -144,7 +144,6 @@ export function GlobalTagPopupHost() {
   const libraryDocuments = useCommunioStore((s) => s.libraryDocuments);
   const communityEvents = useCommunioStore((s) => s.communityEvents);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
-  const updateCommunityProfile = useCommunioStore((s) => s.updateCommunityProfile);
   const deleteCommunityProfile = useCommunioStore((s) => s.deleteCommunityProfile);
 
   const [editingProfile, setEditingProfile] = useState<CommunityProfile | null>(null);
@@ -802,20 +801,10 @@ export function GlobalTagPopupHost() {
       {popups.map((entry) => renderPopup(entry))}
 
       {editingProfile && (
-        <ProfileFormDrawer
+        <RosterMemberModal
           open={Boolean(editingProfile)}
           editingProfile={editingProfile}
-          loveCircles={loveCircles}
-          activeRole={role}
           onClose={() => setEditingProfile(null)}
-          onSave={(payload, editingId) => {
-            if (editingId && isZET) {
-              updateCommunityProfile(editingId, payload);
-            } else if (editingId) {
-              updateCommunityProfile(editingId, payload);
-            }
-            setEditingProfile(null);
-          }}
         />
       )}
     </>

@@ -21,16 +21,20 @@ import { Button } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { ProfilePhotoControl } from '@/components/photos/ProfilePhotoControl';
+import { ProfileWeekendsServedEditor } from '@/components/profiles/ProfileWeekendsServedEditor';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { useTagPopupStore } from '@/store/useTagPopupStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
+import { SEED_WEEKENDS } from '@/lib/seed-data';
 import {
   ECCLESIAL_POSITION_META,
   isMandateCurrentlyActive,
 } from '@/lib/leadership-seed';
 import {
+  doesNameMatchProfile,
   formatProfileDirectoryName,
+  formatTeamRoleLabel,
   formatWeekendName,
 } from '@/lib/utils';
 import type { CommunityProfile, EcclesialMandate } from '@/types/communio';
@@ -55,56 +59,54 @@ export function RosterProfileDetailModal({
   onDelete,
 }: RosterProfileDetailModalProps) {
   const { isZET, role, canViewSensitiveHealth } = usePermissions();
+  const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
-  const weekends = useCommunioStore((s) => s.weekends);
+  const storeWeekends = useCommunioStore((s) => s.weekends);
   const loveCircles = useCommunioStore((s) => s.loveCircles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const openTagPopup = useTagPopupStore((s) => s.openTagPopup);
 
+  const [revisingWeekends, setRevisingWeekends] = useState(false);
+
   if (!open || !profile) return null;
 
-  const originalWeekendMatch = profile.weekendDate
+  // Always read the latest profile from store so ZET revisions appear immediately
+  const liveProfile = communityProfiles.find((p) => p.id === profile.id) ?? profile;
+
+  const weekendsMap = new Map(storeWeekends.map((w) => [w.id, w]));
+  for (const sw of SEED_WEEKENDS) {
+    if (!weekendsMap.has(sw.id)) weekendsMap.set(sw.id, sw);
+  }
+  const weekends = Array.from(weekendsMap.values());
+
+  const originalWeekendMatch = liveProfile.weekendDate
     ? weekends.find(
         (w) =>
-          w.startDate === profile.weekendDate ||
-          (profile.weekendDate && w.startDate.slice(0, 7) === profile.weekendDate.slice(0, 7)) ||
+          w.startDate === liveProfile.weekendDate ||
+          (liveProfile.weekendDate && w.startDate.slice(0, 7) === liveProfile.weekendDate.slice(0, 7)) ||
           formatWeekendName(w.startDate).toLowerCase() ===
-            formatWeekendName(profile.weekendDate!).toLowerCase()
+            formatWeekendName(liveProfile.weekendDate!).toLowerCase()
       )
     : undefined;
 
-  // Strictly ONLY ZET and Continuity Pillar (Pillar 3: Community) can see the Edit button
+  // ZET and Continuity Pillar (Pillar 3: Community) can edit roster profiles; Teams Pillar can also revise Weekends served
   const canEditRoster = isZET || role === 'pillar_community';
+  const canReviseWeekendsServed = isZET || role === 'pillar_community' || role === 'pillar_teams';
   const canManageLeadership = isZET || role === 'pillar_structure';
-  const isCouple = profile.entityType === 'couple';
-  const canonicalName = formatProfileDirectoryName(profile);
+  const isCouple = liveProfile.entityType === 'couple';
+  const canonicalName = formatProfileDirectoryName(liveProfile);
 
-  const presentedWeekends = weekendTeams.filter(
-    (t) =>
-      t.coupleOrPriestName.toLowerCase() === profile.displayName.toLowerCase() ||
-      t.coupleOrPriestName.toLowerCase() === canonicalName.toLowerCase()
-  );
+  const presentedWeekends = weekendTeams
+    .filter((t) => doesNameMatchProfile(t.coupleOrPriestName, liveProfile))
+    .sort((a, b) => {
+      const wa = weekends.find((w) => w.id === a.weekendId)?.startDate ?? '';
+      const wb = weekends.find((w) => w.id === b.weekendId)?.startDate ?? '';
+      return wb.localeCompare(wa);
+    });
 
-  const loveCircle = profile.loveCircleId
-    ? loveCircles.find((lc) => lc.id === profile.loveCircleId)
+  const loveCircle = liveProfile.loveCircleId
+    ? loveCircles.find((lc) => lc.id === liveProfile.loveCircleId)
     : null;
-
-  const formatTeamRole = (roleType: string) => {
-    switch (roleType) {
-      case 'set_1':
-        return '1st Set Presenting Couple';
-      case 'set_2':
-        return '2nd Set Presenting Couple';
-      case 'set_3_mentor':
-        return '3rd Set Presenting Couple';
-      case 'presenting_priest':
-        return 'Presenting Priest';
-      case 'auxiliary_couple':
-        return 'Auxiliary Couple';
-      default:
-        return roleType;
-    }
-  };
 
   return (
     <>
@@ -144,7 +146,7 @@ export function RosterProfileDetailModal({
               >
                 {isCouple ? 'Married Couple' : 'Priest / Religious'}
               </EntityTagButton>
-              {profile.maritalStatus === 'widowed' && (
+              {liveProfile.maritalStatus === 'widowed' && (
                 <EntityTagButton
                   variant="purple"
                   target={{
@@ -164,8 +166,8 @@ export function RosterProfileDetailModal({
               {canonicalName}
             </h2>
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#00A3AD] font-medium">
-              <span>{MEMBER_STATUS_LABELS[profile.memberStatus]}</span>
-              {(profile.weekendDate || profile.batchNumber) && (
+              <span>{MEMBER_STATUS_LABELS[liveProfile.memberStatus]}</span>
+              {(liveProfile.weekendDate || liveProfile.batchNumber) && (
                 <>
                   <span>•</span>
                   <EntityTagButton
@@ -175,16 +177,16 @@ export function RosterProfileDetailModal({
                     target={{
                       kind: 'weekend',
                       weekendId: originalWeekendMatch?.id,
-                      weekendDate: profile.weekendDate,
-                      batchNumber: profile.batchNumber,
-                      label: profile.weekendDate
-                        ? formatWeekendName(profile.weekendDate)
-                        : `Batch ${profile.batchNumber}`,
+                      weekendDate: liveProfile.weekendDate,
+                      batchNumber: liveProfile.batchNumber,
+                      label: liveProfile.weekendDate
+                        ? formatWeekendName(liveProfile.weekendDate)
+                        : `Batch ${liveProfile.batchNumber}`,
                     }}
                   >
-                    {profile.weekendDate
-                      ? formatWeekendName(profile.weekendDate)
-                      : `Batch ${profile.batchNumber}`}
+                    {liveProfile.weekendDate
+                      ? formatWeekendName(liveProfile.weekendDate)
+                      : `Batch ${liveProfile.batchNumber}`}
                   </EntityTagButton>
                 </>
               )}
@@ -205,24 +207,24 @@ export function RosterProfileDetailModal({
           {/* Members-only Profile Photo */}
           <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
             <ProfilePhotoControl
-              profileId={profile.id}
+              profileId={liveProfile.id}
               displayName={canonicalName}
-              photoPath={profile.photoPath}
-              canEdit={isZET || claimedProfileId === profile.id}
+              photoPath={liveProfile.photoPath}
+              canEdit={isZET || claimedProfileId === liveProfile.id}
             />
           </div>
           {/* Bereavement Memorial Ribbon */}
-          {profile.maritalStatus === 'widowed' && (
+          {liveProfile.maritalStatus === 'widowed' && (
             <div className="rounded-xl border border-[#D8B4FE] bg-[#F3E8FF]/55 px-4 py-3 text-xs text-[#6B21A8]">
               🕊️ Sacramentally united with{' '}
               <strong>
                 †
-                {profile.deceasedPartner === 'husband'
-                  ? `${profile.husbandNickname || profile.husbandFirstName || 'Husband'} ${profile.husbandLastName || ''}`.trim()
-                  : `${profile.wifeNickname || profile.wifeFirstName || 'Wife'} ${profile.wifeLastName || ''}`.trim()}
+                {liveProfile.deceasedPartner === 'husband'
+                  ? `${liveProfile.husbandNickname || liveProfile.husbandFirstName || 'Husband'} ${liveProfile.husbandLastName || ''}`.trim()
+                  : `${liveProfile.wifeNickname || liveProfile.wifeFirstName || 'Wife'} ${liveProfile.wifeLastName || ''}`.trim()}
               </strong>
-              {profile.dateOfPassing ? ` (Passed to Eternal Life: ${profile.dateOfPassing})` : ''}.
-              {profile.memberStatus === 'presenter' ? ' Honored as Presenter Emeritus / In Memoriam.' : ''}
+              {liveProfile.dateOfPassing ? ` (Passed to Eternal Life: ${liveProfile.dateOfPassing})` : ''}.
+              {liveProfile.memberStatus === 'presenter' ? ' Honored as Presenter Emeritus / In Memoriam.' : ''}
             </div>
           )}
 
@@ -233,43 +235,43 @@ export function RosterProfileDetailModal({
               <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-2">
                 <p className="font-heading text-xs font-semibold text-[#CB333B] flex items-center gap-1.5">
                   <User className="h-3.5 w-3.5" />
-                  Husband {profile.deceasedPartner === 'husband' ? '(† In Memoriam)' : ''}
+                  Husband {liveProfile.deceasedPartner === 'husband' ? '(† In Memoriam)' : ''}
                 </p>
                 <div className="space-y-1.5 text-xs">
                   <p>
                     <span className="text-[#53565A]/65">Nickname:</span>{' '}
-                    <strong>{profile.husbandNickname || '—'}</strong>
+                    <strong>{liveProfile.husbandNickname || '—'}</strong>
                   </p>
-                  {(profile.husbandFirstName || profile.husbandLastName) && (
+                  {(liveProfile.husbandFirstName || liveProfile.husbandLastName) && (
                     <p>
                       <span className="text-[#53565A]/65">Full Name:</span>{' '}
                       <strong>
-                        {[profile.husbandFirstName, profile.husbandLastName].filter(Boolean).join(' ')}
+                        {[liveProfile.husbandFirstName, liveProfile.husbandLastName].filter(Boolean).join(' ')}
                       </strong>
                     </p>
                   )}
-                  {profile.husbandBirthDate && (
+                  {liveProfile.husbandBirthDate && (
                     <p className="flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-[#00A3AD]" />
-                      <span>Birthday: {profile.husbandBirthDate}</span>
+                      <span>Birthday: {liveProfile.husbandBirthDate}</span>
                     </p>
                   )}
-                  {profile.husbandPhone && (
+                  {liveProfile.husbandPhone && (
                     <p className="flex items-center gap-1.5">
                       <Phone className="h-3.5 w-3.5 text-[#00A3AD]" />
-                      <span>{profile.husbandPhone}</span>
+                      <span>{liveProfile.husbandPhone}</span>
                     </p>
                   )}
-                  {profile.husbandEmail && (
+                  {liveProfile.husbandEmail && (
                     <p className="flex items-center gap-1.5 break-all">
                       <Mail className="h-3.5 w-3.5 text-[#00A3AD] shrink-0" />
-                      <span>{profile.husbandEmail}</span>
+                      <span>{liveProfile.husbandEmail}</span>
                     </p>
                   )}
-                  {profile.husbandMessengerName && (
+                  {liveProfile.husbandMessengerName && (
                     <p className="flex items-center gap-1.5">
                       <MessageCircle className="h-3.5 w-3.5 text-[#00A3AD]" />
-                      <span>Messenger: {profile.husbandMessengerName}</span>
+                      <span>Messenger: {liveProfile.husbandMessengerName}</span>
                     </p>
                   )}
                 </div>
@@ -279,43 +281,43 @@ export function RosterProfileDetailModal({
               <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-2">
                 <p className="font-heading text-xs font-semibold text-[#CB333B] flex items-center gap-1.5">
                   <Heart className="h-3.5 w-3.5" />
-                  Wife {profile.deceasedPartner === 'wife' ? '(† In Memoriam)' : ''}
+                  Wife {liveProfile.deceasedPartner === 'wife' ? '(† In Memoriam)' : ''}
                 </p>
                 <div className="space-y-1.5 text-xs">
                   <p>
                     <span className="text-[#53565A]/65">Nickname:</span>{' '}
-                    <strong>{profile.wifeNickname || '—'}</strong>
+                    <strong>{liveProfile.wifeNickname || '—'}</strong>
                   </p>
-                  {(profile.wifeFirstName || profile.wifeLastName) && (
+                  {(liveProfile.wifeFirstName || liveProfile.wifeLastName) && (
                     <p>
                       <span className="text-[#53565A]/65">Full Name:</span>{' '}
                       <strong>
-                        {[profile.wifeFirstName, profile.wifeLastName].filter(Boolean).join(' ')}
+                        {[liveProfile.wifeFirstName, liveProfile.wifeLastName].filter(Boolean).join(' ')}
                       </strong>
                     </p>
                   )}
-                  {profile.wifeBirthDate && (
+                  {liveProfile.wifeBirthDate && (
                     <p className="flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-[#00A3AD]" />
-                      <span>Birthday: {profile.wifeBirthDate}</span>
+                      <span>Birthday: {liveProfile.wifeBirthDate}</span>
                     </p>
                   )}
-                  {profile.wifePhone && (
+                  {liveProfile.wifePhone && (
                     <p className="flex items-center gap-1.5">
                       <Phone className="h-3.5 w-3.5 text-[#00A3AD]" />
-                      <span>{profile.wifePhone}</span>
+                      <span>{liveProfile.wifePhone}</span>
                     </p>
                   )}
-                  {profile.wifeEmail && (
+                  {liveProfile.wifeEmail && (
                     <p className="flex items-center gap-1.5 break-all">
                       <Mail className="h-3.5 w-3.5 text-[#00A3AD] shrink-0" />
-                      <span>{profile.wifeEmail}</span>
+                      <span>{liveProfile.wifeEmail}</span>
                     </p>
                   )}
-                  {profile.wifeMessengerName && (
+                  {liveProfile.wifeMessengerName && (
                     <p className="flex items-center gap-1.5">
                       <MessageCircle className="h-3.5 w-3.5 text-[#00A3AD]" />
-                      <span>Messenger: {profile.wifeMessengerName}</span>
+                      <span>Messenger: {liveProfile.wifeMessengerName}</span>
                     </p>
                   )}
                 </div>
@@ -331,60 +333,60 @@ export function RosterProfileDetailModal({
                 <p>
                   <span className="text-[#53565A]/65">Title &amp; Preferred Name:</span>{' '}
                   <strong>
-                    {[profile.religiousTitle, profile.clergyNickname || profile.clergyFirstName]
+                    {[liveProfile.religiousTitle, liveProfile.clergyNickname || liveProfile.clergyFirstName]
                       .filter(Boolean)
-                      .join(' ') || profile.displayName}
+                      .join(' ') || liveProfile.displayName}
                   </strong>
                 </p>
-                {(profile.clergyFullName || profile.clergyFirstName || profile.clergyLastName) && (
+                {(liveProfile.clergyFullName || liveProfile.clergyFirstName || liveProfile.clergyLastName) && (
                   <p>
                     <span className="text-[#53565A]/65">Full Name:</span>{' '}
                     <strong>
-                      {profile.clergyFullName ||
-                        [profile.clergyFirstName, profile.clergyLastName].filter(Boolean).join(' ')}
+                      {liveProfile.clergyFullName ||
+                        [liveProfile.clergyFirstName, liveProfile.clergyLastName].filter(Boolean).join(' ')}
                     </strong>
                   </p>
                 )}
-                {profile.religiousOrder && (
+                {liveProfile.religiousOrder && (
                   <p>
                     <span className="text-[#53565A]/65">Diocese / Congregation:</span>{' '}
-                    <strong>{profile.religiousOrder}</strong>
+                    <strong>{liveProfile.religiousOrder}</strong>
                   </p>
                 )}
-                {profile.currentAssignment && (
+                {liveProfile.currentAssignment && (
                   <p>
                     <span className="text-[#53565A]/65">Current Assignment:</span>{' '}
-                    <strong>{profile.currentAssignment}</strong>
+                    <strong>{liveProfile.currentAssignment}</strong>
                   </p>
                 )}
-                {profile.clergyBirthDate && (
+                {liveProfile.clergyBirthDate && (
                   <p className="flex items-center gap-1.5">
                     <Calendar className="h-3.5 w-3.5 text-[#00A3AD]" />
-                    <span>Birthday: {profile.clergyBirthDate}</span>
+                    <span>Birthday: {liveProfile.clergyBirthDate}</span>
                   </p>
                 )}
-                {profile.ordinationOrProfessionDate && (
+                {liveProfile.ordinationOrProfessionDate && (
                   <p className="flex items-center gap-1.5">
                     <Sparkles className="h-3.5 w-3.5 text-[#F0B323]" />
-                    <span>Ordination / Profession: {profile.ordinationOrProfessionDate}</span>
+                    <span>Ordination / Profession: {liveProfile.ordinationOrProfessionDate}</span>
                   </p>
                 )}
-                {profile.clergyPhone && (
+                {liveProfile.clergyPhone && (
                   <p className="flex items-center gap-1.5">
                     <Phone className="h-3.5 w-3.5 text-[#00A3AD]" />
-                    <span>{profile.clergyPhone}</span>
+                    <span>{liveProfile.clergyPhone}</span>
                   </p>
                 )}
-                {profile.clergyEmail && (
+                {liveProfile.clergyEmail && (
                   <p className="flex items-center gap-1.5 break-all">
                     <Mail className="h-3.5 w-3.5 text-[#00A3AD] shrink-0" />
-                    <span>{profile.clergyEmail}</span>
+                    <span>{liveProfile.clergyEmail}</span>
                   </p>
                 )}
-                {profile.clergyMessengerName && (
+                {liveProfile.clergyMessengerName && (
                   <p className="flex items-center gap-1.5">
                     <MessageCircle className="h-3.5 w-3.5 text-[#00A3AD]" />
-                    <span>Messenger: {profile.clergyMessengerName}</span>
+                    <span>Messenger: {liveProfile.clergyMessengerName}</span>
                   </p>
                 )}
               </div>
@@ -398,27 +400,27 @@ export function RosterProfileDetailModal({
               <div>
                 <p className="text-[11px] text-[#53565A]/65">Home Parish</p>
                 <p className="font-semibold">
-                  {profile.homeParish || 'Diocese of Parañaque'}
-                  {profile.vicariate ? ` (${profile.vicariate})` : ''}
+                  {liveProfile.homeParish || 'Diocese of Parañaque'}
+                  {liveProfile.vicariate ? ` (${liveProfile.vicariate})` : ''}
                 </p>
               </div>
             </div>
-            {profile.homeAddress && (
+            {liveProfile.homeAddress && (
               <div className="flex items-start gap-2">
                 <MapPin className="h-4 w-4 text-[#00A3AD] shrink-0 mt-0.5" />
                 <div>
                   <p className="text-[11px] text-[#53565A]/65">Home Address</p>
-                  <p className="font-medium">{profile.homeAddress}</p>
+                  <p className="font-medium">{liveProfile.homeAddress}</p>
                 </div>
               </div>
             )}
-            {isCouple && (profile.churchWeddingDate || profile.civilWeddingDate) && (
+            {isCouple && (liveProfile.churchWeddingDate || liveProfile.civilWeddingDate) && (
               <div className="flex items-start gap-2">
                 <Heart className="h-4 w-4 text-[#CB333B] shrink-0 mt-0.5" />
                 <div>
                   <p className="text-[11px] text-[#53565A]/65">Wedding Anniversary</p>
                   <p className="font-semibold">
-                    {profile.churchWeddingDate || profile.civilWeddingDate}
+                    {liveProfile.churchWeddingDate || liveProfile.civilWeddingDate}
                   </p>
                 </div>
               </div>
@@ -442,12 +444,32 @@ export function RosterProfileDetailModal({
           </div>
 
           {/* Deeper Weekend & Presenting Team History */}
-          {(presentedWeekends.length > 0 || profile.deeperWeekendDate || profile.deeperWeekendBatchLabel) && (
+          {(presentedWeekends.length > 0 ||
+            liveProfile.deeperWeekendDate ||
+            liveProfile.deeperWeekendBatchLabel ||
+            canReviseWeekendsServed) && (
             <div className="rounded-xl border border-[#00A3AD]/25 bg-[#00A3AD]/[0.04] p-3.5 space-y-2.5">
-              <p className="font-heading text-xs font-semibold text-[#006b73]">
-                WWME Formation &amp; Presenting Team Journey
-              </p>
-              {(profile.deeperWeekendDate || profile.deeperWeekendBatchLabel) && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-heading text-xs font-semibold text-[#006b73]">
+                  WWME Formation &amp; Presenting Team Journey
+                </p>
+                {canReviseWeekendsServed && (
+                  <button
+                    type="button"
+                    onClick={() => setRevisingWeekends((v) => !v)}
+                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      revisingWeekends
+                        ? 'border-[#00A3AD] bg-[#00A3AD] text-white'
+                        : 'border-[#00A3AD]/40 bg-white text-[#006b73] hover:border-[#00A3AD] hover:bg-[#00A3AD]/10'
+                    }`}
+                  >
+                    <Edit3 className="h-3 w-3" />
+                    {revisingWeekends ? 'Done Revising' : 'Revise Weekends Served'}
+                  </button>
+                )}
+              </div>
+
+              {(liveProfile.deeperWeekendDate || liveProfile.deeperWeekendBatchLabel) && (
                 <div className="flex flex-wrap items-center gap-2">
                   <EntityTagButton
                     variant="gold"
@@ -455,22 +477,25 @@ export function RosterProfileDetailModal({
                     showChevron
                     target={{
                       kind: 'deeper',
-                      batchLabel: profile.deeperWeekendBatchLabel || 'National Deeper Weekend',
-                      date: profile.deeperWeekendDate,
-                      venue: profile.deeperVenue,
-                      presenterName: profile.deeperPresentingCouple,
+                      batchLabel: liveProfile.deeperWeekendBatchLabel || 'National Deeper Weekend',
+                      date: liveProfile.deeperWeekendDate,
+                      venue: liveProfile.deeperVenue,
+                      presenterName: liveProfile.deeperPresentingCouple,
                       participantName: canonicalName,
                     }}
                   >
-                    🌟 {profile.deeperWeekendBatchLabel || 'National Deeper Weekend'}
-                    {profile.deeperWeekendDate ? ` (${profile.deeperWeekendDate})` : ''}
+                    🌟 {liveProfile.deeperWeekendBatchLabel || 'National Deeper Weekend'}
+                    {liveProfile.deeperWeekendDate ? ` (${liveProfile.deeperWeekendDate})` : ''}
                   </EntityTagButton>
                 </div>
               )}
-              {presentedWeekends.length > 0 && (
+
+              {revisingWeekends ? (
+                <ProfileWeekendsServedEditor profile={liveProfile} compact />
+              ) : presentedWeekends.length > 0 ? (
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-semibold text-[#53565A]/75">
-                    Weekends Served as Presenting Team ({presentedWeekends.length})
+                    Weekends Served ({presentedWeekends.length})
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {presentedWeekends.map((t) => {
@@ -484,12 +509,16 @@ export function RosterProfileDetailModal({
                           icon={<Calendar className="h-3 w-3 shrink-0" />}
                           target={{ kind: 'weekend', weekendId: t.weekendId, label: wkLabel }}
                         >
-                          {wkLabel} • {formatTeamRole(t.roleType)}
+                          {wkLabel} • {formatTeamRoleLabel(t.roleType)}
                         </EntityTagButton>
                       );
                     })}
                   </div>
                 </div>
+              ) : (
+                <p className="text-[11px] text-[#53565A]/70">
+                  No Weekends served recorded yet. Click <strong>Revise Weekends Served</strong> to add or update assignments.
+                </p>
               )}
             </div>
           )}
@@ -564,9 +593,8 @@ export function RosterProfileDetailModal({
             )}
 
           {isZET && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[11px] text-amber-950">
-              <strong>Stewardship Note:</strong> As ZET, any edits you submit to this profile will be routed to the{' '}
-              <strong>Continuity Pillar (Pillar 3: Community)</strong> for approval before going live.
+            <div className="rounded-xl border border-[#00A3AD]/25 bg-[#00A3AD]/[0.04] px-3.5 py-2.5 text-[11px] text-[#006b73]">
+              <strong>ZET Quick Revision:</strong> Profile updates and Weekends served changes save immediately across the directory and are logged in Change History.
             </div>
           )}
         </div>
@@ -596,11 +624,11 @@ export function RosterProfileDetailModal({
                   variant="teal"
                   onClick={() => {
                     onClose();
-                    onEdit(profile);
+                    onEdit(liveProfile);
                   }}
                 >
                   <Edit3 className="h-3.5 w-3.5" />
-                  Edit
+                  Edit Profile
                 </Button>
                 {profile.id !== 'cp-master-zet' && (
                   <button

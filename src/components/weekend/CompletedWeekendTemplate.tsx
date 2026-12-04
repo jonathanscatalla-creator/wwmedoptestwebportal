@@ -8,16 +8,20 @@ import {
   CalendarHeart,
   Camera,
   Check,
+  CheckCircle2,
   Church,
   Copy,
   Crown,
+  Edit3,
   Heart,
   HeartHandshake,
   ImagePlus,
   MapPin,
   MessageCircleHeart,
+  Plus,
   Send,
   Sparkles,
+  Trash2,
   Upload,
   Users,
 } from 'lucide-react';
@@ -39,9 +43,27 @@ import { SEED_WEEKEND_TEAMS, SEED_WEEKENDS } from '@/lib/seed-data';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
+import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
+import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
-import { formatWeekendName, formatWeekendTitleName, getNextUpcomingWeekend } from '@/lib/utils';
+import {
+  formatTeamRoleLabel,
+  formatWeekendName,
+  formatWeekendTitleName,
+  getNextUpcomingWeekend,
+} from '@/lib/utils';
 import type { TeamRoleType } from '@/types/communio';
+
+const TEAM_ROLE_OPTIONS: Array<{ value: TeamRoleType; label: string }> = [
+  { value: 'set_1', label: '1st Set Presenting Couple' },
+  { value: 'set_2', label: '2nd Set Presenting Couple' },
+  { value: 'set_3_mentor', label: '3rd Set Presenting Couple (Mentor)' },
+  { value: 'presenting_priest', label: 'Presenting Priest' },
+  { value: 'coordinators', label: 'Coordinating Couple' },
+  { value: 'bell_ringer', label: 'Bell Ringers' },
+  { value: 'sacristan', label: 'Supplies / Sacristan' },
+  { value: 'registration_team', label: 'Registration Team' },
+];
 
 interface BatchClassmate {
   id: string;
@@ -158,6 +180,26 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
   const storeTeams = useCommunioStore((s) => s.weekendTeams);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const updateWeekendClassPhoto = useCommunioStore((s) => s.updateWeekendClassPhoto);
+  const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
+  const reassignTeamAssignment = useCommunioStore((s) => s.reassignTeamAssignment);
+  const removeTeamAssignmentById = useCommunioStore((s) => s.removeTeamAssignmentById);
+
+  const [weekendEditorOpen, setWeekendEditorOpen] = useState(false);
+  const [weekendEditorInitialEdit, setWeekendEditorInitialEdit] = useState(false);
+  const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
+  const [editRoleType, setEditRoleType] = useState<TeamRoleType>('set_1');
+  const [editMemberName, setEditMemberName] = useState('');
+  const [editMemberPhone, setEditMemberPhone] = useState('');
+  const [addingTeamRole, setAddingTeamRole] = useState(false);
+  const [newTeamRoleType, setNewTeamRoleType] = useState<TeamRoleType>('presenting_priest');
+  const [newTeamName, setNewTeamName] = useState('');
+  const [newTeamPhone, setNewTeamPhone] = useState('');
+  const [teamRevisionBanner, setTeamRevisionBanner] = useState<string | null>(null);
+
+  const flashTeamBanner = (msg: string) => {
+    setTeamRevisionBanner(msg);
+    setTimeout(() => setTeamRevisionBanner(null), 4000);
+  };
 
   // Merge store weekends with SEED_WEEKENDS so newly added historical batches (like wknd-mar-19) are always resolvable
   const allWeekends = useMemo(() => {
@@ -368,6 +410,19 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
             entryLabel={formatWeekendName(weekend.startDate)}
             className="border border-[#00A3AD]/35 bg-[#00A3AD]/10 text-[#007a82]"
           />
+          {canEdit && (
+            <Button
+              size="sm"
+              variant="teal"
+              onClick={() => {
+                setWeekendEditorInitialEdit(true);
+                setWeekendEditorOpen(true);
+              }}
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              Edit Weekend &amp; Roster
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={handleCopyShareLink}>
             {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
             {copiedLink ? 'Link Copied!' : 'Share Page'}
@@ -503,9 +558,24 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
                     Couples, priests, and religious who shared the {titleName} Weekend journey together.
                   </CardDescription>
                 </div>
-                {nextUpcoming && (
-                  <InviteCoupleReligiousButton weekend={nextUpcoming} variant="compact" />
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {canEdit && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setWeekendEditorInitialEdit(false);
+                        setWeekendEditorOpen(true);
+                      }}
+                    >
+                      <Edit3 className="h-3.5 w-3.5 text-[#00A3AD]" />
+                      Revise Roster &amp; Roles
+                    </Button>
+                  )}
+                  {nextUpcoming && (
+                    <InviteCoupleReligiousButton weekend={nextUpcoming} variant="compact" />
+                  )}
+                </div>
               </div>
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -744,47 +814,250 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
 
         {/* RIGHT COLUMN: PRESENTING TEAM TRIBUTE & MILESTONES */}
         <div className="space-y-6">
-          {/* Presenting Team Tribute */}
+          {/* Presenting Team Tribute (with one-click ZET replace/role revision) */}
           <Card accentStrip="yellow">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <HeartHandshake className="h-4 w-4 text-[#CB333B]" />
-                Our Presenting Team
-              </CardTitle>
-              <CardDescription>
-                With deep gratitude to the couples &amp; priest who gave us our {titleName} Weekend.
-              </CardDescription>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <HeartHandshake className="h-4 w-4 text-[#CB333B]" />
+                    Our Presenting Team
+                  </CardTitle>
+                  <CardDescription>
+                    With deep gratitude to the couples &amp; priest who gave us our {titleName} Weekend.
+                  </CardDescription>
+                </div>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddingTeamRole((v) => !v);
+                      setEditingTeamId(null);
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#00A3AD]/40 bg-[#00A3AD]/10 px-2.5 py-1 text-[11px] font-semibold text-[#006b73] hover:bg-[#00A3AD] hover:text-white transition-colors"
+                  >
+                    <Plus className="h-3 w-3" />
+                    {addingTeamRole ? 'Cancel' : 'Add Role'}
+                  </button>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="space-y-2.5">
+              {teamRevisionBanner && (
+                <div className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-800">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <span>{teamRevisionBanner}</span>
+                </div>
+              )}
+
+              {canEdit && addingTeamRole && (
+                <div className="rounded-xl border border-[#00A3AD] bg-[#00A3AD]/[0.04] p-3 space-y-2.5 text-xs">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1 text-xs">Role</label>
+                    <select
+                      value={newTeamRoleType}
+                      onChange={(e) => setNewTeamRoleType(e.target.value as TeamRoleType)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                    >
+                      {TEAM_ROLE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <RosterNameAutocomplete
+                    label="Couple or Priest Name"
+                    entityFilter={newTeamRoleType === 'presenting_priest' ? 'clergy_religious' : 'all'}
+                    value={newTeamName}
+                    placeholder="Search roster or type name..."
+                    onChange={(name, phone) => {
+                      setNewTeamName(name);
+                      if (phone !== undefined) setNewTeamPhone(phone);
+                    }}
+                  />
+                  <div className="flex justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setAddingTeamRole(false)}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!newTeamName.trim()}
+                      onClick={() => {
+                        updateTeamAssignment(
+                          weekend.id,
+                          newTeamRoleType,
+                          newTeamName.trim(),
+                          newTeamPhone
+                        );
+                        flashTeamBanner(
+                          `Assigned ${newTeamName.trim()} as ${formatTeamRoleLabel(newTeamRoleType)}.`
+                        );
+                        setNewTeamName('');
+                        setNewTeamPhone('');
+                        setAddingTeamRole(false);
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#00A3AD] hover:bg-[#00868f] disabled:opacity-45 px-3 py-1 text-[11px] font-semibold text-white"
+                    >
+                      <Check className="h-3 w-3" />
+                      Save Role
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {batchTeam.length === 0 ? (
                 <p className="text-xs text-[#53565A]/75">
                   Presenting Team roster not yet archived for this batch.
+                  {canEdit ? ' Click Add Role above to assign the Presenting Team & Priest.' : ''}
                 </p>
               ) : (
-                batchTeam.map((tm) => (
-                  <div
-                    key={tm.id}
-                    className="rounded-xl border border-gray-100 bg-[#FAFAF8] px-3.5 py-2.5"
-                  >
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#CB333B]">
-                      {TEAM_ROLE_TITLES[tm.roleType]}
-                    </p>
-                    <div className="mt-1.5">
-                      <EntityTagButton
-                        variant={tm.roleType === 'presenting_priest' ? 'teal' : 'default'}
-                        size="sm"
-                        showChevron
-                        target={{
-                          kind: 'profile',
-                          displayName: tm.coupleOrPriestName,
-                          fallbackSubtitle: `${TEAM_ROLE_TITLES[tm.roleType]} • ${titleName}`,
-                        }}
+                batchTeam.map((tm) => {
+                  const isEditingThis = editingTeamId === tm.id;
+                  const existsInStore = storeTeams.some((st) => st.id === tm.id);
+
+                  if (isEditingThis && canEdit) {
+                    return (
+                      <div
+                        key={tm.id}
+                        className="rounded-xl border-2 border-[#00A3AD] bg-white p-3 space-y-2 text-xs shadow-xs"
                       >
-                        {tm.coupleOrPriestName}
-                      </EntityTagButton>
+                        <div>
+                          <label className="block font-semibold text-slate-700 mb-1 text-xs">
+                            Role
+                          </label>
+                          <select
+                            value={editRoleType}
+                            onChange={(e) => setEditRoleType(e.target.value as TeamRoleType)}
+                            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                          >
+                            {TEAM_ROLE_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <RosterNameAutocomplete
+                          label="Replace or Edit Name"
+                          entityFilter={
+                            editRoleType === 'presenting_priest' ? 'clergy_religious' : 'all'
+                          }
+                          value={editMemberName}
+                          placeholder="Search roster or type corrected name..."
+                          onChange={(name, phone) => {
+                            setEditMemberName(name);
+                            if (phone !== undefined) setEditMemberPhone(phone);
+                          }}
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (existsInStore) {
+                                removeTeamAssignmentById(tm.id);
+                              } else {
+                                updateTeamAssignment(weekend.id, tm.roleType, '', '');
+                              }
+                              flashTeamBanner(`Removed ${tm.coupleOrPriestName} from ${TEAM_ROLE_TITLES[tm.roleType]}.`);
+                              setEditingTeamId(null);
+                            }}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Remove
+                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setEditingTeamId(null)}
+                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!editMemberName.trim()}
+                              onClick={() => {
+                                if (existsInStore) {
+                                  reassignTeamAssignment(tm.id, {
+                                    weekendId: weekend.id,
+                                    roleType: editRoleType,
+                                    coupleOrPriestName: editMemberName.trim(),
+                                    contactPhone: editMemberPhone,
+                                  });
+                                } else {
+                                  updateTeamAssignment(
+                                    weekend.id,
+                                    editRoleType,
+                                    editMemberName.trim(),
+                                    editMemberPhone
+                                  );
+                                }
+                                flashTeamBanner(
+                                  `Updated ${formatTeamRoleLabel(editRoleType)} to ${editMemberName.trim()}.`
+                                );
+                                setEditingTeamId(null);
+                              }}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#00A3AD] hover:bg-[#00868f] disabled:opacity-45 px-2.5 py-1 text-[11px] font-semibold text-white"
+                            >
+                              <Check className="h-3 w-3" />
+                              Save
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={tm.id}
+                      className="rounded-xl border border-gray-100 bg-[#FAFAF8] px-3.5 py-2.5 flex items-start justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                          {TEAM_ROLE_TITLES[tm.roleType]}
+                        </p>
+                        <div className="mt-1.5">
+                          <EntityTagButton
+                            variant={tm.roleType === 'presenting_priest' ? 'teal' : 'default'}
+                            size="sm"
+                            showChevron
+                            target={{
+                              kind: 'profile',
+                              displayName: tm.coupleOrPriestName,
+                              fallbackSubtitle: `${TEAM_ROLE_TITLES[tm.roleType]} • ${titleName}`,
+                            }}
+                          >
+                            {tm.coupleOrPriestName}
+                          </EntityTagButton>
+                        </div>
+                      </div>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAddingTeamRole(false);
+                            setEditingTeamId(tm.id);
+                            setEditRoleType(tm.roleType);
+                            setEditMemberName(tm.coupleOrPriestName);
+                            setEditMemberPhone(tm.contactPhone);
+                          }}
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82] transition-colors"
+                          title="Replace name or change role"
+                        >
+                          <Edit3 className="h-3 w-3" />
+                          Replace
+                        </button>
+                      )}
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </CardContent>
           </Card>
@@ -860,6 +1133,14 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
 
       {/* Sunday Afternoon Twin-Event Engine (Pre-Salubong Enrichment + Grand Salubong) */}
       <SundayProgramCard weekend={weekend} compact />
+
+      {/* Full Weekend Detail & Roster Revision Modal */}
+      <WeekendDetailModal
+        weekendId={weekendEditorOpen ? weekend.id : null}
+        canEdit={canEdit}
+        initialEditMode={weekendEditorInitialEdit}
+        onClose={() => setWeekendEditorOpen(false)}
+      />
     </div>
   );
 }

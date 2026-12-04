@@ -46,6 +46,7 @@ import {
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
 import { WeekendSheetManager } from '@/components/weekend/WeekendSheetManager';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
+import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
 import { EventPhotoGallery } from '@/components/photos/EventPhotoGallery';
 import { VirtualTechConsole } from '@/components/weekend/VirtualTechConsole';
 import { PrayerVigilAndOfferingCard } from '@/components/weekend/PrayerVigilAndOfferingCard';
@@ -85,18 +86,6 @@ const PIPELINE_STAGES: { key: CandidatePipelineStage; label: string }[] = [
   { key: 'deposit_paid', label: '4. Deposit Paid' },
   { key: 'room_assigned', label: '5. Room Assigned' },
   { key: 'ready', label: '6. Ready for Weekend' },
-];
-
-const PRESENTER_POOL = [
-  'Jonathan❤️Eden Catalla',
-  'Jay❤️Ana',
-  'Enjie❤️Edna Vargas',
-  'Dado❤️Cory Hipolito',
-  'Rhy❤️Cla',
-  'Eric❤️Judy Saclamitao',
-  'Benjie❤️Chita Datoc',
-  'Fr. Edgar Moron',
-  'Fr. Willie Ramos',
 ];
 
 export default function WeekendLifecyclePage() {
@@ -1897,26 +1886,32 @@ export default function WeekendLifecyclePage() {
                                 {assigned ? 'Assigned' : 'Open'}
                               </EntityTagButton>
                             </div>
-                            <Select
-                              aria-label={`Assign ${TEAM_ROLE_LABELS[roleKey].label}`}
-                              disabled={!canEdit}
-                              value={assigned?.coupleOrPriestName ?? ''}
-                              onChange={(e) =>
-                                updateTeamAssignment(
-                                  activeWeekend.id,
-                                  roleKey,
-                                  e.target.value,
-                                  assigned?.contactPhone ?? '+63 917 500 0000'
-                                )
-                              }
-                            >
-                              <option value="">Select couple or priest...</option>
-                              {PRESENTER_POOL.map((name) => (
-                                <option key={name} value={name}>
-                                  {name}
-                                </option>
-                              ))}
-                            </Select>
+                            {canEdit ? (
+                              <RosterNameAutocomplete
+                                label=""
+                                entityFilter={
+                                  roleKey === 'presenting_priest' ? 'clergy_religious' : 'all'
+                                }
+                                value={assigned?.coupleOrPriestName ?? ''}
+                                placeholder={
+                                  roleKey === 'presenting_priest'
+                                    ? 'Search priest from roster or type name...'
+                                    : 'Search couple from roster or type name...'
+                                }
+                                onChange={(name, phone) =>
+                                  updateTeamAssignment(
+                                    activeWeekend.id,
+                                    roleKey,
+                                    name,
+                                    phone ?? assigned?.contactPhone ?? ''
+                                  )
+                                }
+                              />
+                            ) : (
+                              <p className="text-xs font-medium text-[#53565A]">
+                                {assigned?.coupleOrPriestName || 'Not yet assigned'}
+                              </p>
+                            )}
                           </div>
                         );
                       })}

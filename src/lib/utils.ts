@@ -555,3 +555,108 @@ export function describeFuzzyDate(raw?: string): {
     kind: 'custom',
   };
 }
+
+/**
+ * Normalizes a couple or priest/religious display name for resilient matching
+ * across Community Profiles, Weekend Teams, and Weekend Rosters.
+ */
+export function normalizeMemberNameKey(raw?: string): string {
+  return (raw ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\brev\.?\s+/gi, '')
+    .replace(/[❤️♥❤†&+,]/g, ' ')
+    .replace(/[^a-z0-9\s]/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Checks whether a Weekend Team or Roster name refers to a given CommunityProfile,
+ * handling title variations (e.g., "Rev. Fr." vs "Fr.") and widowed/canonical names.
+ */
+export function doesNameMatchProfile(
+  candidateName: string,
+  profile: {
+    displayName: string;
+    entityType?: 'couple' | 'clergy_religious';
+    maritalStatus?: 'active_married' | 'widowed' | 'separated';
+    deceasedPartner?: 'none' | 'husband' | 'wife';
+    husbandNickname?: string;
+    husbandFirstName?: string;
+    husbandLastName?: string;
+    wifeNickname?: string;
+    wifeFirstName?: string;
+    wifeLastName?: string;
+    religiousTitle?: string;
+    clergyNickname?: string;
+    clergyFirstName?: string;
+    clergyLastName?: string;
+    clergyFullName?: string;
+  }
+): boolean {
+  const target = normalizeMemberNameKey(candidateName);
+  if (!target) return false;
+
+  const variants = new Set<string>();
+  const addVariant = (v?: string) => {
+    const k = normalizeMemberNameKey(v);
+    if (k) variants.add(k);
+  };
+
+  addVariant(profile.displayName);
+  addVariant(formatProfileDirectoryName(profile));
+
+  if (profile.entityType === 'clergy_religious') {
+    const title = profile.religiousTitle || 'Fr.';
+    if (profile.clergyFullName) {
+      addVariant(`${title} ${profile.clergyFullName}`);
+      addVariant(`Fr. ${profile.clergyFullName}`);
+      addVariant(profile.clergyFullName);
+    }
+    if (profile.clergyNickname || profile.clergyFirstName) {
+      const first = profile.clergyNickname || profile.clergyFirstName || '';
+      const last = profile.clergyLastName || '';
+      addVariant(`${title} ${first} ${last}`);
+      addVariant(`Fr. ${first} ${last}`);
+      addVariant(`${title} ${first}`);
+      addVariant(`Fr. ${first}`);
+    }
+  } else {
+    const h = profile.husbandNickname || profile.husbandFirstName;
+    const w = profile.wifeNickname || profile.wifeFirstName;
+    if (h && w) {
+      addVariant(`${h} ${w}`);
+      if (profile.husbandLastName) {
+        addVariant(`${h} ${w} ${profile.husbandLastName}`);
+      }
+    }
+  }
+
+  if (variants.has(target)) return true;
+
+  // Fallback: handle congregation suffix like "Fr. Jun Santos, SDB" vs "Fr. Jun Santos"
+  const stripSuffix = (s: string) => s.split(/\s+(?:osb|sdb|svd|sj|op|ofm|cmf|osa|rcj|csj|fmm|rgs|spc|dc)\b/i)[0].trim();
+  const strippedTarget = stripSuffix(target);
+  for (const v of variants) {
+    if (strippedTarget && stripSuffix(v) === strippedTarget) return true;
+  }
+  return false;
+}
+
+export const TEAM_ROLE_DISPLAY_LABELS: Record<string, string> = {
+  set_1: '1st Set Presenting Couple',
+  set_2: '2nd Set Presenting Couple',
+  set_3_mentor: '3rd Set Presenting Couple (Mentor)',
+  presenting_priest: 'Presenting Priest',
+  coordinators: 'Coordinating Couple',
+  bell_ringer: 'Bell Ringers',
+  sacristan: 'Supplies / Sacristan',
+  registration_team: 'Registration Team',
+};
+
+export function formatTeamRoleLabel(roleType: string): string {
+  return TEAM_ROLE_DISPLAY_LABELS[roleType] ?? roleType;
+}
+

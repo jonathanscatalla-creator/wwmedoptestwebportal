@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Calendar,
+  Check,
+  CheckCircle2,
   Edit3,
   MapPin,
   Plus,
@@ -17,15 +19,32 @@ import { VenueSelect } from '@/components/weekend/VenueSelect';
 import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
 import { EventPhotoGallery } from '@/components/photos/EventPhotoGallery';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
-import { formatWeekendName } from '@/lib/utils';
+import { SEED_WEEKENDS } from '@/lib/seed-data';
+import {
+  doesNameMatchProfile,
+  formatTeamRoleLabel,
+  formatWeekendName,
+} from '@/lib/utils';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import type {
+  TeamRoleType,
   WeekendBatch,
   WeekendFormat,
   WeekendRosterAttendance,
   WeekendRosterRole,
   WeekendSheetStatus,
 } from '@/types/communio';
+
+const ALL_TEAM_ROLE_OPTIONS: Array<{ value: TeamRoleType; label: string }> = [
+  { value: 'set_1', label: '1st Set Presenting Couple' },
+  { value: 'set_2', label: '2nd Set Presenting Couple' },
+  { value: 'set_3_mentor', label: '3rd Set Presenting Couple (Mentor)' },
+  { value: 'presenting_priest', label: 'Presenting Priest' },
+  { value: 'coordinators', label: 'Coordinating Couple' },
+  { value: 'bell_ringer', label: 'Bell Ringers' },
+  { value: 'sacristan', label: 'Supplies / Sacristan' },
+  { value: 'registration_team', label: 'Registration Team' },
+];
 
 const WEEKEND_FORMATS: WeekendFormat[] = [
   'Live-in 3-Day',
@@ -75,20 +94,51 @@ export function WeekendDetailModal({
   const updateManagedWeekend = useCommunioStore((s) => s.updateManagedWeekend);
   const deleteManagedWeekend = useCommunioStore((s) => s.deleteManagedWeekend);
   const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
+  const reassignTeamAssignment = useCommunioStore((s) => s.reassignTeamAssignment);
+  const removeTeamAssignmentById = useCommunioStore((s) => s.removeTeamAssignmentById);
   const assignWeekendRosterMember = useCommunioStore((s) => s.assignWeekendRosterMember);
   const updateWeekendRosterMember = useCommunioStore((s) => s.updateWeekendRosterMember);
   const removeWeekendRosterMember = useCommunioStore((s) => s.removeWeekendRosterMember);
 
-  const weekend: WeekendBatch | null = useMemo(
-    () => (weekendId ? weekends.find((w) => w.id === weekendId) ?? null : null),
-    [weekends, weekendId]
-  );
+  const weekend: WeekendBatch | null = useMemo(() => {
+    if (!weekendId) return null;
+    return (
+      weekends.find((w) => w.id === weekendId) ??
+      SEED_WEEKENDS.find((w) => w.id === weekendId) ??
+      null
+    );
+  }, [weekends, weekendId]);
 
   const [isEditing, setIsEditing] = useState(false);
   const [selectedProfileId, setSelectedProfileId] = useState('');
   const [selectedRole, setSelectedRole] = useState<WeekendRosterRole>('Team Couple');
   const [selectedAttendance, setSelectedAttendance] =
     useState<WeekendRosterAttendance>('Confirmed');
+
+  // Inline quick-edit states (usable directly in View mode without opening the full Weekend form)
+  const [editingTeamSlotKey, setEditingTeamSlotKey] = useState<string | null>(null);
+  const [editingTeamAssignmentId, setEditingTeamAssignmentId] = useState<string | null>(null);
+  const [inlineTeamRole, setInlineTeamRole] = useState<TeamRoleType>('set_1');
+  const [inlineTeamName, setInlineTeamName] = useState('');
+  const [inlineTeamPhone, setInlineTeamPhone] = useState('');
+  const [addingExtraRole, setAddingExtraRole] = useState(false);
+  const [extraRoleType, setExtraRoleType] = useState<TeamRoleType>('coordinators');
+  const [extraRoleName, setExtraRoleName] = useState('');
+  const [extraRolePhone, setExtraRolePhone] = useState('');
+
+  const [editingRosterId, setEditingRosterId] = useState<string | null>(null);
+  const [inlineRosterName, setInlineRosterName] = useState('');
+  const [inlineRosterRole, setInlineRosterRole] = useState<WeekendRosterRole>('Team Couple');
+  const [inlineRosterAttendance, setInlineRosterAttendance] =
+    useState<WeekendRosterAttendance>('Confirmed');
+  const [showQuickAddRoster, setShowQuickAddRoster] = useState(false);
+  const [quickAddName, setQuickAddName] = useState('');
+  const [quickRevisionNotice, setQuickRevisionNotice] = useState<string | null>(null);
+
+  const notifyRevision = (msg: string) => {
+    setQuickRevisionNotice(msg);
+    setTimeout(() => setQuickRevisionNotice(null), 4000);
+  };
 
   const [formState, setFormState] = useState({
     title: '',
@@ -116,25 +166,41 @@ export function WeekendDetailModal({
 
   const presentingTeamSummary = useMemo(() => {
     if (!weekend) return [];
-    const slots: Array<{
-      key: 'set_1' | 'set_2' | 'set_3_mentor' | 'presenting_priest';
-      label: string;
-    }> = [
+    const coreSlots: Array<{ key: TeamRoleType; label: string }> = [
       { key: 'set_1', label: '1st Set Presenting Couple' },
       { key: 'set_2', label: '2nd Set Presenting Couple' },
       { key: 'set_3_mentor', label: '3rd Set Presenting Couple (Mentor)' },
       { key: 'presenting_priest', label: 'Presenting Priest' },
     ];
-    return slots.map((slot) => {
+    const coreKeys = new Set<TeamRoleType>(coreSlots.map((s) => s.key));
+    const coreRows = coreSlots.map((slot) => {
       const assigned = weekendTeams.find(
         (t) => t.weekendId === weekend.id && t.roleType === slot.key
       );
       return {
-        ...slot,
+        slotKey: assigned?.id ?? slot.key,
+        assignmentId: assigned?.id ?? null,
+        roleType: slot.key,
+        label: slot.label,
         name: assigned?.coupleOrPriestName?.trim() || '',
         phone: assigned?.contactPhone?.trim() || '',
+        isExtra: false,
       };
     });
+
+    const extraRows = weekendTeams
+      .filter((t) => t.weekendId === weekend.id && !coreKeys.has(t.roleType))
+      .map((t) => ({
+        slotKey: t.id,
+        assignmentId: t.id,
+        roleType: t.roleType,
+        label: formatTeamRoleLabel(t.roleType),
+        name: t.coupleOrPriestName.trim(),
+        phone: t.contactPhone.trim(),
+        isExtra: true,
+      }));
+
+    return [...coreRows, ...extraRows];
   }, [weekendTeams, weekend]);
 
   const populateForm = (w: WeekendBatch) => {
@@ -230,6 +296,82 @@ export function WeekendDetailModal({
       attendanceStatus: selectedAttendance,
     });
     setSelectedProfileId('');
+  };
+
+  const handleSaveInlineTeamSlot = () => {
+    if (!canEdit || !weekend) return;
+    const trimmed = inlineTeamName.trim();
+    if (editingTeamAssignmentId) {
+      if (!trimmed) {
+        removeTeamAssignmentById(editingTeamAssignmentId);
+        notifyRevision(`Cleared ${formatTeamRoleLabel(inlineTeamRole)} on ${weekendCode}.`);
+      } else {
+        reassignTeamAssignment(editingTeamAssignmentId, {
+          weekendId: weekend.id,
+          roleType: inlineTeamRole,
+          coupleOrPriestName: trimmed,
+          contactPhone: inlineTeamPhone,
+        });
+        notifyRevision(`Updated ${formatTeamRoleLabel(inlineTeamRole)} to ${trimmed}.`);
+      }
+    } else if (trimmed) {
+      updateTeamAssignment(weekend.id, inlineTeamRole, trimmed, inlineTeamPhone);
+      notifyRevision(`Assigned ${trimmed} as ${formatTeamRoleLabel(inlineTeamRole)}.`);
+    }
+    setEditingTeamSlotKey(null);
+    setEditingTeamAssignmentId(null);
+  };
+
+  const handleAddExtraRole = () => {
+    if (!canEdit || !weekend || !extraRoleName.trim()) return;
+    updateTeamAssignment(weekend.id, extraRoleType, extraRoleName.trim(), extraRolePhone);
+    notifyRevision(`Added ${extraRoleName.trim()} as ${formatTeamRoleLabel(extraRoleType)}.`);
+    setExtraRoleName('');
+    setExtraRolePhone('');
+    setAddingExtraRole(false);
+  };
+
+  const handleSaveInlineRosterRow = (rosterId: string, currentType: 'Couple' | 'Priest') => {
+    if (!canEdit || !inlineRosterName.trim()) return;
+    const trimmed = inlineRosterName.trim();
+    const matched = communityProfiles.find((p) => doesNameMatchProfile(trimmed, p));
+    const nextType: 'Couple' | 'Priest' =
+      inlineRosterRole === 'Team Priest'
+        ? 'Priest'
+        : matched?.entityType === 'clergy_religious'
+        ? 'Priest'
+        : matched
+        ? 'Couple'
+        : currentType;
+    updateWeekendRosterMember(rosterId, {
+      participantName: matched?.displayName ?? trimmed,
+      participantId: matched?.id,
+      participantType: nextType,
+      role: inlineRosterRole,
+      attendanceStatus: inlineRosterAttendance,
+    });
+    notifyRevision(`Updated roster entry to ${matched?.displayName ?? trimmed} (${inlineRosterRole}).`);
+    setEditingRosterId(null);
+  };
+
+  const handleQuickAddRosterMember = () => {
+    if (!canEdit || !weekend || !quickAddName.trim()) return;
+    const trimmed = quickAddName.trim();
+    const matched = communityProfiles.find((p) => doesNameMatchProfile(trimmed, p));
+    assignWeekendRosterMember({
+      weekendId: weekend.id,
+      participantType:
+        selectedRole === 'Team Priest' || matched?.entityType === 'clergy_religious'
+          ? 'Priest'
+          : 'Couple',
+      participantId: matched?.id ?? `custom-${Date.now()}`,
+      participantName: matched?.displayName ?? trimmed,
+      role: selectedRole,
+      attendanceStatus: selectedAttendance,
+    });
+    notifyRevision(`Added ${matched?.displayName ?? trimmed} to ${weekendCode} as ${selectedRole}.`);
+    setQuickAddName('');
+    setShowQuickAddRoster(false);
   };
 
   return (
@@ -368,50 +510,313 @@ export function WeekendDetailModal({
         {/* Body */}
         {!isEditing ? (
           <div className="space-y-5 p-5 text-xs">
-            {/* Presenting Team & Priest (Read-only) */}
-            <div>
-              <p className="mb-2 font-semibold text-[#53565A] flex items-center gap-1.5">
-                <Users className="h-4 w-4 text-[#CB333B]" />
-                Presenting Team &amp; Priest
-              </p>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {presentingTeamSummary.map((slot) => (
-                  <div
-                    key={slot.key}
-                    className="rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2.5"
+            {quickRevisionNotice && (
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                <span>{quickRevisionNotice}</span>
+              </div>
+            )}
+
+            {/* Presenting Team & Priest (with one-click ZET replace/role revision) */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-[#53565A] flex items-center gap-1.5">
+                  <Users className="h-4 w-4 text-[#CB333B]" />
+                  Presenting Team &amp; Support Roles
+                </p>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddingExtraRole((v) => !v);
+                      setEditingTeamSlotKey(null);
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#00A3AD]/40 bg-[#00A3AD]/10 px-2.5 py-1 text-[11px] font-semibold text-[#006b73] hover:bg-[#00A3AD] hover:text-white transition-colors"
                   >
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      {slot.label}
-                    </p>
-                    <div className="mt-1.5">
-                      {slot.name ? (
-                        <EntityTagButton
-                          variant={slot.key === 'presenting_priest' ? 'teal' : 'default'}
-                          size="sm"
-                          showChevron
-                          target={{
-                            kind: 'profile',
-                            displayName: slot.name,
-                            fallbackSubtitle: `${slot.label} • ${weekendCode}`,
+                    <Plus className="h-3 w-3" />
+                    {addingExtraRole ? 'Cancel Add' : 'Add Role'}
+                  </button>
+                )}
+              </div>
+
+              {canEdit && addingExtraRole && (
+                <div className="rounded-xl border border-[#00A3AD] bg-[#00A3AD]/[0.04] p-3 space-y-2.5">
+                  <p className="text-[11px] font-semibold text-[#006b73]">
+                    Assign a Team Role on {weekendCode}
+                  </p>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1 text-xs">
+                        Role
+                      </label>
+                      <select
+                        value={extraRoleType}
+                        onChange={(e) => setExtraRoleType(e.target.value as TeamRoleType)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                      >
+                        {ALL_TEAM_ROLE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <RosterNameAutocomplete
+                      label="Couple or Priest Name"
+                      entityFilter={extraRoleType === 'presenting_priest' ? 'clergy_religious' : 'all'}
+                      value={extraRoleName}
+                      placeholder="Search roster or type name..."
+                      onChange={(name, phone) => {
+                        setExtraRoleName(name);
+                        if (phone !== undefined) setExtraRolePhone(phone);
+                      }}
+                    />
+                  </div>
+                  <div className="flex justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setAddingExtraRole(false)}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!extraRoleName.trim()}
+                      onClick={handleAddExtraRole}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#00A3AD] hover:bg-[#00868f] disabled:opacity-45 px-3 py-1.5 text-[11px] font-semibold text-white"
+                    >
+                      <Check className="h-3 w-3" />
+                      Save Role
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {presentingTeamSummary.map((slot) => {
+                  const isSlotEditing = editingTeamSlotKey === slot.slotKey;
+
+                  if (isSlotEditing && canEdit) {
+                    return (
+                      <div
+                        key={slot.slotKey}
+                        className="rounded-xl border-2 border-[#00A3AD] bg-white p-3 space-y-2 shadow-sm sm:col-span-2"
+                      >
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <div>
+                            <label className="block font-semibold text-slate-700 mb-1 text-xs">
+                              Role
+                            </label>
+                            <select
+                              value={inlineTeamRole}
+                              onChange={(e) => setInlineTeamRole(e.target.value as TeamRoleType)}
+                              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                            >
+                              {ALL_TEAM_ROLE_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <RosterNameAutocomplete
+                            label="Replace or Edit Name"
+                            entityFilter={
+                              inlineTeamRole === 'presenting_priest' ? 'clergy_religious' : 'all'
+                            }
+                            value={inlineTeamName}
+                            placeholder="Search couple or priest, or type corrected name..."
+                            onChange={(name, phone) => {
+                              setInlineTeamName(name);
+                              if (phone !== undefined) setInlineTeamPhone(phone);
+                            }}
+                          />
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          {slot.assignmentId ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                removeTeamAssignmentById(slot.assignmentId!);
+                                notifyRevision(`Removed ${slot.name} from ${slot.label}.`);
+                                setEditingTeamSlotKey(null);
+                                setEditingTeamAssignmentId(null);
+                              }}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Remove Assignment
+                            </button>
+                          ) : (
+                            <span />
+                          )}
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingTeamSlotKey(null);
+                                setEditingTeamAssignmentId(null);
+                              }}
+                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleSaveInlineTeamSlot}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#00A3AD] hover:bg-[#00868f] px-3 py-1 text-[11px] font-semibold text-white"
+                            >
+                              <Check className="h-3 w-3" />
+                              Save
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={slot.slotKey}
+                      className="rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2.5 flex items-start justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                          {slot.label}
+                        </p>
+                        <div className="mt-1.5">
+                          {slot.name ? (
+                            <EntityTagButton
+                              variant={slot.roleType === 'presenting_priest' ? 'teal' : 'default'}
+                              size="sm"
+                              showChevron
+                              target={{
+                                kind: 'profile',
+                                displayName: slot.name,
+                                fallbackSubtitle: `${slot.label} • ${weekendCode}`,
+                              }}
+                            >
+                              {slot.name}
+                            </EntityTagButton>
+                          ) : (
+                            <span className="text-xs italic text-slate-400">Not yet assigned</span>
+                          )}
+                        </div>
+                      </div>
+
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAddingExtraRole(false);
+                            setEditingTeamSlotKey(slot.slotKey);
+                            setEditingTeamAssignmentId(slot.assignmentId);
+                            setInlineTeamRole(slot.roleType);
+                            setInlineTeamName(slot.name);
+                            setInlineTeamPhone(slot.phone);
                           }}
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82] transition-colors"
+                          title="Replace name or change role"
                         >
-                          {slot.name}
-                        </EntityTagButton>
-                      ) : (
-                        <span className="text-xs italic text-slate-400">Not yet assigned</span>
+                          <Edit3 className="h-3 w-3" />
+                          {slot.name ? 'Replace' : 'Assign'}
+                        </button>
                       )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
-            {/* Weekend Roster (Read-only) */}
-            <div>
-              <p className="mb-2 font-semibold text-[#53565A] flex items-center gap-1.5">
-                <Users className="h-4 w-4 text-[#00A3AD]" />
-                Weekend Roster ({rosterForWeekend.length})
-              </p>
+            {/* Weekend Roster (with one-click ZET name/role revision & quick add) */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-[#53565A] flex items-center gap-1.5">
+                  <Users className="h-4 w-4 text-[#00A3AD]" />
+                  Weekend Roster ({rosterForWeekend.length})
+                </p>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => setShowQuickAddRoster((v) => !v)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#00A3AD]/40 bg-[#00A3AD]/10 px-2.5 py-1 text-[11px] font-semibold text-[#006b73] hover:bg-[#00A3AD] hover:text-white transition-colors"
+                  >
+                    <UserPlus className="h-3 w-3" />
+                    {showQuickAddRoster ? 'Close Add' : 'Add to Roster'}
+                  </button>
+                )}
+              </div>
+
+              {canEdit && showQuickAddRoster && (
+                <div className="rounded-xl border border-[#00A3AD] bg-[#00A3AD]/[0.04] p-3 space-y-2.5">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-12 items-end">
+                    <div className="sm:col-span-5">
+                      <RosterNameAutocomplete
+                        label="Couple or Priest Name"
+                        entityFilter="all"
+                        value={quickAddName}
+                        placeholder="Search roster or type name..."
+                        onChange={(name) => {
+                          setQuickAddName(name);
+                          const matched = communityProfiles.find((p) =>
+                            doesNameMatchProfile(name, p)
+                          );
+                          if (matched?.entityType === 'clergy_religious') {
+                            setSelectedRole('Team Priest');
+                          }
+                        }}
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label className="block font-semibold text-slate-700 mb-1 text-xs">
+                        Role
+                      </label>
+                      <select
+                        value={selectedRole}
+                        onChange={(e) => setSelectedRole(e.target.value as WeekendRosterRole)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                      >
+                        {ROSTER_ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-slate-700 mb-1 text-xs">
+                        Attendance
+                      </label>
+                      <select
+                        value={selectedAttendance}
+                        onChange={(e) =>
+                          setSelectedAttendance(e.target.value as WeekendRosterAttendance)
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                      >
+                        {ATTENDANCE_STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <button
+                        type="button"
+                        disabled={!quickAddName.trim()}
+                        onClick={handleQuickAddRosterMember}
+                        className="w-full inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#00A3AD] hover:bg-[#00868f] disabled:opacity-45 px-2.5 py-2 text-xs font-semibold text-white"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Add
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {rosterForWeekend.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs text-slate-500">
                   No Couples or Priests listed in the roster for {weekendCode} yet.
@@ -425,66 +830,187 @@ export function WeekendDetailModal({
                         <th className="py-2 px-3">Type</th>
                         <th className="py-2 px-3">Role</th>
                         <th className="py-2 px-3">Attendance</th>
+                        {canEdit && <th className="py-2 px-3 text-right">Revise</th>}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {rosterForWeekend.map((entry) => (
-                        <tr key={entry.rosterId} className="hover:bg-slate-50/70">
-                          <td className="py-2 px-3">
-                            <EntityTagButton
-                              variant={entry.participantType === 'Priest' ? 'teal' : 'default'}
-                              showChevron
-                              target={{
-                                kind: 'profile',
-                                profileId: entry.participantId,
-                                displayName: entry.participantName,
-                                fallbackSubtitle: `${entry.role} • ${weekendCode}`,
-                              }}
-                            >
-                              {entry.participantName}
-                            </EntityTagButton>
-                          </td>
-                          <td className="py-2 px-3">
-                            <EntityTagButton
-                              variant={entry.participantType === 'Priest' ? 'teal' : 'slate'}
-                              target={{
-                                kind: 'profile',
-                                profileId: entry.participantId,
-                                displayName: entry.participantName,
-                                fallbackSubtitle: `${entry.participantType} • ${entry.role}`,
-                              }}
-                            >
-                              {entry.participantType}
-                            </EntityTagButton>
-                          </td>
-                          <td className="py-2 px-3 font-medium text-slate-700">{entry.role}</td>
-                          <td className="py-2 px-3">
-                            <EntityTagButton
-                              variant={entry.attendanceStatus === 'Cancelled' ? 'crimson' : 'emerald'}
-                              target={{
-                                kind: 'info',
-                                title: `${entry.participantName} — ${entry.attendanceStatus}`,
-                                category: 'Roster Assignment',
-                                accentStrip: 'teal',
-                                summary: `${entry.participantName} is listed as ${entry.role} (${entry.attendanceStatus}) for ${weekendCode}.`,
-                                tags: [
-                                  {
-                                    label: entry.participantName,
-                                    variant: 'red',
-                                    target: {
-                                      kind: 'profile',
-                                      profileId: entry.participantId,
-                                      displayName: entry.participantName,
+                      {rosterForWeekend.map((entry) => {
+                        const isRowEditing = editingRosterId === entry.rosterId;
+
+                        if (isRowEditing && canEdit) {
+                          return (
+                            <tr key={entry.rosterId} className="bg-[#00A3AD]/[0.05]">
+                              <td colSpan={5} className="p-3">
+                                <div className="space-y-2">
+                                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-12 items-end">
+                                    <div className="sm:col-span-5">
+                                      <RosterNameAutocomplete
+                                        label="Replace or Correct Name"
+                                        entityFilter="all"
+                                        value={inlineRosterName}
+                                        placeholder="Search roster or type corrected name..."
+                                        onChange={(name) => setInlineRosterName(name)}
+                                      />
+                                    </div>
+                                    <div className="sm:col-span-4">
+                                      <label className="block font-semibold text-slate-700 mb-1 text-xs">
+                                        Role
+                                      </label>
+                                      <select
+                                        value={inlineRosterRole}
+                                        onChange={(e) =>
+                                          setInlineRosterRole(e.target.value as WeekendRosterRole)
+                                        }
+                                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                                      >
+                                        {ROSTER_ROLES.map((r) => (
+                                          <option key={r} value={r}>
+                                            {r}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                    <div className="sm:col-span-3">
+                                      <label className="block font-semibold text-slate-700 mb-1 text-xs">
+                                        Attendance
+                                      </label>
+                                      <select
+                                        value={inlineRosterAttendance}
+                                        onChange={(e) =>
+                                          setInlineRosterAttendance(
+                                            e.target.value as WeekendRosterAttendance
+                                          )
+                                        }
+                                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                                      >
+                                        {ATTENDANCE_STATUSES.map((st) => (
+                                          <option key={st} value={st}>
+                                            {st}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                  </div>
+                                  <div className="flex justify-end gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingRosterId(null)}
+                                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600"
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={!inlineRosterName.trim()}
+                                      onClick={() =>
+                                        handleSaveInlineRosterRow(
+                                          entry.rosterId,
+                                          entry.participantType
+                                        )
+                                      }
+                                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#00A3AD] hover:bg-[#00868f] disabled:opacity-45 px-3 py-1 text-[11px] font-semibold text-white"
+                                    >
+                                      <Check className="h-3 w-3" />
+                                      Save Changes
+                                    </button>
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        }
+
+                        return (
+                          <tr key={entry.rosterId} className="hover:bg-slate-50/70">
+                            <td className="py-2 px-3">
+                              <EntityTagButton
+                                variant={entry.participantType === 'Priest' ? 'teal' : 'default'}
+                                showChevron
+                                target={{
+                                  kind: 'profile',
+                                  profileId: entry.participantId,
+                                  displayName: entry.participantName,
+                                  fallbackSubtitle: `${entry.role} • ${weekendCode}`,
+                                }}
+                              >
+                                {entry.participantName}
+                              </EntityTagButton>
+                            </td>
+                            <td className="py-2 px-3">
+                              <EntityTagButton
+                                variant={entry.participantType === 'Priest' ? 'teal' : 'slate'}
+                                target={{
+                                  kind: 'profile',
+                                  profileId: entry.participantId,
+                                  displayName: entry.participantName,
+                                  fallbackSubtitle: `${entry.participantType} • ${entry.role}`,
+                                }}
+                              >
+                                {entry.participantType}
+                              </EntityTagButton>
+                            </td>
+                            <td className="py-2 px-3 font-medium text-slate-700">{entry.role}</td>
+                            <td className="py-2 px-3">
+                              <EntityTagButton
+                                variant={entry.attendanceStatus === 'Cancelled' ? 'crimson' : 'emerald'}
+                                target={{
+                                  kind: 'info',
+                                  title: `${entry.participantName} — ${entry.attendanceStatus}`,
+                                  category: 'Roster Assignment',
+                                  accentStrip: 'teal',
+                                  summary: `${entry.participantName} is listed as ${entry.role} (${entry.attendanceStatus}) for ${weekendCode}.`,
+                                  tags: [
+                                    {
+                                      label: entry.participantName,
+                                      variant: 'red',
+                                      target: {
+                                        kind: 'profile',
+                                        profileId: entry.participantId,
+                                        displayName: entry.participantName,
+                                      },
                                     },
-                                  },
-                                ],
-                              }}
-                            >
-                              {entry.attendanceStatus}
-                            </EntityTagButton>
-                          </td>
-                        </tr>
-                      ))}
+                                  ],
+                                }}
+                              >
+                                {entry.attendanceStatus}
+                              </EntityTagButton>
+                            </td>
+                            {canEdit && (
+                              <td className="py-2 px-3 text-right">
+                                <div className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingRosterId(entry.rosterId);
+                                      setInlineRosterName(entry.participantName);
+                                      setInlineRosterRole(entry.role);
+                                      setInlineRosterAttendance(entry.attendanceStatus);
+                                    }}
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82]"
+                                    title="Replace name or change role"
+                                  >
+                                    <Edit3 className="h-3 w-3" />
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      removeWeekendRosterMember(entry.rosterId);
+                                      notifyRevision(
+                                        `Removed ${entry.participantName} from ${weekendCode} roster.`
+                                      );
+                                    }}
+                                    className="rounded-lg p-1 text-slate-400 hover:bg-red-50 hover:text-[#CB333B]"
+                                    title="Remove from Weekend roster"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -768,7 +1294,30 @@ export function WeekendDetailModal({
                       {rosterForWeekend.map((entry) => (
                         <tr key={entry.rosterId} className="hover:bg-slate-50/70">
                           <td className="py-1.5 px-2.5 font-semibold text-slate-900">
-                            {entry.participantName}
+                            <input
+                              type="text"
+                              aria-label={`Participant name for ${entry.participantName}`}
+                              defaultValue={entry.participantName}
+                              onBlur={(e) => {
+                                const trimmed = e.target.value.trim();
+                                if (trimmed && trimmed !== entry.participantName) {
+                                  const matched = communityProfiles.find((p) =>
+                                    doesNameMatchProfile(trimmed, p)
+                                  );
+                                  updateWeekendRosterMember(entry.rosterId, {
+                                    participantName: matched?.displayName ?? trimmed,
+                                    participantId: matched?.id ?? entry.participantId,
+                                    participantType:
+                                      matched?.entityType === 'clergy_religious'
+                                        ? 'Priest'
+                                        : matched
+                                        ? 'Couple'
+                                        : entry.participantType,
+                                  });
+                                }
+                              }}
+                              className="w-full min-w-[140px] rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-900 focus:border-[#00A3AD] focus:outline-none"
+                            />
                           </td>
                           <td className="py-1.5 px-2.5">
                             <select

@@ -77,7 +77,9 @@ export function RosterNameAutocomplete({
 
   return (
     <div className={`relative ${className}`}>
-      <label className="block font-semibold text-slate-700 mb-1 text-xs">{label}</label>
+      {label && (
+        <label className="block font-semibold text-slate-700 mb-1 text-xs">{label}</label>
+      )}
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
         <input
