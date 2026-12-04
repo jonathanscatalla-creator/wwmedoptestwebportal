@@ -39,6 +39,7 @@ import {
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { MissionCallToActionCard } from '@/components/portal/MissionCallToActionCard';
+import { getDialectCopy, getLocalizedDialogueQuestion } from '@/lib/i18n/dialects';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import {
   MemberEventsCalendarModal,
@@ -90,6 +91,8 @@ export function CommunityHomeCore() {
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const activeRole = useCommunioStore((s) => s.activeRole);
+  const activeDialect = useCommunioStore((s) => s.activeDialect);
+  const dialectCopy = getDialectCopy(activeDialect);
   const ensureSundayTwinEventsForWeekend = useCommunioStore(
     (s) => s.ensureSundayTwinEventsForWeekend
   );
@@ -467,9 +470,9 @@ export function CommunityHomeCore() {
           <Card accentStrip="red" className="flex flex-col">
             <CardHeader className="py-3 sm:py-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2 text-base">
+                <CardTitle className="flex items-center gap-2 text-base font-montserrat-medium lowercase">
                   <MessageCircleHeart className="h-4 w-4 text-[#CB333B] shrink-0" />
-                  10/10 Daily Dialogue
+                  {dialectCopy.dqHeading}
                 </CardTitle>
                 <div className="inline-flex flex-wrap shrink-0 rounded-full border border-gray-200 bg-[#FAFAF8] p-0.5">
                   <button
@@ -569,9 +572,12 @@ export function CommunityHomeCore() {
                   </span>
                 </div>
 
-                <blockquote className="font-heading text-sm font-semibold leading-relaxed text-[#53565A] sm:text-base">
-                  &ldquo;{activeQuestion.question}&rdquo;
+                <blockquote className="font-heading text-sm font-montserrat-medium leading-relaxed text-[#53565A] sm:text-base">
+                  &ldquo;{getLocalizedDialogueQuestion(activeQuestion, activeDialect)}&rdquo;
                 </blockquote>
+                <p className="text-[11px] font-montserrat-light text-[#53565A]/70">
+                  {dialectCopy.dqPrivacyNote}
+                </p>
 
                 <div className="border-t border-[#F0B323]/30 pt-2.5">
                   <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs">

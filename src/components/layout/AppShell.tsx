@@ -14,6 +14,7 @@ import {
   ClipboardCheck,
   Crown,
   Eye,
+  Globe,
   HeartHandshake,
   History,
   Home,
@@ -47,7 +48,8 @@ import {
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { BoardInvitationModal } from '@/components/zet/BoardInvitationModal';
 import { BoardNotificationsBell } from '@/components/layout/BoardNotificationsBell';
-import type { UserRole } from '@/types/communio';
+import { SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
+import type { SupportedDialect, UserRole } from '@/types/communio';
 
 interface NavItem {
   key: string;
@@ -259,6 +261,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const authenticatedRole = useCommunioStore((s) => s.authenticatedRole);
   const activeRole = useCommunioStore((s) => s.activeRole);
+  const activeDialect = useCommunioStore((s) => s.activeDialect);
+  const setActiveDialect = useCommunioStore((s) => s.setActiveDialect);
   const setActiveRole = useCommunioStore((s) => s.setActiveRole);
   const resetActiveRoleToAuthenticated = useCommunioStore((s) => s.resetActiveRoleToAuthenticated);
   const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
@@ -788,6 +792,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <label className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200 bg-[#FAFAF8] px-2 text-[11px] font-montserrat-light text-[#53565A] hover:border-[#00A3AD]/50">
+                <Globe className="h-3.5 w-3.5 text-[#00A3AD] shrink-0" />
+                <select
+                  aria-label="Select portal dialect"
+                  value={activeDialect}
+                  onChange={(e) => setActiveDialect(e.target.value as SupportedDialect)}
+                  className="bg-transparent pr-1 text-[11px] font-montserrat-light text-[#53565A] focus:outline-none cursor-pointer"
+                >
+                  {SUPPORTED_DIALECTS.map((d) => (
+                    <option key={d.code} value={d.code}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
               {upcomingWeekend && (
                 <InviteCoupleReligiousButton weekend={upcomingWeekend} variant="compact" />
               )}

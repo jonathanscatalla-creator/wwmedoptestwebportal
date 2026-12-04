@@ -645,9 +645,14 @@ export interface CommunityProfile {
   // Members-only private profile photo (Supabase Storage object path)
   photoPath?: string;
 
+  // Multi-Dialect Localization Preference
+  spokenDialect?: SupportedDialect;
+
   createdByRole?: UserRole;
   updatedAt: string;
 }
+
+export type SupportedDialect = 'english' | 'taglish' | 'cebuano' | 'hiligaynon' | 'bikol';
 
 export type EventPhotoCategory = 'weekend' | 'deeper_weekend' | 'enrichment' | 'community' | 'other';
 

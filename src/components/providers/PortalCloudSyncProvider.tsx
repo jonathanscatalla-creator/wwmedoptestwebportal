@@ -13,6 +13,7 @@ const SESSION_ONLY_KEYS = new Set([
   'claimedProfileId',
   'isProfileCompleted',
   'assignedWeekendIdForTeam',
+  'activeDialect',
 ]);
 
 function extractSharedState(

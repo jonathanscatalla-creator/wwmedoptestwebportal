@@ -23,6 +23,7 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@/compo
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import { formatWeekendName } from '@/lib/utils';
+import { getDialectCopy } from '@/lib/i18n/dialects';
 import type { CommunityProfile, PresenterPreferredRole, WeekendBatch } from '@/types/communio';
 
 interface MissionCallToActionCardProps {
@@ -37,6 +38,8 @@ export function MissionCallToActionCard({
   onOpenCalendar,
 }: MissionCallToActionCardProps) {
   const activeRole = useCommunioStore((s) => s.activeRole);
+  const activeDialect = useCommunioStore((s) => s.activeDialect);
+  const copy = getDialectCopy(activeDialect);
   const weekends = useCommunioStore((s) => s.weekends);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
   const rookieWeekendRecords = useCommunioStore((s) => s.rookieWeekendRecords);
@@ -207,13 +210,11 @@ export function MissionCallToActionCard({
                 </span>
               )}
               <div>
-                <CardTitle className="text-base">
-                  {missionTab === 'give' ? 'Give a Weekend' : 'Invite a Couple or Priest'}
+                <CardTitle className="text-base font-montserrat-medium lowercase">
+                  {missionTab === 'give' ? copy.giveWeekendTitle : copy.inviteTitle}
                 </CardTitle>
-                <p className="text-[11px] text-[#53565A]/75">
-                  {missionTab === 'give'
-                    ? 'Renew the Church with your sacramental witness.'
-                    : 'Be an Ambassador of Married Love — who will you share this gift with?'}
+                <p className="text-[11px] font-montserrat-light text-[#53565A]/75">
+                  {missionTab === 'give' ? copy.giveWeekendSubtitle : copy.inviteSubtitle}
                 </p>
               </div>
             </div>
@@ -252,16 +253,16 @@ export function MissionCallToActionCard({
             <>
               {/* Presenter Witness & Affirmation Banner */}
               <div className="rounded-xl border border-[#F0B323]/40 bg-gradient-to-r from-[#F0B323]/15 via-[#FAFAF8] to-white p-3.5 text-xs">
-                <p className="font-semibold text-[#53565A] flex items-center gap-1.5">
+                <p className="font-montserrat-medium text-[#53565A] flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5 text-[#CB333B]" />
-                  Dearest {myName}, your sacrament is a gift to the Church!
+                  {copy.giveWeekendBannerLead(myName)}
                 </p>
-                <p className="mt-1 text-[11px] text-[#53565A]/80">
+                <p className="mt-1 text-[11px] font-montserrat-light text-[#53565A]/80">
                   {presentedWeekendsCount > 0
                     ? `You have gifted your witness across ${presentedWeekendsCount} ${
                         presentedWeekendsCount === 1 ? 'Weekend' : 'Weekends'
                       } in the Diocese of Parañaque.`
-                    : 'Express your availability below to serve on an upcoming diocesan Weekend team.'}
+                    : copy.giveWeekendSubtitle}
                 </p>
 
                 {myRookieRecords.length > 0 && (
@@ -272,7 +273,7 @@ export function MissionCallToActionCard({
                       className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#007a82] hover:underline"
                     >
                       <Award className="h-3.5 w-3.5 text-[#F0B323]" />
-                      Rookie Badges &amp; Admin Affirmations ({myRookieRecords.length})
+                      {copy.rookieAffirmationsLabel} ({myRookieRecords.length})
                       {showAffirmations ? (
                         <ChevronUp className="h-3.5 w-3.5" />
                       ) : (
@@ -318,8 +319,8 @@ export function MissionCallToActionCard({
 
               {/* Upcoming Weekends for Presenting */}
               <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  Upcoming Zone Weekends — Express Availability
+                <p className="text-[11px] font-montserrat-medium text-slate-500">
+                  {copy.upcomingZoneWeekendsLabel}
                 </p>
                 {upcomingWeekends.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-slate-200 bg-[#FAFAF8] p-3 text-center text-xs text-slate-500">
@@ -372,7 +373,7 @@ export function MissionCallToActionCard({
 
                           {alreadyVolunteered ? (
                             <Badge variant="emerald" className="text-[10px]">
-                              ✓ Availability Sent
+                              {copy.availabilitySentBadge}
                             </Badge>
                           ) : (
                             <button
@@ -383,10 +384,10 @@ export function MissionCallToActionCard({
                                 setAvailNotes('');
                                 setAvailModalWeekend(w);
                               }}
-                              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[#CB333B] hover:bg-[#a82830] px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-2xs"
+                              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[#CB333B] hover:bg-[#a82830] px-2.5 py-1.5 text-[11px] font-montserrat-medium text-white shadow-2xs"
                             >
                               <Hand className="h-3.5 w-3.5 text-[#F0B323]" />
-                              Express Availability
+                              {copy.expressAvailabilityCta}
                             </button>
                           )}
                         </div>
@@ -409,27 +410,27 @@ export function MissionCallToActionCard({
                   <button
                     type="button"
                     onClick={() => setReferModalOpen(true)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#CB333B] hover:bg-[#a82830] px-3 py-2 text-xs font-semibold text-white shadow-xs"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#CB333B] hover:bg-[#a82830] px-3 py-2 text-xs font-montserrat-medium text-white shadow-xs"
                   >
                     <UserPlus className="h-3.5 w-3.5 text-[#F0B323]" />
-                    Refer a Couple or Priest to Pillar 1
+                    {copy.referToPillar1Cta}
                   </button>
                   <button
                     type="button"
                     onClick={handleCopyReferralLink}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-montserrat-medium text-[#53565A] hover:border-[#CB333B]/40"
                   >
                     {copiedLink ? (
                       <Check className="h-3.5 w-3.5 text-emerald-600" />
                     ) : (
                       <Copy className="h-3.5 w-3.5 text-[#00A3AD]" />
                     )}
-                    {copiedLink ? 'Invite Link Copied!' : 'Copy Invite Link'}
+                    {copiedLink ? copy.inviteLinkCopiedCta : copy.copyInviteLinkCta}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowQr((v) => !v)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-[#53565A] hover:border-[#00A3AD]"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-montserrat-medium text-[#53565A] hover:border-[#00A3AD]"
                   >
                     <QrCode className="h-3.5 w-3.5 text-[#53565A]" />
                     QR
@@ -464,8 +465,8 @@ export function MissionCallToActionCard({
 
               {/* Upcoming Weekend Dates to Share */}
               <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  Upcoming Weekends to Invite Friends &amp; Clergy
+                <p className="text-[11px] font-montserrat-medium text-slate-500">
+                  {copy.upcomingInviteWeekendsLabel}
                 </p>
                 <div className="space-y-2">
                   {upcomingWeekends.map((w) => {
@@ -504,8 +505,8 @@ export function MissionCallToActionCard({
               {/* Track My Invited Candidates */}
               {myReferrals.length > 0 && (
                 <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    My Invited Candidates ({myReferrals.length})
+                  <p className="text-[11px] font-montserrat-medium text-slate-500">
+                    {copy.myInvitedCandidatesLabel} ({myReferrals.length})
                   </p>
                   <div className="space-y-1.5">
                     {myReferrals.slice(0, 4).map((ref) => {
@@ -539,7 +540,7 @@ export function MissionCallToActionCard({
           <div className="border-t border-slate-100 pt-2.5 flex justify-end">
             <Button type="button" variant="outline" size="sm" onClick={onOpenCalendar}>
               <CalendarDays className="h-3.5 w-3.5 text-[#00A3AD]" />
-              Open Community Calendar
+              {copy.openCommunityCalendarCta}
             </Button>
           </div>
         </CardContent>

@@ -52,6 +52,22 @@ h1, h2, h3, h4, .font-heading {
   letter-spacing: -0.015em;
 }
 
+/* Official WWME Brand Policy: top-level headlines in lowercase Montserrat Medium */
+h1 {
+  text-transform: lowercase;
+  font-weight: 500;
+}
+
+.font-montserrat-medium {
+  font-family: var(--font-montserrat), Arial, sans-serif;
+  font-weight: 500;
+}
+
+.font-montserrat-light {
+  font-family: var(--font-montserrat), Arial, sans-serif;
+  font-weight: 300;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

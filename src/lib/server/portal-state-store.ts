@@ -21,6 +21,7 @@ export const SESSION_ONLY_KEYS = new Set([
   'claimedProfileId',
   'isProfileCompleted',
   'assignedWeekendIdForTeam',
+  'activeDialect',
 ]);
 
 export interface StoredStateEnvelope {

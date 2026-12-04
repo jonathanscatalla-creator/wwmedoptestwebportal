@@ -62,6 +62,7 @@ import type {
   CandidateReferral,
   EventPhoto,
   PresenterWeekendAvailability,
+  SupportedDialect,
   ZoneBoardRole,
 } from '@/types/communio';
 import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
@@ -657,6 +658,8 @@ interface CommunioState {
   submitCandidateReferral: (
     entry: Omit<CandidateReferral, 'id' | 'status' | 'createdAt'>
   ) => string;
+  activeDialect: SupportedDialect;
+  setActiveDialect: (dialect: SupportedDialect) => void;
   claimedProfileId: string | null;
   setClaimedProfileId: (id: string | null) => void;
   addCommunityProfile: (profile: Omit<CommunityProfile, 'id' | 'updatedAt'>) => void;
@@ -3225,6 +3228,18 @@ export const useCommunioStore = create<CommunioState>()(
         }));
         return id;
       },
+      activeDialect: 'english',
+      setActiveDialect: (dialect) =>
+        set((state) => ({
+          activeDialect: dialect,
+          communityProfiles: state.claimedProfileId
+            ? state.communityProfiles.map((p) =>
+                p.id === state.claimedProfileId
+                  ? { ...p, spokenDialect: dialect, updatedAt: new Date().toISOString().slice(0, 10) }
+                  : p
+              )
+            : state.communityProfiles,
+        })),
       completeFirstTimeZetSetup: (patch) =>
         set((state) => ({
           isProfileCompleted: true,

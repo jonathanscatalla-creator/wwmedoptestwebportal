@@ -42,7 +42,8 @@ import {
   formatWeekendName,
 } from '@/lib/utils';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
-import type { PersonalCalendarProvider } from '@/types/communio';
+import { getDialectCopy, SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
+import type { PersonalCalendarProvider, SupportedDialect } from '@/types/communio';
 
 export default function MyProfileSelfServicePage() {
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
@@ -971,6 +972,41 @@ export default function MyProfileSelfServicePage() {
                 placeholder="e.g., Maryridge Retreat House, Tagaytay"
               />
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Preferred Conversational Dialect (Multi-Dialect Engine) */}
+        <Card accentStrip="teal">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base font-montserrat-medium">
+              <Sparkles className="h-4 w-4 text-[#00A3AD]" />
+              {getDialectCopy(activeProfile.spokenDialect ?? 'english').preferredDialectHeading}
+            </CardTitle>
+            <CardDescription className="font-montserrat-light">
+              {getDialectCopy(activeProfile.spokenDialect ?? 'english').preferredDialectHelper}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-2 text-xs">
+            {SUPPORTED_DIALECTS.map((d) => {
+              const isSelected = (activeProfile.spokenDialect ?? 'english') === d.code;
+              return (
+                <button
+                  key={d.code}
+                  type="button"
+                  onClick={() => {
+                    useCommunioStore.getState().setActiveDialect(d.code as SupportedDialect);
+                  }}
+                  className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-montserrat-medium transition-colors ${
+                    isSelected
+                      ? 'border-[#00A3AD] bg-[#00A3AD] text-white shadow-2xs'
+                      : 'border-slate-200 bg-white text-[#53565A] hover:border-[#00A3AD]/50'
+                  }`}
+                >
+                  {d.label}
+                  <span className="ml-1.5 text-[10px] opacity-75">({d.regionHint})</span>
+                </button>
+              );
+            })}
           </CardContent>
         </Card>
 
