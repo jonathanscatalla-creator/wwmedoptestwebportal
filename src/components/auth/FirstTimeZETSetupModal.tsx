@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { AlertCircle, CheckCircle2, Crown, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Crown, ShieldCheck, X } from 'lucide-react';
 import { Button, Input, Select } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatCoupleName } from '@/lib/utils';
@@ -15,6 +15,7 @@ interface FirstTimeZETSetupModalProps {
 
 export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModalProps) {
   const router = useRouter();
+  const [dismissed, setDismissed] = useState(false);
   const completeFirstTimeZetSetup = useCommunioStore((s) => s.completeFirstTimeZetSetup);
   const authEmail = useCommunioStore((s) => s.authEmail);
   const existingZet = useCommunioStore((s) =>
@@ -100,10 +101,22 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
     }
   };
 
+  if (!asPage && dismissed) return null;
+
   const formCard = (
-    <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl border-t-[4px] border-t-[#F0B323]">
+    <div className="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl border-t-[4px] border-t-[#F0B323]">
+      {!asPage && (
+        <button
+          type="button"
+          onClick={() => setDismissed(true)}
+          aria-label="Close"
+          className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-200/70 hover:text-[#CB333B]"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      )}
       {/* Branded Header */}
-      <div className="border-b border-gray-100 bg-[#FAFAF8] px-6 py-5">
+      <div className="border-b border-gray-100 bg-[#FAFAF8] px-6 py-5 pr-12">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3 py-0.5 text-xs font-semibold text-[#7A5800]">
             <Crown className="h-3.5 w-3.5 text-[#CB333B]" />

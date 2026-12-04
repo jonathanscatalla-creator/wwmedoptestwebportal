@@ -1016,10 +1016,6 @@ export default function WeekendLifecyclePage() {
                                 </span>
                               )}
                             </div>
-                            <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-[#007a82]">
-                              View Pop-up
-                              <ArrowRight className="h-3 w-3" />
-                            </span>
                           </div>
                         </div>
                       );

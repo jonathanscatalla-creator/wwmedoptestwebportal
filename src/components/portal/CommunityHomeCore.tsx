@@ -11,7 +11,6 @@ import {
   Copy,
   Heart,
   MapPin,
-  Maximize2,
   MessageCircleHeart,
   Pause,
   Play,
@@ -352,10 +351,6 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                 {formatWeekendTitleName(myOriginalWeekend.startDate)} Weekend — Live Your Best Life in Love
               </h1>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#CB333B] px-3 py-1.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-white shadow-sm transition-colors group-hover:bg-[#B02A31]">
-              View Weekend Details
-              <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
-            </span>
           </div>
         </button>
       )}
@@ -492,29 +487,35 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
         </Card>
         </div>
 
-        {/* RIGHT HALF: 10/10 Daily Dialogue Question Generator — click box to open full-screen pop-up */}
+        {/* RIGHT HALF: 10/10 Daily Dialogue Question Generator — click anywhere in card to pop up */}
         <div className="flex flex-col gap-3">
-          <Card accentStrip="red" className="flex flex-col">
+          <Card
+            accentStrip="red"
+            role="button"
+            tabIndex={0}
+            onClick={() => setDqModalOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setDqModalOpen(true);
+              }
+            }}
+            className="flex cursor-pointer flex-col transition-shadow hover:shadow-md"
+          >
             <CardHeader className="py-3 sm:py-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="flex items-center gap-2 text-base font-montserrat-medium lowercase">
                   <MessageCircleHeart className="h-4 w-4 text-[#CB333B] shrink-0" />
                   {dialectCopy.dqHeading}
                 </CardTitle>
-                <button
-                  type="button"
-                  onClick={() => setDqModalOpen(true)}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-[#FAFAF8] px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
-                  title="Open full-screen dialogue pop-up"
-                >
-                  <Maximize2 className="h-3 w-3" />
-                  Pop-up
-                </button>
               </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-2.5 p-3.5 sm:p-4">
               {/* Source Tabs: 90-Day Guarantee vs Random Question */}
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+              <div
+                className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <button
                   type="button"
                   onClick={() => setDqSourceTab('ninety_day')}
@@ -540,7 +541,10 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
               </div>
 
               {dqSourceTab === 'ninety_day' ? (
-                <div className="flex flex-wrap items-center gap-2">
+                <div
+                  className="flex flex-wrap items-center gap-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <select
                     aria-label="Select 90-Day Guarantee Day"
                     value={ninetyDayIndex}
@@ -575,7 +579,7 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                   </Button>
                 </div>
               ) : (
-                <>
+                <div className="space-y-2.5" onClick={(e) => e.stopPropagation()}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="inline-flex flex-wrap shrink-0 rounded-full border border-gray-200 bg-[#FAFAF8] p-0.5">
                       <button
@@ -653,22 +657,11 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                       </button>
                     ))}
                   </div>
-                </>
+                </div>
               )}
 
-              {/* Clickable Dialogue Prompt Box — opens full-screen pop-up */}
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setDqModalOpen(true)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setDqModalOpen(true);
-                  }
-                }}
-                className="cursor-pointer rounded-2xl border border-[#F0B323]/40 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3.5 sm:p-4 space-y-2.5 transition-all hover:border-[#CB333B]/50 hover:shadow-sm"
-              >
+              {/* Dialogue Prompt Box */}
+              <div className="rounded-2xl border border-[#F0B323]/40 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3.5 sm:p-4 space-y-2.5 transition-all hover:border-[#CB333B]/50">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {dqSourceTab === 'ninety_day' ? (
                     <Badge variant="red">Day {currentNinetyDay.day} of 90</Badge>
@@ -678,9 +671,6 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                       {currentAspectLabel}
                     </Badge>
                   )}
-                  <span className="text-[11px] font-semibold text-[#007a82]">
-                    Tap to open full-screen pop-up →
-                  </span>
                 </div>
 
                 <blockquote className="font-heading text-sm font-montserrat-medium leading-relaxed text-[#53565A] sm:text-base">

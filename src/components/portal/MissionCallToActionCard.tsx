@@ -314,14 +314,19 @@ export function MissionCallToActionCard({
                     return (
                       <div
                         key={w.id}
-                        className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3 transition-colors hover:border-[#F0B323]"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => onOpenWeekendDetail(w.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onOpenWeekendDetail(w.id);
+                          }
+                        }}
+                        className="group cursor-pointer rounded-xl border border-slate-200 bg-[#FAFAF8] p-3 transition-colors hover:border-[#F0B323]"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => onOpenWeekendDetail(w.id)}
-                            className="text-left cursor-pointer group min-w-0"
-                          >
+                          <div className="min-w-0 text-left">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-heading text-xs font-semibold text-[#53565A] group-hover:text-[#CB333B]">
                                 {formatWeekendName(w.startDate)} Weekend
@@ -338,7 +343,7 @@ export function MissionCallToActionCard({
                                 {w.venueName} • {w.startDate}
                               </span>
                             </p>
-                          </button>
+                          </div>
 
                           {alreadyVolunteered ? (
                             <Badge variant="emerald" className="text-[10px]">
@@ -347,7 +352,8 @@ export function MissionCallToActionCard({
                           ) : (
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 setAvailRole(isClergy ? 'presenting_priest' : 'presenting_couple');
                                 setAvailTalkSet('any');
                                 setAvailNotes('');

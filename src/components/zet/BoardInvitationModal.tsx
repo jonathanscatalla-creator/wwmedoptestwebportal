@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { CheckCircle2, Heart, LogOut, Sparkles, XCircle } from 'lucide-react';
+import { CheckCircle2, Heart, LogOut, Sparkles, X, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
 
 /**
- * Non-dismissible Login Interceptor Modal for pending Zone Board invitations.
+ * Login Interceptor Modal for pending Zone Board invitations.
  * Automatically greets an invited couple upon landing in the portal and lets them
  * "Accept with Joy" or "Discern Further / Decline with Regrets".
  * Upon acceptance, prompts them to log out and log back in so their collapsible
@@ -24,6 +24,7 @@ export function BoardInvitationModal() {
 
   const [responseNotes, setResponseNotes] = useState('');
   const [showDeclineBox, setShowDeclineBox] = useState(false);
+  const [dismissedForSession, setDismissedForSession] = useState(false);
   const [acceptedMeta, setAcceptedMeta] = useState<{
     icon: string;
     label: string;
@@ -40,11 +41,19 @@ export function BoardInvitationModal() {
     return null;
   }
 
-  // Show the post-acceptance "Log Out & Log Back In" prompt until the user logs out
+  // Show the post-acceptance "Log Out & Log Back In" prompt until the user logs out or closes
   if (acceptedMeta) {
     return (
       <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-3 sm:p-4">
-        <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-2xl">
+        <div className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-2xl">
+          <button
+            type="button"
+            onClick={() => setAcceptedMeta(null)}
+            aria-label="Close"
+            className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-[#CB333B]"
+          >
+            <X className="h-5 w-5" />
+          </button>
           <div className="border-b border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-[#FFFDF5] px-6 py-6 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
             <h2 className="mt-3 font-heading text-xl font-bold text-[#53565A]">
@@ -84,7 +93,7 @@ export function BoardInvitationModal() {
     );
   }
 
-  if (!claimedProfileId) return null;
+  if (!claimedProfileId || dismissedForSession) return null;
 
   const pendingInvitation = boardInvitations.find(
     (inv) =>
@@ -99,7 +108,15 @@ export function BoardInvitationModal() {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-3 sm:p-4">
-      <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[#F0B323]/60 bg-white shadow-2xl">
+      <div className="relative w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[#F0B323]/60 bg-white shadow-2xl">
+        <button
+          type="button"
+          onClick={() => setDismissedForSession(true)}
+          aria-label="Close"
+          className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-[#CB333B]"
+        >
+          <X className="h-5 w-5" />
+        </button>
         {/* Soft Gold Executive Header with WWME Double-Ring Logo */}
         <div className="border-b border-[#F0B323]/40 bg-gradient-to-br from-[#FFF9E6] via-[#FFFDF5] to-white px-6 py-6 text-center">
           <img
