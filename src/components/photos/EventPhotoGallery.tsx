@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   Camera,
   Calendar,
+  Edit3,
   Image as ImageIcon,
   Loader2,
   Lock,
@@ -41,6 +42,7 @@ export function EventPhotoGallery({
 }: EventPhotoGalleryProps) {
   const eventPhotos = useCommunioStore((s) => s.eventPhotos ?? []);
   const addEventPhoto = useCommunioStore((s) => s.addEventPhoto);
+  const updateEventPhoto = useCommunioStore((s) => s.updateEventPhoto);
   const deleteEventPhoto = useCommunioStore((s) => s.deleteEventPhoto);
   const weekends = useCommunioStore((s) => s.weekends);
   const activeRole = useCommunioStore((s) => s.activeRole);
@@ -58,6 +60,11 @@ export function EventPhotoGallery({
   const [categoryFilter, setCategoryFilter] = useState<EventPhotoCategory | 'all'>('all');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<EventPhoto | null>(null);
+  const [isEditingPhoto, setIsEditingPhoto] = useState(false);
+  const [editLabel, setEditLabel] = useState('');
+  const [editCategory, setEditCategory] = useState<EventPhotoCategory>('weekend');
+  const [editDate, setEditDate] = useState('');
+  const [editCaption, setEditCaption] = useState('');
 
   // Upload form state
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -422,7 +429,10 @@ export function EventPhotoGallery({
       {selectedPhoto && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-xs p-4"
-          onClick={() => setSelectedPhoto(null)}
+          onClick={() => {
+            setSelectedPhoto(null);
+            setIsEditingPhoto(false);
+          }}
         >
           <div
             className="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl"
@@ -440,38 +450,137 @@ export function EventPhotoGallery({
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {canDeleteItem(selectedPhoto) && (
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(selectedPhoto)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-[#CB333B] hover:bg-red-100"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Delete
-                  </button>
+                {canDeleteItem(selectedPhoto) && !isEditingPhoto && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditLabel(selectedPhoto.eventLabel);
+                        setEditCategory(selectedPhoto.category);
+                        setEditDate(selectedPhoto.eventDate ?? '');
+                        setEditCaption(selectedPhoto.caption ?? '');
+                        setIsEditingPhoto(true);
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40"
+                    >
+                      <Edit3 className="h-3.5 w-3.5 text-[#CB333B]" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(selectedPhoto)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-[#CB333B] hover:bg-red-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </button>
+                  </>
                 )}
                 <button
                   type="button"
-                  onClick={() => setSelectedPhoto(null)}
+                  onClick={() => {
+                    setSelectedPhoto(null);
+                    setIsEditingPhoto(false);
+                  }}
                   className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
-            <div className="bg-slate-900 flex items-center justify-center max-h-[70vh]">
+            <div className="bg-slate-900 flex items-center justify-center max-h-[60vh]">
               {photoViewUrl(selectedPhoto.path) && (
                 <img
                   src={photoViewUrl(selectedPhoto.path)!}
                   alt={selectedPhoto.caption || selectedPhoto.eventLabel}
-                  className="max-h-[70vh] w-auto object-contain"
+                  className="max-h-[60vh] w-auto object-contain"
                 />
               )}
             </div>
-            {selectedPhoto.caption && (
-              <div className="px-5 py-3 text-xs text-slate-700 bg-[#FAFAF8]">
-                {selectedPhoto.caption}
-              </div>
+            {isEditingPhoto ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const patch = {
+                    eventLabel: editLabel.trim() || selectedPhoto.eventLabel,
+                    category: editCategory,
+                    eventDate: editDate || undefined,
+                    caption: editCaption.trim() || undefined,
+                  };
+                  updateEventPhoto(selectedPhoto.id, patch);
+                  setSelectedPhoto({ ...selectedPhoto, ...patch });
+                  setIsEditingPhoto(false);
+                  await flushPortalState();
+                }}
+                className="space-y-3 bg-[#FAFAF8] p-4 text-xs border-t border-slate-200"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Event Title</label>
+                    <input
+                      type="text"
+                      value={editLabel}
+                      onChange={(e) => setEditLabel(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Category</label>
+                    <select
+                      value={editCategory}
+                      onChange={(e) => setEditCategory(e.target.value as EventPhotoCategory)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    >
+                      {(Object.keys(CATEGORY_LABELS) as EventPhotoCategory[]).map((k) => (
+                        <option key={k} value={k}>
+                          {CATEGORY_LABELS[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Event Date</label>
+                    <input
+                      type="date"
+                      value={editDate}
+                      onChange={(e) => setEditDate(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Caption</label>
+                  <input
+                    type="text"
+                    value={editCaption}
+                    onChange={(e) => setEditCaption(e.target.value)}
+                    placeholder="Add a short memory or description..."
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingPhoto(false)}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="cursor-pointer rounded-lg bg-[#CB333B] hover:bg-[#a82830] px-3.5 py-1.5 text-xs font-semibold text-white"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            ) : (
+              selectedPhoto.caption && (
+                <div className="px-5 py-3 text-xs text-slate-700 bg-[#FAFAF8]">
+                  {selectedPhoto.caption}
+                </div>
+              )
             )}
           </div>
         </div>

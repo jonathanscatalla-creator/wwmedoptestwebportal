@@ -613,21 +613,23 @@ export default function WeekendLifecyclePage() {
             </PermissionGate>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <AddToCalendarButton
-              variant="compact"
-              event={{
-                id: activeWeekend.id,
-                title: `${activeTitleName} Weekend`,
-                startDatetime: activeWeekend.startDate,
-                endDatetime: activeWeekend.endDate,
-                venueName: activeWeekend.venueName,
-                venueAddress: activeWeekend.venueAddress,
-                description: `${activeTitleName} Weekend (${modeMeta.label}) at ${activeWeekend.venueName}`,
-              }}
-            />
-            <InviteCoupleReligiousButton weekend={activeWeekend} variant="primary" />
-          </div>
+          {activeWeekend.status !== 'completed' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <AddToCalendarButton
+                variant="compact"
+                event={{
+                  id: activeWeekend.id,
+                  title: `${activeTitleName} Weekend`,
+                  startDatetime: activeWeekend.startDate,
+                  endDatetime: activeWeekend.endDate,
+                  venueName: activeWeekend.venueName,
+                  venueAddress: activeWeekend.venueAddress,
+                  description: `${activeTitleName} Weekend (${modeMeta.label}) at ${activeWeekend.venueName}`,
+                }}
+              />
+              <InviteCoupleReligiousButton weekend={activeWeekend} variant="primary" />
+            </div>
+          )}
         </div>
       </div>
 

@@ -4,12 +4,14 @@ import { useMemo, useState } from 'react';
 import {
   addMonths,
   eachDayOfInterval,
+  endOfDay,
   endOfMonth,
   endOfWeek,
   format,
   isSameDay,
   isSameMonth,
   parseISO,
+  startOfDay,
   startOfMonth,
   startOfWeek,
   subMonths,
@@ -128,8 +130,8 @@ export default function SchedulerPage() {
 
   const [viewMode, setViewMode] = useState<ViewMode>('roadmap');
   const [filterChip, setFilterChip] = useState<FilterChip>('all');
-  const [roadmapYear, setRoadmapYear] = useState<number>(2027);
-  const [currentMonth, setCurrentMonth] = useState<Date>(new Date('2026-12-01T00:00:00'));
+  const [roadmapYear, setRoadmapYear] = useState<number>(() => new Date().getFullYear());
+  const [currentMonth, setCurrentMonth] = useState<Date>(() => startOfMonth(new Date()));
 
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [isEditingEvent, setIsEditingEvent] = useState(false);
@@ -145,9 +147,9 @@ export default function SchedulerPage() {
   const [formState, setFormState] = useState({
     title: '',
     eventType: 'enrichment_session' as EventType,
-    startDate: '2027-04-10',
+    startDate: new Date().toISOString().slice(0, 10),
     startTime: '14:00',
-    endDate: '2027-04-10',
+    endDate: new Date().toISOString().slice(0, 10),
     endTime: '17:00',
     isAllDay: false,
     recurrence: 'none' as RecurrenceOption,
@@ -183,14 +185,59 @@ export default function SchedulerPage() {
     driveFolderUrl: '',
   });
 
+  // Merge all portal Weekends (past, active, planning) into Master Calendar events
+  // so no Weekend is ever missing when navigating to previous or future months.
+  const allEvents = useMemo<CommunityEvent[]>(() => {
+    const linkedIds = new Set(
+      events
+        .filter((e) => e.linkedWeekendId && e.eventType === 'original_weekend')
+        .map((e) => e.linkedWeekendId!)
+    );
+    const weekendDerived: CommunityEvent[] = weekends
+      .filter((w) => !linkedIds.has(w.id) && Boolean(w.startDate))
+      .map((w) => ({
+        id: `wknd-ev-${w.id}`,
+        title: w.title || `WWME DOP ${formatWeekendName(w.startDate)} Weekend`,
+        eventType: 'original_weekend',
+        startDatetime: `${w.startDate}T08:00:00+08:00`,
+        endDatetime: `${w.endDate || w.startDate}T17:30:00+08:00`,
+        isAllDay: true,
+        recurrence: 'none',
+        venueName: w.venueName || 'Diocese of Parañaque',
+        venueAddress: w.venueAddress,
+        targetAudience: 'community_wide',
+        description: w.notes,
+        linkedWeekendId: w.id,
+      }));
+    return [...events, ...weekendDerived];
+  }, [events, weekends]);
+
+  const availableRoadmapYears = useMemo(() => {
+    const yrs = new Set<number>([new Date().getFullYear(), new Date().getFullYear() + 1]);
+    allEvents.forEach((ev) => {
+      const y = parseISO(ev.startDatetime).getFullYear();
+      if (!Number.isNaN(y)) yrs.add(y);
+    });
+    return Array.from(yrs).sort((a, b) => b - a);
+  }, [allEvents]);
+
   const filteredEvents = useMemo(() => {
-    return events
+    return allEvents
       .filter((e) => {
         if (filterChip === 'all') return true;
         return EVENT_TAXONOMY[e.eventType].filterGroup === filterChip;
       })
       .sort((a, b) => a.startDatetime.localeCompare(b.startDatetime));
-  }, [events, filterChip]);
+  }, [allEvents, filterChip]);
+
+  const openEventCard = (ev: CommunityEvent) => {
+    if (ev.id.startsWith('wknd-ev-') && ev.linkedWeekendId) {
+      setLinkedWeekendModalId(ev.linkedWeekendId);
+      return;
+    }
+    setIsEditingEvent(false);
+    setSelectedEventId(ev.id);
+  };
 
   const selectedEvent = events.find((e) => e.id === selectedEventId) ?? null;
   const isSelectedEventPast = selectedEvent
@@ -442,22 +489,19 @@ export default function SchedulerPage() {
             <p className="text-sm font-semibold text-[#53565A]">
               Liturgical & Pastoral Year Journey Map ({roadmapYear})
             </p>
-            <div className="flex items-center gap-1.5">
-              {[2026, 2027].map((yr) => (
-                <button
-                  key={yr}
-                  type="button"
-                  onClick={() => setRoadmapYear(yr)}
-                  className={cn(
-                    'min-h-[34px] cursor-pointer rounded-full px-3.5 text-xs font-semibold transition-colors',
-                    roadmapYear === yr
-                      ? 'bg-[#F0B323] text-slate-900'
-                      : 'border border-gray-200 bg-white text-[#53565A] hover:bg-[#FAFAF8]'
-                  )}
-                >
-                  {yr}
-                </button>
-              ))}
+            <div className="flex items-center gap-2">
+              <Select
+                aria-label="Select Roadmap Year"
+                value={String(roadmapYear)}
+                onChange={(e) => setRoadmapYear(Number(e.target.value))}
+                className="w-auto min-w-[100px] text-xs font-semibold"
+              >
+                {availableRoadmapYears.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </Select>
             </div>
           </div>
 
@@ -493,7 +537,7 @@ export default function SchedulerPage() {
                         <button
                           key={ev.id}
                           type="button"
-                          onClick={() => setSelectedEventId(ev.id)}
+                          onClick={() => openEventCard(ev)}
                           className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-3 text-left transition-all hover:border-[#CB333B]/30 hover:bg-white hover:shadow-xs"
                         >
                           <div
@@ -589,9 +633,12 @@ export default function SchedulerPage() {
             <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
               {monthDays.map((day) => {
                 const inMonth = isSameMonth(day, currentMonth);
-                const dayEvents = filteredEvents.filter((ev) =>
-                  isSameDay(parseISO(ev.startDatetime), day)
-                );
+                const dayTime = day.getTime();
+                const dayEvents = filteredEvents.filter((ev) => {
+                  const start = startOfDay(parseISO(ev.startDatetime)).getTime();
+                  const end = endOfDay(parseISO(ev.endDatetime || ev.startDatetime)).getTime();
+                  return dayTime >= start && dayTime <= end;
+                });
                 return (
                   <div
                     key={day.toISOString()}
@@ -625,7 +672,7 @@ export default function SchedulerPage() {
                           <button
                             key={ev.id}
                             type="button"
-                            onClick={() => setSelectedEventId(ev.id)}
+                            onClick={() => openEventCard(ev)}
                             style={{ backgroundColor: chipColor }}
                             className="block w-full cursor-pointer truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-medium text-white shadow-2xs hover:opacity-90"
                             title={ev.title}
@@ -665,7 +712,7 @@ export default function SchedulerPage() {
                   return (
                     <Card
                       key={ev.id}
-                      onClick={() => setSelectedEventId(ev.id)}
+                      onClick={() => openEventCard(ev)}
                       className="cursor-pointer transition-all hover:border-[#CB333B]/35"
                     >
                       <CardContent className="flex items-start gap-4 p-4">
@@ -706,24 +753,32 @@ export default function SchedulerPage() {
                                 <Clock className="h-3 w-3" />
                                 {ev.isAllDay ? 'All-Day / Multi-Day' : format(parseISO(ev.startDatetime), 'h:mm a')}
                               </span>
-                              <span className="inline-flex items-center gap-1">
-                                <UserCheck className="h-3 w-3 text-[#00A3AD]" />
-                                {evRsvps.length} RSVP Confirmed
-                              </span>
+                              {parseISO(ev.endDatetime || ev.startDatetime).getTime() >= Date.now() ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <UserCheck className="h-3 w-3 text-[#00A3AD]" />
+                                  {evRsvps.length} RSVP Confirmed
+                                </span>
+                              ) : (
+                                <Badge variant="slate" className="text-[10px]">
+                                  Past Event
+                                </Badge>
+                              )}
                             </div>
-                            <AddToCalendarButton
-                              variant="compact"
-                              event={{
-                                id: ev.id,
-                                title: ev.title,
-                                startDatetime: ev.startDatetime,
-                                endDatetime: ev.endDatetime,
-                                isAllDay: ev.isAllDay,
-                                venueName: ev.venueName,
-                                venueAddress: ev.venueAddress,
-                                description: ev.description,
-                              }}
-                            />
+                            {parseISO(ev.endDatetime || ev.startDatetime).getTime() >= Date.now() && (
+                              <AddToCalendarButton
+                                variant="compact"
+                                event={{
+                                  id: ev.id,
+                                  title: ev.title,
+                                  startDatetime: ev.startDatetime,
+                                  endDatetime: ev.endDatetime,
+                                  isAllDay: ev.isAllDay,
+                                  venueName: ev.venueName,
+                                  venueAddress: ev.venueAddress,
+                                  description: ev.description,
+                                }}
+                              />
+                            )}
                           </div>
                         </div>
                       </CardContent>

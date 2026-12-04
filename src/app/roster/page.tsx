@@ -34,6 +34,7 @@ import { ProfileDossierModal } from '@/components/leadership/ProfileDossierModal
 import { EcclesialMandateModal } from '@/components/leadership/EcclesialMandateModal';
 import { RosterMemberModal } from '@/components/roster/RosterMemberModal';
 import { RosterProfileDetailModal } from '@/components/roster/RosterProfileDetailModal';
+import { ProfileAvatar } from '@/components/photos/ProfilePhotoControl';
 import { CommunityProfileApprovalsQueue } from '@/components/roster/CommunityProfileApprovalsQueue';
 import { formatProfileDirectoryName, formatWeekendName, fuzzyMatch } from '@/lib/utils';
 import type { CommunityProfile, EcclesialMandate } from '@/types/communio';
@@ -488,9 +489,16 @@ function MemberRosterVerificationContent() {
               >
                 <div className="space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-heading text-sm font-semibold text-[#53565A] group-hover:text-[#007a82] transition-colors leading-snug">
-                      {canonicalName}
-                    </h3>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <ProfileAvatar
+                        displayName={canonicalName}
+                        photoPath={p.photoPath}
+                        size="sm"
+                      />
+                      <h3 className="font-heading text-sm font-semibold text-[#53565A] group-hover:text-[#007a82] transition-colors leading-snug truncate">
+                        {canonicalName}
+                      </h3>
+                    </div>
                     {p.maritalStatus === 'widowed' ? (
                       <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#F3E8FF] px-2 py-0.5 text-[10px] font-semibold text-[#6B21A8]">
                         🕊️ Solo

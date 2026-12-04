@@ -401,28 +401,36 @@ export function CommunityHomeCore() {
                         <Badge variant={badgeMeta.variant} className="text-[10px]">
                           {badgeMeta.label}
                         </Badge>
-                        {(ev.isPreSalubongEnrichment || ev.isSundaySalubong) && (
-                          <button
-                            type="button"
-                            onClick={() => openCalendarPopup(ev.id)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#CB333B] px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-[#a82830] transition-colors"
-                          >
-                            RSVP
-                          </button>
-                        )}
-                        <AddToCalendarButton
-                          variant="compact"
-                          event={{
-                            id: ev.id,
-                            title: ev.title,
-                            startDatetime: ev.startDatetime,
-                            endDatetime: ev.endDatetime,
-                            venueName: ev.venueName,
-                            description: ev.subtitle,
-                          }}
-                        />
-                        {ev.weekend && (
-                          <InviteCoupleReligiousButton weekend={ev.weekend} variant="compact" />
+                        {new Date(ev.endDatetime || ev.startDatetime).getTime() >= Date.now() ? (
+                          <>
+                            {(ev.isPreSalubongEnrichment || ev.isSundaySalubong) && (
+                              <button
+                                type="button"
+                                onClick={() => openCalendarPopup(ev.id)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#CB333B] px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-[#a82830] transition-colors"
+                              >
+                                RSVP
+                              </button>
+                            )}
+                            <AddToCalendarButton
+                              variant="compact"
+                              event={{
+                                id: ev.id,
+                                title: ev.title,
+                                startDatetime: ev.startDatetime,
+                                endDatetime: ev.endDatetime,
+                                venueName: ev.venueName,
+                                description: ev.subtitle,
+                              }}
+                            />
+                            {ev.weekend && (
+                              <InviteCoupleReligiousButton weekend={ev.weekend} variant="compact" />
+                            )}
+                          </>
+                        ) : (
+                          <Badge variant="slate" className="text-[10px]">
+                            Past Event
+                          </Badge>
                         )}
                       </div>
                     </div>

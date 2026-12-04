@@ -429,7 +429,7 @@ export const SEED_CANDIDATES: CandidateCouple[] = [
 ];
 
 export const SEED_LITURGY_CHECKLIST: LiturgyChecklistItem[] = [
-  { id: 'lit-1', weekendId: 'wknd-feb-27', category: 'Sacristy', item: 'Chasuble, alb, cincture, and white/gold stoles prepared for Fr. Edgar', ready: true },
+  { id: 'lit-1', weekendId: 'wknd-feb-27', category: 'Sacristy', item: 'Chasuble, alb, cincture, and white/gold stoles prepared for the Presenting Priest', ready: true },
   { id: 'lit-2', weekendId: 'wknd-feb-27', category: 'Eucharist', item: 'Altar breads (concelebration + 40 hosts), Mass wine, water cruets, and chalice verified', ready: true },
   { id: 'lit-3', weekendId: 'wknd-feb-27', category: 'Eucharist', item: 'Roman Missal, Lectionary (Sunday readings), and Renewal of Vows rite sheets printed', ready: true },
   { id: 'lit-4', weekendId: 'wknd-feb-27', category: 'Reconciliation', item: 'Quiet reconciliation room (glass-panel sightlines per Safeguarding) arranged with crucifix & chairs', ready: false },
@@ -817,7 +817,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
     checklistItem: 'Clear sightlines and glass-panel doors in counseling/reconciliation rooms for pastoral safety',
     standardRef: 'Vatican Dicastery',
     isCompliant: true,
-    verifiedBy: 'Fr. Edgar Moron',
+    verifiedBy: 'ZET Ecclesial Priest',
     verifiedAt: '2026-11-25',
   },
   {

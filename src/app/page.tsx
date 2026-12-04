@@ -36,7 +36,9 @@ import {
   getWeddingMilestone,
 } from '@/lib/utils';
 import { canAccessConfidentialVault, ROLE_METADATA } from '@/lib/rbac';
+import { useState } from 'react';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
+import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { WwmeSplashPage } from '@/components/landing/WwmeSplashPage';
 
 export default function BoardOverviewPage() {
@@ -53,6 +55,7 @@ export default function BoardOverviewPage() {
   const boardMeetings = useCommunioStore((s) => s.boardMeetings);
   const actionItems = useCommunioStore((s) => s.actionItems);
   const safeguardingAudits = useCommunioStore((s) => s.safeguardingAudits);
+  const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
 
   if (!isAuthenticated) {
     return <WwmeSplashPage />;
@@ -104,14 +107,14 @@ export default function BoardOverviewPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             {upcomingWeekend && daysUntilUpcoming !== null && (
               <>
-                <Link
-                  href="/weekend"
-                  onClick={() => setActiveWeekendId(upcomingWeekend.id)}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#F0B323] px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition-all hover:bg-[#D89E1A] hover:shadow"
+                <button
+                  type="button"
+                  onClick={() => setDetailWeekendId(upcomingWeekend.id)}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-[#F0B323] px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition-all hover:bg-[#D89E1A] hover:shadow"
                 >
                   <CalendarClock className="h-4 w-4 text-[#CB333B]" />
                   {daysUntilUpcoming} {daysUntilUpcoming === 1 ? 'day' : 'days'} to {formatWeekendTitleName(upcomingWeekend.startDate)} Weekend
-                </Link>
+                </button>
                 <InviteCoupleReligiousButton
                   weekend={upcomingWeekend}
                   variant="outline"
@@ -427,6 +430,15 @@ export default function BoardOverviewPage() {
           </Card>
         </div>
       </div>
+      <WeekendDetailModal
+        weekendId={detailWeekendId}
+        canEdit={
+          activeRole === 'zet_couple' ||
+          activeRole === 'zet_priest' ||
+          activeRole === 'pillar_weekend'
+        }
+        onClose={() => setDetailWeekendId(null)}
+      />
     </div>
   );
 }

@@ -644,6 +644,7 @@ interface CommunioState {
   communityProfiles: CommunityProfile[];
   eventPhotos: EventPhoto[];
   addEventPhoto: (photo: Omit<EventPhoto, 'id' | 'uploadedAt'>) => string;
+  updateEventPhoto: (id: string, patch: Partial<Omit<EventPhoto, 'id' | 'path' | 'uploadedAt'>>) => void;
   deleteEventPhoto: (id: string) => void;
   setProfilePhotoPath: (profileId: string, photoPath: string | undefined) => void;
   claimedProfileId: string | null;
@@ -3117,6 +3118,12 @@ export const useCommunioStore = create<CommunioState>()(
         }));
         return id;
       },
+      updateEventPhoto: (id, patch) =>
+        set((state) => ({
+          eventPhotos: (state.eventPhotos ?? []).map((p) =>
+            p.id === id ? { ...p, ...patch } : p
+          ),
+        })),
       deleteEventPhoto: (id) =>
         set((state) => ({
           eventPhotos: (state.eventPhotos ?? []).filter((p) => p.id !== id),
