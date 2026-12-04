@@ -53,10 +53,19 @@ export function DocViewerModal({ document: doc, onClose }: DocViewerModalProps) 
       >
         {/* Modal Header */}
         <div
-          className={`flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 px-5 py-4 sm:px-6 ${
+          className={`relative flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pl-5 pr-16 py-4 sm:pl-6 sm:pr-16 ${
             isWeekend ? 'border-t-[4px] border-t-[#CB333B]' : 'border-t-[4px] border-t-[#00A3AD]'
           }`}
         >
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            aria-label="Close document viewer"
+            className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 z-10 h-10 w-10 rounded-full p-0"
+          >
+            <X className="h-5 w-5" />
+          </Button>
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               {isWeekend ? (
@@ -150,15 +159,6 @@ export function DocViewerModal({ document: doc, onClose }: DocViewerModalProps) 
               <ExternalLink className="h-3.5 w-3.5" />
               Open in Google Docs
             </a>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onClose}
-              aria-label="Close document viewer"
-              className="h-9 w-9 p-0"
-            >
-              <X className="h-4 w-4" />
-            </Button>
           </div>
         </div>
 

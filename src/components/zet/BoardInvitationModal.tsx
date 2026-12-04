@@ -120,15 +120,16 @@ export function BoardInvitationModal() {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-3 sm:p-4">
-      <div className="relative w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[#F0B323]/60 bg-white shadow-2xl">
+      <div className="relative flex w-full max-w-xl max-h-[92vh] flex-col overflow-hidden rounded-2xl border border-[#F0B323]/60 bg-white shadow-2xl">
         <button
           type="button"
           onClick={() => setDismissedForSession(true)}
           aria-label="Close"
-          className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-[#CB333B]"
+          className="absolute right-3.5 top-3.5 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/85 text-slate-500 shadow-2xs backdrop-blur-xs hover:bg-slate-100 hover:text-[#CB333B]"
         >
           <X className="h-5 w-5" />
         </button>
+        <div className="flex-1 overflow-y-auto overscroll-contain">
         {/* Soft Gold Executive Header with WWME Double-Ring Logo */}
         <div className="border-b border-[#F0B323]/40 bg-gradient-to-br from-[#FFF9E6] via-[#FFFDF5] to-white px-6 py-6 text-center">
           <img
@@ -240,6 +241,7 @@ export function BoardInvitationModal() {
             <CheckCircle2 className="mr-1 inline h-3 w-3 text-emerald-600" />
             After accepting, please log out and log back in so your left sidebar updates to {portfolioMeta.shortLabel}.
           </p>
+        </div>
         </div>
       </div>
     </div>

@@ -301,7 +301,7 @@ export function PresentingAffirmationCard() {
           className="relative w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#F0B323]/60 bg-white shadow-2xl"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[#F0B323]/35 bg-gradient-to-r from-[#FFFDF7] to-[#FFF7E0]/60 px-5 py-4">
+          <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#F0B323]/35 bg-gradient-to-r from-[#FFFDF7] to-[#FFF7E0]/60 px-5 py-4">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#CB333B]">
                 Sacramental Witness &amp; Words of Affirmation

@@ -881,8 +881,20 @@ export default function SchedulerPage() {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-gray-100 bg-white px-4 py-4 sm:px-6 sm:py-5">
-              <div className="space-y-1.5 min-w-0">
+            <div className="sticky top-0 z-10 flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 bg-white pl-4 pr-16 py-4 sm:pl-6 sm:pr-16 sm:py-5">
+              <button
+                type="button"
+                aria-label="Close event drawer"
+                onClick={() => {
+                  setSelectedEventId(null);
+                  setIsEditingEvent(false);
+                  setCopiedBroadcast(false);
+                }}
+                className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 z-10 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-[#53565A]/70 hover:bg-[#F5F5F3] hover:text-[#CB333B]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              <div className="space-y-1.5 min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <EntityTagButton
                     variant={
@@ -927,46 +939,32 @@ export default function SchedulerPage() {
                   {isEditingEvent ? `Edit: ${selectedEvent.title}` : selectedEvent.title}
                 </h2>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {canEdit && isSelectedEventPersisted && !isEditingEvent && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => startEditingEvent(selectedEvent)}
-                      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40"
-                    >
-                      <Edit3 className="h-3.5 w-3.5 text-[#CB333B]" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (window.confirm(`Delete "${selectedEvent.title}" from the Master Calendar?`)) {
-                          deleteCommunityEvent(selectedEvent.id);
-                          setSelectedEventId(null);
-                          setIsEditingEvent(false);
-                        }
-                      }}
-                      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white"
-                      title="Delete event"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  aria-label="Close event drawer"
-                  onClick={() => {
-                    setSelectedEventId(null);
-                    setIsEditingEvent(false);
-                    setCopiedBroadcast(false);
-                  }}
-                  className="cursor-pointer rounded-full p-2 text-[#53565A]/70 hover:bg-[#F5F5F3] hover:text-[#CB333B]"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
+              {canEdit && isSelectedEventPersisted && !isEditingEvent && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => startEditingEvent(selectedEvent)}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40"
+                  >
+                    <Edit3 className="h-3.5 w-3.5 text-[#CB333B]" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Delete "${selectedEvent.title}" from the Master Calendar?`)) {
+                        deleteCommunityEvent(selectedEvent.id);
+                        setSelectedEventId(null);
+                        setIsEditingEvent(false);
+                      }
+                    }}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white"
+                    title="Delete event"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Drawer Body */}
@@ -1461,8 +1459,8 @@ export default function SchedulerPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
         >
           <Card className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain shadow-2xl" accentStrip="red">
-            <CardHeader className="flex-row items-center justify-between">
-              <div>
+            <CardHeader className="flex-row items-start justify-between gap-3">
+              <div className="min-w-0">
                 <CardTitle id="create-event-title">Schedule New Community / Diocesan Event</CardTitle>
                 <CardDescription>Publish to the WWME Philippines Web Portal master calendar</CardDescription>
               </div>
@@ -1470,7 +1468,7 @@ export default function SchedulerPage() {
                 type="button"
                 aria-label="Close modal"
                 onClick={() => setShowCreateModal(false)}
-                className="cursor-pointer rounded-full p-1.5 text-[#53565A]/70 hover:bg-[#F5F5F3]"
+                className="shrink-0 cursor-pointer rounded-full p-1.5 text-[#53565A]/70 hover:bg-[#F5F5F3]"
               >
                 <X className="h-5 w-5" />
               </button>

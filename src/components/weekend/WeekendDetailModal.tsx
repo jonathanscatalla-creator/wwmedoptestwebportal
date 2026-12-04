@@ -384,8 +384,17 @@ export function WeekendDetailModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Header */}
-        <div className="sticky top-0 z-10 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-[#53565A]/8 via-white to-[#00A3AD]/10 px-5 py-4">
-          <div className="min-w-0 space-y-1">
+        <div className="sticky top-0 z-10 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-[#53565A]/8 via-white to-[#00A3AD]/10 pl-5 pr-16 py-4">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Weekend details"
+            className="absolute right-3.5 top-3.5 z-10 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#CB333B]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+
+          <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <EntityTagButton
                 variant={conductedModeMeta.isVirtual ? 'teal' : 'red'}
@@ -496,14 +505,6 @@ export function WeekendDetailModal({
                 </button>
               </>
             )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close Weekend details"
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            >
-              <X className="h-5 w-5" />
-            </button>
           </div>
         </div>
 

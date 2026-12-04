@@ -501,7 +501,7 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
             className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
               <h3 className="font-heading text-sm font-semibold text-[#53565A]">
                 {modalMode === 'create'
                   ? 'Create New Weekend (Synced to Weekends Tab)'

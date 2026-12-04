@@ -198,12 +198,12 @@ export function EcclesialMandateModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-[#CB333B]/10 via-white to-[#F0B323]/15 px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#CB333B] text-[#F0B323]">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-[#CB333B]/10 via-white to-[#F0B323]/15 px-5 py-4">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#CB333B] text-[#F0B323]">
               <Crown className="h-4.5 w-4.5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="font-heading text-sm font-semibold text-[#53565A] sm:text-base">
                 {editingMandate
                   ? 'Edit Leadership Mandate'
@@ -219,7 +219,7 @@ export function EcclesialMandateModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="shrink-0 rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />

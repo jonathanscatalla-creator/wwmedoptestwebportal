@@ -398,6 +398,7 @@ html[data-device="foldable-unfolded"] .grid[class*="grid-cols-4"]:not([class*="g
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  align-self: flex-start;
   flex-shrink: 0;
   margin-left: auto;
   border-radius: 9999px;

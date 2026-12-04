@@ -37,7 +37,7 @@ export function PrivacyNoticeModal() {
         </div>
 
         {/* Sticky Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 bg-gray-50/70">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 px-5 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 bg-gray-50/70">
           <div className="flex items-center gap-3 min-w-0">
             <img
               src="/logos/WWME_Primary_Logo_RGB_English.png"

@@ -163,7 +163,7 @@ export function DocFormDrawer({
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className={`flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6 ${
+          className={`flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6 ${
             isWeekend ? 'border-t-[4px] border-t-[#CB333B]' : 'border-t-[4px] border-t-[#00A3AD]'
           }`}
         >

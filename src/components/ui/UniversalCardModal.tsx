@@ -81,12 +81,12 @@ export function UniversalCardModal({
           )}
         >
           {/* Standardized Sticky Header with Top-Right Close (✕) Button */}
-          <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white px-5 py-4 pr-14 sm:px-6 sm:py-5">
+          <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white pl-5 pr-16 py-4 sm:pl-6 sm:pr-16 sm:py-5">
             <Dialog.Close asChild>
               <button
                 type="button"
                 aria-label="Close modal"
-                className="absolute right-4 top-4 sm:right-5 sm:top-5 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
+                className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
               >
                 <X className="h-6 w-6" />
               </button>

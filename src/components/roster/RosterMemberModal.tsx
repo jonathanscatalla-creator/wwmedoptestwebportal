@@ -244,7 +244,7 @@ export function RosterMemberModal({
         className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 bg-white flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="sticky top-0 z-10 bg-white flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
           <div>
             <h3 className="font-heading text-sm font-semibold text-[#53565A]">
               {editingProfile ? `Edit ${editingProfile.displayName}` : 'Add Member to Community Roster'}

@@ -991,7 +991,7 @@ Please confirm your attendance here: ${rsvpLink}`;
       {editMode && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 z-10 bg-white px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="sticky top-0 z-10 bg-white px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">
                   {editMode === 'enrichment'
@@ -1237,7 +1237,7 @@ Please confirm your attendance here: ${rsvpLink}`;
       {showRsvpModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 z-10 bg-white px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="sticky top-0 z-10 bg-white px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">
                   Sunday Afternoon Community RSVP — {weekendCode}
@@ -1451,7 +1451,7 @@ Please confirm your attendance here: ${rsvpLink}`;
       {showBroadcastModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <Card className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 z-10 bg-white px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="sticky top-0 z-10 bg-white px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
                   <Megaphone className="w-4 h-4 text-[#CB333B]" />

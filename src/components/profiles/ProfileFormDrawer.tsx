@@ -211,13 +211,13 @@ export function ProfileFormDrawer({
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className={`flex items-center justify-between border-b border-gray-100 px-6 py-4 ${
+          className={`flex items-start justify-between gap-3 border-b border-gray-100 px-6 py-4 ${
             entityType === 'couple'
               ? 'border-t-[4px] border-t-[#CB333B]'
               : 'border-t-[4px] border-t-[#F0B323]'
           }`}
         >
-          <div>
+          <div className="min-w-0">
             <h2 className="font-heading text-lg font-semibold text-[#53565A]">
               {editingProfile ? 'Edit Community Entry' : 'Register New Community Entry'}
             </h2>
@@ -225,7 +225,7 @@ export function ProfileFormDrawer({
               Each married couple is stored as 1 unified conjugal entry; each priest or religious as 1 individual entry.
             </p>
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose} className="h-9 w-9 p-0">
+          <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close" className="h-9 w-9 shrink-0 p-0">
             <X className="h-4 w-4" />
           </Button>
         </div>
