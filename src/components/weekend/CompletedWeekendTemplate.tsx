@@ -338,11 +338,13 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
             onChange={(e) => router.push(`/weekends/${e.target.value}`)}
             className="w-auto min-w-[215px] text-xs"
           >
-            {completedWeekends.map((cw) => (
-              <option key={cw.id} value={cw.id}>
-                {formatWeekendName(cw.startDate)}
-              </option>
-            ))}
+            {[...completedWeekends]
+              .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
+              .map((cw) => (
+                <option key={cw.id} value={cw.id}>
+                  {formatWeekendName(cw.startDate)}
+                </option>
+              ))}
           </Select>
           <Link
             href={`/weekend-admin-report?weekendId=${weekend.id}`}

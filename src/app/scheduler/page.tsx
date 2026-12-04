@@ -1458,11 +1458,13 @@ export default function SchedulerPage() {
                       onChange={(e) => setFormState({ ...formState, linkedWeekendId: e.target.value })}
                     >
                       <option value="">Select Weekend Batch...</option>
-                      {weekends.map((w) => (
-                        <option key={w.id} value={w.id}>
-                          {formatWeekendName(w.startDate)} — {w.venueName}
-                        </option>
-                      ))}
+                      {[...weekends]
+                        .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
+                        .map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {formatWeekendName(w.startDate)} — {w.venueName}
+                          </option>
+                        ))}
                     </Select>
                   </div>
                 )}

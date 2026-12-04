@@ -140,7 +140,7 @@ export default function CommunityHomePage() {
   return (
     <div className="space-y-6">
       {/* Shared Identical Core: Original Weekend Banner + Calendar + 10/10 Dialogue Generator */}
-      <CommunityHomeCore />
+      <CommunityHomeCore mode="member" />
 
       {/* Secondary Split: Invite Couples / Priests / Religious + Profile */}
       <div className="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-3 fold-hinge-safe">

@@ -335,11 +335,13 @@ export function EventPhotoGallery({
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
                     >
                       <option value="">None / General Event</option>
-                      {weekends.map((w) => (
-                        <option key={w.id} value={w.id}>
-                          {formatWeekendName(w.startDate)} — {w.venueName}
-                        </option>
-                      ))}
+                      {[...weekends]
+                        .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
+                        .map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {formatWeekendName(w.startDate)} — {w.venueName}
+                          </option>
+                        ))}
                     </select>
                   </div>
                 </div>

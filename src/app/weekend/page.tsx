@@ -560,11 +560,13 @@ export default function WeekendLifecyclePage() {
               onChange={(e) => setActiveWeekendId(e.target.value)}
               className="h-10 w-full sm:w-auto min-w-[215px] py-0 text-xs font-semibold"
             >
-              {weekends.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {formatWeekendName(w.startDate)} ({w.status.toUpperCase()})
-                </option>
-              ))}
+              {[...weekends]
+                .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
+                .map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {formatWeekendName(w.startDate)} ({w.status.toUpperCase()})
+                  </option>
+                ))}
             </Select>
             <Link
               href={`/weekends/${activeWeekend.id}/pre-weekend`}

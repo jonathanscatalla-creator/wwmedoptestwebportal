@@ -299,11 +299,13 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
                   Weekend
                 </label>
                 <Select value={weekendId} onChange={(e) => setWeekendId(e.target.value)}>
-                  {weekends.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {formatWeekendName(w.startDate)} — {w.venueName}
-                    </option>
-                  ))}
+                  {[...weekends]
+                    .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
+                    .map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {formatWeekendName(w.startDate)} — {w.venueName}
+                      </option>
+                    ))}
                 </Select>
               </div>
               <div className="grid grid-cols-2 gap-2">

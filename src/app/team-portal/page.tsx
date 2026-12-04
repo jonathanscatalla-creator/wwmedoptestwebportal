@@ -261,7 +261,7 @@ export default function PresentingTeamPortalPage() {
   return (
     <div className="space-y-6">
       {/* IDENTICAL TOP EXPERIENCE: Original Weekend Banner + Calendar + 10/10 Dialogue Generator */}
-      <CommunityHomeCore />
+      <CommunityHomeCore mode="team" />
 
       {/* BOTTOM PORTION: PRESENTING TEAM SERVICE & VOLUNTEERING */}
       <div className="space-y-5 border-t border-gray-200/80 pt-6">

@@ -357,11 +357,13 @@ function WeekendAdminReportContent() {
               onChange={(e) => setSelectedWeekendId(e.target.value)}
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#53565A]"
             >
-              {completedOrActiveWeekends.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {formatWeekendName(w.startDate)} ({w.status})
-                </option>
-              ))}
+              {[...completedOrActiveWeekends]
+                .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
+                .map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {formatWeekendName(w.startDate)} ({w.status})
+                  </option>
+                ))}
             </select>
             {draft.id && (
               <ChangeHistoryButton

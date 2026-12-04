@@ -84,7 +84,7 @@ const EVENT_TYPE_BADGE: Record<
  *  2. Upcoming WWME DOP Events & Interactive Month Calendar
  *  3. 10/10 Daily Dialogue Question Generator + Timer
  */
-export function CommunityHomeCore() {
+export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team' }) {
   const weekends = useCommunioStore((s) => s.weekends);
   const communityEvents = useCommunioStore((s) => s.communityEvents);
   const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
@@ -345,6 +345,7 @@ export function CommunityHomeCore() {
         {/* LEFT HALF: Mission-Driven Call to Action ("Give a Weekend" / "Invite a Couple or Priest") + Upcoming Events */}
         <div className="space-y-4">
           <MissionCallToActionCard
+            mode={mode}
             myProfile={myProfile}
             onOpenWeekendDetail={(id) => setDetailWeekendId(id)}
             onOpenCalendar={() => openCalendarPopup()}

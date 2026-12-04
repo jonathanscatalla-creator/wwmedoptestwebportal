@@ -27,17 +27,18 @@ import { getDialectCopy } from '@/lib/i18n/dialects';
 import type { CommunityProfile, PresenterPreferredRole, WeekendBatch } from '@/types/communio';
 
 interface MissionCallToActionCardProps {
+  mode?: 'member' | 'team';
   myProfile: CommunityProfile | null;
   onOpenWeekendDetail: (weekendId: string) => void;
   onOpenCalendar: () => void;
 }
 
 export function MissionCallToActionCard({
+  mode = 'member',
   myProfile,
   onOpenWeekendDetail,
   onOpenCalendar,
 }: MissionCallToActionCardProps) {
-  const activeRole = useCommunioStore((s) => s.activeRole);
   const activeDialect = useCommunioStore((s) => s.activeDialect);
   const copy = getDialectCopy(activeDialect);
   const weekends = useCommunioStore((s) => s.weekends);
@@ -52,7 +53,7 @@ export function MissionCallToActionCard({
   const myName = myProfile?.displayName || 'Our Family';
   const myProfileId = myProfile?.id || 'guest-member';
 
-  // Determine whether this user is a Presenting Couple / Priest
+  // Determine how many Weekends this couple/priest has presented
   const presentedWeekendsCount = useMemo(() => {
     if (!myProfile) return 0;
     const nameLower = myProfile.displayName.toLowerCase();
@@ -71,14 +72,9 @@ export function MissionCallToActionCard({
     return wkIds.size;
   }, [myProfile, weekendTeams]);
 
-  const isPresenterUser =
-    activeRole === 'presenting_team' ||
-    myProfile?.memberStatus === 'presenter' ||
-    presentedWeekendsCount > 0;
-
-  const [missionTab, setMissionTab] = useState<'give' | 'invite'>(
-    isPresenterUser ? 'give' : 'invite'
-  );
+  // Community Home (mode='member') is strictly for non-team couples ("Invite a Couple or Priest" only).
+  // Presenting Team Portal (mode='team') focuses on "Give a Weekend".
+  const missionTab: 'give' | 'invite' = mode === 'team' ? 'give' : 'invite';
   const [showAffirmations, setShowAffirmations] = useState(false);
 
   // Express Availability Modal state
@@ -218,33 +214,6 @@ export function MissionCallToActionCard({
                 </p>
               </div>
             </div>
-
-            {isPresenterUser && (
-              <div className="inline-flex rounded-full border border-slate-200 bg-[#FAFAF8] p-0.5 text-[11px] font-semibold">
-                <button
-                  type="button"
-                  onClick={() => setMissionTab('give')}
-                  className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
-                    missionTab === 'give'
-                      ? 'bg-[#F0B323] text-slate-900'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Give
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMissionTab('invite')}
-                  className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
-                    missionTab === 'invite'
-                      ? 'bg-[#CB333B] text-white'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Invite
-                </button>
-              </div>
-            )}
           </div>
         </CardHeader>
 

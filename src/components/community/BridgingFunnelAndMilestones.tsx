@@ -198,11 +198,13 @@ export function BridgingFunnelAndMilestones({ canManage }: { canManage: boolean 
                   placeholder="Couple Name (e.g., Eric❤️Judy)"
                 />
                 <Select value={weekendId} onChange={(e) => setWeekendId(e.target.value)}>
-                  {weekends.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {formatWeekendName(w.startDate)}
-                    </option>
-                  ))}
+                  {[...weekends]
+                    .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
+                    .map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {formatWeekendName(w.startDate)}
+                      </option>
+                    ))}
                 </Select>
                 <Input
                   value={homeParish}

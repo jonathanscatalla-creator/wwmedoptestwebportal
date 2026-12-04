@@ -610,11 +610,13 @@ export default function ZetApprovalsPage() {
                 value={assignedWeekendIdForTeam}
                 onChange={(e) => setAssignedWeekendIdForTeam(e.target.value)}
               >
-                {weekends.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {formatWeekendTitleName(w.startDate)} Weekend — {w.venueName} ({w.status})
-                  </option>
-                ))}
+                {[...weekends]
+                  .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
+                  .map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {formatWeekendTitleName(w.startDate)} Weekend — {w.venueName} ({w.status})
+                    </option>
+                  ))}
               </Select>
             </div>
             <div className="flex items-center gap-2 text-xs text-[#00A3AD]">
