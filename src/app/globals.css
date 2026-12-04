@@ -391,8 +391,8 @@ html[data-device="foldable-unfolded"] .grid[class*="grid-cols-4"]:not([class*="g
 }
 
 /* Pop-up close (×) buttons: large, senior-friendly tap target pinned top-right. */
-.fixed.inset-0 button[aria-label^="Close" i],
-[role="dialog"] button[aria-label^="Close" i] {
+.fixed.inset-0:not(.app-mobile-drawer) button[aria-label^="Close" i],
+[role="dialog"]:not(.app-mobile-drawer) button[aria-label^="Close" i] {
   min-width: 2.5rem;
   min-height: 2.5rem;
   display: inline-flex;
@@ -402,8 +402,8 @@ html[data-device="foldable-unfolded"] .grid[class*="grid-cols-4"]:not([class*="g
   margin-left: auto;
   border-radius: 9999px;
 }
-.fixed.inset-0 button[aria-label^="Close" i] > svg,
-[role="dialog"] button[aria-label^="Close" i] > svg {
+.fixed.inset-0:not(.app-mobile-drawer) button[aria-label^="Close" i] > svg,
+[role="dialog"]:not(.app-mobile-drawer) button[aria-label^="Close" i] > svg {
   width: 1.5rem;
   height: 1.5rem;
 }
