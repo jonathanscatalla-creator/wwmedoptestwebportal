@@ -51,7 +51,7 @@ export default function MyProfileSelfServicePage() {
   const { isZET, isPillar, role } = usePermissions();
   const isBoardOrZet = isZET || isPillar;
   const canEditWeekends =
-    isZET || role === 'pillar_1_weekend' || role === 'pillar_2_teams';
+    isZET || role === 'pillar_weekend' || role === 'pillar_teams';
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekends = useCommunioStore((s) => s.weekends);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);

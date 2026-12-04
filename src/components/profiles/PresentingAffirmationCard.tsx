@@ -25,7 +25,7 @@ const SET_LABEL: Record<'set_1' | 'set_2' | 'set_3', string> = {
 export function PresentingAffirmationCard() {
   const { isZET, role } = usePermissions();
   const canEditWeekends =
-    isZET || role === 'pillar_1_weekend' || role === 'pillar_2_teams';
+    isZET || role === 'pillar_weekend' || role === 'pillar_teams';
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const rookieWeekendRecords = useCommunioStore((s) => s.rookieWeekendRecords);

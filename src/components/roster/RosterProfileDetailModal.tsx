@@ -63,7 +63,7 @@ export function RosterProfileDetailModal({
   if (!open || !profile) return null;
 
   const canEditWeekends =
-    isZET || role === 'pillar_1_weekend' || role === 'pillar_2_teams';
+    isZET || role === 'pillar_weekend' || role === 'pillar_teams';
 
   const originalWeekendMatch = profile.weekendDate
     ? weekends.find(
