@@ -5,6 +5,11 @@ import {
   appendCoupleRegistrationToSheet,
   getSheetsConfig,
 } from '@/lib/google-sheets-server';
+import {
+  checkRateLimit,
+  getClientIp,
+  verifySameOrigin,
+} from '@/lib/server/security-guards';
 
 /**
  * POST /api/sheets/registrations
@@ -12,6 +17,18 @@ import {
  * in the WWME DOP Master Directory Google Sheet and writes a SHA-256 hash-chained Audit_Logs entry.
  */
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ ok: false, error: 'Invalid origin.' }, { status: 403 });
+  }
+  const ip = getClientIp(request);
+  const limit = checkRateLimit('sheet-registration', ip, 6, 15 * 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: 'Too many registration submissions. Please wait a few minutes.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+    );
+  }
+
   try {
     const body = (await request.json()) as {
       applicantType?: 'couple' | 'clergy_religious';

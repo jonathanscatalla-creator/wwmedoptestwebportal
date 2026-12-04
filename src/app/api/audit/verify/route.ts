@@ -6,6 +6,17 @@ import {
   getSheetsConfig,
   readAuditLogsFromSheet,
 } from '@/lib/google-sheets-server';
+import { getSessionFromRequest } from '@/lib/server/portal-session';
+import { verifySameOrigin } from '@/lib/server/security-guards';
+
+const AUDIT_VERIFY_ROLES = new Set([
+  'zet_couple',
+  'zet_priest',
+  'pillar_weekend',
+  'pillar_teams',
+  'pillar_community',
+  'pillar_structure',
+]);
 
 function nodeSha256(payload: string): string {
   return createHash('sha256').update(payload, 'utf8').digest('hex');
@@ -18,6 +29,17 @@ function nodeSha256(payload: string): string {
  * confirming whether all records are intact or highlighting the exact tampered sequence_num.
  */
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ ok: false, error: 'Invalid origin.' }, { status: 403 });
+  }
+  const session = getSessionFromRequest(request);
+  if (!session || !AUDIT_VERIFY_ROLES.has(session.role)) {
+    return NextResponse.json(
+      { ok: false, error: 'Only ZET and Pillar Coordinators can verify the audit log.' },
+      { status: session ? 403 : 401 }
+    );
+  }
+
   try {
     const body = (await request.json().catch(() => ({}))) as {
       logs?: AuditLogEntry[];

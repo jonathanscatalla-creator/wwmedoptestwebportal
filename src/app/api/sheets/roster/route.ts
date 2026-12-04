@@ -5,18 +5,26 @@ import {
   getSheetsConfig,
   upsertCommunityProfileInSheet,
 } from '@/lib/google-sheets-server';
+import { getSessionFromRequest } from '@/lib/server/portal-session';
+import { verifySameOrigin } from '@/lib/server/security-guards';
 import type { AuditAction } from '@/lib/audit-chain';
+
+const ROSTER_SYNC_ROLES = new Set(['zet_couple', 'zet_priest', 'pillar_community']);
 
 /**
  * GET /api/sheets/roster
  * Reports live Google Sheets sync configuration status.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  const session = getSessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
+  }
   const { isConfigured, spreadsheetId } = getSheetsConfig();
   return NextResponse.json({
     ok: true,
     configured: isConfigured,
-    spreadsheetId,
+    spreadsheetId: ROSTER_SYNC_ROLES.has(session.role) ? spreadsheetId : undefined,
   });
 }
 
@@ -26,6 +34,14 @@ export async function GET() {
  * `Couples Directory` or `Priests & Religious` and logs to `Audit_Logs`.
  */
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ ok: false, error: 'Invalid origin.' }, { status: 403 });
+  }
+  const session = getSessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
+  }
+
   try {
     const body = (await request.json()) as {
       action?: AuditAction;
@@ -36,6 +52,14 @@ export async function POST(request: Request) {
       old_data?: Record<string, unknown> | null;
       new_data?: Record<string, unknown> | null;
     };
+
+    const isSelfUpdate = body.action === 'UPDATE' && body.record_id === session.profileId;
+    if (!ROSTER_SYNC_ROLES.has(session.role) && !isSelfUpdate) {
+      return NextResponse.json(
+        { ok: false, error: 'Only ZET or Continuity Pillar can sync other members to the Master Sheet.' },
+        { status: 403 }
+      );
+    }
 
     const { isConfigured, spreadsheetId } = getSheetsConfig();
     if (!isConfigured) {
@@ -66,7 +90,7 @@ export async function POST(request: Request) {
       record_id: body.record_id,
       parent_record_id: null,
       action: body.action,
-      changed_by: body.changed_by || 'portal_user',
+      changed_by: session.email,
       old_data: body.old_data ?? null,
       new_data: body.new_data ?? null,
     });

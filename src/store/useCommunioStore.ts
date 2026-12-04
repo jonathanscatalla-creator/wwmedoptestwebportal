@@ -156,6 +156,10 @@ import {
   generateClaimToken,
 } from '@/lib/profiles-seed';
 import { MASTER_DIRECTORY_WEEKEND_ROSTERS } from '@/lib/master-directory-seed';
+import { sanitizeProfileForPublic } from '@/lib/profile-privacy';
+import { isCloudSyncActive } from '@/lib/cloud-sync-bridge';
+import { signOut as firebaseSignOut } from 'firebase/auth';
+import { auth as firebaseAuth } from '@/lib/firebase';
 
 function addMinutesToTime(hhmm: string, deltaMinutes: number): string {
   const [h, m] = hhmm.split(':').map(Number);
@@ -4182,11 +4186,38 @@ export const useCommunioStore = create<CommunioState>()(
       logout: () => {
         if (typeof window !== 'undefined') {
           void fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+          void firebaseSignOut(firebaseAuth).catch(() => {});
+          try {
+            window.localStorage.removeItem('wwme-ph-portal-live-v1');
+          } catch {
+            // Ignore storage errors in private browsing modes
+          }
         }
-        set({
+        set((state) => ({
           isAuthenticated: false,
           authEmail: '',
-        });
+          activeRole: 'encountered_member',
+          authenticatedRole: 'encountered_member',
+          claimedProfileId: null,
+          communityProfiles: state.communityProfiles.map(sanitizeProfileForPublic),
+          registeredAccounts: [],
+          ledgerEntries: [],
+          ticketCampaigns: [],
+          ticketAssignments: [],
+          weekendFinancialReports: [],
+          weekendAdminReports: [],
+          safeguardingIncidents: [],
+          safeguardingAudits: [],
+          pastoralCareAlerts: [],
+          weekendPreTeamDiscernments: [],
+          auditLogs: [],
+          boardInvitations: [],
+          pillarInvitations: [],
+          boardAccountClaims: [],
+          pillarSubmissions: [],
+          candidateReferrals: [],
+          portalNotifications: [],
+        }));
       },
       eventPhotos: [],
       addEventPhoto: (photo) => {
@@ -6248,6 +6279,41 @@ export const useCommunioStore = create<CommunioState>()(
     {
       name: 'wwme-ph-portal-live-v1',
       version: 2,
+      partialize: (state) => {
+        if (!isCloudSyncActive()) return state;
+        // When cloud sync is active, avoid storing sensitive community records in browser localStorage
+        const safeState: Record<string, unknown> = {};
+        const excludedInCloud = new Set([
+          'registeredAccounts',
+          'ledgerEntries',
+          'ticketCampaigns',
+          'ticketAssignments',
+          'weekendFinancialReports',
+          'weekendAdminReports',
+          'safeguardingIncidents',
+          'safeguardingAudits',
+          'pastoralCareAlerts',
+          'weekendPreTeamDiscernments',
+          'auditLogs',
+          'boardInvitations',
+          'pillarInvitations',
+          'boardAccountClaims',
+          'pillarSubmissions',
+          'candidateReferrals',
+          'candidates',
+          'portalNotifications',
+        ]);
+        for (const [k, v] of Object.entries(state)) {
+          if (typeof v === 'function') continue;
+          if (excludedInCloud.has(k)) continue;
+          if (k === 'communityProfiles' && Array.isArray(v)) {
+            safeState[k] = (v as CommunityProfile[]).map(sanitizeProfileForPublic);
+            continue;
+          }
+          safeState[k] = v;
+        }
+        return safeState as unknown as CommunioState;
+      },
       merge: (persistedState, currentState) => {
         const persisted = (persistedState as Partial<CommunioState> | undefined) ?? {};
         const deletedW = new Set(persisted.deletedWeekendIds ?? []);

@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ScreenAdaptationProvider } from '@/components/providers/ScreenAdaptationProvider';
 import { PortalCloudSyncProvider } from '@/components/providers/PortalCloudSyncProvider';
+import { FirebaseErrorBoundary } from '@/components/providers/FirebaseErrorBoundary';
+import { FirebaseProvider } from '@/components/providers/FirebaseProvider';
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -28,10 +30,14 @@ export function AppProviders({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <ScreenAdaptationProvider />
-      <PortalCloudSyncProvider />
-      {children}
-    </QueryClientProvider>
+    <FirebaseErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <FirebaseProvider>
+          <ScreenAdaptationProvider />
+          <PortalCloudSyncProvider />
+          {children}
+        </FirebaseProvider>
+      </QueryClientProvider>
+    </FirebaseErrorBoundary>
   );
 }

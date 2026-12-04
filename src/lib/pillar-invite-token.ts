@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { getRuntimeFallbackSecret } from '@/lib/server/security-guards';
 import type { CanonicalPillar, ProfileEntityType } from '@/types/communio';
 
 export interface SignedPillarInvitePayload {
@@ -24,10 +25,10 @@ const VALID_PILLAR_ROLES: CanonicalPillar[] = [
 
 function getInviteSigningSecret(): string {
   return (
-    process.env.PILLAR_INVITE_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.MASTER_ZET_INITIAL_PASSWORD ||
-    'wwme-dop-pillar-invite-signing-key-v1'
+    process.env.PILLAR_INVITE_SECRET?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.MASTER_ZET_INITIAL_PASSWORD?.trim() ||
+    getRuntimeFallbackSecret('invite')
   );
 }
 

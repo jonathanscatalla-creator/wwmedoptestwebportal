@@ -1,9 +1,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { NextResponse } from 'next/server';
+import { getRuntimeFallbackSecret } from '@/lib/server/security-guards';
 
 /**
  * Tamper-proof, server-signed login session cookie ("Security Pass").
- * HttpOnly (cannot be read by page scripts), Secure on HTTPS, SameSite=Lax.
+ * HttpOnly (cannot be read by page scripts), Secure on HTTPS.
  * The server uses it to decide who may read member data or view / upload photos.
  */
 export const PORTAL_SESSION_COOKIE = 'wwme_portal_session';
@@ -18,11 +19,11 @@ export interface PortalSession {
 
 function getSessionSecret(): string {
   const secret =
-    process.env.PORTAL_SESSION_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.SUPABASE_SECRET_KEY ||
-    process.env.MASTER_ZET_INITIAL_PASSWORD ||
-    '';
+    process.env.PORTAL_SESSION_SECRET?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.MASTER_ZET_INITIAL_PASSWORD?.trim() ||
+    getRuntimeFallbackSecret('session');
   return `wwme-dop-session-v1|${secret}`;
 }
 
@@ -71,25 +72,42 @@ export function getSessionFromRequest(request: Request): PortalSession | null {
   return verifySessionToken(readCookie(request.headers.get('cookie'), PORTAL_SESSION_COOKIE));
 }
 
+function isSecureContext(request?: Request): boolean {
+  if (request) {
+    const proto = request.headers.get('x-forwarded-proto');
+    if (proto) return proto.split(',')[0]?.trim().toLowerCase() === 'https';
+    if (request.url.startsWith('https://')) return true;
+    if (request.url.startsWith('http://localhost') || request.url.startsWith('http://127.0.0.1')) {
+      return false;
+    }
+  }
+  return process.env.NODE_ENV === 'production';
+}
+
 export function attachSessionCookie(
   response: NextResponse,
-  input: Omit<PortalSession, 'exp'>
+  input: Omit<PortalSession, 'exp'>,
+  request?: Request
 ): NextResponse {
+  const secure = isSecureContext(request);
   response.cookies.set(PORTAL_SESSION_COOKIE, createSessionToken(input), {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure,
+    sameSite: secure ? 'none' : 'lax',
+    partitioned: secure,
     path: '/',
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
   return response;
 }
 
-export function clearSessionCookie(response: NextResponse): NextResponse {
+export function clearSessionCookie(response: NextResponse, request?: Request): NextResponse {
+  const secure = isSecureContext(request);
   response.cookies.set(PORTAL_SESSION_COOKIE, '', {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure,
+    sameSite: secure ? 'none' : 'lax',
+    partitioned: secure,
     path: '/',
     maxAge: 0,
   });

@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { verifyPillarInviteToken } from '@/lib/pillar-invite-token';
+import { attachSessionCookie } from '@/lib/server/portal-session';
+import {
+  checkRateLimit,
+  getClientIp,
+  verifySameOrigin,
+} from '@/lib/server/security-guards';
 
 function getSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -18,6 +24,18 @@ function getSupabaseAdmin() {
  * and marks the invitation as accepted.
  */
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ ok: false, error: 'Invalid origin.' }, { status: 403 });
+  }
+  const ip = getClientIp(request);
+  const limit = checkRateLimit('pillar-invite-accept', ip, 10, 15 * 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: 'Too many acceptance attempts. Please try again later.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+    );
+  }
+
   try {
     const body = (await request.json()) as {
       token?: string;
@@ -54,6 +72,19 @@ export async function POST(request: Request) {
     }
 
     const email = (body.email ?? verified.payload.email).trim().toLowerCase();
+    const allowedInviteEmails = [
+      verified.payload.email.trim().toLowerCase(),
+      verified.payload.secondaryEmail?.trim().toLowerCase(),
+    ].filter((e): e is string => Boolean(e));
+    if (!allowedInviteEmails.includes(email)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'Please use the exact email address that received this Pillar invitation.',
+        },
+        { status: 403 }
+      );
+    }
     const displayName = (body.displayName ?? verified.payload.inviteeName).trim();
     const homeParish = (body.homeParish ?? verified.payload.homeParish).trim();
     const assignedRole = verified.payload.assignedRole;
@@ -155,7 +186,7 @@ export async function POST(request: Request) {
         .eq('token', token);
     }
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       ok: true,
       assignedRole,
       email,
@@ -165,6 +196,15 @@ export async function POST(request: Request) {
       profileId: resolvedUserId,
       acceptedAt: new Date().toISOString(),
     });
+    return attachSessionCookie(
+      res,
+      {
+        email,
+        role: assignedRole,
+        profileId: resolvedUserId,
+      },
+      request
+    );
   } catch {
     return NextResponse.json(
       { ok: false, error: 'Unable to complete Pillar invitation acceptance.' },

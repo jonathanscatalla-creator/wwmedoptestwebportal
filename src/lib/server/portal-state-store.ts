@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { CommunityProfile } from '@/types/communio';
 import { MASTER_DIRECTORY_PROFILES as FULL_DIRECTORY_PROFILES } from '@/lib/server/master-directory-full';
 import { sanitizeProfileForPublic } from '@/lib/profile-privacy';
+import type { PortalSession } from '@/lib/server/portal-session';
 
 /**
  * Server-only access to the shared portal state (Supabase Postgres table,
@@ -291,11 +292,243 @@ export function getAccounts(state: Record<string, unknown> | null): AccountRecor
     : [];
 }
 
-/** Full state for signed-in members — password hashes are never sent to any browser. */
-export function shapeStateForMember(state: Record<string, unknown>): Record<string, unknown> {
+const ZET_ROLES = new Set(['zet_couple', 'zet_priest']);
+const PILLAR_ROLES = new Set([
+  'pillar_weekend',
+  'pillar_teams',
+  'pillar_community',
+  'pillar_structure',
+]);
+const WEEKEND_TEAM_ROLES = new Set([
+  'weekend_admin',
+  'presenting_couple',
+  'presenting_priest',
+]);
+
+function isZet(role: string): boolean {
+  return ZET_ROLES.has(role);
+}
+function isPillar(role: string): boolean {
+  return PILLAR_ROLES.has(role);
+}
+function isWeekendTeam(role: string): boolean {
+  return WEEKEND_TEAM_ROLES.has(role);
+}
+
+/**
+ * Strips sensitive health/emergency/pastoral fields (and non-consented contact
+ * details for non-privileged viewers) from a member profile based on the viewer's role.
+ */
+function shapeProfileForViewer(
+  profile: CommunityProfile,
+  session: PortalSession
+): CommunityProfile {
+  const role = session.role;
+  const isOwner = profile.id === session.profileId;
+  const canSeeHealthAndPastoral =
+    isOwner || isZet(role) || role === 'pillar_weekend' || role === 'pillar_community';
+  const canSeePrivateContact =
+    isOwner || isZet(role) || isPillar(role) || profile.directoryOptIn !== false;
+
+  const out: CommunityProfile = {
+    ...profile,
+    claimToken: isZet(role) ? profile.claimToken : undefined,
+    claimTokenExpiresAt: isZet(role) ? profile.claimTokenExpiresAt : undefined,
+  };
+
+  if (!canSeeHealthAndPastoral) {
+    out.dietaryRestrictions = undefined;
+    out.medicalMobilityNotes = undefined;
+    out.emergencyContactName = undefined;
+    out.emergencyContactPhone = undefined;
+    out.memorialNotes = undefined;
+  }
+
+  if (!canSeePrivateContact) {
+    out.husbandPhone = undefined;
+    out.wifePhone = undefined;
+    out.clergyPhone = undefined;
+    out.husbandEmail = undefined;
+    out.wifeEmail = undefined;
+    out.clergyEmail = undefined;
+    out.homeAddress = undefined;
+    out.survivingSpousePhone = undefined;
+    out.survivingSpouseEmail = undefined;
+    out.personalCalendarEmail = undefined;
+  }
+
+  return out;
+}
+
+export function getFullProfilesForSession(
+  state: Record<string, unknown> | null,
+  session: PortalSession
+): CommunityProfile[] {
+  return getFullProfiles(state).map((p) => shapeProfileForViewer(p, session));
+}
+
+/**
+ * Role-shaped portal state for signed-in members.
+ * Password hashes are NEVER sent to any browser, and sensitive financial,
+ * candidate health, safeguarding, discernment, and admin slices are filtered
+ * strictly on the server according to the verified session role.
+ */
+export function shapeStateForMember(
+  state: Record<string, unknown>,
+  session: PortalSession
+): Record<string, unknown> {
   const clean = stripSessionKeys(state);
-  clean.communityProfiles = getFullProfiles(state);
-  clean.registeredAccounts = getAccounts(state).map((a) => ({ ...a, password: '' }));
+  const role = session.role;
+  const emailLower = session.email.toLowerCase();
+
+  // Never send internal server-side verification codes to any client
+  delete clean.pendingClaimCodes;
+
+  // 1. Directory profiles shaped by role + RA 10173 consent
+  clean.communityProfiles = getFullProfilesForSession(state, session);
+
+  // 2. Accounts: strip password hashes; non-ZET only receives their own account stub
+  const accounts = getAccounts(state).map((a) => ({ ...a, password: '' }));
+  clean.registeredAccounts = isZet(role)
+    ? accounts
+    : accounts.filter(
+        (a) => a.profileId === session.profileId || a.email.toLowerCase() === emailLower
+      );
+
+  // 3. Pending roster claim queue: ZET & Continuity Pillar only
+  if (!isZet(role) && role !== 'pillar_community') {
+    delete clean.pendingAccountClaims;
+  }
+
+  // 4. Diocesan treasury (ledger & fundraising tickets): ZET + Structure Pillar only
+  const canSeeTreasury = isZet(role) || role === 'pillar_structure';
+  if (!canSeeTreasury) {
+    clean.ledgerEntries = [];
+    clean.ticketCampaigns = [];
+    clean.ticketAssignments = [];
+  }
+
+  // 5. Weekend financial & admin reports: ZET, Structure, Weekend Pillar, Weekend Admin, Presenting Team
+  const canSeeWeekendReports =
+    isZet(role) || role === 'pillar_structure' || role === 'pillar_weekend' || isWeekendTeam(role);
+  if (!canSeeWeekendReports) {
+    clean.weekendFinancialReports = [];
+    clean.weekendAdminReports = [];
+  }
+
+  // 6. Weekends: mask loveOfferingTotal & virtualPasscode for non-officers
+  if (!canSeeWeekendReports && Array.isArray(clean.weekends)) {
+    clean.weekends = (clean.weekends as Array<Record<string, unknown>>).map((w) => {
+      const copy = { ...w };
+      delete copy.loveOfferingTotal;
+      delete copy.virtualPasscode;
+      return copy;
+    });
+  }
+
+  // 7. Candidate couples: strip contact, health, dietary & fee fields unless authorized
+  const canSeeCandidateSensitive =
+    isZet(role) || role === 'pillar_weekend' || isWeekendTeam(role);
+  if (!canSeeCandidateSensitive && Array.isArray(clean.candidates)) {
+    clean.candidates = (clean.candidates as Array<Record<string, unknown>>).map((c) => ({
+      ...c,
+      contactNumber: '',
+      dietaryRestrictions: '',
+      medicalMobilityNotes: '',
+      amountPaid: 0,
+      sponsorCouple: '',
+    }));
+  }
+
+  // 8. Pre-team discernment & formation evaluations
+  const canSeePreTeamDiscernment =
+    isZet(role) || role === 'pillar_teams' || role === 'pillar_weekend' || isWeekendTeam(role);
+  if (!canSeePreTeamDiscernment) {
+    clean.weekendPreTeamDiscernments = [];
+  }
+  if (!isZet(role) && role !== 'pillar_teams' && Array.isArray(clean.presentingTeamsManifest)) {
+    clean.presentingTeamsManifest = (
+      clean.presentingTeamsManifest as Array<Record<string, unknown>>
+    ).map((m) => ({ ...m, discernmentNotes: '' }));
+  }
+  if (
+    !isZet(role) &&
+    role !== 'pillar_teams' &&
+    role !== 'weekend_admin' &&
+    Array.isArray(clean.rookieWeekendRecords)
+  ) {
+    clean.rookieWeekendRecords = (
+      clean.rookieWeekendRecords as Array<Record<string, unknown>>
+    ).map((r) => ({ ...r, evaluatorFeedback: '', zetNote: '' }));
+  }
+
+  // 9. Safeguarding & Pastoral Care alerts
+  if (!isZet(role) && role !== 'pillar_structure') {
+    clean.safeguardingIncidents = [];
+    clean.safeguardingAudits = [];
+  }
+  if (!isZet(role) && role !== 'pillar_community') {
+    clean.pastoralCareAlerts = [];
+  }
+
+  // 10. Audit logs: ZET & Pillar Coordinators only
+  if (!isZet(role) && !isPillar(role)) {
+    clean.auditLogs = [];
+  }
+
+  // 11. Governance queues & invitations
+  if (!isZet(role) && !isPillar(role)) {
+    if (Array.isArray(clean.boardAccountClaims)) {
+      clean.boardAccountClaims = (
+        clean.boardAccountClaims as Array<Record<string, unknown>>
+      ).filter((c) => String(c.email ?? '').toLowerCase() === emailLower);
+    }
+    if (Array.isArray(clean.pillarSubmissions)) {
+      clean.pillarSubmissions = (
+        clean.pillarSubmissions as Array<Record<string, unknown>>
+      ).filter(
+        (s) =>
+          String(s.requesterEmail ?? '').toLowerCase() === emailLower ||
+          s.targetProfileId === session.profileId
+      );
+    }
+  }
+
+  if (!isZet(role) && role !== 'pillar_structure') {
+    if (Array.isArray(clean.boardInvitations)) {
+      clean.boardInvitations = (
+        clean.boardInvitations as Array<Record<string, unknown>>
+      )
+        .filter(
+          (inv) =>
+            inv.profileId === session.profileId ||
+            String(inv.coupleEmail ?? '').toLowerCase() === emailLower
+        )
+        .map((inv) => ({ ...inv, invitationToken: undefined }));
+    }
+    if (Array.isArray(clean.pillarInvitations)) {
+      clean.pillarInvitations = (
+        clean.pillarInvitations as Array<Record<string, unknown>>
+      )
+        .filter(
+          (inv) =>
+            String(inv.email ?? '').toLowerCase() === emailLower ||
+            String(inv.secondaryEmail ?? '').toLowerCase() === emailLower
+        )
+        .map((inv) => ({ ...inv, token: undefined }));
+    }
+  }
+
+  if (!isZet(role) && role !== 'pillar_weekend' && Array.isArray(clean.candidateReferrals)) {
+    clean.candidateReferrals = (
+      clean.candidateReferrals as Array<Record<string, unknown>>
+    ).filter(
+      (r) =>
+        r.referredByProfileId === session.profileId ||
+        String(r.referredByEmail ?? '').toLowerCase() === emailLower
+    );
+  }
+
   return clean;
 }
 
@@ -325,48 +558,365 @@ function mergeById<T>(
   });
 }
 
+function appendUniqueById<T extends { id?: string }>(
+  existing: T[],
+  incoming: T[],
+  filter?: (item: T) => boolean
+): T[] {
+  const seen = new Set(existing.map((x) => x.id).filter(Boolean));
+  const additions = incoming.filter(
+    (x) => x && typeof x.id === 'string' && !seen.has(x.id) && (!filter || filter(x))
+  );
+  return additions.length > 0 ? [...additions, ...existing] : existing;
+}
+
+// Fields a regular member is NEVER permitted to self-modify on their own profile
+const PRIVILEGED_PROFILE_FIELDS = new Set<keyof CommunityProfile>([
+  'approvalStatus',
+  'activeBoardRole',
+  'boardAssignedAt',
+  'memberStatus',
+  'isClaimed',
+  'claimedByUserId',
+  'claimedAt',
+  'claimToken',
+  'claimTokenExpiresAt',
+  'batchNumber',
+  'weekendDate',
+  'originalWeekendVenue',
+  'deeperWeekendDate',
+  'deeperWeekendBatchLabel',
+  'deeperVenue',
+  'deeperPresentingCouple',
+  'deeperPresentingPriest',
+  'preTeamStatus',
+  'createdByRole',
+]);
+
+function applySafeSelfProfileUpdate(
+  existing: CommunityProfile,
+  incoming: CommunityProfile
+): CommunityProfile {
+  const next: Record<string, unknown> = { ...existing };
+  for (const [k, v] of Object.entries(incoming)) {
+    if (PRIVILEGED_PROFILE_FIELDS.has(k as keyof CommunityProfile)) continue;
+    if (v !== undefined) {
+      next[k] = v;
+    }
+  }
+  return next as unknown as CommunityProfile;
+}
+
+const COMMUNITY_PARTICIPATION_KEYS = [
+  'sundayCommunityRsvps',
+  'eventRsvps',
+  'potluckItems',
+  'prayerVigilSlots',
+  'milestonePalancaNotes',
+  'presenterAvailabilities',
+  'candidatePrayerMatches',
+  'eventPhotos',
+  'portalNotifications',
+] as const;
+
+const PILLAR_ALLOWED_KEYS: Record<string, string[]> = {
+  pillar_weekend: [
+    'weekends',
+    'deletedWeekendIds',
+    'weekendTeams',
+    'weekendRosters',
+    'candidates',
+    'scheduleItems',
+    'liturgyChecklist',
+    'salubongTasks',
+    'sundayPrograms',
+    'preWeekendTasks',
+    'palancaManifests',
+    'prayerCouplePairings',
+    'candidateReferrals',
+    'weekendStagingCockpits',
+    'weekendPreTeamDiscernments',
+    'weekendAdminReports',
+    'weekendFinancialReports',
+    'messengerTemplates',
+    'communityEvents',
+    'eventRoleAssignments',
+    'boardMeetings',
+    'actionItems',
+    'pillarSubmissions',
+  ],
+  pillar_teams: [
+    'weekendTeams',
+    'weekendRosters',
+    'formationPipeline',
+    'rookieWeekendRecords',
+    'deeperWeekends',
+    'deeperWeekendParticipants',
+    'presentingTeamsManifest',
+    'teamWorkshoppingLogs',
+    'weekendStagingCockpits',
+    'weekendPreTeamDiscernments',
+    'libraryDocuments',
+    'communityEvents',
+    'eventRoleAssignments',
+    'boardMeetings',
+    'actionItems',
+    'pillarSubmissions',
+  ],
+  pillar_community: [
+    'loveCircles',
+    'encounteredCouples',
+    'postWeekendBridging',
+    'satelliteUnits',
+    'pastoralCareAlerts',
+    'communityEvents',
+    'eventRoleAssignments',
+    'boardMeetings',
+    'actionItems',
+    'pillarSubmissions',
+  ],
+  pillar_structure: [
+    'ledgerEntries',
+    'ticketCampaigns',
+    'ticketAssignments',
+    'weekendFinancialReports',
+    'boardMeetings',
+    'actionItems',
+    'safeguardingAudits',
+    'safeguardingIncidents',
+    'libraryDocuments',
+    'ecclesialMandates',
+    'communityEvents',
+    'eventRoleAssignments',
+    'pillarSubmissions',
+  ],
+};
+
+const WEEKEND_TEAM_ALLOWED_KEYS = [
+  'weekendStagingCockpits',
+  'weekendPreTeamDiscernments',
+  'weekendFinancialReports',
+  'weekendAdminReports',
+  'candidates',
+  'scheduleItems',
+  'liturgyChecklist',
+  'salubongTasks',
+  'preWeekendTasks',
+  'palancaManifests',
+  'prayerCouplePairings',
+];
+
 /**
- * Applies a signed-in member's save on top of the current cloud state while
- * protecting password hashes and contact details from being wiped.
+ * Applies a signed-in member's save on top of the authoritative server state
+ * while enforcing strict role-based write allowlists.
+ * Sensitive slices stripped from a member's read view are ALWAYS preserved
+ * from `current` and can never be overwritten or wiped by unauthorized roles.
  */
 export function mergeMemberSave(
   current: Record<string, unknown> | null,
-  incoming: Record<string, unknown>
+  incoming: Record<string, unknown>,
+  session: PortalSession
 ): Record<string, unknown> {
-  const next = stripSessionKeys(incoming);
+  const cleanIncoming = stripSessionKeys(incoming);
+  const base: Record<string, unknown> = { ...(current ?? {}) };
   const currentProfiles = getFullProfiles(current);
-
-  if (Array.isArray(next.communityProfiles)) {
-    next.communityProfiles = mergeById(
-      currentProfiles,
-      next.communityProfiles as CommunityProfile[],
-      (p) => p.id,
-      (prev, item) => ({ ...prev, ...item })
-    );
-  }
-
   const currentAccounts = getAccounts(current);
-  if (Array.isArray(next.registeredAccounts)) {
-    const prevByEmail = new Map(currentAccounts.map((a) => [a.email.toLowerCase(), a]));
-    const seen = new Set<string>();
-    const merged: AccountRecord[] = [];
-    for (const a of next.registeredAccounts as AccountRecord[]) {
-      const email = (a.email || '').toLowerCase();
-      if (!email || seen.has(email)) continue;
-      seen.add(email);
-      const prev = prevByEmail.get(email);
-      // Keep the server's password hash; only brand-new accounts may bring their own hash
-      merged.push({ ...a, email, password: prev ? prev.password : a.password });
+  const role = session.role;
+  const emailLower = session.email.toLowerCase();
+
+  // Always preserve internal server-side claim verification records
+  const serverClaimCodes = current?.pendingClaimCodes;
+  const serverPendingClaims = current?.pendingAccountClaims;
+
+  // 1. ZET Couple & ZET Priest: full diocesan write stewardship
+  if (isZet(role)) {
+    const next: Record<string, unknown> = { ...base, ...cleanIncoming };
+
+    if (Array.isArray(cleanIncoming.communityProfiles)) {
+      next.communityProfiles = mergeById(
+        currentProfiles,
+        cleanIncoming.communityProfiles as CommunityProfile[],
+        (p) => p.id,
+        (prev, item) => ({ ...prev, ...item })
+      );
+    } else {
+      next.communityProfiles = currentProfiles;
     }
-    // Never let a browser silently drop an existing account
-    for (const prev of currentAccounts) {
-      if (!seen.has(prev.email.toLowerCase())) merged.push(prev);
+
+    if (Array.isArray(cleanIncoming.registeredAccounts)) {
+      const prevByEmail = new Map(currentAccounts.map((a) => [a.email.toLowerCase(), a]));
+      const seen = new Set<string>();
+      const merged: AccountRecord[] = [];
+      for (const a of cleanIncoming.registeredAccounts as AccountRecord[]) {
+        const email = (a.email || '').toLowerCase();
+        if (!email || seen.has(email)) continue;
+        seen.add(email);
+        const prev = prevByEmail.get(email);
+        // Preserve existing server password hash; only brand-new accounts bring a hash
+        merged.push({ ...a, email, password: prev ? prev.password : a.password });
+      }
+      for (const prev of currentAccounts) {
+        if (!seen.has(prev.email.toLowerCase())) merged.push(prev);
+      }
+      next.registeredAccounts = merged;
+    } else {
+      next.registeredAccounts = currentAccounts;
     }
-    next.registeredAccounts = merged;
-  } else {
-    next.registeredAccounts = currentAccounts;
+
+    if (serverClaimCodes !== undefined) next.pendingClaimCodes = serverClaimCodes;
+    if (serverPendingClaims !== undefined && cleanIncoming.pendingAccountClaims === undefined) {
+      next.pendingAccountClaims = serverPendingClaims;
+    }
+    return next;
   }
-  return next;
+
+  // 2. Non-ZET roles: start strictly from authoritative `base` and merge only allowed keys
+  base.communityProfiles = currentProfiles;
+  base.registeredAccounts = currentAccounts;
+
+  // Always allow safe community participation updates
+  for (const key of COMMUNITY_PARTICIPATION_KEYS) {
+    if (cleanIncoming[key] !== undefined) {
+      base[key] = cleanIncoming[key];
+    }
+  }
+
+  // Pillar Coordinator scoped writes
+  if (isPillar(role)) {
+    const allowedKeys = PILLAR_ALLOWED_KEYS[role] ?? [];
+    for (const key of allowedKeys) {
+      if (cleanIncoming[key] !== undefined) {
+        base[key] = cleanIncoming[key];
+      }
+    }
+
+    // Continuity Pillar may update community profiles (except privilege fields) & approve pending registrations
+    if (role === 'pillar_community' && Array.isArray(cleanIncoming.communityProfiles)) {
+      const incomingById = new Map(
+        (cleanIncoming.communityProfiles as CommunityProfile[]).map((p) => [p.id, p])
+      );
+      base.communityProfiles = currentProfiles.map((prev) => {
+        const inc = incomingById.get(prev.id);
+        if (!inc) return prev;
+        // Preserve activeBoardRole & boardAssignedAt (ZET-only) while allowing Continuity stewardship
+        return {
+          ...prev,
+          ...inc,
+          activeBoardRole: prev.activeBoardRole,
+          boardAssignedAt: prev.boardAssignedAt,
+          claimToken: prev.claimToken,
+          claimTokenExpiresAt: prev.claimTokenExpiresAt,
+        };
+      });
+    }
+  }
+
+  // Weekend Admin & Presenting Team scoped writes
+  if (isWeekendTeam(role)) {
+    for (const key of WEEKEND_TEAM_ALLOWED_KEYS) {
+      if (cleanIncoming[key] !== undefined) {
+        base[key] = cleanIncoming[key];
+      }
+    }
+  }
+
+  // Own profile safe self-service edit (for any non-ZET signed-in member not already handled by pillar_community)
+  if (role !== 'pillar_community' && Array.isArray(cleanIncoming.communityProfiles)) {
+    const ownIncoming = (cleanIncoming.communityProfiles as CommunityProfile[]).find(
+      (p) => p.id === session.profileId
+    );
+    if (ownIncoming) {
+      base.communityProfiles = currentProfiles.map((prev) =>
+        prev.id === session.profileId ? applySafeSelfProfileUpdate(prev, ownIncoming) : prev
+      );
+    }
+  }
+
+  // Regular members / team: allow appending their own referrals, pillar proposals, and board claims
+  if (!isPillar(role)) {
+    if (Array.isArray(cleanIncoming.candidateReferrals)) {
+      const prevRefs = Array.isArray(base.candidateReferrals)
+        ? (base.candidateReferrals as Array<{ id?: string }>)
+        : [];
+      base.candidateReferrals = appendUniqueById(
+        prevRefs,
+        cleanIncoming.candidateReferrals as Array<{ id?: string }>
+      );
+    }
+    if (Array.isArray(cleanIncoming.pillarSubmissions)) {
+      const prevSubs = Array.isArray(base.pillarSubmissions)
+        ? (base.pillarSubmissions as Array<{ id?: string }>)
+        : [];
+      base.pillarSubmissions = appendUniqueById(
+        prevSubs,
+        cleanIncoming.pillarSubmissions as Array<{ id?: string }>
+      );
+    }
+    if (Array.isArray(cleanIncoming.boardAccountClaims)) {
+      const prevClaims = Array.isArray(base.boardAccountClaims)
+        ? (base.boardAccountClaims as Array<{ id?: string; email?: string }>)
+        : [];
+      base.boardAccountClaims = appendUniqueById(
+        prevClaims,
+        cleanIncoming.boardAccountClaims as Array<{ id?: string; email?: string }>,
+        (c) => String(c.email ?? '').toLowerCase() === emailLower
+      );
+    }
+  }
+
+  // Allow responding to an existing board invitation addressed to this member
+  if (Array.isArray(cleanIncoming.boardInvitations) && Array.isArray(base.boardInvitations)) {
+    const incById = new Map(
+      (cleanIncoming.boardInvitations as Array<Record<string, unknown>>).map((inv) => [
+        String(inv.id ?? ''),
+        inv,
+      ])
+    );
+    base.boardInvitations = (base.boardInvitations as Array<Record<string, unknown>>).map((inv) => {
+      const isAddressedToMe =
+        inv.profileId === session.profileId ||
+        String(inv.coupleEmail ?? '').toLowerCase() === emailLower;
+      if (!isAddressedToMe) return inv;
+      const inc = incById.get(String(inv.id ?? ''));
+      if (!inc) return inv;
+      const status =
+        inc.status === 'accepted' || inc.status === 'declined' ? inc.status : inv.status;
+      return {
+        ...inv,
+        status,
+        responseNotes: inc.responseNotes ?? inv.responseNotes,
+        respondedAt: inc.respondedAt ?? inv.respondedAt,
+      };
+    });
+  }
+
+  // Allow Love Circle leader couple to update their own Love Circle
+  if (
+    role !== 'pillar_community' &&
+    Array.isArray(cleanIncoming.loveCircles) &&
+    Array.isArray(base.loveCircles)
+  ) {
+    const myProfile = currentProfiles.find((p) => p.id === session.profileId);
+    const myName = (myProfile?.displayName ?? '').trim().toLowerCase();
+    if (myName) {
+      const incCircles = new Map(
+        (cleanIncoming.loveCircles as Array<Record<string, unknown>>).map((c) => [
+          String(c.id ?? ''),
+          c,
+        ])
+      );
+      base.loveCircles = (base.loveCircles as Array<Record<string, unknown>>).map((circle) => {
+        const leader = String(circle.leaderCouple ?? '').trim().toLowerCase();
+        if (!leader || leader !== myName) return circle;
+        const inc = incCircles.get(String(circle.id ?? ''));
+        return inc ? { ...circle, ...inc, id: circle.id } : circle;
+      });
+    }
+  }
+
+  if (serverClaimCodes !== undefined) base.pendingClaimCodes = serverClaimCodes;
+  if (serverPendingClaims !== undefined) base.pendingAccountClaims = serverPendingClaims;
+  return base;
 }
 
 /**

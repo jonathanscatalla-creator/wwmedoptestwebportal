@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { registerCloudSyncHandlers } from '@/lib/cloud-sync-bridge';
+import { auth } from '@/lib/firebase';
 
 // Keys that belong only to the current browser session (never shared across users)
 const SESSION_ONLY_KEYS = new Set([
@@ -59,6 +60,7 @@ export function PortalCloudSyncProvider() {
     let active = true;
 
     const pushStateToCloud = async () => {
+      if (auth.currentUser) return;
       if (!cloudEnabledRef.current || isApplyingRemoteRef.current) return;
       const full = useCommunioStore.getState() as unknown as Record<string, unknown>;
       const shared = extractSharedState(full);
@@ -68,6 +70,7 @@ export function PortalCloudSyncProvider() {
       try {
         const res = await fetch('/api/portal-state', {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             state: shared,
@@ -119,12 +122,13 @@ export function PortalCloudSyncProvider() {
     };
 
     const pullStateFromCloud = async (isInitial = false, force = false) => {
+      if (auth.currentUser) return;
       try {
         const res = await fetch('/api/portal-state', {
           cache: 'no-store',
           credentials: 'same-origin',
         });
-        if (!res.ok || !active) return;
+        if (!res.ok || !active || auth.currentUser) return;
         const data = (await res.json()) as PortalStateResponse;
 
         if (!data.configured || data.tableMissing) {
@@ -136,7 +140,7 @@ export function PortalCloudSyncProvider() {
 
         if (data.scope === 'public') {
           // Not signed in on the server (or session expired)
-          if (useCommunioStore.getState().isAuthenticated) {
+          if (useCommunioStore.getState().isAuthenticated && !auth.currentUser) {
             useCommunioStore.getState().logout();
             return;
           }

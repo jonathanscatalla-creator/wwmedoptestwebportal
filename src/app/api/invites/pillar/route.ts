@@ -7,6 +7,9 @@ import {
   verifyPillarInviteToken,
   type SignedPillarInvitePayload,
 } from '@/lib/pillar-invite-token';
+import { getSessionFromRequest } from '@/lib/server/portal-session';
+import { isZetRole } from '@/lib/profile-privacy';
+import { escapeHtml, verifySameOrigin } from '@/lib/server/security-guards';
 import type {
   CanonicalPillar,
   PillarInvitationStatus,
@@ -48,12 +51,17 @@ function buildInvitationHtml(params: {
   invitedBy: string;
   personalNote?: string;
 }): string {
+  const safeInvitee = escapeHtml(params.inviteeName);
+  const safeTitle = escapeHtml(params.pillarTitle);
+  const safeSubtitle = escapeHtml(params.pillarSubtitle);
+  const safeInvitedBy = escapeHtml(params.invitedBy);
+  const safeUrl = escapeHtml(params.inviteUrl);
   const rightsHtml = params.rights
-    .map((r) => `<li style="margin:6px 0;color:#53565A;font-size:13px;">${r}</li>`)
+    .map((r) => `<li style="margin:6px 0;color:#53565A;font-size:13px;">${escapeHtml(r)}</li>`)
     .join('');
   const noteBlock = params.personalNote
     ? `<div style="margin:16px 0;padding:12px 14px;border-left:3px solid #F0B323;background:#FAFAF8;border-radius:8px;font-size:13px;color:#53565A;">
-         <strong>Personal Note from ${params.invitedBy}:</strong><br/>${params.personalNote}
+         <strong>Personal Note from ${safeInvitedBy}:</strong><br/>${escapeHtml(params.personalNote)}
        </div>`
     : '';
 
@@ -64,12 +72,12 @@ function buildInvitationHtml(params: {
         Worldwide Marriage Encounter • Diocese of Parañaque
       </p>
       <h1 style="margin:8px 0 6px;font-size:22px;color:#1F2937;">
-        You Are Invited to Serve as ${params.pillarTitle}
+        You Are Invited to Serve as ${safeTitle}
       </h1>
       <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#53565A;">
-        Dearest <strong>${params.inviteeName}</strong>,<br/><br/>
-        The Zone Ecclesial Team (<strong>${params.invitedBy}</strong>) has invited you to take on the role of
-        <strong>${params.pillarTitle}</strong> (${params.pillarSubtitle}) in the WWME Philippines Web Portal (DOP).
+        Dearest <strong>${safeInvitee}</strong>,<br/><br/>
+        The Zone Ecclesial Team (<strong>${safeInvitedBy}</strong>) has invited you to take on the role of
+        <strong>${safeTitle}</strong> (${safeSubtitle}) in the WWME Philippines Web Portal (DOP).
       </p>
       ${noteBlock}
       <div style="margin:18px 0;padding:14px 16px;background:#F5F5F3;border-radius:12px;">
@@ -79,7 +87,7 @@ function buildInvitationHtml(params: {
         <ul style="margin:0;padding-left:18px;">${rightsHtml}</ul>
       </div>
       <div style="margin:24px 0;text-align:center;">
-        <a href="${params.inviteUrl}"
+        <a href="${safeUrl}"
            style="display:inline-block;padding:13px 26px;background:#CB333B;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;border-radius:999px;">
           Create Account &amp; Accept Pillar Role →
         </a>
@@ -87,7 +95,7 @@ function buildInvitationHtml(params: {
       <p style="margin:0;font-size:12px;color:#6B7280;line-height:1.5;">
         Already have a WWME DOP portal account? Clicking the button above also lets you sign in with your existing account to activate your Pillar access rights.<br/><br/>
         If the button does not open, copy and paste this link into your browser:<br/>
-        <span style="word-break:break-all;color:#00777F;">${params.inviteUrl}</span>
+        <span style="word-break:break-all;color:#00777F;">${safeUrl}</span>
       </p>
     </div>
   </div>`;
@@ -161,6 +169,20 @@ export async function GET(request: Request) {
  * in Supabase (if configured), and dispatches an HTML email via Resend (if configured).
  */
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: 'Cross-origin invitation requests are not allowed.' },
+      { status: 403 }
+    );
+  }
+  const session = getSessionFromRequest(request);
+  if (!session || !isZetRole(session.role)) {
+    return NextResponse.json(
+      { ok: false, error: 'Only the Zone Ecclesial Team (ZET) can issue Pillar invitations.' },
+      { status: session ? 403 : 401 }
+    );
+  }
+
   try {
     const body = (await request.json()) as {
       entityType?: ProfileEntityType;

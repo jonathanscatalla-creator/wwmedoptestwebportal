@@ -10,11 +10,13 @@ import {
   writePortalState,
 } from '@/lib/server/portal-state-store';
 import {
-  hashAccountPassword,
   isMasterZetEmail,
   resolvePortalRoleForProfile,
-  verifyAccountPassword,
 } from '@/lib/auth-security';
+import {
+  hashPasswordScrypt,
+  verifyPasswordServer,
+} from '@/lib/server/security-guards';
 import { SEED_ECCLESIAL_MANDATES } from '@/lib/leadership-seed';
 import { SEED_WEEKEND_TEAMS } from '@/lib/seed-data';
 import type {
@@ -54,13 +56,20 @@ function fail(error: string, status = 401) {
   return NextResponse.json({ ok: false, error }, { status });
 }
 
-function succeed(payload: { email: string; role: string; profileId: string; isMasterZet: boolean }) {
+function succeed(
+  payload: { email: string; role: string; profileId: string; isMasterZet: boolean },
+  request?: Request
+) {
   const res = NextResponse.json({ ok: true, verified: true, isNewAccount: false, ...payload });
-  return attachSessionCookie(res, {
-    email: payload.email,
-    role: payload.role,
-    profileId: payload.profileId,
-  });
+  return attachSessionCookie(
+    res,
+    {
+      email: payload.email,
+      role: payload.role,
+      profileId: payload.profileId,
+    },
+    request
+  );
 }
 
 /**
@@ -72,6 +81,7 @@ export async function authenticateMember(input: {
   email?: string;
   profileId?: string;
   password: string;
+  request?: Request;
 }): Promise<NextResponse> {
   const email = (input.email ?? '').trim().toLowerCase();
   const password = input.password;
@@ -88,7 +98,10 @@ export async function authenticateMember(input: {
 
   if (matchesMasterEmail && masterZetPassword) {
     if (safeStringEqual(password, masterZetPassword)) {
-      return succeed({ email, role: 'zet_couple', profileId: 'cp-master-zet', isMasterZet: true });
+      return succeed(
+        { email, role: 'zet_couple', profileId: 'cp-master-zet', isMasterZet: true },
+        input.request
+      );
     }
     if (supabaseUrl && supabaseAnon) {
       const supabase = createClient(supabaseUrl, supabaseAnon, {
@@ -96,7 +109,10 @@ export async function authenticateMember(input: {
       });
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (!error && data.user) {
-        return succeed({ email, role: 'zet_couple', profileId: 'cp-master-zet', isMasterZet: true });
+        return succeed(
+          { email, role: 'zet_couple', profileId: 'cp-master-zet', isMasterZet: true },
+          input.request
+        );
       }
     }
     if (masterZetEmail && email === masterZetEmail) {
@@ -127,7 +143,8 @@ export async function authenticateMember(input: {
       (profile ? accounts.find((a) => a.profileId === profile!.id) : undefined);
 
     if (account) {
-      if (!verifyAccountPassword(account.email, password, account.password)) {
+      const verification = verifyPasswordServer(account.email, password, account.password);
+      if (!verification.valid) {
         return fail('Incorrect password for this account. Please try again.');
       }
       const linked = profiles.find((p) => p.id === account.profileId);
@@ -149,14 +166,33 @@ export async function authenticateMember(input: {
           403
         );
       }
+
+      // Transparently upgrade legacy hashes to salted scrypt on successful login
+      if (verification.needsRehash && state) {
+        const upgradedHash = hashPasswordScrypt(password);
+        const updatedAccounts = accounts.map((a) =>
+          a.email.toLowerCase() === account.email.toLowerCase()
+            ? { ...a, password: upgradedHash }
+            : a
+        );
+        await writePortalState(
+          { ...state, registeredAccounts: updatedAccounts },
+          account.email.toLowerCase(),
+          envelope?.version ?? 0
+        ).catch(() => {});
+      }
+
       const role: UserRole =
         account.role === 'zet_couple' ? 'zet_couple' : resolveRoleFromState(state, linked);
-      return succeed({
-        email: account.email.toLowerCase(),
-        role,
-        profileId: linked.id,
-        isMasterZet: role === 'zet_couple' || role === 'zet_priest',
-      });
+      return succeed(
+        {
+          email: account.email.toLowerCase(),
+          role,
+          profileId: linked.id,
+          isMasterZet: role === 'zet_couple' || role === 'zet_priest',
+        },
+        input.request
+      );
     }
 
     // Optional Supabase Auth accounts
@@ -169,18 +205,21 @@ export async function authenticateMember(input: {
         const role = profile
           ? resolveRoleFromState(state, profile)
           : ((data.user.user_metadata?.role as string | undefined) ?? 'encountered_member');
-        return succeed({
-          email,
-          role,
-          profileId: profile?.id ?? data.user.id,
-          isMasterZet: role === 'zet_couple' || role === 'zet_priest',
-        });
+        return succeed(
+          {
+            email,
+            role,
+            profileId: profile?.id ?? data.user.id,
+            isMasterZet: role === 'zet_couple' || role === 'zet_priest',
+          },
+          input.request
+        );
       }
     }
 
     // If Master ZET has no env password and no saved account yet, bootstrap their password securely on first login
     if (matchesMasterEmail && !masterZetPassword && profile) {
-      const hashed = hashAccountPassword(email, password);
+      const hashed = hashPasswordScrypt(password);
       const nextState: Record<string, unknown> = {
         ...(state ?? {}),
         communityProfiles: profiles,
@@ -190,12 +229,15 @@ export async function authenticateMember(input: {
         ],
       };
       await writePortalState(nextState, email, envelope?.version ?? 0);
-      return succeed({
-        email,
-        role: 'zet_couple',
-        profileId: profile.id,
-        isMasterZet: true,
-      });
+      return succeed(
+        {
+          email,
+          role: 'zet_couple',
+          profileId: profile.id,
+          isMasterZet: true,
+        },
+        input.request
+      );
     }
 
     if (profile) {

@@ -8,7 +8,17 @@ import {
   upsertWeekendRosterRowInSheet,
   upsertWeekendRowInSheet,
 } from '@/lib/google-sheets-server';
+import { getSessionFromRequest } from '@/lib/server/portal-session';
+import { verifySameOrigin } from '@/lib/server/security-guards';
 import type { AuditAction } from '@/lib/audit-chain';
+
+const WEEKEND_SYNC_ROLES = new Set([
+  'zet_couple',
+  'zet_priest',
+  'pillar_weekend',
+  'pillar_teams',
+  'weekend_admin',
+]);
 
 /**
  * POST /api/sheets/weekends
@@ -16,6 +26,17 @@ import type { AuditAction } from '@/lib/audit-chain';
  * to the connected Google Sheet and appends a SHA-256 hash-chained row to Audit_Logs.
  */
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ ok: false, error: 'Invalid origin.' }, { status: 403 });
+  }
+  const session = getSessionFromRequest(request);
+  if (!session || !WEEKEND_SYNC_ROLES.has(session.role)) {
+    return NextResponse.json(
+      { ok: false, error: 'Only ZET, Weekend/Teams Pillars, or Weekend Admins can sync Weekends.' },
+      { status: session ? 403 : 401 }
+    );
+  }
+
   try {
     const body = (await request.json()) as {
       operation?: 'ensure_tabs' | 'weekend_mutation' | 'roster_mutation';
@@ -89,7 +110,7 @@ export async function POST(request: Request) {
         record_id: body.record_id,
         parent_record_id: null,
         action: body.action,
-        changed_by: body.changed_by || 'portal_user',
+        changed_by: session.email,
         old_data: body.old_data ?? null,
         new_data: body.new_data ?? null,
       });
@@ -113,7 +134,7 @@ export async function POST(request: Request) {
         record_id: body.record_id,
         parent_record_id: body.parent_record_id ?? body.rosterRow?.weekend_id ?? null,
         action: body.action,
-        changed_by: body.changed_by || 'portal_user',
+        changed_by: session.email,
         old_data: body.old_data ?? null,
         new_data: body.new_data ?? null,
       });

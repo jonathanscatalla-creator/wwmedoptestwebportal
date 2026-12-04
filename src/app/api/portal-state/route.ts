@@ -1,7 +1,8 @@
 import { connection, NextResponse } from 'next/server';
 import { getSessionFromRequest } from '@/lib/server/portal-session';
+import { verifySameOrigin } from '@/lib/server/security-guards';
 import {
-  getFullProfiles,
+  getFullProfilesForSession,
   isPortalStorageConfigured,
   mergeMemberSave,
   mergeVisitorSave,
@@ -15,8 +16,8 @@ const NO_STORE = { 'Cache-Control': 'no-store, max-age=0' };
 
 /**
  * GET /api/portal-state
- * - Signed-in members (valid HttpOnly session cookie): full shared portal state
- *   (password hashes removed).
+ * - Signed-in members (valid HttpOnly session cookie): role-shaped shared
+ *   portal state (password hashes and unauthorized sensitive slices removed).
  * - Visitors: names-only public directory so Sign In / Register keep working.
  */
 export async function GET(request: Request) {
@@ -60,9 +61,9 @@ export async function GET(request: Request) {
         version: envelope?.version ?? 0,
         updatedAt: envelope?.updatedAt ?? null,
         updatedBy: envelope?.updatedBy ?? null,
-        state: envelope ? shapeStateForMember(envelope.state) : null,
-        // Brand-new cloud store: still hand members the complete directory
-        seedProfiles: envelope ? undefined : getFullProfiles(null),
+        state: envelope ? shapeStateForMember(envelope.state, session) : null,
+        // Brand-new cloud store: hand members the role-filtered directory
+        seedProfiles: envelope ? undefined : getFullProfilesForSession(null, session),
       },
       { headers: NO_STORE }
     );
@@ -80,11 +81,19 @@ export async function GET(request: Request) {
 
 /**
  * POST /api/portal-state
- * - Signed-in members: save shared state (password hashes & contact details protected).
+ * - Signed-in members: role-scoped merge into shared state (unauthorized slices
+ *   and password hashes are protected on the server).
  * - Visitors: may only add brand-new pending registrations.
  */
 export async function POST(request: Request) {
   await connection();
+
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: 'Cross-origin state updates are not allowed.' },
+      { status: 403 }
+    );
+  }
 
   if (!isPortalStorageConfigured()) {
     return NextResponse.json({ ok: true, configured: false });
@@ -104,7 +113,7 @@ export async function POST(request: Request) {
     let nextState: Record<string, unknown> | null;
     let updatedBy: string;
     if (session) {
-      nextState = mergeMemberSave(envelope?.state ?? null, body.state);
+      nextState = mergeMemberSave(envelope?.state ?? null, body.state, session);
       updatedBy = session.email;
     } else {
       nextState = mergeVisitorSave(envelope?.state ?? null, body.state);

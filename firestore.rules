@@ -1,0 +1,975 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // PILLAR 0: GLOBAL SAFETY NET (DEFAULT DENY)
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // PHASE 3: PRIMITIVE HELPERS (NO CUSTOM CLAIMS, STRICT EMAIL VERIFICATION)
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOptionalValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]*$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUidList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 128));
+    }
+
+    // Bootstrapped Master ZET Admin (0 DB reads, strictly requires verified email)
+    function isBootstrappedZet() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'jonathan.s.catalla@gmail.com';
+    }
+
+    // Trusted RBAC role lookup from /portalUsers/{uid} (NEVER use in allow list)
+    function hasUserRecord() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/portalUsers/$(request.auth.uid));
+    }
+
+    function currentUserRole() {
+      return get(/databases/$(database)/documents/portalUsers/$(request.auth.uid)).data.role;
+    }
+
+    function currentUserActive() {
+      return hasUserRecord()
+        && get(/databases/$(database)/documents/portalUsers/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isZetAdmin() {
+      return isBootstrappedZet()
+        || (currentUserActive() && currentUserRole() in ['zet_couple', 'zet_priest']);
+    }
+
+    function isWeekendPillar() {
+      return isZetAdmin() || (currentUserActive() && currentUserRole() == 'pillar_weekend');
+    }
+
+    function isTeamsPillar() {
+      return isZetAdmin() || (currentUserActive() && currentUserRole() == 'pillar_teams');
+    }
+
+    function isContinuityPillar() {
+      return isZetAdmin() || (currentUserActive() && currentUserRole() == 'pillar_community');
+    }
+
+    function isStructurePillar() {
+      return isZetAdmin() || (currentUserActive() && currentUserRole() == 'pillar_structure');
+    }
+
+    function isWeekendTeam() {
+      return isWeekendPillar()
+        || (currentUserActive() && currentUserRole() in ['presenting_team', 'weekend_admin', 'presenting_couple', 'presenting_priest']);
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS (SYNCHRONIZED WITH firebase-blueprint.json)
+    // =========================================================================
+
+    function isValidPortalUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'profileId', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'profileId', 'role', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 140
+        && isOptionalValidId(data.profileId)
+        && data.role in [
+          'encountered_member',
+          'candidate_couple',
+          'presenting_team',
+          'presenting_couple',
+          'presenting_priest',
+          'weekend_admin',
+          'pillar_weekend',
+          'pillar_teams',
+          'pillar_community',
+          'pillar_structure',
+          'zet_couple',
+          'zet_priest'
+        ]
+        && data.status in ['active', 'pending_verification', 'suspended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityProfilePublic(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'entityType', 'displayName', 'homeParish',
+          'memberStatus', 'approvalStatus', 'isClaimed', 'directoryOptIn',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'entityType', 'displayName', 'homeParish',
+          'batchNumber', 'loveCircleId', 'memberStatus', 'approvalStatus',
+          'activeBoardRole', 'isClaimed', 'directoryOptIn', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isOptionalValidId(data.ownerUid)
+        && data.entityType in ['couple', 'clergy_religious']
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 160
+        && data.homeParish is string && data.homeParish.size() <= 160
+        && (!('batchNumber' in data) || (data.batchNumber is number && data.batchNumber >= 0 && data.batchNumber <= 9999))
+        && (!('loveCircleId' in data) || (data.loveCircleId is string && data.loveCircleId.size() <= 128))
+        && data.memberStatus is string && data.memberStatus.size() <= 64
+        && data.approvalStatus in ['pending_review', 'approved', 'rejected']
+        && (!('activeBoardRole' in data) || (data.activeBoardRole is string && data.activeBoardRole.size() <= 100))
+        && data.isClaimed is bool
+        && data.directoryOptIn is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityProfilePrivate(data) {
+      return data.keys().hasAll(['profileId', 'ownerUid', 'updatedAt'])
+        && data.keys().hasOnly([
+          'profileId', 'ownerUid', 'husbandEmail', 'wifeEmail', 'clergyEmail',
+          'husbandPhone', 'wifePhone', 'clergyPhone', 'homeAddress',
+          'dietaryRestrictions', 'medicalMobilityNotes', 'emergencyContactName',
+          'emergencyContactPhone', 'memorialNotes', 'updatedAt'
+        ])
+        && isValidId(data.profileId)
+        && isOptionalValidId(data.ownerUid)
+        && (!('husbandEmail' in data) || (data.husbandEmail is string && data.husbandEmail.size() <= 200))
+        && (!('wifeEmail' in data) || (data.wifeEmail is string && data.wifeEmail.size() <= 200))
+        && (!('clergyEmail' in data) || (data.clergyEmail is string && data.clergyEmail.size() <= 200))
+        && (!('husbandPhone' in data) || (data.husbandPhone is string && data.husbandPhone.size() <= 40))
+        && (!('wifePhone' in data) || (data.wifePhone is string && data.wifePhone.size() <= 40))
+        && (!('clergyPhone' in data) || (data.clergyPhone is string && data.clergyPhone.size() <= 40))
+        && (!('homeAddress' in data) || (data.homeAddress is string && data.homeAddress.size() <= 300))
+        && (!('dietaryRestrictions' in data) || (data.dietaryRestrictions is string && data.dietaryRestrictions.size() <= 300))
+        && (!('medicalMobilityNotes' in data) || (data.medicalMobilityNotes is string && data.medicalMobilityNotes.size() <= 400))
+        && (!('emergencyContactName' in data) || (data.emergencyContactName is string && data.emergencyContactName.size() <= 120))
+        && (!('emergencyContactPhone' in data) || (data.emergencyContactPhone is string && data.emergencyContactPhone.size() <= 40))
+        && (!('memorialNotes' in data) || (data.memorialNotes is string && data.memorialNotes.size() <= 500))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeekendBatch(data) {
+      return data.keys().hasAll(['id', 'batchNumber', 'title', 'status', 'visibility', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'batchNumber', 'title', 'venueName', 'venueAddress',
+          'startDate', 'endDate', 'status', 'visibility', 'createdByUid',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.batchNumber is number && data.batchNumber >= 0 && data.batchNumber <= 9999
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && (!('venueName' in data) || (data.venueName is string && data.venueName.size() <= 160))
+        && (!('venueAddress' in data) || (data.venueAddress is string && data.venueAddress.size() <= 240))
+        && (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 40))
+        && (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 40))
+        && data.status in ['planning', 'open', 'in_progress', 'completed', 'archived']
+        && data.visibility in ['community', 'leadership_only']
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeekendFinancialReport(data) {
+      return data.keys().hasAll([
+          'id', 'weekendId', 'weekendCode', 'status', 'createdByUid',
+          'authorizedUids', 'totalCashCollections', 'totalExpenses',
+          'netCashPosition', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekendId', 'weekendCode', 'status', 'createdByUid',
+          'authorizedUids', 'totalCashCollections', 'totalCheckCollections',
+          'totalPledges', 'totalExpenses', 'netCashPosition',
+          'reportPayload', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.weekendId)
+        && data.weekendCode is string && data.weekendCode.size() >= 1 && data.weekendCode.size() <= 64
+        && data.status in ['draft', 'team_certified', 'submitted', 'audited_approved', 'returned_for_revision']
+        && isValidId(data.createdByUid)
+        && isValidUidList(data.authorizedUids, 20)
+        && data.totalCashCollections is number && data.totalCashCollections >= 0
+        && (!('totalCheckCollections' in data) || (data.totalCheckCollections is number && data.totalCheckCollections >= 0))
+        && (!('totalPledges' in data) || (data.totalPledges is number && data.totalPledges >= 0))
+        && data.totalExpenses is number && data.totalExpenses >= 0
+        && data.netCashPosition is number
+        && (!('reportPayload' in data) || data.reportPayload is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTreasuryLedgerEntry(data) {
+      return data.keys().hasAll([
+          'id', 'category', 'description', 'entryType', 'amount',
+          'entryDate', 'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'category', 'description', 'entryType', 'amount',
+          'entryDate', 'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 240
+        && data.entryType in ['inflow', 'outflow']
+        && data.amount is number && data.amount >= 0
+        && data.entryDate is string && data.entryDate.size() <= 40
+        && isValidId(data.createdByUid)
+        && isValidUidList(data.authorizedUids, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSafeguardingIncident(data) {
+      return data.keys().hasAll([
+          'id', 'reportedByUid', 'stewardUids', 'summary', 'severity',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'reportedByUid', 'stewardUids', 'summary', 'severity',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.reportedByUid)
+        && isValidUidList(data.stewardUids, 20)
+        && data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 2000
+        && data.severity in ['low', 'medium', 'high', 'urgent']
+        && data.status in ['open', 'under_review', 'resolved', 'closed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLoveCircle(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'parishCluster', 'leaderCouple', 'leaderUid',
+          'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'parishCluster', 'leaderCouple', 'leaderUid',
+          'meetingCadence', 'currentLcdjTopic', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.parishCluster is string && data.parishCluster.size() <= 140
+        && data.leaderCouple is string && data.leaderCouple.size() <= 140
+        && isOptionalValidId(data.leaderUid)
+        && (!('meetingCadence' in data) || (data.meetingCadence is string && data.meetingCadence.size() <= 140))
+        && (!('currentLcdjTopic' in data) || (data.currentLcdjTopic is string && data.currentLcdjTopic.size() <= 240))
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityEvent(data) {
+      return data.keys().hasAll(['id', 'title', 'eventDate', 'visibility', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'eventDate', 'venue', 'visibility', 'createdByUid', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.eventDate is string && data.eventDate.size() <= 40
+        && (!('venue' in data) || (data.venue is string && data.venue.size() <= 200))
+        && data.visibility in ['community', 'leadership_only']
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEventRsvp(data, eventId) {
+      return data.keys().hasAll(['id', 'eventId', 'userUid', 'coupleName', 'attendingStatus', 'headcount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'eventId', 'userUid', 'coupleName', 'attendingStatus', 'headcount', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.eventId == eventId
+        && isValidId(data.userUid)
+        && data.coupleName is string && data.coupleName.size() >= 1 && data.coupleName.size() <= 140
+        && data.attendingStatus in ['attending', 'maybe', 'declined']
+        && data.headcount is number && data.headcount >= 1 && data.headcount <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrayerVigilSignup(data) {
+      return data.keys().hasAll([
+          'id', 'weekendId', 'userUid', 'dayLabel', 'timeSlot',
+          'volunteerCouple', 'confirmed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekendId', 'userUid', 'dayLabel', 'timeSlot',
+          'volunteerCouple', 'parishOrCircle', 'confirmed', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.weekendId)
+        && isValidId(data.userUid)
+        && data.dayLabel in ['Friday Night', 'Saturday', 'Sunday']
+        && data.timeSlot is string && data.timeSlot.size() >= 1 && data.timeSlot.size() <= 64
+        && data.volunteerCouple is string && data.volunteerCouple.size() >= 1 && data.volunteerCouple.size() <= 140
+        && (!('parishOrCircle' in data) || (data.parishOrCircle is string && data.parishOrCircle.size() <= 140))
+        && data.confirmed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPortalModuleState(data, moduleId) {
+      return data.keys().hasAll(['moduleId', 'visibilityTier', 'authorizedUids', 'payload', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['moduleId', 'visibilityTier', 'authorizedUids', 'payload', 'updatedByUid', 'updatedAt'])
+        && data.moduleId == moduleId
+        && data.moduleId in [
+          'community_life',
+          'weekend_ops',
+          'teams_formation',
+          'structure_governance',
+          'finance_collation',
+          'zet_stewardship'
+        ]
+        && data.visibilityTier in [
+          'community',
+          'weekend_team',
+          'pillar_teams',
+          'pillar_structure',
+          'zet_only'
+        ]
+        && isValidUidList(data.authorizedUids, 30)
+        && data.payload is map
+        && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION 1: /portalUsers/{uid} (RBAC SOURCE OF TRUTH)
+    // =========================================================================
+    match /portalUsers/{uid} {
+      allow get: if isVerifiedUser()
+        && isValidId(uid)
+        && (request.auth.uid == uid || isZetAdmin());
+
+      allow list: if isBootstrappedZet();
+
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && isValidPortalUser(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            request.auth.uid == uid
+            && incoming().email == request.auth.token.email
+            && incoming().role == 'encountered_member'
+            && incoming().status == 'active'
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(uid)
+        && isValidPortalUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            request.auth.uid == uid
+            && incoming().role == existing().role
+            && incoming().status == existing().status
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'profileId', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(uid) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 2: /communityProfiles/{profileId} (+ ISOLATED /private/{docId})
+    // =========================================================================
+    match /communityProfiles/{profileId} {
+      allow get: if isVerifiedUser()
+        && isValidId(profileId)
+        && (
+          existing().approvalStatus == 'approved'
+          || existing().ownerUid == request.auth.uid
+          || isContinuityPillar()
+          || isZetAdmin()
+        );
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.approvalStatus == 'approved'
+          || resource.data.ownerUid == request.auth.uid
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(profileId)
+        && isValidCommunityProfilePublic(incoming())
+        && incoming().id == profileId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || isContinuityPillar()
+          || (
+            incoming().ownerUid == request.auth.uid
+            && incoming().approvalStatus == 'pending_review'
+            && incoming().isClaimed == true
+            && incoming().memberStatus in ['Active', 'Encountered', 'Candidate']
+            && !('activeBoardRole' in incoming())
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(profileId)
+        && isValidCommunityProfilePublic(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            isContinuityPillar()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'homeParish', 'batchNumber', 'loveCircleId',
+              'memberStatus', 'approvalStatus', 'isClaimed', 'ownerUid',
+              'directoryOptIn', 'updatedAt'
+            ])
+          )
+          || (
+            existing().ownerUid == request.auth.uid
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().approvalStatus == existing().approvalStatus
+            && incoming().memberStatus == existing().memberStatus
+            && incoming().isClaimed == existing().isClaimed
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'homeParish', 'directoryOptIn', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(profileId) && isZetAdmin();
+
+      // PILLAR 6 PII ISOLATION + PILLAR 1 MASTER GATE
+      match /private/{docId} {
+        allow get: if isVerifiedUser()
+          && isValidId(profileId)
+          && docId == 'details'
+          && exists(/databases/$(database)/documents/communityProfiles/$(profileId))
+          && (
+            get(/databases/$(database)/documents/communityProfiles/$(profileId)).data.ownerUid == request.auth.uid
+            || isZetAdmin()
+            || isContinuityPillar()
+            || isWeekendPillar()
+          );
+
+        allow list: if isVerifiedUser()
+          && (resource.data.ownerUid == request.auth.uid || isBootstrappedZet());
+
+        allow create: if isVerifiedUser()
+          && isValidId(profileId)
+          && docId == 'details'
+          && isValidCommunityProfilePrivate(incoming())
+          && incoming().profileId == profileId
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/communityProfiles/$(profileId))
+          && (
+            isZetAdmin()
+            || isContinuityPillar()
+            || (
+              get(/databases/$(database)/documents/communityProfiles/$(profileId)).data.ownerUid == request.auth.uid
+              && incoming().ownerUid == request.auth.uid
+            )
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(profileId)
+          && docId == 'details'
+          && isValidCommunityProfilePrivate(incoming())
+          && incoming().profileId == existing().profileId
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/communityProfiles/$(profileId))
+          && (
+            isZetAdmin()
+            || isContinuityPillar()
+            || (
+              get(/databases/$(database)/documents/communityProfiles/$(profileId)).data.ownerUid == request.auth.uid
+              && incoming().ownerUid == existing().ownerUid
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'husbandEmail', 'wifeEmail', 'clergyEmail',
+                'husbandPhone', 'wifePhone', 'clergyPhone', 'homeAddress',
+                'dietaryRestrictions', 'medicalMobilityNotes',
+                'emergencyContactName', 'emergencyContactPhone', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerifiedUser() && isValidId(profileId) && docId == 'details' && isZetAdmin();
+      }
+    }
+
+    // =========================================================================
+    // COLLECTION 3: /weekends/{weekendId}
+    // =========================================================================
+    match /weekends/{weekendId} {
+      allow get: if isVerifiedUser()
+        && isValidId(weekendId)
+        && (existing().visibility == 'community' || isWeekendTeam() || isZetAdmin());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.visibility == 'community' || isBootstrappedZet());
+
+      allow create: if isVerifiedUser()
+        && isValidId(weekendId)
+        && isValidWeekendBatch(incoming())
+        && incoming().id == weekendId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isZetAdmin() || isWeekendPillar());
+
+      allow update: if isVerifiedUser()
+        && isValidId(weekendId)
+        && isValidWeekendBatch(incoming())
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            isWeekendPillar()
+            && existing().status != 'archived'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'venueName', 'venueAddress', 'startDate', 'endDate',
+              'status', 'visibility', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(weekendId) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 4: /weekendFinancialReports/{reportId} (CONFIDENTIAL)
+    // =========================================================================
+    match /weekendFinancialReports/{reportId} {
+      allow get: if isVerifiedUser()
+        && isValidId(reportId)
+        && (
+          isZetAdmin()
+          || isStructurePillar()
+          || isWeekendPillar()
+          || isWeekendTeam()
+        );
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.createdByUid == request.auth.uid
+          || request.auth.uid in resource.data.authorizedUids
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidWeekendFinancialReport(incoming())
+        && incoming().id == reportId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/weekends/$(incoming().weekendId))
+        && (isZetAdmin() || isStructurePillar() || isWeekendTeam());
+
+      allow update: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidWeekendFinancialReport(incoming())
+        && incoming().id == existing().id
+        && incoming().weekendId == existing().weekendId
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // ZET override
+          isZetAdmin()
+          // Terminal state lock: once audited_approved, only ZET can alter
+          || (
+            existing().status != 'audited_approved'
+            && (
+              // Structure Finance audit action
+              (
+                isStructurePillar()
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'reportPayload', 'authorizedUids', 'updatedAt'
+                ])
+              )
+              // Weekend Admin / Presenting Team draft & certification action
+              || (
+                isWeekendTeam()
+                && incoming().status in ['draft', 'team_certified', 'submitted']
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'totalCashCollections', 'totalCheckCollections',
+                  'totalPledges', 'totalExpenses', 'netCashPosition',
+                  'reportPayload', 'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(reportId) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 5: /treasuryLedger/{entryId} (ZET & STRUCTURE FINANCE ONLY)
+    // =========================================================================
+    match /treasuryLedger/{entryId} {
+      allow get: if isVerifiedUser()
+        && isValidId(entryId)
+        && (isZetAdmin() || isStructurePillar());
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.createdByUid == request.auth.uid
+          || request.auth.uid in resource.data.authorizedUids
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidTreasuryLedgerEntry(incoming())
+        && incoming().id == entryId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isZetAdmin() || isStructurePillar());
+
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidTreasuryLedgerEntry(incoming())
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            isStructurePillar()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'category', 'description', 'entryType', 'amount', 'entryDate', 'authorizedUids', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(entryId) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 6: /safeguardingIncidents/{incidentId}
+    // =========================================================================
+    match /safeguardingIncidents/{incidentId} {
+      allow get: if isVerifiedUser()
+        && isValidId(incidentId)
+        && (
+          existing().reportedByUid == request.auth.uid
+          || isZetAdmin()
+          || isStructurePillar()
+        );
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.reportedByUid == request.auth.uid
+          || request.auth.uid in resource.data.stewardUids
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(incidentId)
+        && isValidSafeguardingIncident(incoming())
+        && incoming().id == incidentId
+        && incoming().reportedByUid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(incidentId)
+        && isValidSafeguardingIncident(incoming())
+        && incoming().id == existing().id
+        && incoming().reportedByUid == existing().reportedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            isStructurePillar()
+            && existing().status != 'closed'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'severity', 'stewardUids', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(incidentId) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 7: /loveCircles/{circleId}
+    // =========================================================================
+    match /loveCircles/{circleId} {
+      allow get: if isVerifiedUser()
+        && isValidId(circleId)
+        && (existing().isActive == true || existing().leaderUid == request.auth.uid || isContinuityPillar() || isZetAdmin());
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.isActive == true
+          || resource.data.leaderUid == request.auth.uid
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(circleId)
+        && isValidLoveCircle(incoming())
+        && incoming().id == circleId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isZetAdmin() || isContinuityPillar());
+
+      allow update: if isVerifiedUser()
+        && isValidId(circleId)
+        && isValidLoveCircle(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            isContinuityPillar()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'parishCluster', 'leaderCouple', 'leaderUid',
+              'meetingCadence', 'currentLcdjTopic', 'isActive', 'updatedAt'
+            ])
+          )
+          || (
+            existing().leaderUid == request.auth.uid
+            && incoming().leaderUid == existing().leaderUid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'meetingCadence', 'currentLcdjTopic', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(circleId) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 8: /communityEvents/{eventId} (+ /rsvps/{rsvpId} MASTER GATE)
+    // =========================================================================
+    match /communityEvents/{eventId} {
+      allow get: if isVerifiedUser()
+        && isValidId(eventId)
+        && (existing().visibility == 'community' || isZetAdmin() || isContinuityPillar() || isWeekendPillar());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.visibility == 'community' || isBootstrappedZet());
+
+      allow create: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidCommunityEvent(incoming())
+        && incoming().id == eventId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isZetAdmin() || isContinuityPillar() || isWeekendPillar());
+
+      allow update: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidCommunityEvent(incoming())
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            (isContinuityPillar() || isWeekendPillar())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'eventDate', 'venue', 'visibility', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(eventId) && isZetAdmin();
+
+      match /rsvps/{rsvpId} {
+        allow get: if isVerifiedUser()
+          && isValidId(eventId)
+          && isValidId(rsvpId)
+          && exists(/databases/$(database)/documents/communityEvents/$(eventId))
+          && (existing().userUid == request.auth.uid || isZetAdmin() || isContinuityPillar() || isWeekendPillar());
+
+        allow list: if isVerifiedUser()
+          && (resource.data.userUid == request.auth.uid || isBootstrappedZet());
+
+        allow create: if isVerifiedUser()
+          && isValidId(eventId)
+          && isValidId(rsvpId)
+          && isValidEventRsvp(incoming(), eventId)
+          && incoming().id == rsvpId
+          && incoming().userUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/communityEvents/$(eventId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(eventId)
+          && isValidId(rsvpId)
+          && isValidEventRsvp(incoming(), eventId)
+          && incoming().id == existing().id
+          && incoming().eventId == existing().eventId
+          && incoming().userUid == existing().userUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/communityEvents/$(eventId))
+          && (
+            isZetAdmin()
+            || (
+              existing().userUid == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'coupleName', 'attendingStatus', 'headcount', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(eventId)
+          && isValidId(rsvpId)
+          && (existing().userUid == request.auth.uid || isZetAdmin());
+      }
+    }
+
+    // =========================================================================
+    // COLLECTION 9: /prayerVigilSignups/{slotId}
+    // =========================================================================
+    match /prayerVigilSignups/{slotId} {
+      allow get: if isVerifiedUser()
+        && isValidId(slotId)
+        && (existing().confirmed == true || existing().userUid == request.auth.uid || isWeekendPillar() || isZetAdmin());
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.confirmed == true
+          || resource.data.userUid == request.auth.uid
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(slotId)
+        && isValidPrayerVigilSignup(incoming())
+        && incoming().id == slotId
+        && incoming().userUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/weekends/$(incoming().weekendId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(slotId)
+        && isValidPrayerVigilSignup(incoming())
+        && incoming().id == existing().id
+        && incoming().weekendId == existing().weekendId
+        && incoming().userUid == existing().userUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || isWeekendPillar()
+          || (
+            existing().userUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'volunteerCouple', 'parishOrCircle', 'confirmed', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(slotId)
+        && (existing().userUid == request.auth.uid || isWeekendPillar() || isZetAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 10: /portalModules/{moduleId} (ROLE-PARTITIONED MODULES)
+    // =========================================================================
+    match /portalModules/{moduleId} {
+      allow get: if isVerifiedUser()
+        && isValidId(moduleId)
+        && (
+          existing().visibilityTier == 'community'
+          || isZetAdmin()
+          || (existing().visibilityTier == 'weekend_team' && isWeekendTeam())
+          || (existing().visibilityTier == 'pillar_teams' && isTeamsPillar())
+          || (existing().visibilityTier == 'pillar_structure' && isStructurePillar())
+        );
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.visibilityTier == 'community'
+          || request.auth.uid in resource.data.authorizedUids
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(moduleId)
+        && isValidPortalModuleState(incoming(), moduleId)
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (moduleId == 'community_life' && incoming().visibilityTier == 'community' && isContinuityPillar())
+          || (moduleId == 'weekend_ops' && incoming().visibilityTier == 'weekend_team' && isWeekendPillar())
+          || (moduleId == 'teams_formation' && incoming().visibilityTier == 'pillar_teams' && isTeamsPillar())
+          || (moduleId == 'structure_governance' && incoming().visibilityTier == 'pillar_structure' && isStructurePillar())
+          || (moduleId == 'finance_collation' && incoming().visibilityTier == 'pillar_structure' && isStructurePillar())
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(moduleId)
+        && isValidPortalModuleState(incoming(), moduleId)
+        && incoming().moduleId == existing().moduleId
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            incoming().visibilityTier == existing().visibilityTier
+            && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedByUid', 'updatedAt'])
+            && (
+              (moduleId == 'community_life' && isContinuityPillar())
+              || (moduleId == 'weekend_ops' && isWeekendTeam())
+              || (moduleId == 'teams_formation' && isTeamsPillar())
+              || (moduleId in ['structure_governance', 'finance_collation'] && isStructurePillar())
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(moduleId) && isZetAdmin();
+    }
+  }
+}

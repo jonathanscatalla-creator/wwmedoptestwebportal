@@ -1,6 +1,27 @@
 import { NextResponse } from 'next/server';
+import { getSessionFromRequest } from '@/lib/server/portal-session';
+import { verifySameOrigin } from '@/lib/server/security-guards';
+
+const DRIVE_SYNC_ROLES = new Set([
+  'zet_couple',
+  'zet_priest',
+  'pillar_weekend',
+  'pillar_structure',
+  'weekend_admin',
+]);
 
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ ok: false, error: 'Invalid origin.' }, { status: 403 });
+  }
+  const session = getSessionFromRequest(request);
+  if (!session || !DRIVE_SYNC_ROLES.has(session.role)) {
+    return NextResponse.json(
+      { ok: false, error: 'Only ZET, Weekend/Structure Pillars, or Weekend Admins can sync Drive folders.' },
+      { status: session ? 403 : 401 }
+    );
+  }
+
   try {
     const body = await request.json();
     const { batchNumber, action } = body as { batchNumber?: number; action?: string };

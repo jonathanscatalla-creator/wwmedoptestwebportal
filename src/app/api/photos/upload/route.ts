@@ -10,6 +10,7 @@ import {
   uploaderKey,
 } from '@/lib/server/photo-storage';
 import { canUploadEventPhotos, isZetRole } from '@/lib/profile-privacy';
+import { verifySameOrigin } from '@/lib/server/security-guards';
 
 /**
  * POST /api/photos/upload (multipart form: file, kind = profile | event, profileId?)
@@ -20,6 +21,12 @@ import { canUploadEventPhotos, isZetRole } from '@/lib/profile-privacy';
  */
 export async function POST(request: Request) {
   await connection();
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: 'Cross-origin photo uploads are not allowed.' },
+      { status: 403 }
+    );
+  }
   const session = getSessionFromRequest(request);
   if (!session) {
     return NextResponse.json(

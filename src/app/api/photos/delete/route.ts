@@ -2,10 +2,17 @@ import { connection, NextResponse } from 'next/server';
 import { getSessionFromRequest } from '@/lib/server/portal-session';
 import { getSupabaseAdmin } from '@/lib/server/portal-state-store';
 import { canDeletePhoto, isSafePhotoPath, PHOTO_BUCKET } from '@/lib/server/photo-storage';
+import { verifySameOrigin } from '@/lib/server/security-guards';
 
 /** POST /api/photos/delete { path } — owner/uploader or ZET only. */
 export async function POST(request: Request) {
   await connection();
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: 'Cross-origin photo deletions are not allowed.' },
+      { status: 403 }
+    );
+  }
   const session = getSessionFromRequest(request);
   if (!session) {
     return NextResponse.json({ ok: false, error: 'Please sign in again.' }, { status: 401 });

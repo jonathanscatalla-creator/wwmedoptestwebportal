@@ -11,6 +11,17 @@ import {
   getSheetsConfig,
   readAuditLogsFromSheet,
 } from '@/lib/google-sheets-server';
+import { getSessionFromRequest } from '@/lib/server/portal-session';
+import { verifySameOrigin } from '@/lib/server/security-guards';
+
+const AUDIT_READ_ROLES = new Set([
+  'zet_couple',
+  'zet_priest',
+  'pillar_weekend',
+  'pillar_teams',
+  'pillar_community',
+  'pillar_structure',
+]);
 
 function nodeSha256(payload: string): string {
   return createHash('sha256').update(payload, 'utf8').digest('hex');
@@ -31,8 +42,21 @@ function getSupabaseServerClient() {
  * GET /api/audit
  * Reads append-only Audit_Logs from Google Sheets (when configured), Supabase, or local PWA.
  */
-export async function GET() {
+export async function GET(request: Request) {
   await connection();
+  const session = getSessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json(
+      { ok: false, error: 'Authentication required to view audit logs.' },
+      { status: 401 }
+    );
+  }
+  if (!AUDIT_READ_ROLES.has(session.role)) {
+    return NextResponse.json(
+      { ok: false, error: 'Only ZET and Pillar Coordinators can view audit logs.' },
+      { status: 403 }
+    );
+  }
 
   const { isConfigured, spreadsheetId } = getSheetsConfig();
   if (isConfigured) {
@@ -78,6 +102,20 @@ export async function GET() {
  * (and/or Supabase). Never edits or deletes existing Audit_Logs rows.
  */
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: 'Cross-origin audit writes are not allowed.' },
+      { status: 403 }
+    );
+  }
+  const session = getSessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json(
+      { ok: false, error: 'Authentication required to record audit entries.' },
+      { status: 401 }
+    );
+  }
+
   try {
     const body = (await request.json()) as {
       tab_name?: string;
@@ -96,7 +134,8 @@ export async function POST(request: Request) {
 
     const recordId = (body.record_id ?? body.entry_id ?? '').trim();
     const action = body.action;
-    const changedBy = (body.changed_by ?? 'unknown').trim();
+    // Derive actor from the verified server session rather than trusting client-supplied changed_by
+    const changedBy = session.email;
     const tabName = (body.tab_name ?? body.entity_type ?? 'Couples').trim();
     const parentRecordId = body.parent_record_id ?? null;
 
