@@ -115,8 +115,8 @@ export function MissionCallToActionCard({
     const nameLower = myProfile.displayName.toLowerCase();
     return rookieWeekendRecords.filter(
       (r) =>
-        r.profileId === myProfile.id ||
-        r.coupleName.toLowerCase() === nameLower
+        r.presentingProfileId === myProfile.id ||
+        r.presentingCoupleName.toLowerCase() === nameLower
     );
   }, [rookieWeekendRecords, myProfile]);
 
@@ -288,14 +288,16 @@ export function MissionCallToActionCard({
                           >
                             <div className="flex flex-wrap items-center gap-1.5">
                               <Badge variant="yellow" className="text-[10px]">
-                                🎖️ {rec.weekendBatchName} — {rec.talkSet.replace('_', ' ').toUpperCase()}
+                                🎖️ {rec.weekendLabel} — {rec.talkSet.replace('_', ' ').toUpperCase()}
                               </Badge>
                               <span className="text-slate-500">
                                 Admin: {rec.observingAdminCouple}
                               </span>
                             </div>
-                            {rec.notes && (
-                              <p className="mt-1 italic text-slate-600">&ldquo;{rec.notes}&rdquo;</p>
+                            {(rec.affirmationNotes || rec.zetNote) && (
+                              <p className="mt-1 italic text-slate-600">
+                                &ldquo;{rec.affirmationNotes || rec.zetNote}&rdquo;
+                              </p>
                             )}
                           </div>
                         ))}
