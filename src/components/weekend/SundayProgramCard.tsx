@@ -778,7 +778,7 @@ Please confirm your attendance here: ${rsvpLink}`;
               Community RSVP &amp; Hospitality List
             </h3>
             <p className="text-[11px] text-slate-500">
-              Real-time gatekeeper car count, merienda headcount, and Prayer Couple coverage for{' '}
+              Live Salubong arriving car count, merienda headcount, and Prayer Couple coverage for{' '}
               {weekendCode}.
             </p>
           </div>
@@ -823,7 +823,7 @@ Please confirm your attendance here: ${rsvpLink}`;
               variant="slate"
               target={{
                 kind: 'info',
-                title: `Gatekeeper Car Count: ${stats.visitingCars}`,
+                title: `Salubong Arriving Cars: ${stats.visitingCars}`,
                 category: `${weekendCode} Arrival & Hospitality`,
                 accentStrip: 'orange',
                 summary: `${stats.visitingCars} visiting vehicle plate numbers registered for gate entry.`,

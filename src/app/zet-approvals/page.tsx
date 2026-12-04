@@ -547,7 +547,7 @@ export default function ZetApprovalsPage() {
                 No Pillar Submissions Waiting for ZET Approval
               </p>
               <p className="mt-1 text-xs text-[#53565A]/75">
-                Any new entry, task, or revision proposed by a Pillar in the Pillar Hub will appear here for ZET review.
+                Any new entry, task, or revision shared by a Pillar in their Pillar Ministry Space will appear here for ZET review.
               </p>
             </Card>
           ) : (

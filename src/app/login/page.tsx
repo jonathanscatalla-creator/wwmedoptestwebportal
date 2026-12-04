@@ -377,7 +377,7 @@ export default function LoginPage() {
               kind: 'info',
               category: 'wwme dop portal',
               title: 'WWME Diocese of Parañaque Web Portal',
-              subtitle: 'Diocesan Community & Stewardship Hub',
+              subtitle: 'Diocesan Community & Mission Home',
               summary: 'Sign in with your registered email, couple name, or priest/religious name, or claim your WWME DOP directory profile.',
             }}
           >

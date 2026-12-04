@@ -146,7 +146,7 @@ export default function NationalDeeperHubPage() {
             <Link href="/teams/pre-teams">
               <Button size="sm" variant="outline">
                 <ClipboardCheck className="h-4 w-4" />
-                Pre-Team Gatekeeper
+                Pre-Team Discernment
               </Button>
             </Link>
             {canManage && (
@@ -508,12 +508,12 @@ export default function NationalDeeperHubPage() {
                                     }
                                     target={{
                                       kind: 'info',
-                                      category: 'pre-team gatekeeper status',
+                                      category: 'pre-team formation journey',
                                       title: isCommissioned
                                         ? 'Commissioned • Set 1 Unlocked'
                                         : allGatesPassed
                                         ? 'Endorsed to NET Deeper'
-                                        : 'Pre-Team Gatekeeper In Progress',
+                                        : 'Pre-Team Formation In Progress',
                                       subtitle: `${p.participantName} • ${dw.batchLabel}`,
                                       summary: `Discernment: ${
                                         p.discernmentVerified ? 'Yes' : 'Pending'
@@ -528,7 +528,7 @@ export default function NationalDeeperHubPage() {
                                       ? 'Commissioned • Set 1 Unlocked'
                                       : allGatesPassed
                                       ? 'Endorsed to NET Deeper'
-                                      : 'Gatekeeper In Progress'}
+                                      : 'Formation In Progress'}
                                   </EntityTagButton>
                                 </div>
 
@@ -608,7 +608,7 @@ export default function NationalDeeperHubPage() {
                                       title={
                                         allGatesPassed
                                           ? 'Mark Attended & Commissioned (auto-syncs profile & unlocks Set 1 Workshopping)'
-                                          : 'Complete all 4 Pre-Team Gatekeeper checkboxes first'
+                                          : 'Complete all 4 Pre-Team formation steps first'
                                       }
                                       onClick={() => {
                                         commissionDeeperParticipant(

@@ -10,6 +10,7 @@ import {
   Circle,
   ClipboardCheck,
   Clock,
+  Compass,
   Download,
   Filter,
   GraduationCap,
@@ -569,6 +570,13 @@ export default function WeekendLifecyclePage() {
                   </option>
                 ))}
             </Select>
+            <Link
+              href={`/weekend/${activeWeekend.id}/staging`}
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#53565A] px-4 text-xs font-semibold text-white shadow-xs hover:bg-slate-700 transition-colors whitespace-nowrap"
+            >
+              <Compass className="h-3.5 w-3.5 text-[#F0B323]" />
+              60-Day Preparation
+            </Link>
             <Link
               href={`/weekends/${activeWeekend.id}/pre-weekend`}
               className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#CB333B] px-4 text-xs font-semibold text-white shadow-xs hover:bg-[#B02A31] transition-colors whitespace-nowrap"

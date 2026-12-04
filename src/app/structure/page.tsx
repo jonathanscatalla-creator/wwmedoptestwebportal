@@ -74,9 +74,9 @@ export default function PillarStructurePage() {
                   kind: 'info',
                   category: 'canonical pillar',
                   title: 'Pillar 4: Structure ("The Way We Organize Our Love")',
-                  subtitle: 'Diocese of Parañaque • Governance, Finance & Compliance',
+                  subtitle: 'Diocese of Parañaque • Servant Leadership, Stewardship & Care',
                   summary:
-                    'Coordinates Zone Board meetings, financial stewardship, secretariat archives, and RA 10173 safeguarding compliance.',
+                    'Supports Zone Board service, faithful financial stewardship, secretariat archives, and RA 10173 safe environment care.',
                 }}
               >
                 Pillar 4: Structure (&ldquo;The Way We Organize Our Love&rdquo;)
@@ -103,7 +103,7 @@ export default function PillarStructurePage() {
               board stewardship, finance &amp; safe environment
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-[#53565A]/80">
-              Central diocesan hub for Zone Board stewardship, financial stewardship &amp; ledgers, Secretariat &amp; Outline Library, and Safe Environment care. Tap any card to open its full details.
+              Diocesan home for Zone Board service, faithful financial stewardship &amp; ledgers, Secretariat &amp; Outline Library, and Safe Environment care. Tap any card to open its full details.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -111,7 +111,7 @@ export default function PillarStructurePage() {
               <Link href="/structure/finance/weekends">
                 <Button variant="teal" size="sm">
                   <Coins className="h-3.5 w-3.5" />
-                  Finance Collation
+                  Finance Stewardship
                   {pendingFinanceAudits > 0 && (
                     <span className="ml-1 rounded-full bg-[#F0B323] px-1.5 py-0.5 text-[10px] font-extrabold text-slate-900">
                       {pendingFinanceAudits}

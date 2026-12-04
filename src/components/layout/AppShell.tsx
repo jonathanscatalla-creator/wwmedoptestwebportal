@@ -12,6 +12,7 @@ import {
   CalendarDays,
   Camera,
   ClipboardCheck,
+  Compass,
   Crown,
   Eye,
   Globe,
@@ -104,9 +105,14 @@ function getPersonalViewItems(isClergyReligious = false): NavItem[] {
   ];
 }
 
-function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGroup[] {
+function getNavGroupsForRole(
+  role: UserRole,
+  isClergyReligious = false,
+  stagingWeekendId = 'wknd-feb-27'
+): NavGroup[] {
   const tier = getAccessTier(role);
   const profileLabel = isClergyReligious ? 'My Profile' : 'Our Profile';
+  const stagingHref = `/weekend/${stagingWeekendId}/staging`;
 
   if (tier === 'zet') {
     return [
@@ -118,12 +124,13 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
           { key: 'zet_board', href: '/zet/board', label: 'Zone Board', shortLabel: 'Board', icon: Crown },
           { key: 'zet_approvals', href: '/zet-approvals', label: 'ZET Approvals', shortLabel: 'Approvals', icon: ClipboardCheck },
           { key: 'weekend_scheduler', href: '/weekend-scheduler', label: 'Weekend Scheduler', shortLabel: 'Scheduler', icon: CalendarClock },
+          { key: 'weekend_cockpit', href: stagingHref, label: 'Weekend Preparation', shortLabel: 'Prep', icon: Compass },
           { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
           { key: 'weekend', href: '/weekend', label: 'Pillar 1: Weekend', shortLabel: 'Weekend', icon: CalendarClock },
           { key: 'teams', href: '/teams', label: 'Pillar 2: Teams', shortLabel: 'Teams', icon: Users },
           { key: 'community', href: '/community', label: 'Pillar 3: Community', shortLabel: 'Community', icon: HeartHandshake },
           { key: 'structure', href: '/structure', label: 'Pillar 4: Structure', shortLabel: 'Structure', icon: Building2 },
-          { key: 'finance_collation', href: '/structure/finance/weekends', label: 'Finance Collation', shortLabel: 'Finance', icon: Landmark },
+          { key: 'finance_collation', href: '/structure/finance/weekends', label: 'Finance Stewardship', shortLabel: 'Finance', icon: Landmark },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
           { key: 'library', href: '/library', label: 'Library', shortLabel: 'Library', icon: BookOpen },
           { key: 'audit_log', href: '/audit-log', label: 'Change History', shortLabel: 'History', icon: History },
@@ -145,11 +152,12 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
         heading: 'Pillar 1: The Weekend',
         items: [
           { key: 'weekend', href: '/weekend', label: 'The Weekend', shortLabel: 'Weekend', icon: CalendarClock },
+          { key: 'weekend_cockpit', href: stagingHref, label: 'Weekend Preparation', shortLabel: 'Prep', icon: Compass },
           { key: 'weekend_scheduler', href: '/weekend-scheduler', label: 'Weekend Scheduler', shortLabel: 'Scheduler', icon: CalendarDays },
           { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
           { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
-          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Hub', shortLabel: 'Pillar Hub', icon: Briefcase },
+          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Ministry', shortLabel: 'Ministry', icon: Briefcase },
         ],
       },
       {
@@ -167,13 +175,13 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
         heading: 'Pillar 2: Teams',
         items: [
           { key: 'teams', href: '/teams', label: 'Presenting Teams', shortLabel: 'Teams', icon: Users },
-          { key: 'teams_deeper', href: '/teams/deeper', label: 'National Deeper Hub', shortLabel: 'Deeper', icon: Award },
-          { key: 'teams_pre_teams', href: '/teams/pre-teams', label: 'Pre-Team Gatekeeper', shortLabel: 'Pre-Teams', icon: ClipboardCheck },
+          { key: 'teams_deeper', href: '/teams/deeper', label: 'Deeper Weekend', shortLabel: 'Deeper', icon: Award },
+          { key: 'teams_pre_teams', href: '/teams/pre-teams', label: 'Pre-Team Discernment', shortLabel: 'Pre-Teams', icon: ClipboardCheck },
           { key: 'library', href: '/library', label: 'Talk Outlines Library', shortLabel: 'Outlines', icon: BookOpen },
           { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
           { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
-          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Hub', shortLabel: 'Pillar Hub', icon: Briefcase },
+          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Ministry', shortLabel: 'Ministry', icon: Briefcase },
         ],
       },
       {
@@ -194,7 +202,7 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
           { key: 'scheduler', href: '/scheduler', label: 'Events & Calendar', shortLabel: 'Calendar', icon: CalendarDays },
           { key: 'library', href: '/library', label: 'Enrichment Library', shortLabel: 'Enrichments', icon: BookOpen },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
-          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Hub', shortLabel: 'Pillar Hub', icon: Briefcase },
+          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Ministry', shortLabel: 'Ministry', icon: Briefcase },
         ],
       },
       {
@@ -212,13 +220,13 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
         heading: 'Pillar 4: Structure',
         items: [
           { key: 'structure', href: '/structure', label: 'Structure & Finance', shortLabel: 'Structure', icon: Building2 },
-          { key: 'finance_collation', href: '/structure/finance/weekends', label: 'Finance Collation', shortLabel: 'Finance', icon: Landmark },
+          { key: 'finance_collation', href: '/structure/finance/weekends', label: 'Finance Stewardship', shortLabel: 'Finance', icon: Landmark },
           { key: 'hall_of_servants', href: '/leadership/hall-of-servants', label: 'Hall of Servants', shortLabel: 'Servants', icon: Award },
           { key: 'library', href: '/library', label: 'Secretariat Library', shortLabel: 'Library', icon: BookOpen },
           { key: 'audit_log', href: '/audit-log', label: 'Change History', shortLabel: 'History', icon: History },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
           { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
-          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Hub', shortLabel: 'Pillar Hub', icon: Briefcase },
+          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Ministry', shortLabel: 'Ministry', icon: Briefcase },
         ],
       },
       {
@@ -235,6 +243,7 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
         id: 'presenting-team-nav',
         items: [
           { key: 'team_portal', href: '/team-portal', label: 'Presenting Team', shortLabel: 'Presenting Team', icon: HeartHandshake },
+          { key: 'weekend_cockpit', href: stagingHref, label: 'Weekend Preparation', shortLabel: 'Prep', icon: Compass },
           { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
           { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
@@ -482,7 +491,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const currentClaimedProfile = communityProfiles.find((p) => p.id === claimedProfileId);
   const isClergyReligious =
     activeRole === 'zet_priest' || currentClaimedProfile?.entityType === 'clergy_religious';
-  const navGroups = getNavGroupsForRole(activeRole, isClergyReligious);
+  const stagingWeekendId = activeWeekendId || 'wknd-feb-27';
+  const navGroups = getNavGroupsForRole(activeRole, isClergyReligious, stagingWeekendId);
   const pendingZetApprovalsCount =
     boardAccountClaims.filter((c) => c.status === 'pending').length +
     pillarSubmissions.filter((s) => s.status === 'pending').length;

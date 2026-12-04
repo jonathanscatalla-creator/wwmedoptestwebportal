@@ -105,7 +105,7 @@ export function useEntityPermissions(
         canDelete: isZET,
         canViewSensitive: isZET || isTeamsPillar,
         maskedFields: isZET || isTeamsPillar ? [] : ['discernmentNotes'],
-        roleSummary: isZET || isTeamsPillar ? 'Zone Pre-Team Gatekeeper' : 'Community View',
+        roleSummary: isZET || isTeamsPillar ? 'Zone Pre-Team Accompaniment' : 'Community View',
       };
 
     case 'rookie_record': {
@@ -170,7 +170,7 @@ export function useEntityPermissions(
         canDelete: isZET,
         canViewSensitive: isZET || isStructurePillar,
         maskedFields: isZET ? [] : ['discernmentNotes'],
-        roleSummary: isZET ? 'ZET Governance' : 'Community View',
+        roleSummary: isZET ? 'ZET Pastoral Stewardship' : 'Community View',
       };
 
     case 'financial_transaction': {

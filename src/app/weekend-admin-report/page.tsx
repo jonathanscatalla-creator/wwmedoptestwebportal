@@ -446,7 +446,7 @@ function WeekendAdminReportContent() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#00A3AD]/40 bg-[#00A3AD]/10 px-3 py-2 text-xs font-bold text-[#007a82] hover:bg-[#00A3AD]/20 transition"
               >
                 <Landmark className="h-3.5 w-3.5" />
-                Finance Collation
+                Finance Stewardship
               </Link>
             )}
             <button
@@ -1607,10 +1607,10 @@ function WeekendAdminReportContent() {
             {(
               [
                 {
-                  label: 'Based on Weekend Guidelines, was this Weekend fully compliant?',
+                  label: 'Was this Weekend faithfully guided by our WWME Weekend Guidelines?',
                   choiceKey: 'fullyCompliant',
                   noteKey: 'nonComplianceNotes',
-                  notePlaceholder: 'If not YES, what were the areas of non-compliance and why?',
+                  notePlaceholder: 'If not YES, please share what differed and how we can strengthen future Weekends.',
                   type: 'tri',
                 },
                 {

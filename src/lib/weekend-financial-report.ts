@@ -55,13 +55,13 @@ export const FINANCIAL_REPORT_STATUS_META: Record<
     badgeClass: 'bg-[#00A3AD]/15 text-[#007a82] border-[#00A3AD]/35',
   },
   submitted: {
-    label: 'Submitted to Finance Couple',
-    shortLabel: 'Pending Audit',
+    label: 'Shared with Finance Couple',
+    shortLabel: 'Pending Review',
     badgeClass: 'bg-[#F0B323]/25 text-[#7A5800] border-[#F0B323]/60',
   },
   audited_approved: {
-    label: 'Audited & Approved (Finance)',
-    shortLabel: 'Audited',
+    label: 'Reviewed & Confirmed (Finance)',
+    shortLabel: 'Confirmed',
     badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   },
   returned_for_revision: {
@@ -653,7 +653,7 @@ export const SEED_WEEKEND_FINANCIAL_REPORTS: WeekendFinancialReport[] = [
     submittedByName: 'Enjie❤️Edna Vargas',
     financeAuditedBy: 'prof-pillar-structure',
     financeAuditedByName: 'Enjie❤️Edna Vargas (Finance Couple)',
-    financeAuditNotes: 'Reconciled with Oasis of Prayer invoice. Ready for NET biannual collation.',
+    financeAuditNotes: 'Verified with Oasis of Prayer receipt. Ready for NET biannual summary.',
     auditedAt: '2026-03-04T09:45:00+08:00',
     createdAt: '2026-03-01T16:35:00+08:00',
     updatedAt: '2026-03-04T09:45:00+08:00',

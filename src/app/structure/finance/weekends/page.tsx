@@ -290,7 +290,7 @@ export default function StructureFinanceWeekendsPage() {
     });
 
     const totalsRow = [
-      'DIOCESAN COLLATION TOTALS',
+      'DIOCESAN STEWARDSHIP TOTALS',
       `${filteredRows.length} Weekend Batch(es)`,
       selectedVenue === 'ALL' ? 'All Venues' : selectedVenue,
       selectedYear === 'ALL' ? 'All Years' : selectedYear,
@@ -327,7 +327,7 @@ export default function StructureFinanceWeekendsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `WWME-DOP-Weekend-Financial-Collation-${new Date()
+    link.download = `WWME-DOP-Weekend-Financial-Stewardship-${new Date()
       .toISOString()
       .slice(0, 10)}.csv`;
     document.body.appendChild(link);
@@ -343,10 +343,10 @@ export default function StructureFinanceWeekendsPage() {
           <div className="bg-gradient-to-r from-[#CB333B] to-[#53565A] px-6 py-5 text-white">
             <div className="flex items-center gap-2 text-[#F0B323] text-xs font-extrabold uppercase tracking-wider">
               <Lock className="h-4 w-4" />
-              Role-Based Financial Isolation
+              Confidential Stewardship Care
             </div>
             <h1 className="mt-1 text-xl font-extrabold">
-              Finance Collation Command Center — Restricted Access
+              Diocesan Finance Stewardship — Finance &amp; ZET Space
             </h1>
           </div>
           <div className="p-6 space-y-4">
@@ -354,12 +354,12 @@ export default function StructureFinanceWeekendsPage() {
               <ShieldAlert className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
               <div className="text-sm text-amber-950 space-y-1.5">
                 <p className="font-bold">
-                  Restricted to Pillar 4: Finance Couple &amp; Zone Ecclesial Team (ZET)
+                  Entrusted to Pillar 4: Finance Couple &amp; Zone Ecclesial Team (ZET)
                 </p>
                 <p className="text-xs leading-relaxed text-amber-900">
-                  In accordance with WWME Philippines General Guidelines, the Diocesan Weekend
-                  Financial Collation dashboard and multi-batch Love Offering ledger are strictly
-                  isolated from general community members and non-finance roles.
+                  In keeping with our WWME Philippines guidelines, our Diocesan Weekend Financial
+                  Stewardship ledger and Love Offering summaries are held in confidence by the
+                  Finance Couple and ZET.
                 </p>
               </div>
             </div>
@@ -376,7 +376,7 @@ export default function StructureFinanceWeekendsPage() {
                   href="/weekend-admin-report"
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#CB333B] px-4 py-2 text-xs font-bold text-white hover:bg-[#b02b32] transition"
                 >
-                  Open Weekend Admin Report Workspace
+                  Open Weekend Admin Report
                 </Link>
               )}
             </div>
@@ -394,7 +394,7 @@ export default function StructureFinanceWeekendsPage() {
           Worldwide Marriage Encounter Philippines · Diocese of Parañaque
         </p>
         <h1 className="text-2xl font-extrabold text-slate-900 mt-1">
-          Diocesan Weekend Financial Collation Statement
+          Diocesan Weekend Financial Stewardship Statement
         </h1>
         <p className="text-xs text-slate-600 mt-0.5">
           Prepared by Pillar 4 (Structure — Finance Couple) for Zone Board &amp; National
@@ -425,12 +425,12 @@ export default function StructureFinanceWeekendsPage() {
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Diocesan Weekend Financial Collation
+              Diocesan Weekend Financial Stewardship
             </h1>
             <p className="text-xs sm:text-sm text-white/85 max-w-2xl">
-              Audit submitted Weekend Take &amp; Financial Summary Reports, reconcile retreat
-              house payables, track post-dated checks &amp; pledges, and export Zone Board / NET
-              statements.
+              Review submitted Weekend Love Offering &amp; Financial Reports, care for retreat
+              house settlements, follow up on post-dated checks &amp; pledges, and prepare Zone
+              Board &amp; NET biannual summaries.
             </p>
           </div>
 
@@ -441,7 +441,7 @@ export default function StructureFinanceWeekendsPage() {
               className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-slate-900 shadow-sm hover:bg-slate-100 transition"
             >
               <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
-              Export Collation Matrix (Excel / CSV)
+              Export Stewardship Summary (CSV)
             </button>
             <button
               type="button"
@@ -449,7 +449,7 @@ export default function StructureFinanceWeekendsPage() {
               className="inline-flex items-center gap-2 rounded-xl bg-[#F0B323] px-4 py-2.5 text-xs font-extrabold text-slate-900 shadow-sm hover:bg-amber-400 transition"
             >
               <FileText className="h-4 w-4 text-slate-900" />
-              Generate PDF Statement for Board / NET
+              Print Statement for Board / NET
             </button>
           </div>
         </div>
@@ -666,11 +666,11 @@ export default function StructureFinanceWeekendsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3.5">
           <div>
             <h2 className="text-sm font-extrabold text-slate-900">
-              Collated Weekend Batches Comparison Matrix
+              Weekend Stewardship Summary Across Batches
             </h2>
             <p className="text-[11px] text-slate-500">
-              Click any batch row to open the full Weekend Take &amp; Financial Summary Report
-              in Finance Audit View.
+              Select any Weekend batch to review its full Love Offering &amp; Financial Summary
+              Report.
             </p>
           </div>
           <span className="text-[11px] font-bold text-slate-600">
@@ -775,7 +775,7 @@ export default function StructureFinanceWeekendsPage() {
                           className="inline-flex items-center gap-1 rounded-lg bg-[#00A3AD] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#008b94] disabled:opacity-40 transition"
                         >
                           <ShieldCheck className="h-3.5 w-3.5" />
-                          Audit / View
+                          Review
                         </button>
                       </td>
                     </tr>
@@ -787,7 +787,7 @@ export default function StructureFinanceWeekendsPage() {
               <tfoot className="border-t-2 border-slate-300 bg-slate-100/90 text-xs font-extrabold text-slate-900">
                 <tr>
                   <td colSpan={3} className="px-4 py-3 uppercase tracking-wider text-[11px]">
-                    Diocesan Collation Total ({filteredRows.length} Batches)
+                    Diocesan Stewardship Total ({filteredRows.length} Batches)
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {formatPeso(summaryMetrics.cumulativeTake)}

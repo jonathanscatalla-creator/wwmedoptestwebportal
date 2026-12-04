@@ -1362,6 +1362,105 @@ export interface WeekendFinancialReport {
   updatedAt: string;
 }
 
+// ==============================================================================
+// Weekend Staging Sub-Portal & T-60 Collaborative Command Center (Migration 025)
+// ==============================================================================
+export type StagingPhase =
+  | 'phase_1_mobilization'
+  | 'phase_2_script_readiness'
+  | 'phase_3_flight_check'
+  | 'phase_4_live_weekend'
+  | 'completed_archived';
+
+export type TalkReadinessState =
+  | 'drafting'
+  | 'in_workshopping'
+  | 'certified_locked';
+
+export type PreTeamVoteChoice = 'discern_yes' | 'discern_not_yet' | 'abstain';
+
+export type PresentingTeamVoterSlot =
+  | 'setter_1_h'
+  | 'setter_1_w'
+  | 'setter_2_h'
+  | 'setter_2_w'
+  | 'setter_3_h'
+  | 'setter_3_w'
+  | 'priest';
+
+export interface WeekendTalkReadinessItem {
+  talkNumber: number;
+  talkTitle: string;
+  dayLabel: 'Friday' | 'Saturday' | 'Sunday';
+  assignedPresenterType: 'set_1' | 'set_2' | 'set_3' | 'priest';
+  presenterName: string;
+  presenterProfileId?: string;
+  workshopperCoupleName: string;
+  status: TalkReadinessState;
+  certifiedByWorkshopper: boolean;
+  certifiedAt?: string;
+  notes?: string;
+}
+
+export interface StagingKitItem {
+  id: string;
+  group: 'paraphernalia' | 'liturgy';
+  label: string;
+  detail: string;
+  verified: boolean;
+  verifiedBy?: string;
+  verifiedAt?: string;
+}
+
+export interface WeekendStagingCockpit {
+  id: string;
+  weekendId: string;
+  currentPhase: StagingPhase;
+
+  // Milestone Target Dates
+  t60ActivationDate: string;
+  t21ScriptLockDeadline: string;
+
+  // Phase 1 & 3 Milestones
+  teamOrientationDate?: string;
+  teamOrientationVenue?: string;
+  teamOrientationCompleted: boolean;
+  teamBuildingDate?: string;
+  teamBuildingHost?: string;
+  teamBuildingCompleted: boolean;
+
+  // Paraphernalia & Liturgy Kit Checklist
+  kitItems: StagingKitItem[];
+  paraphernaliaKitVerified: boolean;
+  liturgyKitVerified: boolean;
+
+  // Governance & ZET Sign-offs
+  scriptsLockedByZet: boolean;
+  scriptsLockedAt?: string;
+  scriptsLockedByName?: string;
+  zetFinalFlightApproved: boolean;
+  zetFinalFlightApprovedAt?: string;
+  zetFinalFlightApprovedBy?: string;
+
+  // 13-Talk Readiness Matrix
+  talks: WeekendTalkReadinessItem[];
+
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WeekendPreTeamDiscernmentVote {
+  id: string;
+  weekendId: string;
+  candidateId: string;
+  voterSlot: PresentingTeamVoterSlot;
+  voterProfileId?: string;
+  voterName: string;
+  vote: PreTeamVoteChoice;
+  pastoralComments?: string;
+  createdAt: string;
+}
+
 
 
 

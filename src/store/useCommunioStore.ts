@@ -66,11 +66,20 @@ import type {
   ZoneBoardRole,
   FinancialTeamSignOffSlot,
   WeekendFinancialReport,
+  PreTeamVoteChoice,
+  PresentingTeamVoterSlot,
+  WeekendPreTeamDiscernmentVote,
+  WeekendStagingCockpit,
+  WeekendTalkReadinessItem,
 } from '@/types/communio';
 import {
   SEED_WEEKEND_FINANCIAL_REPORTS,
   computeWeekendFinancialTotals,
 } from '@/lib/weekend-financial-report';
+import {
+  SEED_WEEKEND_STAGING_COCKPITS,
+  createDefaultStagingCockpit,
+} from '@/lib/weekend-staging';
 import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
 import {
   hashAccountPassword,
@@ -573,6 +582,67 @@ interface CommunioState {
   ) => { ok: boolean; error?: string };
   toggleFinancialCheckCleared: (reportId: string, checkId: string) => void;
   toggleFinancialPledgeFulfilled: (reportId: string, pledgeId: string) => void;
+
+  // Weekend Staging Sub-Portal & T-60 Collaborative Command Center (Migration 025)
+  weekendStagingCockpits: WeekendStagingCockpit[];
+  weekendPreTeamDiscernments: WeekendPreTeamDiscernmentVote[];
+  ensureWeekendStagingCockpit: (weekendId: string) => void;
+  updateWeekendStagingCockpit: (
+    weekendId: string,
+    patch: Partial<
+      Pick<
+        WeekendStagingCockpit,
+        | 'currentPhase'
+        | 'teamOrientationDate'
+        | 'teamOrientationVenue'
+        | 'teamOrientationCompleted'
+        | 'teamBuildingDate'
+        | 'teamBuildingHost'
+        | 'teamBuildingCompleted'
+        | 'paraphernaliaKitVerified'
+        | 'liturgyKitVerified'
+      >
+    >
+  ) => void;
+  updateStagingTalkReadiness: (
+    weekendId: string,
+    talkNumber: number,
+    patch: Partial<
+      Pick<
+        WeekendTalkReadinessItem,
+        | 'presenterName'
+        | 'workshopperCoupleName'
+        | 'status'
+        | 'certifiedByWorkshopper'
+        | 'certifiedAt'
+        | 'notes'
+      >
+    >
+  ) => void;
+  toggleStagingKitItem: (
+    weekendId: string,
+    itemId: string,
+    verifierName: string
+  ) => void;
+  setStagingScriptsLockedByZet: (
+    weekendId: string,
+    approverName: string,
+    locked: boolean
+  ) => void;
+  setStagingZetFinalFlightApproved: (
+    weekendId: string,
+    approverName: string,
+    approved: boolean
+  ) => void;
+  castPreTeamDiscernmentVote: (payload: {
+    weekendId: string;
+    candidateId: string;
+    voterSlot: PresentingTeamVoterSlot;
+    voterProfileId?: string;
+    voterName: string;
+    vote: PreTeamVoteChoice;
+    pastoralComments?: string;
+  }) => void;
 
   // Canonical Four Pillars Lifecycle Extensions (Migration 016)
   rookieWeekendRecords: RookieWeekendRecord[];
@@ -3407,7 +3477,7 @@ export const useCommunioStore = create<CommunioState>()(
             result = {
               ok: false,
               error:
-                'Please acknowledge the Talk 12 Love Offering closed-door confidentiality protocol before submitting.',
+                'Please affirm the Talk 12 Love Offering closed-door confidentiality before submitting.',
             };
             return state;
           }
@@ -3530,7 +3600,7 @@ export const useCommunioStore = create<CommunioState>()(
                 : `Financial Report Returned for Revision — ${weekendCode}`,
             message:
               decision === 'approve'
-                ? `${auditorName} verified and approved the ${weekendCode} Weekend Financial Report for diocesan collation.`
+                ? `${auditorName} reviewed and confirmed the ${weekendCode} Weekend Financial Report for the Diocesan Stewardship Ledger.`
                 : `${auditorName} returned the ${weekendCode} Weekend Financial Report with notes: ${notes.trim()}`,
             applicantName: auditorName,
             weekendCode,
@@ -3604,6 +3674,283 @@ export const useCommunioStore = create<CommunioState>()(
             weekendFinancialReports: state.weekendFinancialReports.map((r) =>
               r.id === reportId ? updated : r
             ),
+          };
+        }),
+
+      // Weekend Staging Sub-Portal & T-60 Collaborative Command Center (Migration 025)
+      weekendStagingCockpits: SEED_WEEKEND_STAGING_COCKPITS,
+      weekendPreTeamDiscernments: [],
+      ensureWeekendStagingCockpit: (weekendId) =>
+        set((state) => {
+          if (state.weekendStagingCockpits.some((c) => c.weekendId === weekendId)) {
+            return state;
+          }
+          const weekend = state.weekends.find((w) => w.id === weekendId);
+          if (!weekend) return state;
+          const created = createDefaultStagingCockpit(weekend, state.weekendTeams);
+          return {
+            weekendStagingCockpits: [created, ...state.weekendStagingCockpits],
+          };
+        }),
+      updateWeekendStagingCockpit: (weekendId, patch) =>
+        set((state) => {
+          const weekend = state.weekends.find((w) => w.id === weekendId);
+          const existing =
+            state.weekendStagingCockpits.find((c) => c.weekendId === weekendId) ??
+            (weekend ? createDefaultStagingCockpit(weekend, state.weekendTeams) : null);
+          if (!existing) return state;
+
+          const nowIso = new Date().toISOString();
+          const updated: WeekendStagingCockpit = {
+            ...existing,
+            ...patch,
+            updatedAt: nowIso,
+          };
+          const existsInList = state.weekendStagingCockpits.some(
+            (c) => c.weekendId === weekendId
+          );
+          return {
+            weekendStagingCockpits: existsInList
+              ? state.weekendStagingCockpits.map((c) =>
+                  c.weekendId === weekendId ? updated : c
+                )
+              : [updated, ...state.weekendStagingCockpits],
+          };
+        }),
+      updateStagingTalkReadiness: (weekendId, talkNumber, patch) =>
+        set((state) => {
+          const weekend = state.weekends.find((w) => w.id === weekendId);
+          const existing =
+            state.weekendStagingCockpits.find((c) => c.weekendId === weekendId) ??
+            (weekend ? createDefaultStagingCockpit(weekend, state.weekendTeams) : null);
+          if (!existing) return state;
+
+          const nowIso = new Date().toISOString();
+          const updatedTalks = existing.talks.map((t) => {
+            if (t.talkNumber !== talkNumber) return t;
+            const nextStatus = patch.status ?? t.status;
+            const certified =
+              patch.certifiedByWorkshopper !== undefined
+                ? patch.certifiedByWorkshopper
+                : nextStatus === 'certified_locked';
+            return {
+              ...t,
+              ...patch,
+              status: certified && patch.status === undefined ? 'certified_locked' : nextStatus,
+              certifiedByWorkshopper: certified,
+              certifiedAt: certified ? patch.certifiedAt ?? t.certifiedAt ?? nowIso : undefined,
+            };
+          });
+          const updated: WeekendStagingCockpit = {
+            ...existing,
+            talks: updatedTalks,
+            updatedAt: nowIso,
+          };
+          const existsInList = state.weekendStagingCockpits.some(
+            (c) => c.weekendId === weekendId
+          );
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_talk_readiness',
+              tab_name: 'Weekend_Staging_Cockpits',
+              entry_id: `${existing.id}-talk-${talkNumber}`,
+              parent_record_id: weekendId,
+              action: 'UPDATE',
+              old_data: {
+                status: existing.talks.find((t) => t.talkNumber === talkNumber)?.status,
+              },
+              new_data: {
+                talkNumber,
+                status: updatedTalks.find((t) => t.talkNumber === talkNumber)?.status,
+                workshopperCoupleName: updatedTalks.find((t) => t.talkNumber === talkNumber)
+                  ?.workshopperCoupleName,
+              },
+            }
+          );
+          return {
+            weekendStagingCockpits: existsInList
+              ? state.weekendStagingCockpits.map((c) =>
+                  c.weekendId === weekendId ? updated : c
+                )
+              : [updated, ...state.weekendStagingCockpits],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      toggleStagingKitItem: (weekendId, itemId, verifierName) =>
+        set((state) => {
+          const weekend = state.weekends.find((w) => w.id === weekendId);
+          const existing =
+            state.weekendStagingCockpits.find((c) => c.weekendId === weekendId) ??
+            (weekend ? createDefaultStagingCockpit(weekend, state.weekendTeams) : null);
+          if (!existing) return state;
+
+          const nowIso = new Date().toISOString();
+          const nextKitItems = existing.kitItems.map((item) =>
+            item.id === itemId
+              ? {
+                  ...item,
+                  verified: !item.verified,
+                  verifiedBy: !item.verified ? verifierName : undefined,
+                  verifiedAt: !item.verified ? nowIso : undefined,
+                }
+              : item
+          );
+          const paraphernaliaAll = nextKitItems
+            .filter((i) => i.group === 'paraphernalia')
+            .every((i) => i.verified);
+          const liturgyAll = nextKitItems
+            .filter((i) => i.group === 'liturgy')
+            .every((i) => i.verified);
+
+          const updated: WeekendStagingCockpit = {
+            ...existing,
+            kitItems: nextKitItems,
+            paraphernaliaKitVerified: paraphernaliaAll,
+            liturgyKitVerified: liturgyAll,
+            updatedAt: nowIso,
+          };
+          const existsInList = state.weekendStagingCockpits.some(
+            (c) => c.weekendId === weekendId
+          );
+          return {
+            weekendStagingCockpits: existsInList
+              ? state.weekendStagingCockpits.map((c) =>
+                  c.weekendId === weekendId ? updated : c
+                )
+              : [updated, ...state.weekendStagingCockpits],
+          };
+        }),
+      setStagingScriptsLockedByZet: (weekendId, approverName, locked) =>
+        set((state) => {
+          const weekend = state.weekends.find((w) => w.id === weekendId);
+          const existing =
+            state.weekendStagingCockpits.find((c) => c.weekendId === weekendId) ??
+            (weekend ? createDefaultStagingCockpit(weekend, state.weekendTeams) : null);
+          if (!existing) return state;
+
+          const nowIso = new Date().toISOString();
+          const updated: WeekendStagingCockpit = {
+            ...existing,
+            scriptsLockedByZet: locked,
+            scriptsLockedAt: locked ? nowIso : undefined,
+            scriptsLockedByName: locked ? approverName : undefined,
+            updatedAt: nowIso,
+          };
+          const existsInList = state.weekendStagingCockpits.some(
+            (c) => c.weekendId === weekendId
+          );
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || approverName,
+            {
+              entity_type: 'weekend_staging_cockpit',
+              tab_name: 'Weekend_Staging_Cockpits',
+              entry_id: existing.id,
+              parent_record_id: weekendId,
+              action: 'UPDATE',
+              old_data: { scriptsLockedByZet: existing.scriptsLockedByZet },
+              new_data: { scriptsLockedByZet: locked, scriptsLockedByName: approverName },
+            }
+          );
+          return {
+            weekendStagingCockpits: existsInList
+              ? state.weekendStagingCockpits.map((c) =>
+                  c.weekendId === weekendId ? updated : c
+                )
+              : [updated, ...state.weekendStagingCockpits],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      setStagingZetFinalFlightApproved: (weekendId, approverName, approved) =>
+        set((state) => {
+          const weekend = state.weekends.find((w) => w.id === weekendId);
+          const existing =
+            state.weekendStagingCockpits.find((c) => c.weekendId === weekendId) ??
+            (weekend ? createDefaultStagingCockpit(weekend, state.weekendTeams) : null);
+          if (!existing) return state;
+
+          const nowIso = new Date().toISOString();
+          const updated: WeekendStagingCockpit = {
+            ...existing,
+            zetFinalFlightApproved: approved,
+            zetFinalFlightApprovedAt: approved ? nowIso : undefined,
+            zetFinalFlightApprovedBy: approved ? approverName : undefined,
+            updatedAt: nowIso,
+          };
+          const existsInList = state.weekendStagingCockpits.some(
+            (c) => c.weekendId === weekendId
+          );
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || approverName,
+            {
+              entity_type: 'weekend_staging_cockpit',
+              tab_name: 'Weekend_Staging_Cockpits',
+              entry_id: existing.id,
+              parent_record_id: weekendId,
+              action: 'UPDATE',
+              old_data: { zetFinalFlightApproved: existing.zetFinalFlightApproved },
+              new_data: { zetFinalFlightApproved: approved, approverName },
+            }
+          );
+          return {
+            weekendStagingCockpits: existsInList
+              ? state.weekendStagingCockpits.map((c) =>
+                  c.weekendId === weekendId ? updated : c
+                )
+              : [updated, ...state.weekendStagingCockpits],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      castPreTeamDiscernmentVote: (payload) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const existing = state.weekendPreTeamDiscernments.find(
+            (v) =>
+              v.weekendId === payload.weekendId &&
+              v.candidateId === payload.candidateId &&
+              v.voterSlot === payload.voterSlot
+          );
+          const nextVote: WeekendPreTeamDiscernmentVote = {
+            id:
+              existing?.id ??
+              `ptv-${payload.weekendId}-${payload.candidateId}-${payload.voterSlot}`,
+            weekendId: payload.weekendId,
+            candidateId: payload.candidateId,
+            voterSlot: payload.voterSlot,
+            voterProfileId: payload.voterProfileId,
+            voterName: payload.voterName,
+            vote: payload.vote,
+            pastoralComments: payload.pastoralComments?.trim() || undefined,
+            createdAt: nowIso,
+          };
+          // Audit log records submission event without exposing confidential ballot value
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || payload.voterName,
+            {
+              entity_type: 'weekend_preteam_discernment',
+              tab_name: 'Weekend_PreTeam_Discernments',
+              entry_id: nextVote.id,
+              parent_record_id: payload.weekendId,
+              action: existing ? 'UPDATE' : 'CREATE',
+              old_data: existing ? { submitted: true } : null,
+              new_data: {
+                candidateId: payload.candidateId,
+                voterSlot: payload.voterSlot,
+                ballotStatus: 'sealed',
+              },
+            }
+          );
+          return {
+            weekendPreTeamDiscernments: existing
+              ? state.weekendPreTeamDiscernments.map((v) =>
+                  v.id === existing.id ? nextVote : v
+                )
+              : [nextVote, ...state.weekendPreTeamDiscernments],
+            auditLogs: [...state.auditLogs, auditEntry],
           };
         }),
 
@@ -5321,7 +5668,7 @@ export const useCommunioStore = create<CommunioState>()(
         if (obs === ws) {
           return {
             ok: false,
-            error: 'Governance Rule: The Observing Admin Couple cannot be the same couple who workshopped this set.',
+            error: 'WWME Formation Guide: The Observing Admin Couple should be a different couple from the Workshopping Couple.',
           };
         }
         const nowIso = new Date().toISOString();
@@ -5347,7 +5694,7 @@ export const useCommunioStore = create<CommunioState>()(
           if (nextObs === nextWs) {
             result = {
               ok: false,
-              error: 'Governance Rule: Observing Admin Couple must be different from Workshopper Couple.',
+              error: 'WWME Formation Guide: Observing Admin Couple should be different from the Workshopping Couple.',
             };
             return state;
           }
@@ -5816,6 +6163,8 @@ export const useCommunioStore = create<CommunioState>()(
           weekendRosters: SEED_WEEKEND_ROSTERS,
           weekendAdminReports: SEED_WEEKEND_ADMIN_REPORTS,
           weekendFinancialReports: SEED_WEEKEND_FINANCIAL_REPORTS,
+          weekendStagingCockpits: SEED_WEEKEND_STAGING_COCKPITS,
+          weekendPreTeamDiscernments: [],
           preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
           palancaManifests: [],
           prayerCouplePairings: [],
@@ -5899,6 +6248,15 @@ export const useCommunioStore = create<CommunioState>()(
           ),
         ];
 
+        const savedStagingCockpits = persisted.weekendStagingCockpits ?? [];
+        const savedStagingIds = new Set(savedStagingCockpits.map((c) => c.weekendId));
+        const mergedStagingCockpits = [
+          ...savedStagingCockpits,
+          ...currentState.weekendStagingCockpits.filter(
+            (c) => !savedStagingIds.has(c.weekendId) && !deletedW.has(c.weekendId)
+          ),
+        ];
+
         return {
           ...currentState,
           ...persisted,
@@ -5908,6 +6266,9 @@ export const useCommunioStore = create<CommunioState>()(
           communityProfiles: mergedProfiles,
           weekendRosters: mergedRosters,
           weekendFinancialReports: mergedFinancialReports,
+          weekendStagingCockpits: mergedStagingCockpits,
+          weekendPreTeamDiscernments:
+            persisted.weekendPreTeamDiscernments ?? currentState.weekendPreTeamDiscernments,
           ecclesialMandates: mergedMandates,
           rookieWeekendRecords: (persisted.rookieWeekendRecords ?? []).filter(
             (r) => !retiredPlaceholderRookieIds.has(r.id)

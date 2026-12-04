@@ -25,7 +25,7 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     shortLabel: 'ZET Priest',
     pillar: 'Zone Ecclesial Team',
     description:
-      'Pastoral oversight, liturgy planner, board agendas, and exclusive access to the confidential safeguarding care file.',
+      'Pastoral accompaniment, liturgy planner, board agendas, and exclusive care for the confidential safeguarding file.',
     accentClass: 'bg-[#53565A] text-[#F0B323]',
   },
   pillar_weekend: {

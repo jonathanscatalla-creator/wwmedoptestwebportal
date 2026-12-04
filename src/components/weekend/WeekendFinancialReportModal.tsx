@@ -404,7 +404,7 @@ function WeekendFinancialReportModalBody({
       type: 'success',
       message:
         decision === 'approve'
-          ? 'Report audited, approved, and included in the Diocesan Finance Collation.'
+          ? 'Report reviewed, confirmed, and lovingly recorded in the Diocesan Stewardship Ledger.'
           : 'Report returned to the Weekend Admin Couple with revision notes.',
     });
   };
@@ -642,11 +642,11 @@ function WeekendFinancialReportModalBody({
               <Lock className="h-4 w-4 text-[#7A5800] shrink-0 mt-0.5" />
               <div className="text-xs text-slate-800 leading-relaxed">
                 <span className="font-extrabold text-[#7A5800]">
-                  Talk 12 Love Offering Closed-Door Protocol:
+                  Sacred Confidentiality of the Talk 12 Love Offering:
                 </span>{' '}
-                Counting is conducted strictly behind closed doors by the Weekend Presenting Team
-                (3 presenting couples &amp; team priest). Individual contribution amounts remain
-                sacred, anonymous, and are never disclosed.
+                Counting is conducted privately behind closed doors by the Weekend Presenting Team
+                (3 presenting couples &amp; team priest). Individual gifts remain sacred,
+                anonymous, and are never shared.
               </div>
             </div>
             <label className="inline-flex items-center gap-2 shrink-0 cursor-pointer rounded-lg bg-white border border-amber-300 px-3 py-1.5 text-xs font-bold text-slate-800">
@@ -659,7 +659,7 @@ function WeekendFinancialReportModalBody({
                 }
                 className="h-4 w-4 rounded border-slate-300 accent-[#CB333B]"
               />
-              Protocol Observed
+              Confidentiality Observed
             </label>
           </div>
 
@@ -1671,11 +1671,11 @@ function WeekendFinancialReportModalBody({
                     <ShieldCheck className="h-4 w-4 text-[#F0B323]" />
                     <div>
                       <h3 className="text-sm font-extrabold">
-                        Pillar 4: Finance Couple Audit &amp; Diocesan Collation
+                        Pillar 4: Finance Couple Stewardship Review
                       </h3>
                       <p className="text-[11px] text-white/75">
-                        Verify retreat house official receipts, post-dated checks, and excess/deficit
-                        settlement before locking into the Diocesan Collation Ledger.
+                        Confirm retreat house receipts, post-dated checks, and settlement details
+                        before recording in the Diocesan Stewardship Ledger.
                       </p>
                     </div>
                   </div>
@@ -1685,7 +1685,7 @@ function WeekendFinancialReportModalBody({
                   {draft.auditedAt && (
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
                       <span>
-                        <strong>Last Audit Action:</strong> {draft.financeAuditedByName || 'Finance Couple'}{' '}
+                        <strong>Last Stewardship Review:</strong> {draft.financeAuditedByName || 'Finance Couple'}{' '}
                         ({formatDateTime(draft.auditedAt)})
                       </span>
                       <span
@@ -1698,14 +1698,14 @@ function WeekendFinancialReportModalBody({
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Finance Couple Audit Remarks / Receipt Verification Notes
+                      Finance Couple Notes &amp; Receipt Verification
                     </label>
                     <textarea
                       rows={3}
                       value={auditNotes}
                       disabled={!perms.canAuditFinance}
                       onChange={(e) => setAuditNotes(e.target.value)}
-                      placeholder="Document retreat house OR numbers, deposit reference, or revision items for the Weekend Admin Couple..."
+                      placeholder="Record retreat house OR numbers, deposit reference, or helpful notes for the Weekend Admin Couple..."
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-[#00A3AD] focus:outline-none disabled:bg-slate-50"
                     />
                   </div>
@@ -1726,13 +1726,13 @@ function WeekendFinancialReportModalBody({
                         className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 shadow-sm transition"
                       >
                         <ShieldCheck className="h-3.5 w-3.5" />
-                        Approve Audit &amp; Include in Collation
+                        Confirm &amp; Record in Diocesan Ledger
                       </button>
                     </div>
                   ) : (
                     <p className="text-[11px] text-slate-500">
-                      Audit approval and revision controls are reserved exclusively for the Finance
-                      Couple (Pillar 4: Structure) and ZET.
+                      Stewardship review and confirmation are entrusted to our Finance Couple
+                      (Pillar 4: Structure) and ZET.
                     </p>
                   )}
                 </div>

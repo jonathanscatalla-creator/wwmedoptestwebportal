@@ -1,11 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Calendar,
   Check,
   CheckCircle2,
   Coins,
+  Compass,
   Edit3,
   MapPin,
   Plus,
@@ -481,14 +483,24 @@ export function WeekendDetailModal({
               className="h-8 border border-[#00A3AD]/35 bg-[#00A3AD]/10 text-[#007a82] hover:bg-[#00A3AD]/20"
             />
             {financialPerms.canViewReport && !isEditing && (
-              <button
-                type="button"
-                onClick={() => setFinancialModalOpen(true)}
-                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#CB333B]/35 bg-[#CB333B]/10 px-2.5 text-xs font-bold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
-              >
-                <Coins className="h-3.5 w-3.5" />
-                Financial Report
-              </button>
+              <>
+                <Link
+                  href={`/weekend/${weekend.id}/staging`}
+                  onClick={onClose}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#53565A]/30 bg-[#53565A]/10 px-2.5 text-xs font-bold text-[#53565A] hover:bg-[#53565A] hover:text-white transition-colors"
+                >
+                  <Compass className="h-3.5 w-3.5 text-[#CB333B]" />
+                  Weekend Prep
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setFinancialModalOpen(true)}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#CB333B]/35 bg-[#CB333B]/10 px-2.5 text-xs font-bold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
+                >
+                  <Coins className="h-3.5 w-3.5" />
+                  Financial Report
+                </button>
+              </>
             )}
             {canEdit && !isEditing && (
               <>

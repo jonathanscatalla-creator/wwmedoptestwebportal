@@ -89,10 +89,10 @@ export default function PillarWorkspacePage() {
               <ShieldAlert className="h-6 w-6" />
             </div>
             <h1 className="font-heading text-xl font-semibold text-[#53565A]">
-              Pillar Hub Restricted to Board Pillars
+              Pillar Ministry Space — Board Pillars
             </h1>
             <p className="text-sm text-[#53565A]/80">
-              This hub is for assigned WWME DOP Pillar Couples and the Zone Ecclesial Team.
+              This ministry space is for assigned WWME DOP Pillar Couples and the Zone Ecclesial Team.
             </p>
             <div className="pt-2">
               <Link href={getDefaultRouteForRole(role)}>
@@ -146,13 +146,13 @@ export default function PillarWorkspacePage() {
               icon={<ClipboardList className="h-3.5 w-3.5 text-[#CB333B]" />}
               target={{
                 kind: 'info',
-                category: 'pillar hub',
+                category: 'pillar ministry',
                 title: ROLE_METADATA[role].label,
                 subtitle: moduleInfo.title,
                 summary: moduleInfo.description,
               }}
             >
-              {ROLE_METADATA[role].label} • Pillar Hub
+              {ROLE_METADATA[role].label} • Pillar Ministry
             </EntityTagButton>
             <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
               {moduleInfo.title}

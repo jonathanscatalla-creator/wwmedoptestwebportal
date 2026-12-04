@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardList,
+  Compass,
   Edit3,
   HandHeart,
   Heart,
@@ -373,13 +374,22 @@ export default function PresentingTeamPortalPage() {
                           </span>
                         </p>
                       </div>
-                      <EntityTagButton
-                        variant="yellow"
-                        icon={<CalendarClock className="h-3 w-3 text-[#CB333B]" />}
-                        target={{ kind: 'weekend', weekendId: w.id }}
-                      >
-                        {daysLeft}d away
-                      </EntityTagButton>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <EntityTagButton
+                          variant="yellow"
+                          icon={<CalendarClock className="h-3 w-3 text-[#CB333B]" />}
+                          target={{ kind: 'weekend', weekendId: w.id }}
+                        >
+                          {daysLeft}d away
+                        </EntityTagButton>
+                        <Link
+                          href={`/weekend/${w.id}/staging`}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#53565A] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#CB333B] transition-colors"
+                        >
+                          <Compass className="h-3 w-3 text-[#F0B323]" />
+                          Weekend Prep
+                        </Link>
+                      </div>
                     </div>
 
                     {/* Minimalist Presenting Team Tag Strip */}

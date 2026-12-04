@@ -37,16 +37,16 @@ export default function PreTeamFormationGatekeeperPage() {
           </Link>
           <div>
             <h1 className="font-heading text-xl font-semibold text-[#53565A]">
-              Pre-Team Formation Gatekeeper (Kick-Offs 1 &amp; 2 ➔ NET Endorsement)
+              Pre-Team Formation Journey (Kick-Offs 1 &amp; 2 ➔ NET Endorsement)
             </h1>
             <p className="text-xs text-[#53565A]/75">
-              Validate all 4 formation prerequisites before endorsing discerned couples and priests to a National Deeper Weekend.
+              Walk through all 4 formation milestones before endorsing discerned couples and priests to a National Deeper Weekend.
             </p>
           </div>
         </div>
         <Link href="/teams/deeper">
           <Button size="sm" variant="primary">
-            Open National Deeper Hub
+            Open Deeper Weekend
             <ArrowRight className="h-4 w-4 text-[#F0B323]" />
           </Button>
         </Link>
@@ -68,7 +68,7 @@ export default function PreTeamFormationGatekeeperPage() {
               <p>No candidates are attached to a National Deeper Weekend yet.</p>
               <Link href="/teams/deeper">
                 <Button size="sm" variant="teal">
-                  Go to National Deeper Hub to Attach Candidates
+                  Go to Deeper Weekend to Attach Candidates
                 </Button>
               </Link>
             </div>
