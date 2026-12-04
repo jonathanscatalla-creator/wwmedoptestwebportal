@@ -1,5 +1,6 @@
 'use client';
 
+import { Card } from '@/components/ui/primitives';
 import { useEffect, useRef, useState } from 'react';
 import {
   Bell,
@@ -171,7 +172,7 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
 
         <div className="space-y-2.5 text-xs">
           {/* Meeting URL */}
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-white px-3.5 py-2.5">
+          <Card className="flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-white px-3.5 py-2.5">
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-800">
                 Meeting URL (Zoom / Google Meet)
@@ -189,11 +190,11 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
               {copiedKey === 'url' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copiedKey === 'url' ? 'Copied' : 'Copy'}
             </button>
-          </div>
+          </Card>
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {/* Meeting ID */}
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
+            <Card className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/70">
                   Meeting ID
@@ -210,10 +211,10 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
               >
                 {copiedKey === 'id' ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
               </button>
-            </div>
+            </Card>
 
             {/* Passcode */}
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
+            <Card className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/70">
                   Passcode
@@ -230,11 +231,11 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
               >
                 {copiedKey === 'passcode' ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
               </button>
-            </div>
+            </Card>
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <div className="rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
+            <Card className="rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/70 flex items-center gap-1">
                 <Wifi className="h-3 w-3 text-[#00A3AD]" />
                 Designated Tech Host
@@ -242,7 +243,7 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
               <p className="mt-0.5 font-semibold text-[#53565A]">
                 {weekend.techHostCouple || 'Pillar 1 Tech Host Couple TBA'}
               </p>
-            </div>
+            </Card>
 
             <div className="rounded-xl border border-amber-200 bg-amber-50/50 px-3.5 py-2.5">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-900 flex items-center gap-1">
@@ -301,7 +302,7 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
         </div>
 
         {/* Countdown Display */}
-        <div className="rounded-2xl border border-gray-200 bg-white px-4 py-4 text-center">
+        <Card className="rounded-2xl border border-gray-200 bg-white px-4 py-4 text-center">
           <p className="text-[11px] font-semibold uppercase tracking-widest text-[#CB333B]">
             {phase === 'writing'
               ? 'Phase 1: Silent Love Letter Writing (Cameras Off)'
@@ -336,7 +337,7 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
               Reset
             </button>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

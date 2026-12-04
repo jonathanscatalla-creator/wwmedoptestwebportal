@@ -83,7 +83,7 @@ export function ReportSpousalPassingModal({
         className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#D8B4FE] bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-purple-100 bg-[#F3E8FF]/60 px-5 py-4">
+        <div className="sticky top-0 z-10 bg-white flex items-start justify-between gap-3 border-b border-purple-100 bg-[#F3E8FF]/60 px-5 py-4">
           <div>
             <span className="inline-flex items-center gap-1 rounded-full border border-[#D8B4FE] bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#6B21A8]">
               🕊️ Once Encountered, Always Family

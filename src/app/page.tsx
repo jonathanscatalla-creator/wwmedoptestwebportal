@@ -89,7 +89,7 @@ export default function BoardOverviewPage() {
   return (
     <div className="space-y-6">
       {/* Warm WWME Hero Header with Subtle Intertwined Rings/Cross/Heart Watermark */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
+      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
         <WwmeWatermark className="absolute -right-6 -top-8 h-56 w-56" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -158,7 +158,7 @@ export default function BoardOverviewPage() {
             )}
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Top KPI Row with Pillar Color Accent Strips — Every Card Pops Up with Live Data */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

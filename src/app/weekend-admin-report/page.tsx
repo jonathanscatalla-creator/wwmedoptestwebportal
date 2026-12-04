@@ -1,5 +1,6 @@
 'use client';
 
+import { Card } from '@/components/ui/primitives';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -320,7 +321,7 @@ function WeekendAdminReportContent() {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
+      <Card className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -528,12 +529,12 @@ function WeekendAdminReportContent() {
             {savedNotice}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* CONCURRENCE, REVISIONS & APPROVAL DESK */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 print:hidden">
         {/* Left: Concurrence of 2 Other Presenting Couples */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+        <Card className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-heading text-sm font-semibold text-[#53565A] flex items-center gap-1.5">
@@ -757,10 +758,10 @@ function WeekendAdminReportContent() {
               ))}
             </div>
           )}
-        </div>
+        </Card>
 
         {/* Right: Final Approval Desk (ZET or Pillar 1 when Admin Team is ZET) */}
-        <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between space-y-4">
+        <Card className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-heading text-sm font-semibold text-[#53565A] flex items-center gap-1.5">
@@ -856,7 +857,7 @@ function WeekendAdminReportContent() {
               </div>
             )}
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* MULTI-FORMAT LEGACY REPORT IMPORTER (Scans/Handwritten, Pictures, PDFs, Spreadsheets, Word Docs) */}
@@ -885,7 +886,7 @@ function WeekendAdminReportContent() {
       />
 
       {/* OFFICIAL REPORT FORM (5 SECTIONS MATCHING GOOGLE DOC TEMPLATE) */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm space-y-6 text-xs">
+      <Card className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm space-y-6 text-xs">
         {/* SECTION 1: SCHEDULE, PRESENTING TEAMS & MODALITY */}
         <div className="space-y-3">
           <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-[#CB333B] border-b border-slate-200 pb-1.5">
@@ -1822,7 +1823,7 @@ function WeekendAdminReportContent() {
             </p>
           </div>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

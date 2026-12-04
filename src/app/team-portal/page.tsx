@@ -368,7 +368,7 @@ export default function PresentingTeamPortalPage() {
                     </div>
 
                     {/* Current Presenting Team on this Weekend */}
-                    <div className="rounded-xl border border-gray-200/80 bg-white p-2.5 text-[11px] space-y-1">
+                    <Card className="rounded-xl border border-gray-200/80 bg-white p-2.5 text-[11px] space-y-1">
                       <p className="font-semibold text-[#53565A]">Current Presenting Team:</p>
                       {wTeams.length === 0 ? (
                         <p className="text-[#53565A]/60">No presenting team assigned yet — slots open!</p>
@@ -388,7 +388,7 @@ export default function PresentingTeamPortalPage() {
                             ))}
                         </ul>
                       )}
-                    </div>
+                    </Card>
 
                     {/* Volunteer / Withdraw Controls */}
                     {myAssignment ? (

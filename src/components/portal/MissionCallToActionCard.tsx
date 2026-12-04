@@ -693,7 +693,7 @@ export function MissionCallToActionCard({
                         {copiedLink ? copy.inviteLinkCopiedCta : copy.copyInviteLinkCta}
                       </button>
                     </div>
-                    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                    <Card className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
                       <img
                         src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(
                           referralUrl
@@ -707,7 +707,7 @@ export function MissionCallToActionCard({
                         </p>
                         <p className="break-all text-[11px] text-slate-400">{referralUrl}</p>
                       </div>
-                    </div>
+                    </Card>
                   </div>
 
                   <div className="space-y-2.5">
@@ -790,7 +790,7 @@ export function MissionCallToActionCard({
             className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div className="sticky top-0 z-10 bg-white flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <div>
                 <h3 className="font-heading text-sm font-semibold text-[#53565A]">
                   Express Availability to Present
@@ -800,7 +800,7 @@ export function MissionCallToActionCard({
                   {availModalWeekend.venueName}
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setAvailModalWeekend(null)}
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
@@ -891,7 +891,7 @@ export function MissionCallToActionCard({
             className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div className="sticky top-0 z-10 bg-white flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <div>
                 <h3 className="font-heading text-sm font-semibold text-[#53565A]">
                   Refer a Couple or Priest to Pillar 1
@@ -900,7 +900,7 @@ export function MissionCallToActionCard({
                   Pillar 1 (The Weekend) will send them a warm pastoral invitation.
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setReferModalOpen(false)}
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"

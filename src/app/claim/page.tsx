@@ -135,7 +135,7 @@ function ClaimEntryContent() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <WwmeWatermark className="absolute -right-6 -top-8 h-48 w-48" />
         <div className="relative space-y-1.5">
           <Badge variant="yellow">
@@ -149,7 +149,7 @@ function ClaimEntryContent() {
             Take ownership of your pre-registered couple or clergy/religious profile to review and keep your contact details, anniversaries, and privacy preferences up to date.
           </p>
         </div>
-      </div>
+      </Card>
 
       {/* Stepper */}
       <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-center text-[11px] sm:text-xs">

@@ -274,11 +274,11 @@ export function EventPhotoGallery({
             className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div className="sticky top-0 z-10 bg-white flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <h3 className="font-heading text-sm font-semibold text-[#53565A]">
                 Upload Event Photo (Members-Only)
               </h3>
-              <button
+              <button aria-label="Close"
                 type="button"
                 disabled={uploading}
                 onClick={() => setUploadOpen(false)}
@@ -478,7 +478,7 @@ export function EventPhotoGallery({
                     </button>
                   </>
                 )}
-                <button
+                <button aria-label="Close"
                   type="button"
                   onClick={() => {
                     setSelectedPhoto(null);

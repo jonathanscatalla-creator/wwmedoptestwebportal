@@ -147,7 +147,7 @@ export default function DocumentLibraryPage() {
   return (
     <div className="space-y-6">
       {/* Branded Library Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
+      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
         <WwmeWatermark className="absolute -right-6 -top-8 h-56 w-56" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -170,7 +170,7 @@ export default function DocumentLibraryPage() {
             </Button>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Segmented Dual Navigation Tabs */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

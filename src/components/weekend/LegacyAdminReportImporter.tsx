@@ -310,14 +310,14 @@ export function LegacyAdminReportImporter({
             className="w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
+            <div className="sticky top-0 z-10 bg-white flex items-center justify-between border-b border-slate-200 px-5 py-3">
               <div>
                 <p className="text-xs font-bold text-[#53565A]">{previewAttachment.fileName}</p>
                 <p className="text-[11px] text-slate-500">
                   Scanned Paper / Handwritten Legacy Report Preview
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setPreviewAttachment(null)}
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"

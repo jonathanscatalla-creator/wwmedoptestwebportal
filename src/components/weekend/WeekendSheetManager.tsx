@@ -438,7 +438,7 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                   ? 'Create New Weekend (Synced to Weekends Tab)'
                   : `Edit ${weekendCode} — Details, Presenting Team & Roster`}
               </h3>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setModalMode(null)}
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"

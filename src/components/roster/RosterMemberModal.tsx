@@ -284,7 +284,7 @@ export function RosterMemberModal({
         className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="sticky top-0 z-10 bg-white flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
             <h3 className="font-heading text-sm font-semibold text-[#53565A]">
               {editingProfile ? `Edit ${editingProfile.displayName}` : 'Add Member to Community Roster'}
@@ -295,7 +295,7 @@ export function RosterMemberModal({
                 : 'Changes save immediately and sync to the WWME DOP Master Directory.'}
             </p>
           </div>
-          <button
+          <button aria-label="Close"
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
@@ -591,7 +591,7 @@ export function RosterMemberModal({
                         className="inline-flex items-center gap-1 rounded-full border border-[#00A3AD]/40 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#006b73]"
                       >
                         {wkLabel} ({roleLabel})
-                        <button
+                        <button aria-label="Close"
                           type="button"
                           onClick={() => updateTeamAssignment(t.weekendId, t.roleType, '', '')}
                           className="ml-0.5 text-slate-400 hover:text-[#CB333B]"

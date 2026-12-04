@@ -141,7 +141,7 @@ export function ZoneBoardDashboardView() {
   return (
     <div className="space-y-6">
       {/* ZET Executive Header */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
+      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
         <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-2">
@@ -201,7 +201,7 @@ export function ZoneBoardDashboardView() {
             </Link>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Feedback Banner after dispatching or resending an invitation */}
       {feedbackBanner && (
@@ -220,7 +220,7 @@ export function ZoneBoardDashboardView() {
             </button>
           </div>
           {feedbackBanner.acceptUrl && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2">
+            <Card className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2">
               <span className="truncate font-mono text-[11px] text-[#00777F] flex-1">
                 {feedbackBanner.acceptUrl}
               </span>
@@ -239,7 +239,7 @@ export function ZoneBoardDashboardView() {
                 <ExternalLink className="h-3 w-3" />
                 Open Invite Page
               </Link>
-            </div>
+            </Card>
           )}
         </div>
       )}

@@ -389,3 +389,21 @@ html[data-device="foldable-unfolded"] .grid[class*="grid-cols-4"]:not([class*="g
 ::-webkit-scrollbar-thumb:hover {
   background: #9CA3AF;
 }
+
+/* Pop-up close (×) buttons: large, senior-friendly tap target pinned top-right. */
+.fixed.inset-0 button[aria-label^="Close" i],
+[role="dialog"] button[aria-label^="Close" i] {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: auto;
+  border-radius: 9999px;
+}
+.fixed.inset-0 button[aria-label^="Close" i] > svg,
+[role="dialog"] button[aria-label^="Close" i] > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}

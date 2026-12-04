@@ -105,7 +105,7 @@ export default function WeekendSchedulerPage() {
   return (
     <div className="space-y-6">
       {/* Super Admin Header */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
+      <Card className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -155,10 +155,10 @@ export default function WeekendSchedulerPage() {
             {savedBanner}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Filters Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-2xs">
+      <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-2xs">
         <div className="flex flex-wrap items-center gap-1.5">
           {(['all', 'active', 'planning', 'completed'] as const).map((st) => (
             <button
@@ -193,7 +193,7 @@ export default function WeekendSchedulerPage() {
             ))}
           </Select>
         </div>
-      </div>
+      </Card>
 
       {/* Master Scheduled Weekends List */}
       <Card accentStrip="red">

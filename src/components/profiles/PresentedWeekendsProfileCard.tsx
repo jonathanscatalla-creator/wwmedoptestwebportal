@@ -488,7 +488,7 @@ export function PresentedWeekendsProfileCard() {
 
               {/* Archive Match Confirmation Prompt with Live Set Mismatch Check */}
               {archiveMatches.length > 0 && !creatingNewWeekend && (
-                <div className="rounded-xl border border-[#00A3AD]/40 bg-white p-3.5 space-y-2.5">
+                <Card className="rounded-xl border border-[#00A3AD]/40 bg-white p-3.5 space-y-2.5">
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-[#007a82]">
                     <Sparkles className="h-4 w-4 shrink-0 text-[#F0B323]" />
                     We found matching Weekend(s) in the WWME DOP archive — is one of these the Weekend you would like to be associated with as a Presenting Team?
@@ -547,7 +547,7 @@ export function PresentedWeekendsProfileCard() {
                   >
                     Not listed above? Enter a Weekend not yet in the archive →
                   </button>
-                </div>
+                </Card>
               )}
 
               {/* New Historical Weekend Form */}

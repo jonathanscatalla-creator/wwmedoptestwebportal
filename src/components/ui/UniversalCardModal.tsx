@@ -68,10 +68,11 @@ export function UniversalCardModal({
   }, [open, modalType, entityId]);
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root modal={false} open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity" />
+        <div data-modal-overlay="true" aria-hidden="true" onClick={() => onOpenChange(false)} className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity" />
         <Dialog.Content
+ onInteractOutside={(e) => e.preventDefault()}
           data-universal-modal="true"
           className={cn(
             'fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2',

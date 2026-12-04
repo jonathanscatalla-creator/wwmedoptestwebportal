@@ -523,7 +523,7 @@ export default function WeekendLifecyclePage() {
   return (
     <div className="space-y-5">
       {/* Structured 2-Tier Pillar 1 Header */}
-      <div className="rounded-2xl border border-gray-200/80 bg-white p-4 sm:p-5 shadow-2xs space-y-4">
+      <Card className="rounded-2xl border border-gray-200/80 bg-white p-4 sm:p-5 shadow-2xs space-y-4">
         {/* Tier 1: Title, Status Badges, Weekend Switcher & Primary CTA */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 space-y-1">
@@ -634,7 +634,7 @@ export default function WeekendLifecyclePage() {
             </div>
           )}
         </div>
-      </div>
+      </Card>
 
       <AddPastWeekendModal
         open={showAddPastWeekend}

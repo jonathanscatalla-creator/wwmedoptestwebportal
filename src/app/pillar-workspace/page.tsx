@@ -137,7 +137,7 @@ export default function PillarWorkspacePage() {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
+      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
         <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -165,7 +165,7 @@ export default function PillarWorkspacePage() {
             )}
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Main 2-Column Layout */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">

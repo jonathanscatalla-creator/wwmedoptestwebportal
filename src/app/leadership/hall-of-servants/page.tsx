@@ -1,5 +1,6 @@
 'use client';
 
+import { Card } from '@/components/ui/primitives';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
@@ -184,7 +185,7 @@ export default function HallOfServantsPage() {
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs flex flex-col gap-2.5 lg:flex-row lg:items-center">
+      <Card className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs flex flex-col gap-2.5 lg:flex-row lg:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -229,11 +230,11 @@ export default function HallOfServantsPage() {
             <option value="alumnus">Completed / Past Mandates</option>
           </select>
         </div>
-      </div>
+      </Card>
 
       {/* Chronological Commemorative Cards */}
       {filteredMandates.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+        <Card className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <Award className="mx-auto h-10 w-10 text-slate-300 mb-2" />
           <p className="text-sm font-semibold text-[#53565A]">
             No leadership mandates match this filter yet.
@@ -241,7 +242,7 @@ export default function HallOfServantsPage() {
           <p className="mt-1 text-xs text-slate-500">
             Try clearing a filter or record a historical leader or pioneer mandate.
           </p>
-        </div>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filteredMandates.map((m) => {
@@ -366,7 +367,7 @@ export default function HallOfServantsPage() {
       )}
 
       {/* Footer Cross-Link */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+      <Card className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
         <span className="inline-flex items-center gap-1.5">
           <Users className="h-4 w-4 text-[#00A3AD]" />
           Need to tag an active couple or priest from the Community Directory?
@@ -377,7 +378,7 @@ export default function HallOfServantsPage() {
         >
           Open Member Directory (/roster) →
         </Link>
-      </div>
+      </Card>
 
       {/* Add / Edit Historical Leader Modal */}
       <EcclesialMandateModal

@@ -189,7 +189,7 @@ export default function PreWeekendOrchestratorPage() {
       </div>
 
       {/* A. Pre-Weekend Command Header & T-Minus Countdown Banner */}
-      <div className="rounded-2xl border border-[#CB333B]/20 bg-white p-5 shadow-sm sm:p-6">
+      <Card className="rounded-2xl border border-[#CB333B]/20 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -287,7 +287,7 @@ export default function PreWeekendOrchestratorPage() {
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Add Task Inline Form */}
       {showAddTask && canEdit && (

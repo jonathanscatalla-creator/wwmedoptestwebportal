@@ -439,7 +439,7 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-xl border border-gray-200/70 bg-white p-2.5 text-[11px]">
+                <Card className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-xl border border-gray-200/70 bg-white p-2.5 text-[11px]">
                   <p>
                     <span className="text-[#53565A]/65">Workshopper:</span>{' '}
                     <strong className="text-[#53565A]">{rec.workshopperCouple}</strong>
@@ -448,7 +448,7 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
                     <span className="text-[#53565A]/65">Observing Admin:</span>{' '}
                     <strong className="text-[#007a82]">{rec.observingAdminCouple}</strong>
                   </p>
-                </div>
+                </Card>
 
                 {rec.affirmationNotes && (
                   <p className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF7] px-3 py-2 text-xs italic text-[#53565A]/90">

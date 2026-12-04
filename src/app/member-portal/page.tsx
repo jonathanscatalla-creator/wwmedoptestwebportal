@@ -199,9 +199,9 @@ export default function CommunityHomePage() {
                     : 'Name (e.g., Fr. Edgar or Sr. Grace)'
                 }
               />
-              <div className="rounded-xl border border-gray-200 bg-white p-3 text-xs leading-relaxed text-[#53565A]/85 break-words">
+              <Card className="rounded-xl border border-gray-200 bg-white p-3 text-xs leading-relaxed text-[#53565A]/85 break-words">
                 {inviteMessage}
-              </div>
+              </Card>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="primary" onClick={handleCopyInvite}>
                   {copiedInvite ? (

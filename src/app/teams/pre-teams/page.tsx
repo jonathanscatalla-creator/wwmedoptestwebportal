@@ -105,7 +105,7 @@ export default function PreTeamFormationGatekeeperPage() {
                     </Badge>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-gray-200 bg-white p-3">
+                  <Card className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-gray-200 bg-white p-3">
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
@@ -158,7 +158,7 @@ export default function PreTeamFormationGatekeeperPage() {
                       />
                       Zone Ecclesial Team (ZET) Formal Endorsement
                     </label>
-                  </div>
+                  </Card>
 
                   {canManage && !done && (
                     <div className="flex justify-end">

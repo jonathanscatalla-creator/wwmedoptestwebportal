@@ -1,5 +1,6 @@
 'use client';
 
+import { Card } from '@/components/ui/primitives';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
@@ -726,7 +727,7 @@ Please confirm your attendance here: ${rsvpLink}`;
         </div>
 
         {rsvps.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center">
+          <Card className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center">
             <p className="text-xs text-slate-600">
               No community RSVPs logged yet for {weekendCode}&apos;s Sunday afternoon program.
             </p>
@@ -738,9 +739,9 @@ Please confirm your attendance here: ${rsvpLink}`;
               <Plus className="w-3.5 h-3.5" />
               Be the First to RSVP
             </button>
-          </div>
+          </Card>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <Card className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600">
@@ -827,7 +828,7 @@ Please confirm your attendance here: ${rsvpLink}`;
                 ))}
               </tbody>
             </table>
-          </div>
+          </Card>
         )}
       </div>
 
@@ -835,7 +836,7 @@ Please confirm your attendance here: ${rsvpLink}`;
       {editMode && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="sticky top-0 z-10 bg-white px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">
                   {editMode === 'enrichment'
@@ -846,7 +847,7 @@ Please confirm your attendance here: ${rsvpLink}`;
                   Changes automatically sync to the Master Scheduler (`/scheduler`).
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setEditMode(null)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
@@ -1081,7 +1082,7 @@ Please confirm your attendance here: ${rsvpLink}`;
       {showRsvpModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="sticky top-0 z-10 bg-white px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">
                   Sunday Afternoon Community RSVP — {weekendCode}
@@ -1091,7 +1092,7 @@ Please confirm your attendance here: ${rsvpLink}`;
                   prayer couples.
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setShowRsvpModal(false)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
@@ -1294,8 +1295,8 @@ Please confirm your attendance here: ${rsvpLink}`;
       {/* Messenger / Viber Broadcast Generator Modal */}
       {showBroadcastModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <Card className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 z-10 bg-white px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
                   <Megaphone className="w-4 h-4 text-[#CB333B]" />
@@ -1306,7 +1307,7 @@ Please confirm your attendance here: ${rsvpLink}`;
                   chats.
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setShowBroadcastModal(false)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
@@ -1346,7 +1347,7 @@ Please confirm your attendance here: ${rsvpLink}`;
                 </button>
               </div>
             </div>
-          </div>
+          </Card>
         </div>
       )}
     </section>

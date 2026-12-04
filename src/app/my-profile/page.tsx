@@ -323,7 +323,7 @@ export default function MyProfileSelfServicePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Warm Welcome Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
+      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
         <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -394,7 +394,7 @@ export default function MyProfileSelfServicePage() {
             </div>
           )}
         </div>
-      </div>
+      </Card>
 
       {savedBanner && (
         <div
@@ -455,28 +455,28 @@ export default function MyProfileSelfServicePage() {
                 </p>
               </button>
             ) : (
-              <div className="rounded-xl border border-gray-200/70 bg-white p-3">
+              <Card className="rounded-xl border border-gray-200/70 bg-white p-3">
                 <span className="text-[#53565A]/70">Original Weekend</span>
                 <p className="mt-0.5 text-sm font-semibold text-[#53565A]">
                   {activeProfile.weekendDate
                     ? formatWeekendName(activeProfile.weekendDate)
                     : 'Recorded by Secretariat'}
                 </p>
-              </div>
+              </Card>
             );
           })()}
-          <div className="rounded-xl border border-gray-200/70 bg-white p-3">
+          <Card className="rounded-xl border border-gray-200/70 bg-white p-3">
             <span className="text-[#53565A]/70">Weekend Date</span>
             <p className="mt-0.5 text-sm font-semibold text-[#53565A]">
               {activeProfile.weekendDate || 'Recorded by Secretariat'}
             </p>
-          </div>
-          <div className="rounded-xl border border-gray-200/70 bg-white p-3">
+          </Card>
+          <Card className="rounded-xl border border-gray-200/70 bg-white p-3">
             <span className="text-[#53565A]/70">Official Member Status</span>
             <p className="mt-0.5 text-sm font-semibold text-[#00A3AD]">
               {MEMBER_STATUS_LABELS[activeProfile.memberStatus]}
             </p>
-          </div>
+          </Card>
         </CardContent>
       </Card>
 

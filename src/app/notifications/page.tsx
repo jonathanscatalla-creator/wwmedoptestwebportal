@@ -32,7 +32,7 @@ export default function BoardNotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <WwmeWatermark className="absolute -right-6 -top-8 h-48 w-48" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -58,7 +58,7 @@ export default function BoardNotificationsPage() {
             </Button>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Tailorable Multi-Channel Preferences Card */}
       <BoardNotificationSettingsCard />

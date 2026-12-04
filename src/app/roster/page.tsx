@@ -217,7 +217,7 @@ function MemberRosterVerificationContent() {
 
   return (
     <div className="space-y-6">
-      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
+      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
         <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -271,7 +271,7 @@ function MemberRosterVerificationContent() {
             </Link>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* ZET Edit Approval Confirmation Banner */}
       {approvalBanner && (

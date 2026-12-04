@@ -1,5 +1,6 @@
 'use client';
 
+import { Card } from '@/components/ui/primitives';
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, MapPin, ShieldCheck, Video } from 'lucide-react';
@@ -422,7 +423,7 @@ export default function BookWeekendPublicPage() {
 
     return (
       <div className="mx-auto max-w-lg px-4 py-12 sm:py-16">
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center space-y-5">
+        <Card className="rounded-2xl border border-gray-200 bg-white p-8 text-center space-y-5">
           <CheckCircle2 className="mx-auto h-10 w-10 text-[#00A3AD]" />
           <div className="space-y-1.5">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-[#CB333B]">
@@ -461,7 +462,7 @@ export default function BookWeekendPublicPage() {
               Return Home
             </Link>
           </div>
-        </div>
+        </Card>
       </div>
     );
   }

@@ -185,7 +185,7 @@ export function PresentingAffirmationCard() {
           </div>
 
           {/* Cumulative Witness Counter */}
-          <div className="rounded-2xl border border-[#F0B323]/50 bg-white/90 px-4 py-3 text-xs text-[#53565A] shadow-2xs max-w-md">
+          <Card className="rounded-2xl border border-[#F0B323]/50 bg-white/90 px-4 py-3 text-xs text-[#53565A] shadow-2xs max-w-md">
             <p className="flex items-start gap-2 leading-relaxed">
               <Heart className="mt-0.5 h-4 w-4 shrink-0 text-[#CB333B]" />
               <span>
@@ -197,7 +197,7 @@ export function PresentingAffirmationCard() {
                 <strong className="text-[#7A5800]">{witnessStats.companionedPriests} priests</strong>!
               </span>
             </p>
-          </div>
+          </Card>
         </div>
 
         {/* Rookie Presentation Milestone Badges — Live Clickable Weekends */}

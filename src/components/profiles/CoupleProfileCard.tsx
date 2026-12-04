@@ -140,7 +140,7 @@ export function CoupleProfileCard({
         </div>
 
         {/* Shared Parish, Vicariate, Batch, Love Circle & Privacy-Masked Health */}
-        <div className="space-y-1.5 rounded-xl border border-gray-100 bg-white px-3.5 py-2.5 text-xs text-[#53565A]/85">
+        <Card className="space-y-1.5 rounded-xl border border-gray-100 bg-white px-3.5 py-2.5 text-xs text-[#53565A]/85">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-1 font-medium text-[#53565A]">
               <Home className="h-3.5 w-3.5 text-[#CB333B]" />
@@ -185,7 +185,7 @@ export function CoupleProfileCard({
               )}
             </div>
           ) : null}
-        </div>
+        </Card>
       </div>
 
       {/* Footer Bar: Claim Status & Actions */}
