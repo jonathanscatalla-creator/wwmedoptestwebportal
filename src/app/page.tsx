@@ -187,8 +187,8 @@ export default function BoardOverviewPage() {
                         </p>
                         <p className="text-[11px] text-slate-500">{c.homeParish}</p>
                       </div>
-                      <Badge variant={c.paymentStatus === 'paid' ? 'emerald' : 'amber'}>
-                        {c.paymentStatus}
+                      <Badge variant={c.regFeeStatus === 'paid' ? 'emerald' : 'amber'}>
+                        {c.regFeeStatus}
                       </Badge>
                     </div>
                   ))}
@@ -230,7 +230,7 @@ export default function BoardOverviewPage() {
                           Day {item.dayNumber} • {item.scheduledTime} • Dialogue {item.dialogueMinutes}m
                         </p>
                       </div>
-                      <Badge variant={item.status === 'completed' ? 'emerald' : 'yellow'}>
+                      <Badge variant={item.status === 'done' ? 'emerald' : 'yellow'}>
                         {item.status.replace('_', ' ')}
                       </Badge>
                     </div>
