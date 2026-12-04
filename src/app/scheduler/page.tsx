@@ -239,7 +239,10 @@ export default function SchedulerPage() {
     setSelectedEventId(ev.id);
   };
 
-  const selectedEvent = events.find((e) => e.id === selectedEventId) ?? null;
+  const selectedEvent = allEvents.find((e) => e.id === selectedEventId) ?? null;
+  const isSelectedEventPersisted = selectedEvent
+    ? events.some((e) => e.id === selectedEvent.id)
+    : false;
   const isSelectedEventPast = selectedEvent
     ? parseISO(selectedEvent.endDatetime || selectedEvent.startDatetime).getTime() < Date.now()
     : false;
@@ -799,7 +802,7 @@ export default function SchedulerPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="event-drawer-title"
-          className="fixed inset-0 z-50 flex items-end justify-end bg-slate-900/45 backdrop-blur-xs sm:items-stretch"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-5"
           onClick={() => {
             setSelectedEventId(null);
             setIsEditingEvent(false);
@@ -807,10 +810,10 @@ export default function SchedulerPage() {
           }}
         >
           <div
-            className="flex max-h-[90dvh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl safe-pb sm:max-h-full sm:max-w-lg sm:rounded-none sm:rounded-l-3xl"
+            className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl safe-pb"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Drawer Header */}
+            {/* Modal Header */}
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-gray-100 bg-white px-4 py-4 sm:px-6 sm:py-5">
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -830,7 +833,7 @@ export default function SchedulerPage() {
                 </h2>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                {canEdit && !isEditingEvent && (
+                {canEdit && isSelectedEventPersisted && !isEditingEvent && (
                   <>
                     <button
                       type="button"

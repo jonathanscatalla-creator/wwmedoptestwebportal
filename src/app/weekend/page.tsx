@@ -164,6 +164,7 @@ export default function WeekendLifecyclePage() {
   const [weekendYearFilter, setWeekendYearFilter] = useState<string>('all');
   const [visibleWeekendCount, setVisibleWeekendCount] = useState(6);
   const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
+  const [tasksModalOpen, setTasksModalOpen] = useState(false);
 
   useEffect(() => {
     setVisibleWeekendCount(6);
@@ -640,8 +641,20 @@ export default function WeekendLifecyclePage() {
         onClose={() => setShowAddPastWeekend(false)}
       />
 
-      {/* TOP PRIORITY TASKS FOR UPCOMING WEEKEND (Immediately visible above the fold) */}
-      <Card accentStrip="red">
+      {/* TOP PRIORITY TASKS FOR UPCOMING WEEKEND (Immediately visible above the fold — click anywhere to pop up) */}
+      <Card
+        accentStrip="red"
+        role="button"
+        tabIndex={0}
+        onClick={() => setTasksModalOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setTasksModalOpen(true);
+          }
+        }}
+        className="cursor-pointer transition-shadow hover:shadow-md"
+      >
         <CardHeader className="py-3.5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
@@ -650,10 +663,13 @@ export default function WeekendLifecyclePage() {
                 Top Tasks for {activeTitleName} Weekend
               </CardTitle>
               <CardDescription>
-                {openWeekendTasksCount} open priority {openWeekendTasksCount === 1 ? 'task' : 'tasks'} • {completedWeekendTasksCount} of {weekendTasks.length} completed • Click any task to mark done
+                {openWeekendTasksCount} open priority {openWeekendTasksCount === 1 ? 'task' : 'tasks'} • {completedWeekendTasksCount} of {weekendTasks.length} completed
               </CardDescription>
             </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div
+              className="flex flex-wrap items-center gap-2 shrink-0"
+              onClick={(e) => e.stopPropagation()}
+            >
               <Button variant="outline" size="sm" onClick={handleExportNametagsCSV}>
                 <Download className="h-3.5 w-3.5" />
                 Nametag CSV
@@ -679,6 +695,7 @@ export default function WeekendLifecyclePage() {
               No pre-weekend tasks logged for this Weekend yet. Open the{' '}
               <Link
                 href={`/weekends/${activeWeekend.id}/pre-weekend`}
+                onClick={(e) => e.stopPropagation()}
                 className="font-semibold text-[#CB333B] hover:underline"
               >
                 7-Track Pre-Weekend Preparation Board
@@ -711,13 +728,16 @@ export default function WeekendLifecyclePage() {
                   <button
                     key={task.id}
                     type="button"
-                    disabled={!canEdit}
-                    onClick={() =>
-                      updatePreWeekendTaskStatus(task.id, isDone ? 'pending' : 'completed')
-                    }
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (canEdit) {
+                        updatePreWeekendTaskStatus(task.id, isDone ? 'pending' : 'completed');
+                      } else {
+                        setTasksModalOpen(true);
+                      }
+                    }}
                     className={cn(
-                      'flex w-full items-start gap-2.5 rounded-xl border p-3 text-left transition-colors',
-                      canEdit ? 'cursor-pointer' : 'cursor-default',
+                      'flex w-full cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-left transition-colors',
                       isDone
                         ? 'border-emerald-200/70 bg-emerald-50/40'
                         : task.urgency === 'overdue' || task.urgency === 'critical'
@@ -761,6 +781,145 @@ export default function WeekendLifecyclePage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Full-Screen Pre-Weekend Tasks Pop-Up Modal */}
+      {tasksModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Top Tasks for ${activeTitleName} Weekend`}
+          onClick={() => setTasksModalOpen(false)}
+        >
+          <div
+            className="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-[#FFFDF7] to-white px-5 py-4">
+              <div className="min-w-0">
+                <h2 className="font-heading text-lg sm:text-xl font-semibold text-[#53565A] flex items-center gap-2">
+                  <ClipboardCheck className="h-5 w-5 text-[#CB333B] shrink-0" />
+                  <span>Top Tasks for {activeTitleName} Weekend</span>
+                </h2>
+                <p className="mt-0.5 text-xs sm:text-sm text-[#53565A]/80">
+                  {openWeekendTasksCount} open • {completedWeekendTasksCount} of {weekendTasks.length} completed
+                  {canEdit ? ' • Tap any task to mark complete or reopen' : ' • Read-only view'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTasksModalOpen(false)}
+                aria-label="Close"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-[#CB333B]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="outline" size="sm" onClick={handleExportNametagsCSV}>
+                    <Download className="h-3.5 w-3.5" />
+                    Nametag CSV
+                  </Button>
+                  {modeMeta.requiresLodging && (
+                    <Button variant="outline" size="sm" onClick={handleExportRoomingCSV}>
+                      <Hotel className="h-3.5 w-3.5" />
+                      Rooming List
+                    </Button>
+                  )}
+                </div>
+                <Link
+                  href={`/weekends/${activeWeekend.id}/pre-weekend`}
+                  className="inline-flex h-9 items-center gap-1 rounded-full bg-[#CB333B] px-3.5 text-xs font-semibold text-white hover:bg-[#B02A31] transition-colors"
+                >
+                  Open Full 7-Track Board <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+
+              {weekendTasks.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-200 bg-[#FAFAF8] p-6 text-center text-sm text-[#53565A]/75">
+                  No pre-weekend tasks logged for this Weekend yet.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {weekendTasks.map((task) => {
+                    const isDone = task.status === 'completed';
+                    const urgencyVariant = isDone
+                      ? 'emerald'
+                      : task.urgency === 'overdue' || task.urgency === 'critical'
+                        ? 'crimson'
+                        : task.urgency === 'warning'
+                          ? 'yellow'
+                          : 'teal';
+                    const urgencyLabel = isDone
+                      ? 'Completed'
+                      : task.urgency === 'overdue'
+                        ? 'Overdue'
+                        : task.urgency === 'critical'
+                          ? 'Critical'
+                          : task.urgency === 'warning'
+                            ? 'Due Soon'
+                            : 'On Track';
+
+                    return (
+                      <button
+                        key={task.id}
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() =>
+                          canEdit &&
+                          updatePreWeekendTaskStatus(task.id, isDone ? 'pending' : 'completed')
+                        }
+                        className={cn(
+                          'flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition-colors',
+                          canEdit ? 'cursor-pointer' : 'cursor-default',
+                          isDone
+                            ? 'border-emerald-200/70 bg-emerald-50/40'
+                            : task.urgency === 'overdue' || task.urgency === 'critical'
+                              ? 'border-[#CB333B]/30 bg-red-50/30 hover:bg-red-50/60'
+                              : 'border-slate-200 bg-[#FAFAF8] hover:border-[#CB333B]/35 hover:bg-white'
+                        )}
+                      >
+                        {isDone ? (
+                          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                        ) : (
+                          <Circle className="mt-0.5 h-5 w-5 shrink-0 text-[#CB333B]/70" />
+                        )}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p
+                              className={cn(
+                                'text-sm font-semibold',
+                                isDone ? 'text-[#53565A]/60 line-through' : 'text-[#53565A]'
+                              )}
+                            >
+                              {task.title}
+                            </p>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <Badge variant="slate" className="text-[10px]">
+                                T-{task.targetTMinusDays}d
+                              </Badge>
+                              <Badge variant={urgencyVariant} className="text-[10px]">
+                                {urgencyLabel}
+                              </Badge>
+                            </div>
+                          </div>
+                          <p className="text-xs text-[#53565A]/80">
+                            Assigned: <strong className="text-[#53565A]">{task.assignedCoupleName}</strong>
+                            {task.nonPillarRole ? ` (${task.nonPillarRole})` : ''}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Past Weekends: Fuzzy Search, Filters & Matching Results List */}
       <Card accentStrip="teal" className="p-4 sm:p-5 space-y-3.5">

@@ -201,7 +201,19 @@ export default function BoardOverviewPage() {
         {/* Left 2 Columns: Active Weekend & Financial Stewardship Highlights */}
         <div className="space-y-6 lg:col-span-2">
           {/* Active Weekend Operations Card */}
-          <Card accentStrip="red">
+          <Card
+            accentStrip="red"
+            role="button"
+            tabIndex={0}
+            onClick={() => setDetailWeekendId(activeWeekend.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setDetailWeekendId(activeWeekend.id);
+              }
+            }}
+            className="cursor-pointer transition-shadow hover:shadow-md"
+          >
             <CardHeader className="flex-row items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -214,6 +226,7 @@ export default function BoardOverviewPage() {
               </div>
               <Link
                 href="/weekend"
+                onClick={(e) => e.stopPropagation()}
                 className="inline-flex items-center gap-1 text-xs font-medium text-[#CB333B] hover:underline"
               >
                 Manage Weekend <ArrowRight className="h-3.5 w-3.5" />
@@ -238,6 +251,7 @@ export default function BoardOverviewPage() {
                   </div>
                   <Link
                     href="/weekend"
+                    onClick={(e) => e.stopPropagation()}
                     className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#F0B323] px-4 py-2 text-xs font-medium text-slate-900 shadow-xs transition-colors hover:bg-[#D89E1A]"
                   >
                     <CalendarClock className="h-3.5 w-3.5" />
