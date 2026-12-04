@@ -147,7 +147,7 @@ export function BridgingFunnelAndMilestones({ canManage }: { canManage: boolean 
             <div>
               <CardTitle className="flex items-center gap-2">
                 <ArrowRight className="h-5 w-5 text-[#00A3AD]" />
-                3-Stage Post-Weekend Bridging Funnel
+                3-Stage Post-Weekend Accompaniment Journey
               </CardTitle>
               <CardDescription>
                 Accompany newly encountered couples from Sunday Night Salubong ➔ 4th-Night Reunion ➔ Love Circle placement &amp; Baby Dialogue Journey.
@@ -276,7 +276,7 @@ export function BridgingFunnelAndMilestones({ canManage }: { canManage: boolean 
                         variant={meta.badge}
                         target={{
                           kind: 'info',
-                          category: 'post-weekend bridging funnel',
+                          category: 'post-weekend accompaniment',
                           title: meta.label,
                           subtitle: `${rec.coupleDisplayName} • ${rec.weekendLabel}`,
                           summary:

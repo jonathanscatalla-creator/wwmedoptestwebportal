@@ -66,7 +66,7 @@ export function BoardInvitationModal() {
                 variant="gold"
                 target={{
                   kind: 'info',
-                  category: 'zone board portfolio',
+                  category: 'zone board role',
                   title: acceptedMeta.label,
                   subtitle: 'Diocese of Parañaque Zone Board',
                   summary: `Your ${acceptedMeta.shortLabel} access has been activated.`,
@@ -83,7 +83,7 @@ export function BoardInvitationModal() {
               <strong>{acceptedMeta.shortLabel}</strong> access has been activated.
             </p>
             <div className="rounded-xl border border-[#F0B323]/60 bg-[#FFFDF4] p-4 text-xs text-[#7A5800] leading-relaxed">
-              <strong>One quick step:</strong> Please <strong>log out and log back in</strong> so your collapsible left panel and ZET &amp; Board dashboard update to reflect your new access.
+              <strong>One quick step:</strong> Please <strong>log out and log back in</strong> so your collapsible left panel and ZET &amp; Board portal update to reflect your new access.
             </div>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
               <Button
@@ -148,7 +148,7 @@ export function BoardInvitationModal() {
               variant="gold"
               target={{
                 kind: 'info',
-                category: 'zone board portfolio',
+                category: 'zone board role',
                 title: portfolioMeta.label,
                 subtitle: 'Diocese of Parañaque Zone Board',
                 summary: pendingInvitation.customMessage,

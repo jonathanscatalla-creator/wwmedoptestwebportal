@@ -102,13 +102,13 @@ export function DocFormDrawer({
     e.preventDefault();
     if (isWeekend && !canManageWeekendTalks) {
       setError(
-        'Only the Zone Ecclesial Team (ZET) and Pillar 2 (Teams) have super-admin access to Weekend Talk Outlines & Mentality.'
+        'Only the Zone Ecclesial Team (ZET) and Pillar 2 (Teams) can manage Weekend Talk Outlines & Mentality.'
       );
       return;
     }
     if (!isWeekend && !canManageEnrichments) {
       setError(
-        'Only the Zone Ecclesial Team (ZET) and Pillar 3 (Community) have super-admin access to Enrichment Outlines & Mentality.'
+        'Only the Zone Ecclesial Team (ZET) and Pillar 3 (Community) can manage Enrichment Outlines & Mentality.'
       );
       return;
     }
@@ -198,12 +198,12 @@ export function DocFormDrawer({
             >
               {canManageEnrichments && (
                 <option value="enrichment_module">
-                  Enrichment Outlines &amp; Mentality (ZET &amp; Pillar 3: Community Super Admins)
+                  Enrichment Outlines &amp; Mentality (ZET &amp; Pillar 3: Community)
                 </option>
               )}
               {canManageWeekendTalks && (
                 <option value="weekend_talk_mentality">
-                  Weekend Talk Outlines &amp; Mentality (ZET &amp; Pillar 2: Teams Super Admins)
+                  Weekend Talk Outlines &amp; Mentality (ZET &amp; Pillar 2: Teams)
                 </option>
               )}
             </Select>
@@ -226,7 +226,7 @@ export function DocFormDrawer({
               placeholder={
                 isWeekend
                   ? 'e.g., Talk 04: Feelings & Understanding Our Emotions'
-                  : 'e.g., Gifted to Give — LCDJ Enrichment Module'
+                  : 'e.g., Gifted to Give — LCDJ Enrichment Guide'
               }
               required
             />

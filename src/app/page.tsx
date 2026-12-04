@@ -130,7 +130,7 @@ export default function BoardOverviewPage() {
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-[#CB333B] bg-white px-5 py-2 text-sm font-medium text-[#CB333B] transition-colors hover:bg-red-50"
             >
               <CalendarClock className="h-4 w-4" />
-              Live Run-Sheet
+              Weekend Program
             </Link>
             {(activeRole === 'zet_couple' ||
               activeRole === 'zet_priest' ||
@@ -223,7 +223,7 @@ export default function BoardOverviewPage() {
           }
         />
         <StatCard
-          label="AO2019 Run-Sheet"
+          label="AO2019 Weekend Program"
           value={`${completedTalks}/${batchSchedule.length}`}
           subtext={activeTalk ? `Now: ${activeTalk.talkCode ?? 'Session'} (${activeTalk.status.replace('_', ' ')})` : 'Ready to start'}
           icon={<CalendarClock className="h-5 w-5" />}
@@ -232,7 +232,7 @@ export default function BoardOverviewPage() {
             <div className="space-y-3">
               {batchSchedule.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-gray-200 p-4 text-center text-xs text-[#53565A]/75">
-                  No AO2019 run-sheet sessions scheduled for {activeWeekendName} yet.
+                  No AO2019 Weekend Program sessions scheduled for {activeWeekendName} yet.
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -252,7 +252,7 @@ export default function BoardOverviewPage() {
                         showChevron
                         target={{
                           kind: 'info',
-                          category: 'ao2019 run-sheet session',
+                          category: 'ao2019 weekend session',
                           title: item.activityTitle,
                           subtitle: `Day ${item.dayNumber} • ${item.scheduledTime}`,
                           summary: `Session status: ${item.status.replace('_', ' ')}. Dialogue allocation: ${item.dialogueMinutes} minutes.`,
@@ -276,7 +276,7 @@ export default function BoardOverviewPage() {
                   href="/weekend"
                   className="inline-flex items-center gap-1 rounded-full bg-[#CB333B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B02A31]"
                 >
-                  Open Live Run-Sheet <ArrowRight className="h-3.5 w-3.5" />
+                  Open Weekend Program <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
@@ -331,12 +331,12 @@ export default function BoardOverviewPage() {
           }
         />
         <StatCard
-          label="Safe Environment Audit"
+          label="Safe Environment Review"
           value={`${auditCompliant}/${safeguardingAudits.length}`}
           subtext={
             canAccessConfidentialVault(activeRole)
-              ? 'Confidential Vault: Unlocked'
-              : 'Confidential Vault: Priest/SG Only'
+              ? 'Confidential Care File: Unlocked'
+              : 'Confidential Care File: Priest/SG Only'
           }
           icon={<ShieldCheck className="h-5 w-5" />}
           accent="teal"
@@ -362,7 +362,7 @@ export default function BoardOverviewPage() {
                       showChevron
                       target={{
                         kind: 'info',
-                        category: 'safeguarding audit',
+                        category: 'safe environment review',
                         title: audit.checklistItem,
                         subtitle: `${audit.venueName} • ${audit.standardRef}`,
                         summary: audit.isCompliant
@@ -384,7 +384,7 @@ export default function BoardOverviewPage() {
                   href="/audit-log"
                   className="inline-flex items-center gap-1 rounded-full bg-[#CB333B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B02A31]"
                 >
-                  Open Audit Log <ArrowRight className="h-3.5 w-3.5" />
+                  Open Change History <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
@@ -457,7 +457,7 @@ export default function BoardOverviewPage() {
                     className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#F0B323] px-4 py-2 text-xs font-medium text-slate-900 shadow-xs transition-colors hover:bg-[#D89E1A]"
                   >
                     <CalendarClock className="h-3.5 w-3.5" />
-                    Open Run-Sheet
+                    Open Weekend Program
                   </Link>
                 </div>
               )}
@@ -480,7 +480,7 @@ export default function BoardOverviewPage() {
                 <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5">
                   <p className="text-xs text-[#53565A]/75">Google Drive Archive</p>
                   <p className="mt-1 truncate font-heading text-sm font-semibold text-[#00A3AD]">
-                    {activeWeekend.driveFolderPath ?? 'Not Provisioned'}
+                    {activeWeekend.driveFolderPath ?? 'Not Set Up'}
                   </p>
                   <p className="text-[11px] text-[#53565A]/70">Roster & Nametag CSV ready</p>
                 </div>
@@ -637,7 +637,7 @@ export default function BoardOverviewPage() {
                       category: 'board action items',
                       title: nextMeeting.title,
                       subtitle: nextMeeting.venue,
-                      summary: `${pendingActions} pending board action item(s) tracked for governance follow-up.`,
+                      summary: `${pendingActions} pending board action item(s) tracked for Zone Board follow-up.`,
                       facts: actionItems.slice(0, 5).map((item) => ({
                         label: item.completed ? 'Completed' : 'Pending',
                         value: item.description,

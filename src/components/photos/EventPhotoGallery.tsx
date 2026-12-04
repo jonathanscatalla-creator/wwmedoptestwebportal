@@ -158,14 +158,14 @@ export function EventPhotoGallery({
               icon={<Lock className="h-3 w-3" />}
               target={{
                 kind: 'info',
-                category: 'ra 10173 privacy vault',
-                title: 'Members-Only Private Vault',
+                category: 'ra 10173 member privacy',
+                title: 'Members-Only Photo Album',
                 subtitle: 'WWME Diocese of Parañaque Gallery',
                 summary:
                   'Uploaded photos are automatically compressed and stripped of EXIF/GPS metadata. Accessible only to signed-in community members.',
               }}
             >
-              Members-Only Private Vault
+              Members-Only Photo Album
             </EntityTagButton>
             <EntityTagButton
               variant="slate"

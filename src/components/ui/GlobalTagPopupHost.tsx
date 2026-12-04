@@ -219,7 +219,7 @@ export function GlobalTagPopupHost() {
               </p>
               <p className="text-[#53565A]/85 leading-relaxed">
                 This batch record is linked from the WWME DOP Community Roster. Individual
-                Weekend run-sheet &amp; full historical team archives can be added anytime by
+                Weekend Program &amp; full historical team archives can be added anytime by
                 Pillar 1 (The Weekend) or ZET via Add Past Weekend.
               </p>
             </div>
@@ -384,7 +384,7 @@ export function GlobalTagPopupHost() {
           onOpenChange={(open) => {
             if (!open) close();
           }}
-          entityCategory="ecclesial servant dossier"
+          entityCategory="servant leadership profile"
           title={leaderName}
           subtitle="Historical Leadership & Ecclesial Mandate Record"
         >

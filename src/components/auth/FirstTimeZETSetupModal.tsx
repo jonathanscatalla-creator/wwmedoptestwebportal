@@ -125,7 +125,7 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
             icon={<Crown className="h-3.5 w-3.5 text-[#CB333B]" />}
             target={{
               kind: 'info',
-              category: 'zet onboarding',
+              category: 'zet welcome setup',
               title: 'Master ZET First-Time Setup',
               subtitle: authEmail || 'Zone Ecclesial Team',
               summary: 'Completing this profile activates full Zone Ecclesial Team stewardship and directory verification credentials.',

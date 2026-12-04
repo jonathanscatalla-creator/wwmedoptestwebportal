@@ -144,7 +144,7 @@ export const SEED_ECCLESIAL_MANDATES: EcclesialMandate[] = [
     isPioneer: false,
     isInMemoriam: false,
     historicalNotes:
-      'DOP Board Weekend Pillar (Pillar 1) — coordinating Original Weekends, candidate invitation pipelines, venue staging, and Grand Salubong hospitality.',
+      'DOP Board Weekend Pillar (Pillar 1) — coordinating Original Weekends, candidate invitations, venue arrangements, and Grand Salubong hospitality.',
     recordedBy: 'ZET',
     createdAt: '2024-06-01T08:00:00+08:00',
     updatedAt: '2026-12-01T08:00:00+08:00',
@@ -201,7 +201,7 @@ export const SEED_ECCLESIAL_MANDATES: EcclesialMandate[] = [
     isPioneer: false,
     isInMemoriam: false,
     historicalNotes:
-      'DOP Board Structure Pillar (Pillar 4) — overseeing Zone Board governance, Secretariat records, financial stewardship, and historical leadership archiving.',
+      'DOP Board Structure Pillar (Pillar 4) — overseeing Zone Board stewardship, Secretariat records, financial stewardship, and historical leadership archiving.',
     recordedBy: 'ZET',
     createdAt: '2024-06-01T08:00:00+08:00',
     updatedAt: '2026-12-01T08:00:00+08:00',
@@ -220,7 +220,7 @@ export const SEED_ECCLESIAL_MANDATES: EcclesialMandate[] = [
     isPioneer: false,
     isInMemoriam: false,
     historicalNotes:
-      'Member of the DOP Board Structure Pillar serving as DOP Board Finance Couple — managing Weekend P&L ledgers, reservations, and treasury stewardship.',
+      'Member of the DOP Board Structure Pillar serving as DOP Board Finance Couple — managing Weekend financial ledgers, reservations, and treasury stewardship.',
     recordedBy: 'ZET',
     createdAt: '2024-06-01T08:00:00+08:00',
     updatedAt: '2026-12-01T08:00:00+08:00',

@@ -92,7 +92,7 @@ export function ProfileDossierModal({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-widest text-[#F0B323]">
-                  WWME Philippines • Member Leadership Dossier
+                  WWME Philippines • Servant Leadership Profile
                 </p>
                 <h2 className="mt-0.5 font-heading text-lg font-bold sm:text-xl">
                   {canonicalName}
@@ -106,7 +106,7 @@ export function ProfileDossierModal({
                 type="button"
                 onClick={onClose}
                 className="rounded-lg bg-white/10 p-1.5 text-white hover:bg-white/20"
-                aria-label="Close dossier"
+                aria-label="Close profile"
               >
                 <X className="h-4 w-4" />
               </button>

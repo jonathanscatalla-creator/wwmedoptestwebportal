@@ -267,7 +267,7 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                   title: 'Google Sheets Synced • Weekends & Weekend_Rosters',
                   category: 'Cloud Sheet Bridge',
                   accentStrip: 'teal',
-                  summary: `Roster changes for ${weekendCode} synchronize with the WWME DOP Weekends and Weekend_Rosters tabs and tamper-evident audit chain.`,
+                  summary: `Roster changes for ${weekendCode} synchronize with the WWME DOP Weekends and Weekend_Rosters tabs and verified change history.`,
                   facts: [
                     { label: 'Weekend', value: weekendCode },
                     { label: 'Roster Count', value: `${rosterForWeekend.length}` },
@@ -320,7 +320,7 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:bg-slate-50 whitespace-nowrap"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-[#CB333B]" />
-              Verify Audit Log
+              View Change History
             </Link>
             <a
               href="https://docs.google.com/spreadsheets/d/1tC1xQafdNBzkeD7PRVjUK5OjXYob3QVsbBBuv4rfCM8/edit"
@@ -877,7 +877,7 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#CB333B] hover:bg-[#a82830] px-4 py-2 text-xs font-semibold text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  {modalMode === 'create' ? 'Create & Log Audit' : 'Save & Log Audit'}
+                  {modalMode === 'create' ? 'Create & Save' : 'Save Changes'}
                 </button>
               </div>
             </form>

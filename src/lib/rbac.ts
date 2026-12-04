@@ -16,7 +16,7 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     shortLabel: 'ZET Couple',
     pillar: 'Zone Ecclesial Team',
     description:
-      'Super-admin master credentials across all Four Pillars, Board approvals, financial summaries, and spiritual direction.',
+      'Full stewardship across all Four Pillars, Board approvals, financial summaries, and spiritual direction.',
     accentClass: 'bg-[#CB333B] text-white',
   },
   zet_priest: {
@@ -25,7 +25,7 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     shortLabel: 'ZET Priest',
     pillar: 'Zone Ecclesial Team',
     description:
-      'Pastoral oversight, liturgy planner, board agendas, and exclusive access to the confidential safeguarding care vault.',
+      'Pastoral oversight, liturgy planner, board agendas, and exclusive access to the confidential safeguarding care file.',
     accentClass: 'bg-[#53565A] text-[#F0B323]',
   },
   pillar_weekend: {
@@ -34,7 +34,7 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     shortLabel: 'Pillar 1 (Weekend)',
     pillar: 'Pillar 1: The Weekend',
     description:
-      'Candidate recruitment & inviting, Weekend staging & logistics, rooming, nametags, auxiliary service teams, and Sunday Salubong.',
+      'Candidate inviting & registration, Weekend preparations & venue arrangements, rooming, nametags, auxiliary service teams, and Sunday Salubong.',
     accentClass: 'bg-[#CB333B] text-white',
   },
   pillar_teams: {
@@ -43,7 +43,7 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     shortLabel: 'Pillar 2 (Teams)',
     pillar: 'Pillar 2: Weekend Presenting Teams',
     description:
-      'Pre-team discernment pipeline, Deeper Weekend coordination, talk workshopping & mentoring matrix (Sets 1–3), and rookie weekend tracking.',
+      'Pre-team discernment journey, Deeper Weekend coordination, talk workshopping & mentoring guide (Sets 1–3), and rookie weekend tracking.',
     accentClass: 'bg-[#00A3AD] text-white',
   },
   pillar_community: {
@@ -61,7 +61,7 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     shortLabel: 'Pillar 4 (Structure)',
     pillar: 'Pillar 4: Structure ("Organize Our Love")',
     description:
-      'Zone Board governance & potluck table, Financial stewardship & P&L ledgers, Secretariat & Outline Library, and Safe Environment compliance.',
+      'Zone Board stewardship & potluck table, Financial stewardship & ledgers, Secretariat & Outline Library, and Safe Environment care.',
     accentClass: 'bg-amber-700 text-white',
   },
   presenting_team: {

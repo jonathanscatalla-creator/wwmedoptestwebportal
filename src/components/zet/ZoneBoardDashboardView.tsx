@@ -152,13 +152,13 @@ export function ZoneBoardDashboardView() {
                 target={{
                   kind: 'info',
                   category: 'zone ecclesial team',
-                  title: 'Zone Ecclesial Team (ZET) Executive Board',
+                  title: 'Zone Ecclesial Team (ZET) & Board',
                   subtitle: 'Diocese of Parañaque Chapter',
                   summary:
                     'Coordinates the Four Canonical Pillars (Weekend, Teams, Community, Structure) in faithful service to the Diocese of Parañaque.',
                 }}
               >
-                Zone Ecclesial Team (ZET) Executive Board
+                Zone Ecclesial Team (ZET) &amp; Board
               </EntityTagButton>
               <EntityTagButton
                 variant="gold"
@@ -350,7 +350,7 @@ export function ZoneBoardDashboardView() {
                     variant={isOccupied ? 'emerald' : isPending ? 'amber' : 'slate'}
                     target={{
                       kind: 'info',
-                      category: 'zone board portfolio',
+                      category: 'zone board role',
                       title: `${portfolio.icon} ${portfolio.label}`,
                       subtitle: portfolio.pillarGroup,
                       summary: portfolio.description,
@@ -554,7 +554,7 @@ export function ZoneBoardDashboardView() {
               Recent Board Discernment Responses
             </CardTitle>
             <CardDescription>
-              Audit log of accepted and declined Zone Board invitations with pastoral notes shared with the ZET.
+              Record of accepted and declined Zone Board invitations with pastoral notes shared with the ZET.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">

@@ -378,12 +378,12 @@ Please confirm your attendance here: ${rsvpLink}`;
               }}
             >
               {isVirtual
-                ? 'Virtual Closing Twin-Event'
+                ? 'Virtual Closing Program'
                 : is3RE
                   ? '3RE Session 6 Closing Program'
                   : isWeekday
-                    ? 'Concluding Weekday Twin-Event'
-                    : 'Sunday Twin-Event Engine'}
+                    ? 'Concluding Weekday Program'
+                    : 'Sunday Enrichment & Salubong'}
             </EntityTagButton>
             <EntityTagButton
               variant="teal"
@@ -495,7 +495,7 @@ Please confirm your attendance here: ${rsvpLink}`;
             <div className="mt-3 space-y-2 text-xs text-slate-700">
               <div className="bg-white/90 rounded-lg border border-[#00A3AD]/20 px-3 py-2">
                 <p className="text-[10px] uppercase tracking-wider font-semibold text-[#007a82]">
-                  Formation Topic / Module
+                  Enrichment Topic / Session
                 </p>
                 <p className="text-sm font-semibold text-slate-900 mt-0.5">
                   {program.enrichmentTopic}
@@ -682,7 +682,7 @@ Please confirm your attendance here: ${rsvpLink}`;
         >
           <span className="inline-flex items-center gap-2">
             <Clock className="w-3.5 h-3.5 text-[#00A3AD]" />
-            Sunday Afternoon Parallel Run-Sheet (Internal Retreatant Track vs. External Community Track)
+            Sunday Afternoon Program (Retreatant Couples &amp; Visiting Community)
           </span>
           <span className="text-[11px] text-slate-500">
             {showTimeline ? 'Hide Timeline' : 'Show Timeline'}
@@ -751,7 +751,7 @@ Please confirm your attendance here: ${rsvpLink}`;
                   </span>
                   <span>
                     Health break, transition to <strong>{program.salubongVenueHall}</strong>, banner
-                    line-up &amp; Salubong briefing
+                    line-up &amp; Salubong orientation
                   </span>
                 </li>
                 <li className="flex gap-2.5">
@@ -775,7 +775,7 @@ Please confirm your attendance here: ${rsvpLink}`;
           <div>
             <h3 className="text-sm font-semibold text-[#53565A] flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-[#F0B323]" />
-              Consolidated Community RSVP &amp; Logistics Tracker
+              Community RSVP &amp; Hospitality List
             </h3>
             <p className="text-[11px] text-slate-500">
               Real-time gatekeeper car count, merienda headcount, and Prayer Couple coverage for{' '}
@@ -824,7 +824,7 @@ Please confirm your attendance here: ${rsvpLink}`;
               target={{
                 kind: 'info',
                 title: `Gatekeeper Car Count: ${stats.visitingCars}`,
-                category: `${weekendCode} Gate Logistics`,
+                category: `${weekendCode} Arrival & Hospitality`,
                 accentStrip: 'orange',
                 summary: `${stats.visitingCars} visiting vehicle plate numbers registered for gate entry.`,
               }}

@@ -177,7 +177,7 @@ export function PillarInviteManager({ inviterLabel }: PillarInviteManagerProps) 
                         subtitle: `${lastResult.invitation.inviteeName} (${lastResult.invitation.email})`,
                         summary:
                           lastResult.emailError ||
-                          'Share this onboarding link with the invitee so they can accept their Pillar assignment.',
+                          'Share this invitation link with the invitee so they can accept their Pillar assignment.',
                       }}
                     >
                       {lastResult.emailSent
@@ -228,7 +228,7 @@ export function PillarInviteManager({ inviterLabel }: PillarInviteManagerProps) 
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
-                  {copiedId === 'last-link' ? 'Link Copied!' : 'Copy Onboarding Link'}
+                  {copiedId === 'last-link' ? 'Link Copied!' : 'Copy Invitation Link'}
                 </Button>
                 <Button
                   type="button"
@@ -405,7 +405,7 @@ export function PillarInviteManager({ inviterLabel }: PillarInviteManagerProps) 
         <CardHeader>
           <CardTitle>Sent Pillar Email Invitations ({pillarInvitations.length})</CardTitle>
           <CardDescription>
-            Track pending, accepted, or revoked Pillar invitations. Copy an onboarding link or revoke access before acceptance at any time.
+            Track pending, accepted, or revoked Pillar invitations. Copy an invitation link or revoke access before acceptance at any time.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -487,7 +487,7 @@ export function PillarInviteManager({ inviterLabel }: PillarInviteManagerProps) 
                             summary:
                               inv.deliveryMode === 'resend'
                                 ? 'Dispatched automatically via Resend transactional email.'
-                                : 'Direct onboarding link staged for sharing.',
+                                : 'Direct invitation link ready for sharing.',
                           }}
                         >
                           {inv.deliveryMode === 'resend' ? 'Email Sent' : 'Direct Link'}

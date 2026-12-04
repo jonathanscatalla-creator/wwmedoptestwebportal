@@ -28,7 +28,7 @@ const SAT_STATUS_META: Record<
   SatelliteUnitStatus,
   { label: string; badge: 'yellow' | 'teal' | 'emerald' }
 > = {
-  incubating: { label: 'Incubating', badge: 'yellow' },
+  incubating: { label: 'Developing', badge: 'yellow' },
   active_satellite: { label: 'Active Satellite', badge: 'teal' },
   chartered_zone: { label: 'Chartered Zone', badge: 'emerald' },
 };
@@ -116,16 +116,16 @@ export function GovernanceSatellitesAndReportCard({ canManage }: { canManage: bo
 ## PILLAR 2: WEEKEND PRESENTING TEAMS
 - **Rookie Weekend Evaluations Tracked:** ${rookieWeekendRecords.length}
 - **Completed & Passed Presentations:** ${rookieWeekendRecords.filter((r) => r.evaluationStatus === 'completed_passed').length}
-- **Observing Admin ≠ Workshopper Governance:** Enforced on all evaluations.
+- **Observing Admin ≠ Workshopper Guideline:** Upheld on all evaluations.
 
 ## PILLAR 3: COMMUNITY
 - **Unified Community Directory Entries (RA 10173 Single-Entry Model):** ${communityProfiles.length}
 - **Active Love Circles / Living Cells:** ${loveCircles.length} (Baby DJ Cells: ${loveCircles.filter((lc) => lc.isBabyDialogueJourney).length})
-- **Post-Weekend Bridging Funnel Active Couples:** ${postWeekendBridging.length}
+- **Post-Weekend Accompaniment Active Couples:** ${postWeekendBridging.length}
 
 ## PILLAR 4: STRUCTURE
 - **Net Zone Financial Balance:** ₱${netBalance.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
-- **Safe Environment Compliance Audits Passed:** ${passedAudits} / ${safeguardingAudits.length}
+- **Safe Environment Reviews Passed:** ${passedAudits} / ${safeguardingAudits.length}
 - **Satellite Units Tracked:** ${satelliteUnits.length} (${satelliteUnits.map((s) => `${s.unitName} [${s.status}]`).join(', ')})
 - **Mandates Expiring Within 90 Days:** ${expiringMandates.length}
 
@@ -196,7 +196,7 @@ export function GovernanceSatellitesAndReportCard({ canManage }: { canManage: bo
                           'Schedule the 7-Ballot Prayerful Discernment and 3-Day Leadership Transmission Process ahead of canonical handover.',
                         facts: [
                           {
-                            label: 'Open Leader Dossier',
+                            label: 'Open Leadership Profile',
                             value: mandate.leaderDisplayName,
                             target: {
                               kind: 'dossier',
@@ -260,10 +260,10 @@ export function GovernanceSatellitesAndReportCard({ canManage }: { canManage: bo
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Building2 className="h-5 w-5 text-[#00A3AD]" />
-                Satellite Unit Incubation Module
+                Developing Outreach & Satellite Units
               </CardTitle>
               <CardDescription>
-                Oversee developing outreach units under the Diocese of Parañaque mother zone from incubation to chartered status.
+                Oversee developing outreach units under the Diocese of Parañaque mother zone from early growth to chartered status.
               </CardDescription>
             </div>
             {canManage && (
@@ -334,7 +334,7 @@ export function GovernanceSatellitesAndReportCard({ canManage }: { canManage: bo
                       variant={meta.badge}
                       target={{
                         kind: 'info',
-                        category: 'satellite unit incubation',
+                        category: 'outreach & satellite unit',
                         title: `${unit.unitName} — ${meta.label}`,
                         subtitle: `Mother Zone: ${unit.motherZone}`,
                         summary:
@@ -391,7 +391,7 @@ export function GovernanceSatellitesAndReportCard({ canManage }: { canManage: bo
                         }
                         className="min-h-[36px] text-xs"
                       >
-                        <option value="incubating">Incubating</option>
+                        <option value="incubating">Developing</option>
                         <option value="active_satellite">Active Satellite</option>
                         <option value="chartered_zone">Chartered Zone</option>
                       </Select>

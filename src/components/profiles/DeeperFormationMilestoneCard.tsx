@@ -57,7 +57,7 @@ export function DeeperFormationMilestoneCard({ profile }: { profile: CommunityPr
                 ],
                 tags: [
                   {
-                    label: 'Open Deeper Weekend Dossier',
+                    label: 'Open Deeper Weekend Details',
                     variant: 'gold',
                     target: deeperTarget,
                   },

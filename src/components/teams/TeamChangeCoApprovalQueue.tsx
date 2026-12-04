@@ -62,7 +62,7 @@ export function TeamChangeCoApprovalQueue() {
                 icon={<AlertTriangle className="h-3.5 w-3.5" />}
                 target={{
                   kind: 'info',
-                  category: 'set mismatch governance',
+                  category: 'set review',
                   title: `${flaggedCount} Set Mismatch ${flaggedCount === 1 ? 'Flag' : 'Flags'}`,
                   summary:
                     'Couples or priests submitted a Weekend presentation Set that differs from the current archive and require ZET + Pillar 2 co-approval.',
@@ -75,7 +75,7 @@ export function TeamChangeCoApprovalQueue() {
               variant={pendingTeamSubs.length > 0 ? 'yellow' : 'emerald'}
               target={{
                 kind: 'info',
-                category: 'presenting team co-approval queue',
+                category: 'presenting team approval queue',
                 title: `${pendingTeamSubs.length} Pending Request${pendingTeamSubs.length === 1 ? '' : 's'}`,
                 summary:
                   'Both ZET and Pillar 2 (Teams) may verify Presenting Team updates and Weekend associations.',

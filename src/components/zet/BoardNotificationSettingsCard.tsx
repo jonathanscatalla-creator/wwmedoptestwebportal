@@ -147,7 +147,7 @@ export function BoardNotificationSettingsCard() {
         {isZET && (
           <div className="space-y-1.5">
             <p className="font-semibold text-[#53565A]">
-              Select ZET / Board Member Portfolio to Configure:
+              Select ZET / Board Member Role to Configure:
             </p>
             <div className="flex flex-wrap gap-1.5">
               {ROLE_ORDER.map((rk) => {

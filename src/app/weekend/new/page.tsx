@@ -172,10 +172,10 @@ export default function NewMultiModeWeekendPage() {
             Back to Pillar 1: The Weekend
           </Link>
           <h1 className="mt-1 font-heading text-xl font-semibold tracking-tight text-[#53565A] sm:text-2xl">
-            Create New Weekend — 6-Mode Schedule Engine
+            Plan a New Weekend — 6-Mode Schedule Builder
           </h1>
           <p className="text-xs text-[#53565A]/80 sm:text-sm">
-            Dynamically provisions the AO2019 / 3RE / Virtual run-sheet, logistics guardrails, and closing Salubong program.
+            Automatically prepares the AO2019 / 3RE / Virtual Weekend Program, venue arrangements, and closing Salubong gathering.
           </p>
         </div>
         <EntityTagButton
@@ -259,7 +259,7 @@ export default function NewMultiModeWeekendPage() {
                       target={{
                         kind: 'info',
                         title: `${item.label} — Lodging Policy`,
-                        category: 'Mode Logistics',
+                        category: 'Weekend Format & Lodging',
                         accentStrip: 'teal',
                         summary: item.requiresLodging
                           ? 'Includes overnight rooming, hotel rooming list export, and room key issuance.'
@@ -302,7 +302,7 @@ export default function NewMultiModeWeekendPage() {
                 ) : (
                   <MapPin className="h-4 w-4 text-amber-600" />
                 )}
-                2. {meta.label} — Schedule &amp; Logistics Details
+                2. {meta.label} — Schedule &amp; Venue Details
               </CardTitle>
               <CardDescription>
                 Canonical Code Preview: <strong className="text-[#CB333B]">{previewWeekendCode}</strong>
@@ -643,7 +643,7 @@ export default function NewMultiModeWeekendPage() {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Button type="submit" variant="primary">
                   <Sparkles className="h-4 w-4" />
-                  Create {previewWeekendCode} &amp; Provision Run-Sheet
+                  Create {previewWeekendCode} &amp; Prepare Weekend Program
                 </Button>
                 <Link
                   href="/weekend"
@@ -655,12 +655,12 @@ export default function NewMultiModeWeekendPage() {
             </CardContent>
           </Card>
 
-          {/* Right Column: Live Auto-Generated Run-Sheet Preview */}
+          {/* Right Column: Live Auto-Generated Weekend Program Preview */}
           <Card accentStrip="yellow">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Clock className="h-4 w-4 text-[#CB333B]" />
-                Auto-Generated Run-Sheet
+                Weekend Program Preview
               </CardTitle>
               <CardDescription>
                 {schedulePreview.length} sessions tailored for {meta.label}
@@ -701,7 +701,7 @@ export default function NewMultiModeWeekendPage() {
               <div className="rounded-xl border border-[#00A3AD]/25 bg-[#00A3AD]/[0.05] p-3 text-[11px] text-[#53565A]">
                 <p className="font-semibold text-[#007a82] flex items-center gap-1">
                   <ShieldCheck className="h-3.5 w-3.5" />
-                  Closing Program Auto-Provisioned
+                  Closing Program Ready
                 </p>
                 <p className="mt-1">{meta.closingHeading}</p>
               </div>

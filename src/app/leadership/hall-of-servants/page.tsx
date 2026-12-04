@@ -362,7 +362,7 @@ export default function HallOfServantsPage() {
                               `${m.leaderDisplayName} is honored among WWME DOP Pioneers (${m.termLabel}).`,
                             facts: [
                               {
-                                label: 'Full Dossier',
+                                label: 'Full Leadership Profile',
                                 value: m.leaderDisplayName,
                                 target: {
                                   kind: 'dossier',
@@ -389,7 +389,7 @@ export default function HallOfServantsPage() {
                               'Remembered with gratitude for sacrificial love and faithful servant leadership in WWME.',
                             facts: [
                               {
-                                label: 'Open Dossier',
+                                label: 'Open Leadership Profile',
                                 value: m.leaderDisplayName,
                                 target: {
                                   kind: 'dossier',

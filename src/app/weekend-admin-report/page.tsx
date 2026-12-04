@@ -220,7 +220,7 @@ function WeekendAdminReportContent() {
   const handleSaveDraft = () => {
     const id = saveWeekendAdminReport(draft);
     setDraft((prev) => ({ ...prev, id }));
-    setSavedNotice('Weekend Admin Report saved and logged to Audit Trail.');
+    setSavedNotice('Weekend Admin Report saved to Change History.');
     setTimeout(() => setSavedNotice(null), 3000);
   };
 
@@ -353,7 +353,7 @@ function WeekendAdminReportContent() {
                   category: 'admin report status',
                   title: statusMeta.label,
                   subtitle: selectedWeekend ? formatWeekendName(selectedWeekend.startDate) : undefined,
-                  summary: `Concurrence: ${concurredCount}/2 presenting couples. Final sign-off required by ${requiredApproverRole}.`,
+                  summary: `Concurrence: ${concurredCount}/2 presenting couples. Final approval required by ${requiredApproverRole}.`,
                 }}
               >
                 {statusMeta.label}
@@ -436,8 +436,8 @@ function WeekendAdminReportContent() {
             <div>
               <p className="font-semibold">
                 {draft.adminTeamIsZet
-                  ? 'Conflict-of-Interest Safeguard Active: Admin Team is the ZET'
-                  : 'Standard Governance: Zone Ecclesial Team (ZET) Final Approval'}
+                  ? 'Independent Review Safeguard Active: Admin Team is the ZET'
+                  : 'Standard Guideline: Zone Ecclesial Team (ZET) Final Approval'}
               </p>
               <p className="text-[11px] opacity-90 mt-0.5">
                 {draft.adminTeamIsZet
@@ -824,9 +824,9 @@ function WeekendAdminReportContent() {
                 variant="yellow"
                 target={{
                   kind: 'info',
-                  category: 'governance approver',
+                  category: 'final approver',
                   title: `Approver: ${requiredApproverRole}`,
-                  subtitle: draft.adminTeamIsZet ? 'Conflict-of-Interest Safeguard' : 'Standard ZET Approval',
+                  subtitle: draft.adminTeamIsZet ? 'Independent Review Safeguard' : 'Standard ZET Approval',
                   summary: draft.adminTeamIsZet
                     ? 'When the Admin Team is the ZET, Pillar 1 (The Weekend) provides final approval.'
                     : 'After both other presenting couples concur, the ZET provides final approval.',
@@ -877,7 +877,7 @@ function WeekendAdminReportContent() {
                       <Clock className="h-4 w-4 text-slate-400 shrink-0" />
                     )}
                     <span>
-                      <strong>Step 2:</strong> Final sign-off by{' '}
+                      <strong>Step 2:</strong> Final approval by{' '}
                       <strong>{requiredApproverRole}</strong>
                     </span>
                   </p>
@@ -1587,7 +1587,7 @@ function WeekendAdminReportContent() {
                   type: 'tri',
                 },
                 {
-                  label: 'Were all materials and logistics adequately prepared by the Hosts?',
+                  label: 'Were all materials and venue arrangements adequately prepared by the Hosts?',
                   choiceKey: 'materialsPreparedByHosts',
                   noteKey: 'materialsImprovement',
                   notePlaceholder: 'What can be improved further?',

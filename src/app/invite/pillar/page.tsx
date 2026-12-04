@@ -171,7 +171,7 @@ function PillarInviteAcceptContent() {
       };
 
       if (!res.ok || !data.ok) {
-        setSubmitError(data.error ?? 'Could not complete your Pillar onboarding.');
+        setSubmitError(data.error ?? 'Could not complete your Pillar setup.');
         return;
       }
 
@@ -265,7 +265,7 @@ function PillarInviteAcceptContent() {
               Welcome to {invite.pillarTitle}!
             </h1>
             <p className="text-sm text-[#53565A]/80">
-              Your account (<strong>{email}</strong>) is now active with full <strong>{invite.pillarTitle}</strong> access rights. Redirecting you to your Pillar Workspace...
+              Your account (<strong>{email}</strong>) is now active with full <strong>{invite.pillarTitle}</strong> access rights. Redirecting you to your Pillar Hub...
             </p>
           </CardContent>
         </Card>

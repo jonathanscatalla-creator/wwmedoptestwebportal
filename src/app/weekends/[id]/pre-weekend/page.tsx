@@ -156,7 +156,7 @@ export default function PreWeekendOrchestratorPage() {
       weekendId: weekend.id,
       track: newTask.track,
       title: newTask.title.trim(),
-      description: newTask.description.trim() || 'Assigned via Pre-Weekend Orchestration Engine.',
+      description: newTask.description.trim() || 'Added in the Pre-Weekend Preparation Guide.',
       targetTMinusDays: Number(newTask.targetTMinusDays),
       nonPillarRole: newTask.nonPillarRole.trim() || undefined,
       assignedCoupleName: newTask.assignedCoupleName.trim(),
@@ -183,7 +183,7 @@ export default function PreWeekendOrchestratorPage() {
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[#53565A] hover:text-[#CB333B]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Weekend Lifecycle
+          Back to The Weekend
         </Link>
         <ReadOnlyBadge module="weekends" />
       </div>
@@ -262,7 +262,7 @@ export default function PreWeekendOrchestratorPage() {
               pre-weekend preparation guide
             </h1>
             <p className="mt-1 text-sm font-light text-[#53565A]/85 sm:font-normal">
-              7-Track pastoral, logistical &amp; spiritual preparation across Board Pillars and Service Couples ({completedTasksCount}/{totalTasksCount} completed).
+              7-Track pastoral, venue &amp; spiritual preparation across Board Pillars and Service Couples ({completedTasksCount}/{totalTasksCount} completed).
             </p>
           </div>
 
@@ -317,7 +317,7 @@ export default function PreWeekendOrchestratorPage() {
                     </p>
                   </div>
                   <Button size="sm" variant="primary" onClick={() => setActiveTab('palanca')}>
-                    Open Palanca Tracker →
+                    Open Palanca Checklist →
                   </Button>
                 </div>
               )}
@@ -702,7 +702,7 @@ export default function PreWeekendOrchestratorPage() {
       {activeTab === 'timeline' && (
         <Card accentStrip="red">
           <CardHeader>
-            <CardTitle>T-Minus Countdown Roadmap — {weekendName}</CardTitle>
+            <CardTitle>Pre-Weekend Countdown Schedule — {weekendName}</CardTitle>
             <CardDescription>
               Chronological milestones stepping from T-30 Days to Friday Zero-Day Advance Party
             </CardDescription>

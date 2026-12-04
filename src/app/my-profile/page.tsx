@@ -1099,7 +1099,7 @@ export default function MyProfileSelfServicePage() {
                 <span className="font-mono">
                   {activeProfile.consentTimestamp
                     ? new Date(activeProfile.consentTimestamp).toLocaleString('en-PH')
-                    : 'Recorded upon profile onboarding'}
+                    : 'Recorded upon profile registration'}
                 </span>
               </p>
             </div>

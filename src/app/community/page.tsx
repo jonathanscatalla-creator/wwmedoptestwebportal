@@ -101,7 +101,7 @@ export default function PillarCommunityPage() {
               sunday night community &amp; love circles
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-[#53565A]/80">
-              Nurturing encountered couples, priests, and religious through 4th-Night reunions, Love Circles (Living Cells), 90-Day Dialogue Journeys, LCDJ enrichments, and diocesan celebrations. Tap any card or Love Circle to open its full dossier.
+              Nurturing encountered couples, priests, and religious through 4th-Night reunions, Love Circles (Living Cells), 90-Day Dialogue Journeys, LCDJ enrichments, and diocesan celebrations. Tap any card or Love Circle to open its full details.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -137,7 +137,7 @@ export default function PillarCommunityPage() {
           icon={<Users className="h-5 w-5" />}
         />
         <StatCard
-          label="LCDJ Enrichment Modules"
+          label="LCDJ Enrichment Guides"
           value={String(enrichmentDocs.length)}
           subtext="Gifted to Give, 50th Anniversary & more"
           accent="yellow"
@@ -179,7 +179,7 @@ export default function PillarCommunityPage() {
               1. Post-Weekend Accompaniment (4th-Night / 1st Reunion)
             </CardTitle>
             <CardDescription>
-              Orchestrate the 4th-Night reunion with the presenting team &amp; priest and launch each batch&apos;s 90-day Dialogue Journey.
+              Coordinate the 4th-Night reunion with the presenting team &amp; priest and launch each batch&apos;s 90-day Dialogue Journey.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
@@ -259,12 +259,12 @@ export default function PillarCommunityPage() {
               3. Continuing Formation &amp; LCDJ Enrichments
             </CardTitle>
             <CardDescription>
-              Diocesan enrichment assemblies, Love Circle Deepen Joint (LCDJ) modules, and dialogue deepening sessions.
+              Diocesan enrichment assemblies, Love Circle Deepen Joint (LCDJ) sessions, and dialogue deepening sessions.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[#53565A]/80">
-              {enrichmentDocs.length} enrichment modules available in the Formation Library.
+              {enrichmentDocs.length} enrichment guides available in the Formation Library.
             </span>
             <Link href="/library" onClick={(e) => e.stopPropagation()} className="shrink-0">
               <Button size="sm" variant="outline">
@@ -414,7 +414,7 @@ export default function PillarCommunityPage() {
             : activeDomainModal === 'love_circles'
               ? 'parish love circles directory'
               : activeDomainModal === 'enrichments'
-                ? 'continuing formation & lcdj modules'
+                ? 'continuing formation & lcdj sessions'
                 : 'major community gatherings'
         }
       >
@@ -467,7 +467,7 @@ export default function PillarCommunityPage() {
                 </div>
                 <Link href="/library">
                   <Button size="sm" variant="outline">
-                    Open Module
+                    Open Guide
                   </Button>
                 </Link>
               </div>
@@ -492,7 +492,7 @@ export default function PillarCommunityPage() {
         {activeDomainModal === 'accompaniment' && (
           <div className="space-y-3 text-sm text-[#53565A]">
             <p className="leading-relaxed">
-              Every newly encountered couple and priest is warmly companioned through our 3-stage Post-Weekend Bridging Funnel:
+              Every newly encountered couple and priest is warmly companioned through our 3-stage Post-Weekend Accompaniment Journey:
             </p>
             <ol className="list-decimal space-y-2 pl-5 text-xs sm:text-sm">
               <li>

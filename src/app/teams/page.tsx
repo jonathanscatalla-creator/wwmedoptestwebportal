@@ -186,7 +186,7 @@ export default function PillarTeamsPage() {
                     title: 'View-Only Mode',
                     subtitle: 'Managed by Pillar 2 (Teams) & ZET',
                     summary:
-                      'Team formation pipelines and workshopping logs are visible across Board leaders; editing requires Pillar 2 or ZET credentials.',
+                      'Team formation journeys and workshopping notes are visible across Board leaders; editing requires Pillar 2 or ZET credentials.',
                   }}
                 >
                   View-Only Mode
@@ -220,7 +220,7 @@ export default function PillarTeamsPage() {
       {/* KPI Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Total Teams in Manifest"
+          label="Presenting Teams Roster"
           value={String(presentingTeamsManifest.length)}
           subtext="Discerned couples & clergy"
           accent="teal"
@@ -253,7 +253,7 @@ export default function PillarTeamsPage() {
       {showAddTeam && canManage && (
         <Card accentStrip="teal">
           <CardHeader>
-            <CardTitle>Add Couple or Priest to Presenting Teams Manifest</CardTitle>
+            <CardTitle>Add Couple or Priest to Presenting Teams</CardTitle>
             <CardDescription>
               Use WWME couple format (e.g., Juan❤️Maria Dela Cruz) or Priest title (e.g., Fr. Marco Reyes).
             </CardDescription>
@@ -361,7 +361,7 @@ export default function PillarTeamsPage() {
                   Cancel
                 </Button>
                 <Button type="submit" variant="primary">
-                  Save to Teams Manifest
+                  Save to Teams Roster
                 </Button>
               </div>
             </form>
@@ -372,9 +372,9 @@ export default function PillarTeamsPage() {
       {/* Pillar 2 Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-3">
         {[
-          { key: 'pipeline', label: 'Pre-Team Pipeline Kanban' },
+          { key: 'pipeline', label: 'Pre-Team Discernment Journey' },
           { key: 'deeper', label: 'Deeper Weekend Coordination' },
-          { key: 'workshopping', label: 'Workshopping & Mentoring Matrix' },
+          { key: 'workshopping', label: 'Workshopping & Mentoring Guide' },
           { key: 'rookie', label: 'Rookie Weekend Tracking' },
         ].map((t) => (
           <button
@@ -530,10 +530,10 @@ export default function PillarTeamsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CalendarClock className="h-4 w-4 text-[#CB333B]" />
-              Mandatory 2-Day Deeper Weekend Tracker
+              2-Day Deeper Weekend Schedule
             </CardTitle>
             <CardDescription>
-              Track registration, venue logistics, outlines &amp; mentalities, and hosting for pre-team couples and priests.
+              Track registration, venue arrangements, outlines &amp; mentalities, and hosting for pre-team couples and priests.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -601,7 +601,7 @@ export default function PillarTeamsPage() {
                       value={logTeamId}
                       onChange={(e) => setLogTeamId(e.target.value)}
                     >
-                      <option value="">Select team from manifest...</option>
+                      <option value="">Select team from roster...</option>
                       {presentingTeamsManifest.map((t) => (
                         <option key={t.id} value={t.id}>
                           {t.displayName}

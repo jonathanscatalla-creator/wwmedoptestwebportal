@@ -76,12 +76,12 @@ export default function WeekendSchedulerPage() {
               <ShieldAlert className="h-6 w-6" />
             </div>
             <h1 className="font-heading text-xl font-semibold text-[#53565A]">
-              Weekend Scheduler — Super Admin Access Required
+              Weekend Scheduler — ZET &amp; Weekend Pillar Access
             </h1>
             <p className="text-sm text-[#53565A]/80">
               Only the <strong>Zone Ecclesial Team (ZET)</strong> and{' '}
-              <strong>Pillar 1: The Weekend</strong> hold Super Admin credentials to schedule
-              Weekends and configure their Conducted Mode.
+              <strong>Pillar 1: The Weekend</strong> can schedule
+              Weekends and set their Conducted Mode.
             </p>
             <div className="pt-2">
               <Link href={getDefaultRouteForRole(activeRole)}>
@@ -97,7 +97,7 @@ export default function WeekendSchedulerPage() {
   const handleModeChange = (weekend: WeekendBatch, nextMode: WeekendMode) => {
     updateWeekendModeConfig(weekend.id, { mode: nextMode });
     setSavedBanner(
-      `${formatWeekendName(weekend.startDate)} mode updated to ${WEEKEND_MODE_META[nextMode].label}. Run-sheet & closing program synchronized.`
+      `${formatWeekendName(weekend.startDate)} mode updated to ${WEEKEND_MODE_META[nextMode].label}. Weekend Program & closing gathering updated.`
     );
     setTimeout(() => setSavedBanner(null), 4000);
   };
@@ -115,28 +115,28 @@ export default function WeekendSchedulerPage() {
                 icon={isZet ? <Crown className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
                 target={{
                   kind: 'info',
-                  title: isZet ? 'ZET Super Admin' : 'Pillar 1: The Weekend Super Admin',
-                  category: 'Scheduling Governance',
+                  title: isZet ? 'ZET Stewardship' : 'Pillar 1: The Weekend Coordinator',
+                  category: 'Weekend Scheduling',
                   accentStrip: 'red',
                   summary:
-                    'ZET and Pillar 1 hold Super Admin authority to schedule WWME DOP Weekends, configure Conducted Modes, and provision run-sheets.',
+                    'ZET and Pillar 1 schedule WWME DOP Weekends, set Conducted Modes, and prepare Weekend Programs.',
                 }}
               >
-                {isZet ? 'ZET Super Admin' : 'Pillar 1: The Weekend Super Admin'}
+                {isZet ? 'ZET Stewardship' : 'Pillar 1: The Weekend'}
               </EntityTagButton>
               <EntityTagButton
                 variant="amber"
                 icon={<Lock className="h-3 w-3" />}
                 target={{
                   kind: 'info',
-                  title: 'Canonical Mode Authority',
-                  category: 'Admin Report Synchronization',
+                  title: 'Official Weekend Mode',
+                  category: 'Weekend Admin Report Link',
                   accentStrip: 'yellow',
                   summary:
-                    'Once a Conducted Mode is assigned here, it automatically configures the run-sheet, closing program, and Admin Report builder.',
+                    'Once a Conducted Mode is set here, it automatically shapes the Weekend Program, closing gathering, and Weekend Admin Report.',
                 }}
               >
-                Canonical Mode Authority
+                Official Weekend Mode
               </EntityTagButton>
             </div>
             <h1 className="font-heading text-xl sm:text-2xl font-bold text-[#53565A] flex items-center gap-2">
@@ -221,7 +221,7 @@ export default function WeekendSchedulerPage() {
         <CardHeader>
           <CardTitle>Scheduled &amp; Historical Weekends ({sortedWeekends.length})</CardTitle>
           <CardDescription>
-            Super Admin controls for setting Conducted Mode, status lifecycle, and run-sheet provisioning
+            ZET &amp; Pillar 1 controls for setting Conducted Mode, Weekend status, and Weekend Program setup
           </CardDescription>
         </CardHeader>
         <CardContent className="divide-y divide-gray-100 p-0">

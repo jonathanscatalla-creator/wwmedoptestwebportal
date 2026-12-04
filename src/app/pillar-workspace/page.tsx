@@ -38,13 +38,13 @@ const MODULE_META: Record<
     title: 'Pillar 1: The Weekend',
     href: '/weekend',
     description:
-      'Candidate recruitment & inviting, Weekend staging & logistics, rooming, nametags, auxiliary service teams, and Sunday Salubong.',
+      'Candidate inviting & registration, Weekend preparations & venue arrangements, rooming, nametags, auxiliary service teams, and Sunday Salubong.',
   },
   teams: {
     title: 'Pillar 2: Weekend Presenting Teams',
     href: '/teams',
     description:
-      'Pre-team discernment pipeline, 2-day Deeper Weekend coordination, talk workshopping & mentoring matrix (Sets 1–3), and rookie weekend tracking.',
+      'Pre-team discernment journey, 2-day Deeper Weekend coordination, talk workshopping & mentoring guide (Sets 1–3), and rookie weekend tracking.',
   },
   community: {
     title: 'Pillar 3: Community (Sunday Night Couples & Priests)',
@@ -56,7 +56,7 @@ const MODULE_META: Record<
     title: 'Pillar 4: Structure ("The Way We Organize Our Love")',
     href: '/structure',
     description:
-      'Zone Board governance & potluck table, Financial stewardship & P&L ledgers, Secretariat & Outline Library, and Safe Environment compliance.',
+      'Zone Board stewardship & potluck table, Financial stewardship & ledgers, Secretariat & Outline Library, and Safe Environment care.',
   },
 };
 
@@ -89,10 +89,10 @@ export default function PillarWorkspacePage() {
               <ShieldAlert className="h-6 w-6" />
             </div>
             <h1 className="font-heading text-xl font-semibold text-[#53565A]">
-              Pillar Workspace Restricted to Board Pillars
+              Pillar Hub Restricted to Board Pillars
             </h1>
             <p className="text-sm text-[#53565A]/80">
-              This workspace is for assigned WWME DOP Pillar Couples and the Zone Ecclesial Team.
+              This hub is for assigned WWME DOP Pillar Couples and the Zone Ecclesial Team.
             </p>
             <div className="pt-2">
               <Link href={getDefaultRouteForRole(role)}>
@@ -146,13 +146,13 @@ export default function PillarWorkspacePage() {
               icon={<ClipboardList className="h-3.5 w-3.5 text-[#CB333B]" />}
               target={{
                 kind: 'info',
-                category: 'pillar admin desk',
+                category: 'pillar hub',
                 title: ROLE_METADATA[role].label,
                 subtitle: moduleInfo.title,
                 summary: moduleInfo.description,
               }}
             >
-              {ROLE_METADATA[role].label} • Pillar Admin Desk
+              {ROLE_METADATA[role].label} • Pillar Hub
             </EntityTagButton>
             <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
               {moduleInfo.title}
@@ -164,7 +164,7 @@ export default function PillarWorkspacePage() {
           <div className="flex flex-wrap gap-2">
             <Link href={moduleInfo.href}>
               <Button variant="primary">
-                Open Assigned Module <ArrowRight className="h-4 w-4 text-[#F0B323]" />
+                Open Assigned Pillar <ArrowRight className="h-4 w-4 text-[#F0B323]" />
               </Button>
             </Link>
             {isZET && (
@@ -186,7 +186,7 @@ export default function PillarWorkspacePage() {
               Submit for ZET Approval
             </CardTitle>
             <CardDescription>
-              Propose a new entry, task, or revision in your assigned module. ZET will review and approve or request changes.
+              Propose a new entry, task, or revision in your assigned pillar. ZET will review and approve or request changes.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -200,7 +200,7 @@ export default function PillarWorkspacePage() {
 
               {isZET && (
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#53565A]">Target Pillar Module</label>
+                  <label className="text-xs font-semibold text-[#53565A]">Target Pillar</label>
                   <Select
                     value={selectedModule}
                     onChange={(e) => setSelectedModule(e.target.value as PillarAssignedModule)}
@@ -329,7 +329,7 @@ export default function PillarWorkspacePage() {
                           summary: sub.details,
                           facts: [
                             { label: 'Submitted By', value: sub.submittedByName },
-                            { label: 'Module', value: MODULE_META[sub.module].title },
+                            { label: 'Pillar', value: MODULE_META[sub.module].title },
                           ],
                         }}
                       >

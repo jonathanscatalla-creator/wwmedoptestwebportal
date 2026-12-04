@@ -151,18 +151,18 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
               icon={<Video className="h-3.5 w-3.5" />}
               target={{
                 kind: 'info',
-                category: 'virtual weekend tech',
-                title: 'Virtual Platform & Tech Console',
+                category: 'online weekend support',
+                title: 'Online Weekend Room & Support',
                 subtitle: weekend.virtualMeetingUrl || 'Zoom / Google Meet Setup',
                 summary:
-                  'One-click credentials for the Tech Host Couple, Presenting Team, and Candidate Couples.',
+                  'One-click room details for the Tech Host Couple, Presenting Team, and Candidate Couples.',
                 facts: [
                   { label: 'Tech Host', value: weekend.techHostCouple || 'TBA' },
                   { label: 'Meeting ID', value: weekend.virtualMeetingId || 'TBA' },
                 ],
               }}
             >
-              Virtual Platform &amp; Tech Console
+              Online Weekend Support
             </EntityTagButton>
             <h3 className="mt-1.5 font-heading text-base font-semibold text-[#53565A]">
               Video Conference Credentials

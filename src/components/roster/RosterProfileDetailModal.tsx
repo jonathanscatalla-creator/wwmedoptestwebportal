@@ -565,7 +565,7 @@ export function RosterProfileDetailModal({
 
           {isZET && (
             <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[11px] text-amber-950">
-              <strong>Governance Note:</strong> As ZET, any edits you submit to this profile will be routed to the{' '}
+              <strong>Stewardship Note:</strong> As ZET, any edits you submit to this profile will be routed to the{' '}
               <strong>Continuity Pillar (Pillar 3: Community)</strong> for approval before going live.
             </div>
           )}
@@ -584,7 +584,7 @@ export function RosterProfileDetailModal({
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#CB333B]/30 bg-red-50/60 px-3 py-1.5 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
             >
               <Crown className="h-3.5 w-3.5" />
-              {canManageLeadership ? 'Leadership & Mandates' : 'Leadership Dossier'}
+              {canManageLeadership ? 'Leadership & Mandates' : 'Servant Leadership Profile'}
             </button>
           </div>
 

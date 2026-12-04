@@ -43,7 +43,7 @@ export function ReadOnlyBadge({ module }: { module: ModuleName }) {
       title={`Only the ZET or the ${owner} Coordinator can edit this section.`}
       target={{
         kind: 'info',
-        category: 'governance permissions',
+        category: 'stewardship access',
         title: 'View-Only Access',
         subtitle: `Managed by ${owner}`,
         summary: `Only the Zone Ecclesial Team (ZET) or the ${owner} Coordinator can edit records in this section.`,

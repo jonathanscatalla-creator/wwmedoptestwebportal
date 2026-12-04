@@ -82,7 +82,7 @@ export default function BoardInvitationAcceptancePage() {
               size="sm"
               target={{
                 kind: 'info',
-                category: 'zone board portfolio',
+                category: 'zone board role',
                 title: portfolioMeta.label,
                 subtitle: 'Diocese of Parañaque Zone Board',
                 summary: invitation.customMessage,
@@ -218,7 +218,7 @@ export default function BoardInvitationAcceptancePage() {
                 Your <strong>{portfolioMeta.label}</strong> assignment is now active.
               </p>
               <div className="rounded-xl border border-[#F0B323]/60 bg-[#FFFDF4] p-3.5 text-xs text-[#7A5800] leading-relaxed">
-                <strong>One quick step:</strong> Please <strong>log out and log back in</strong> so your collapsible left panel and ZET &amp; Board dashboard update to reflect your new access.
+                <strong>One quick step:</strong> Please <strong>log out and log back in</strong> so your collapsible left panel and ZET &amp; Board portal update to reflect your new access.
               </div>
               <div className="flex flex-wrap justify-center gap-2 pt-1">
                 <Button

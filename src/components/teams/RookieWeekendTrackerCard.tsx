@@ -196,10 +196,10 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
           <div>
             <CardTitle className="flex items-center gap-2">
               <Award className="h-5 w-5 text-[#F0B323]" />
-              Rookie Weekend Tracking &amp; Affirmation Engine
+              Rookie Weekend Tracking &amp; Affirmations
             </CardTitle>
             <CardDescription>
-              Track 1st &amp; 2nd presentations across Sets 1–3, enforce Observing Admin ≠ Workshopper governance, and publish encouraging affirmations to couples&apos; profiles.
+              Track 1st &amp; 2nd presentations across Sets 1–3, uphold the Observing Admin ≠ Workshopper guideline, and publish encouraging affirmations to couples&apos; profiles.
             </CardDescription>
           </div>
           {canManage && (
@@ -528,7 +528,7 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
                       summary:
                         rec.affirmationNotes ||
                         rec.evaluatorFeedback ||
-                        'Verified under Observing Admin ≠ Workshopper governance.',
+                        'Verified under the Observing Admin ≠ Workshopper guideline.',
                     }}
                   >
                     {meta.label}

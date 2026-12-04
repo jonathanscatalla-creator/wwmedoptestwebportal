@@ -100,7 +100,7 @@ export async function authenticateMember(input: {
       }
     }
     if (masterZetEmail && email === masterZetEmail) {
-      return fail('Incorrect password for the Master ZET super-admin account.');
+      return fail('Incorrect password for the Master ZET account.');
     }
   }
 

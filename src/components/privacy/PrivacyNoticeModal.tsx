@@ -73,7 +73,7 @@ export function PrivacyNoticeModal() {
         <div className="px-5 sm:px-6 py-5 overflow-y-auto overscroll-contain text-xs sm:text-sm text-[#53565A]/90 space-y-4 leading-relaxed">
           <p>
             This web portal collects the personal and sensitive personal information you provide in
-            its registration, profile intake, and community forms — including husband and wife
+            its registration, profile registration, and community forms — including husband and wife
             formal names, preferred nicknames, contact numbers, email addresses, residential
             address, home parish, wedding anniversary dates, dietary/accessibility requirements,
             emergency contacts, or clergy/religious assignment details.
@@ -127,7 +127,7 @@ export function PrivacyNoticeModal() {
               Your information is stored securely with role-based access control (RBAC), retained
               only for legitimate pastoral and community purposes, and is <strong>NEVER</strong>{' '}
               sold, rented, or used for commercial marketing. It is shared only with retreat house
-              facilities (for rooming and dietary logistics) and authorized movement leaders
+              facilities (for rooming and dietary arrangements) and authorized movement leaders
               directly involved in organizing your weekend and community life.
             </p>
           </div>

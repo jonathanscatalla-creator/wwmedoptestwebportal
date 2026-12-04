@@ -535,7 +535,7 @@ export function PresentedWeekendsProfileCard() {
                             <p className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-[11px] text-amber-900">
                               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
                               <span>
-                                <strong>Set Discrepancy Detected:</strong> {mismatch} Submitting will flag this to ZET &amp; Teams Pillar co-approvers for verification.
+                                <strong>Set Difference Noted:</strong> {mismatch} Submitting will flag this to ZET &amp; Teams Pillar approvers for verification.
                               </span>
                             </p>
                           )}

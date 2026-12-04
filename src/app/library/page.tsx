@@ -159,7 +159,7 @@ export default function DocumentLibraryPage() {
               Weekend Talk &amp; Enrichment Outlines and Mentality Library
             </h1>
             <p className="mt-1.5 text-sm text-[#53565A]/80">
-              Central Google Docs repository for Enrichment Outlines &amp; Mentality (Super Admins: ZET &amp; Pillar 3 Community) and AO2019 Weekend Talk Outlines &amp; Mentality (Super Admins: ZET &amp; Pillar 2 Teams).
+              Central Google Docs library for Enrichment Outlines &amp; Mentality (Stewarded by ZET &amp; Pillar 3 Community) and AO2019 Weekend Talk Outlines &amp; Mentality (Stewarded by ZET &amp; Pillar 2 Teams).
             </p>
           </div>
 
@@ -198,7 +198,7 @@ export default function DocumentLibraryPage() {
                   : 'bg-[#00A3AD]/10 text-[#00777F]'
               }`}
             >
-              {enrichmentDocs.length} Modules
+              {enrichmentDocs.length} Guides
             </span>
           </button>
 
@@ -208,7 +208,7 @@ export default function DocumentLibraryPage() {
             onClick={() => setActiveTier('weekend_talk_mentality')}
             title={
               canManageLibraryCategory('weekend_talk_mentality')
-                ? 'Super Admin Access (ZET & Pillar 2: Teams): AO2019 Weekend Talk Outlines & Mentality'
+                ? 'ZET & Pillar 2: Teams Access — AO2019 Weekend Talk Outlines & Mentality'
                 : 'Restricted to Zone Ecclesial Team (ZET) & Pillar 2: Teams'
             }
             className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all ${
@@ -238,11 +238,11 @@ export default function DocumentLibraryPage() {
           <span>
             Signed in as <strong>{profile.coupleNickname}</strong> •{' '}
             {isZET
-              ? 'Super Admin (Weekend Talks & Enrichments)'
+              ? 'ZET Stewardship (Weekend Talks & Enrichments)'
               : canManageLibraryCategory('weekend_talk_mentality')
-              ? 'Super Admin (Weekend Talks • Pillar 2 Teams)'
+              ? 'Pillar 2: Teams Lead (Weekend Talks)'
               : canManageLibraryCategory('enrichment_module')
-              ? 'Super Admin (Enrichments • Pillar 3 Community)'
+              ? 'Pillar 3: Community Lead (Enrichments)'
               : 'View-Only Access (Enrichments)'}
           </span>
         </div>
@@ -260,21 +260,21 @@ export default function DocumentLibraryPage() {
               className="mt-4"
               target={{
                 kind: 'info',
-                category: 'vault access policy',
-                title: 'Weekend Talk Outlines & Mentality Vault',
+                category: 'library access policy',
+                title: 'Weekend Talk Outlines & Mentality Library',
                 subtitle: '403 • Restricted to ZET & Pillar 2 (Teams)',
                 summary:
-                  'Official Asian Outline (AO2019) manuscripts and Talks 1–12 mentalities are super-administered exclusively by ZET and Pillar 2: Weekend Presenting Teams.',
+                  'Official Asian Outline (AO2019) manuscripts and Talks 1–12 mentalities are entrusted exclusively to ZET and Pillar 2: Weekend Presenting Teams.',
               }}
             >
               403 • Restricted to ZET &amp; Pillar 2 (Teams)
             </EntityTagButton>
             <h2 className="mt-3 font-heading text-xl font-semibold text-[#53565A]">
-              Weekend Talk Outlines &amp; Mentality Vault is Locked
+              Weekend Talk Outlines &amp; Mentality Library is Locked
             </h2>
             <p className="mt-2 max-w-lg text-sm text-[#53565A]/80">
               Official World Council approved Asian Outline (AO2019) manuscripts and Talks 1–12
-              mentalities are super-administered exclusively by the{' '}
+              mentalities are entrusted exclusively to the{' '}
               <strong className="text-[#53565A]">Zone Ecclesial Team (ZET)</strong> and{' '}
               <strong className="text-[#53565A]">Pillar 2: Weekend Presenting Teams</strong>.
             </p>

@@ -1480,7 +1480,7 @@ export default function WeekendLifecyclePage() {
             id: 'onsite' as const,
             badge: 'Phase 2',
             title: 'Weekend Experience',
-            subtitle: `AO2019 Run-Sheet • Welcome • Liturgy`,
+            subtitle: `AO2019 Weekend Program • Welcome • Liturgy`,
           },
           {
             id: 'post' as const,
@@ -2055,7 +2055,7 @@ export default function WeekendLifecyclePage() {
 
               <Card accentStrip="yellow">
                 <CardHeader>
-                  <CardTitle>Palanca & Love Letters Tracker</CardTitle>
+                  <CardTitle>Palanca &amp; Love Letters Checklist</CardTitle>
                   <CardDescription>Ensure sponsor, family & community palanca for every couple</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2.5">
@@ -2113,8 +2113,8 @@ export default function WeekendLifecyclePage() {
                 id: 'runsheet',
                 label:
                   activeMode === 'format_3re'
-                    ? '3RE 6-Session Run-Sheet'
-                    : 'AO2019 Run-Sheet (+5/+10/+15m)',
+                    ? '3RE 6-Session Weekend Program'
+                    : 'AO2019 Weekend Program (+5/+10/+15m)',
                 icon: Clock,
               },
               { id: 'checkin', label: modeMeta.logisticsTabLabel, icon: ClipboardCheck },
@@ -2148,10 +2148,10 @@ export default function WeekendLifecyclePage() {
                 <div>
                   <CardTitle>
                     {activeMode === 'format_3re'
-                      ? '3RE 6-Session Run-Sheet (2 Consecutive Weekends)'
+                      ? '3RE 6-Session Weekend Program (2 Consecutive Weekends)'
                       : modeMeta.isVirtual
-                        ? 'Virtual Experience Run-Sheet & Off-Camera Timers'
-                        : 'Official AO2019 12-Talk Run-Sheet'}
+                        ? 'Virtual Weekend Program & Off-Camera Timers'
+                        : 'Official AO2019 12-Talk Weekend Program'}
                   </CardTitle>
                   <CardDescription>
                     {modeMeta.label} • Update session status or apply dynamic +5 / +10 / +15 min schedule ripple adjustments
@@ -2261,7 +2261,7 @@ export default function WeekendLifecyclePage() {
               <CardContent className="divide-y divide-gray-100 p-0">
                 {batchSchedule.length === 0 ? (
                   <div className="p-6 text-center text-sm text-[#53565A]/70">
-                    No schedule items for this day/session filter yet. Switch day tabs or select a mode above to regenerate the run-sheet.
+                    No schedule items for this day/session filter yet. Switch day tabs or select a mode above to refresh the Weekend Program.
                   </div>
                 ) : (
                   batchSchedule.map((item) => (

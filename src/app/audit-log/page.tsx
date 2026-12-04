@@ -89,14 +89,14 @@ export default function AdminAuditLogPage() {
               <ShieldAlert className="h-6 w-6" />
             </div>
             <h1 className="font-heading text-xl font-semibold text-[#53565A]">
-              Audit Log Restricted to ZET &amp; Pillar 4 (Structure)
+              Change History Restricted to ZET &amp; Pillar 4 (Structure)
             </h1>
             <p className="text-sm text-[#53565A]/80">
-              The tamper-evident cryptographic audit ledger is restricted to the Zone Ecclesial Team and Pillar 4: Structure.
+              The verified change history is restricted to the Zone Ecclesial Team and Pillar 4: Structure.
             </p>
             <div className="pt-2">
               <Link href={getDefaultRouteForRole(role)}>
-                <Button variant="primary">Return to Our Workspace</Button>
+                <Button variant="primary">Return to Our Portal</Button>
               </Link>
             </div>
           </CardContent>
@@ -145,7 +145,7 @@ export default function AdminAuditLogPage() {
                 icon={<Lock className="h-3.5 w-3.5" />}
                 target={{
                   kind: 'info',
-                  category: 'cryptographic audit ledger',
+                  category: 'verified change history',
                   title: 'Append-Only SHA-256 Hash Chain',
                   subtitle: `${auditLogs.length} chained entries`,
                   summary:
@@ -192,10 +192,10 @@ export default function AdminAuditLogPage() {
                 ))}
             </div>
             <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
-              Master Audit Log &amp; Integrity Verifier
+              Portal Change History &amp; Integrity Check
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-[#53565A]/80">
-              Every CREATE, UPDATE, and DELETE across portal entries is chained with SHA-256 hashes from GENESIS onward. UPDATE and DELETE on audit records are blocked by PostgreSQL RLS and database triggers.
+              Every CREATE, UPDATE, and DELETE across portal entries is chained with SHA-256 hashes from GENESIS onward. UPDATE and DELETE on history records are blocked by PostgreSQL RLS and database triggers.
             </p>
           </div>
           <Button
@@ -205,7 +205,7 @@ export default function AdminAuditLogPage() {
             className="shrink-0"
           >
             <ShieldCheck className="h-4 w-4 text-[#F0B323]" />
-            {verifying ? 'Recalculating SHA-256 Chain...' : 'Verify Log Integrity'}
+            {verifying ? 'Recalculating SHA-256 Chain...' : 'Verify History Integrity'}
           </Button>
         </div>
       </Card>
@@ -293,7 +293,7 @@ export default function AdminAuditLogPage() {
         <CardHeader>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <CardTitle>Append-Only Audit Trail ({filteredLogs.length})</CardTitle>
+              <CardTitle>Verified Change History ({filteredLogs.length})</CardTitle>
               <CardDescription>
                 Click any row to inspect the full before-and-after field diff and SHA-256 prev_hash → record_hash chain.
               </CardDescription>
@@ -338,7 +338,7 @@ export default function AdminAuditLogPage() {
             <div className="rounded-xl border border-dashed border-gray-200 p-10 text-center">
               <ShieldCheck className="mx-auto h-10 w-10 text-[#00A3AD]" />
               <p className="mt-3 font-heading text-base font-semibold text-[#53565A]">
-                No Audit Records Logged Yet
+                No Changes Recorded Yet
               </p>
               <p className="mt-1 text-xs text-[#53565A]/75">
                 Create, edit, or delete any profile, candidate, Weekend, team, or library document and it will automatically appear here in strict SHA-256 hash-chained order.
@@ -379,7 +379,7 @@ export default function AdminAuditLogPage() {
                         variant="slate"
                         target={{
                           kind: 'info',
-                          category: 'audit record',
+                          category: 'change record',
                           title: `Sequence #${log.sequence_num} • ${log.action}`,
                           subtitle: `${log.entity_type} (${log.entry_id})`,
                           summary: `Changed by ${log.changed_by} at ${new Date(log.changed_at).toUTCString()}`,
@@ -395,7 +395,7 @@ export default function AdminAuditLogPage() {
                         variant={ACTION_BADGE[log.action]}
                         target={{
                           kind: 'info',
-                          category: 'audit action',
+                          category: 'recorded action',
                           title: `${log.action} • ${log.entity_type}`,
                           subtitle: `Entry ${log.entry_id}`,
                           summary: `${diffs.length} changed field(s) logged by ${log.changed_by}.`,
@@ -407,7 +407,7 @@ export default function AdminAuditLogPage() {
                         variant="teal"
                         target={{
                           kind: 'info',
-                          category: 'audited entity',
+                          category: 'record type',
                           title: log.entity_type,
                           subtitle: `Record ${log.entry_id}`,
                           summary: `Actor: ${log.changed_by}`,

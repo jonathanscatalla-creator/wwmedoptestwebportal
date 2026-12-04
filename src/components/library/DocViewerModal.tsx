@@ -65,7 +65,7 @@ export function DocViewerModal({ document: doc, onClose }: DocViewerModalProps) 
                   icon={<Lock className="h-3 w-3" />}
                   target={{
                     kind: 'info',
-                    category: 'weekend ao2019 vault',
+                    category: 'weekend ao2019 outline',
                     title: doc.title,
                     subtitle: `AO2019 Official Manuscript${doc.talkNumber ? ` • Talk ${String(doc.talkNumber).padStart(2, '0')}` : ''}`,
                     summary:
@@ -81,15 +81,15 @@ export function DocViewerModal({ document: doc, onClose }: DocViewerModalProps) 
                   icon={<FileText className="h-3 w-3" />}
                   target={{
                     kind: 'info',
-                    category: 'enrichment module',
+                    category: 'enrichment guide',
                     title: doc.title,
-                    subtitle: doc.subCategory ?? 'Enrichment Module',
+                    subtitle: doc.subCategory ?? 'Enrichment Guide',
                     summary:
                       doc.description ||
                       'Official WWME Philippines enrichment & LCDJ formation outline.',
                   }}
                 >
-                  {doc.subCategory ?? 'Enrichment Module'}
+                  {doc.subCategory ?? 'Enrichment Guide'}
                 </EntityTagButton>
               )}
               <EntityTagButton
@@ -175,7 +175,7 @@ export function DocViewerModal({ document: doc, onClose }: DocViewerModalProps) 
               Google Doc ID: <code className="font-mono text-[#53565A]">{doc.googleDocId ?? 'linked'}</code>
             </span>
             <span>
-              If Google Docs prompts for workspace sign-in, click <strong>Open in Google Docs</strong> above.
+              If Google Docs prompts for Google account sign-in, click <strong>Open in Google Docs</strong> above.
             </span>
           </div>
         </div>

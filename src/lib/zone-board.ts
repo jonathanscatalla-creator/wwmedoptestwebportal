@@ -53,7 +53,7 @@ export const ZONE_BOARD_PORTFOLIOS: ZoneBoardPortfolioMeta[] = [
     icon: '🏕️',
     accentStrip: 'red',
     description:
-      'Stewards candidate recruitment, pre-weekend pipelines, venue logistics, run-sheets, and Sunday Salubong.',
+      'Stewards candidate inviting, pre-weekend preparations, venue arrangements, Weekend Programs, and Sunday Salubong.',
   },
   {
     role: 'pillar_teams',
@@ -95,7 +95,7 @@ export const ZONE_BOARD_PORTFOLIOS: ZoneBoardPortfolioMeta[] = [
     icon: '🏛️',
     accentStrip: 'orange',
     description:
-      'Stewards official minutes, Zone archives, national correspondence, governance records, and leadership mandates.',
+      'Stewards official minutes, Zone archives, national correspondence, stewardship records, and leadership mandates.',
   },
   {
     role: 'pillar_structure_finance',
@@ -123,7 +123,7 @@ export const ZONE_BOARD_PORTFOLIOS: ZoneBoardPortfolioMeta[] = [
     icon: '🛡️',
     accentStrip: 'red',
     description:
-      'Stewards Safe Environment compliance, RA 10173 data privacy governance, and pastoral safeguarding protocols.',
+      'Stewards Safe Environment care, RA 10173 data privacy stewardship, and pastoral safeguarding protocols.',
   },
   {
     role: 'satellite_coordinator',
@@ -137,7 +137,7 @@ export const ZONE_BOARD_PORTFOLIOS: ZoneBoardPortfolioMeta[] = [
     icon: '🌱',
     accentStrip: 'teal',
     description:
-      'Accompanies incubating diocesan satellites and mission territories toward healthy Weekend & Community growth.',
+      'Accompanies developing diocesan satellites and mission territories toward healthy Weekend & Community growth.',
   },
 ];
 

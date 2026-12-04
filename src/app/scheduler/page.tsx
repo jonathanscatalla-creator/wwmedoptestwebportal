@@ -429,7 +429,7 @@ export default function SchedulerPage() {
           {/* Segmented View Switcher */}
           <div className="inline-flex rounded-full border border-gray-200 bg-white p-1 shadow-2xs">
             {[
-              { id: 'roadmap' as const, label: 'Year Roadmap', icon: Flag },
+              { id: 'roadmap' as const, label: 'Yearly Calendar', icon: Flag },
               { id: 'month' as const, label: 'Month Grid', icon: CalendarDays },
               { id: 'agenda' as const, label: 'Agenda List', icon: List },
             ].map((v) => {
@@ -494,7 +494,7 @@ export default function SchedulerPage() {
             </p>
             <div className="flex items-center gap-2">
               <Select
-                aria-label="Select Roadmap Year"
+                aria-label="Select Calendar Year"
                 value={String(roadmapYear)}
                 onChange={(e) => setRoadmapYear(Number(e.target.value))}
                 className="w-auto min-w-[100px] text-xs font-semibold"
@@ -798,11 +798,11 @@ export default function SchedulerPage() {
                                 variant="teal"
                                 target={{
                                   kind: 'info',
-                                  category: 'enrichment module',
+                                  category: 'enrichment session',
                                   title: ev.topicOrModuleTitle,
                                   subtitle: ev.speakerOrFacilitator || ev.venueName,
                                   summary:
-                                    ev.description || 'Enrichment module prepared for this event.',
+                                    ev.description || 'Enrichment guide prepared for this event.',
                                 }}
                               >
                                 Enrichment Ready
@@ -1227,7 +1227,7 @@ export default function SchedulerPage() {
                   <div className="rounded-2xl border border-violet-100 bg-violet-50/50 p-4 text-xs">
                     {selectedEvent.topicOrModuleTitle && (
                       <p className="font-semibold text-violet-900">
-                        Module / Topic: {selectedEvent.topicOrModuleTitle}
+                        Enrichment Topic: {selectedEvent.topicOrModuleTitle}
                       </p>
                     )}
                     {selectedEvent.speakerOrFacilitator && (

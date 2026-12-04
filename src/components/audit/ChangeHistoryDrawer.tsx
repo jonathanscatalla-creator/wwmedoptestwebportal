@@ -94,7 +94,7 @@ export function ChangeHistoryButton({
                       category: 'change summary',
                       title: `${entryLogs.length} recorded changes`,
                       subtitle: entryLabel,
-                      summary: `Showing full audit trail for ${entryId}.`,
+                      summary: `Showing full change history for ${entryId}.`,
                     }}
                   >
                     {entryLogs.length} changes

@@ -123,7 +123,7 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
           { key: 'structure', href: '/structure', label: 'Pillar 4: Structure', shortLabel: 'Structure', icon: Building2 },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
           { key: 'library', href: '/library', label: 'Library', shortLabel: 'Library', icon: BookOpen },
-          { key: 'audit_log', href: '/audit-log', label: 'Audit Log', shortLabel: 'Audit', icon: History },
+          { key: 'audit_log', href: '/audit-log', label: 'Change History', shortLabel: 'History', icon: History },
           { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
         ],
       },
@@ -141,12 +141,12 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
         id: 'pillar-weekend-ops',
         heading: 'Pillar 1: The Weekend',
         items: [
-          { key: 'weekend', href: '/weekend', label: 'Weekend Dashboard', shortLabel: 'Weekend', icon: CalendarClock },
+          { key: 'weekend', href: '/weekend', label: 'The Weekend', shortLabel: 'Weekend', icon: CalendarClock },
           { key: 'weekend_scheduler', href: '/weekend-scheduler', label: 'Weekend Scheduler', shortLabel: 'Scheduler', icon: CalendarDays },
           { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
           { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
-          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Workspace', shortLabel: 'Workspace', icon: Briefcase },
+          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Hub', shortLabel: 'Pillar Hub', icon: Briefcase },
         ],
       },
       {
@@ -163,14 +163,14 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
         id: 'pillar-teams-ops',
         heading: 'Pillar 2: Teams',
         items: [
-          { key: 'teams', href: '/teams', label: 'Teams Dashboard', shortLabel: 'Teams', icon: Users },
+          { key: 'teams', href: '/teams', label: 'Presenting Teams', shortLabel: 'Teams', icon: Users },
           { key: 'teams_deeper', href: '/teams/deeper', label: 'National Deeper Hub', shortLabel: 'Deeper', icon: Award },
           { key: 'teams_pre_teams', href: '/teams/pre-teams', label: 'Pre-Team Gatekeeper', shortLabel: 'Pre-Teams', icon: ClipboardCheck },
           { key: 'library', href: '/library', label: 'Talk Outlines Library', shortLabel: 'Outlines', icon: BookOpen },
           { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
           { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
-          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Workspace', shortLabel: 'Workspace', icon: Briefcase },
+          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Hub', shortLabel: 'Pillar Hub', icon: Briefcase },
         ],
       },
       {
@@ -187,11 +187,11 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
         id: 'pillar-community-ops',
         heading: 'Pillar 3: Community',
         items: [
-          { key: 'community', href: '/community', label: 'Community Dashboard', shortLabel: 'Community', icon: HeartHandshake },
+          { key: 'community', href: '/community', label: 'Community Life', shortLabel: 'Community', icon: HeartHandshake },
           { key: 'scheduler', href: '/scheduler', label: 'Events & Calendar', shortLabel: 'Calendar', icon: CalendarDays },
           { key: 'library', href: '/library', label: 'Enrichment Library', shortLabel: 'Enrichments', icon: BookOpen },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
-          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Workspace', shortLabel: 'Workspace', icon: Briefcase },
+          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Hub', shortLabel: 'Pillar Hub', icon: Briefcase },
         ],
       },
       {
@@ -211,10 +211,10 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
           { key: 'structure', href: '/structure', label: 'Structure & Finance', shortLabel: 'Structure', icon: Building2 },
           { key: 'hall_of_servants', href: '/leadership/hall-of-servants', label: 'Hall of Servants', shortLabel: 'Servants', icon: Award },
           { key: 'library', href: '/library', label: 'Secretariat Library', shortLabel: 'Library', icon: BookOpen },
-          { key: 'audit_log', href: '/audit-log', label: 'Audit Log', shortLabel: 'Audit', icon: History },
+          { key: 'audit_log', href: '/audit-log', label: 'Change History', shortLabel: 'History', icon: History },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
           { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
-          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Workspace', shortLabel: 'Workspace', icon: Briefcase },
+          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Hub', shortLabel: 'Pillar Hub', icon: Briefcase },
         ],
       },
       {
@@ -577,7 +577,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             >
               {authenticatedTier === 'zet' && (
-                <optgroup label="ZET Super-Admin">
+                <optgroup label="Zone Ecclesial Team (ZET)">
                   {(['zet_couple', 'zet_priest'] as UserRole[])
                     .filter((r) => switchableRoles.includes(r))
                     .map((r) => (

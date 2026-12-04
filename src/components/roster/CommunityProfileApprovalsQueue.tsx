@@ -64,7 +64,7 @@ export function CommunityProfileApprovalsQueue() {
             variant={pendingProfileSubs.length > 0 ? 'yellow' : 'emerald'}
             target={{
               kind: 'info',
-              category: 'continuity governance',
+              category: 'community stewardship',
               title: `${pendingProfileSubs.length} Pending Profile Requests`,
               summary:
                 'Profile change requests are reviewed by Pillar 3 (Continuity) or ZET before applying live to the Master Directory.',

@@ -105,7 +105,7 @@ const DICTIONARY: Record<SupportedDialect, DialectCopy> = {
     dialectPickerLabel: 'Dialect',
     preferredDialectHeading: 'Preferred conversational dialect',
     preferredDialectHelper:
-      'Your dashboard and daily 10/10 Dialogue questions will warmly greet you in this dialect while preserving canonical WWME terms.',
+      'Your portal home and daily 10/10 Dialogue questions will warmly greet you in this dialect while preserving canonical WWME terms.',
   },
 
   taglish: {
@@ -139,7 +139,7 @@ const DICTIONARY: Record<SupportedDialect, DialectCopy> = {
     dialectPickerLabel: 'Wika',
     preferredDialectHeading: 'Preferred dialect sa portal',
     preferredDialectHelper:
-      'Gagamitin ang napiling dialect sa inyong dashboard at daily 10/10 Dialogue questions habang pinapanatili ang mga WWME terms.',
+      'Gagamitin ang napiling dialect sa inyong portal at daily 10/10 Dialogue questions habang pinapanatili ang mga WWME terms.',
   },
 
   cebuano: {
@@ -173,7 +173,7 @@ const DICTIONARY: Record<SupportedDialect, DialectCopy> = {
     dialectPickerLabel: 'Pinulongan',
     preferredDialectHeading: 'Gusto nga pinulongan (dialect)',
     preferredDialectHelper:
-      'Ang inyong dashboard ug daily 10/10 Dialogue questions mogamit niini nga pinulongan.',
+      'Ang inyong portal ug daily 10/10 Dialogue questions mogamit niini nga pinulongan.',
   },
 
   hiligaynon: {
@@ -207,7 +207,7 @@ const DICTIONARY: Record<SupportedDialect, DialectCopy> = {
     dialectPickerLabel: 'Hambalanon',
     preferredDialectHeading: 'Gusto nga hambalanon (dialect)',
     preferredDialectHelper:
-      'Ang inyo dashboard kag daily 10/10 Dialogue questions magagamit sini nga hambalanon.',
+      'Ang inyo portal kag daily 10/10 Dialogue questions magagamit sini nga hambalanon.',
   },
 
   bikol: {
@@ -241,7 +241,7 @@ const DICTIONARY: Record<SupportedDialect, DialectCopy> = {
     dialectPickerLabel: 'Tataramon',
     preferredDialectHeading: 'Piniling tataramon (dialect)',
     preferredDialectHelper:
-      'An saindong dashboard asin daily 10/10 Dialogue questions magamit kaining tataramon.',
+      'An saindong portal asin daily 10/10 Dialogue questions magamit kaining tataramon.',
   },
 };
 

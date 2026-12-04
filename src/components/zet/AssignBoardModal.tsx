@@ -233,7 +233,7 @@ export function AssignBoardModal({
                 variant="gold"
                 target={{
                   kind: 'info',
-                  category: 'zone board portfolio',
+                  category: 'zone board role',
                   title: `${portfolioMeta.icon} ${portfolioMeta.label}`,
                   subtitle: portfolioMeta.pillarGroup,
                   summary: portfolioMeta.description,

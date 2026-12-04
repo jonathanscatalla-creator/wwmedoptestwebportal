@@ -18,7 +18,7 @@ const montserrat = Montserrat({
 export const metadata: Metadata = {
   title: 'WWME Philippines Web Portal — Diocese of Parañaque',
   description:
-    'Integrated ecclesial operations, AO2019 weekend run-sheet, community continuity, financial stewardship, secretariat, and safeguarding portal for Worldwide Marriage Encounter Philippines.',
+    'Integrated community life, AO2019 Weekend Program, Love Circles, financial stewardship, secretariat, and safe environment portal for Worldwide Marriage Encounter Philippines.',
   manifest: '/manifest.json',
   icons: {
     icon: '/logos/WWME_Vertical_Logo_RGB_English.png',

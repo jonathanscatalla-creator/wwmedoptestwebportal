@@ -45,7 +45,7 @@ export default function BoardNotificationsPage() {
                 title: 'ZET & Board Notification Center',
                 subtitle: `${roleNotifs.length} alerts for your role`,
                 summary:
-                  'Manages Email, In-App, WhatsApp, Messenger, and SMS alerts for Weekend registrations and Board governance updates.',
+                  'Manages Email, In-App, WhatsApp, Messenger, and SMS alerts for Weekend registrations and Zone Board updates.',
               }}
             >
               ZET &amp; Board Notification Center

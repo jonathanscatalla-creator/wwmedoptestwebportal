@@ -271,7 +271,7 @@ export function WeekendDetailModal({
                 target={{
                   kind: 'info',
                   title: `${weekendCode} • ${displayStatus}`,
-                  category: 'Weekend Lifecycle Status',
+                  category: 'Weekend Status',
                   accentStrip: 'yellow',
                   summary: `Current Weekend status is ${displayStatus}. Venue: ${weekend.venueName}.`,
                   facts: [
@@ -845,7 +845,7 @@ export function WeekendDetailModal({
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#CB333B] hover:bg-[#a82830] px-4 py-2 text-xs font-semibold text-white"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Save &amp; Log Audit
+                Save Changes
               </button>
             </div>
           </form>

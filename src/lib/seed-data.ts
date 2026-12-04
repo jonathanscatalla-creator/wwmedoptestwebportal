@@ -766,8 +766,8 @@ export const SEED_BOARD_MEETINGS: BoardMeeting[] = [
 export const SEED_ACTION_ITEMS: BoardActionItem[] = [
   { id: 'act-1', meetingId: 'mtg-dec-2026', description: 'Finalize Villa Silvina dietary list and CPAP room assignment for Mon❤️Lyn', ownerPillar: 'Pre-Weekend / Weekend', dueDate: '2026-12-02', completed: true },
   { id: 'act-2', meetingId: 'mtg-dec-2026', description: "Finalize WWME DOP FEB '27 Weekend Stewardship reconciliation & Love Offering summary", ownerPillar: 'Finance', dueDate: '2026-12-10', completed: false },
-  { id: 'act-3', meetingId: 'mtg-dec-2026', description: "Upload WWME DOP FEB '27 nametag CSV and AO2019 run-sheet PDF to Google Drive", ownerPillar: 'Secretariat', dueDate: '2026-12-03', completed: true },
-  { id: 'act-4', meetingId: 'mtg-dec-2026', description: 'Complete Vatican Dicastery venue privacy audit before Friday arrival', ownerPillar: 'Safeguarding', dueDate: '2026-12-04', completed: false },
+  { id: 'act-3', meetingId: 'mtg-dec-2026', description: "Upload WWME DOP FEB '27 nametag CSV and AO2019 Weekend Program PDF to Google Drive", ownerPillar: 'Secretariat', dueDate: '2026-12-03', completed: true },
+  { id: 'act-4', meetingId: 'mtg-dec-2026', description: 'Complete Vatican Dicastery venue privacy review before Friday arrival', ownerPillar: 'Safeguarding', dueDate: '2026-12-04', completed: false },
 ];
 
 export const SEED_POTLUCK_ITEMS: PotluckItem[] = [];

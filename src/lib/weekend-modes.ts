@@ -84,7 +84,7 @@ export const WEEKEND_MODE_META: Record<WeekendMode, WeekendModeMeta> = {
     supportsShortenedDialogue: true,
     isMultiSession3RE: false,
     isVirtual: false,
-    logisticsTabLabel: 'Commuter & Logistics',
+    logisticsTabLabel: 'Commuter & Venue Arrangements',
     closingHeading: 'Sunday Afternoon Program: Parish Hall Enrichment & Salubong',
   },
   format_3re: {
@@ -100,7 +100,7 @@ export const WEEKEND_MODE_META: Record<WeekendMode, WeekendModeMeta> = {
     supportsShortenedDialogue: false,
     isMultiSession3RE: true,
     isVirtual: false,
-    logisticsTabLabel: 'Commuter & Logistics',
+    logisticsTabLabel: 'Commuter & Venue Arrangements',
     closingHeading: 'Session 6 (Week 2 Sunday): Pre-Salubong Enrichment & Salubong',
   },
   virtual_online: {
@@ -116,7 +116,7 @@ export const WEEKEND_MODE_META: Record<WeekendMode, WeekendModeMeta> = {
     supportsShortenedDialogue: true,
     isMultiSession3RE: false,
     isVirtual: true,
-    logisticsTabLabel: 'Virtual Platform & Tech',
+    logisticsTabLabel: 'Online Weekend Support',
     closingHeading: 'Virtual Closing Ceremony: Digital Enrichment & Virtual Salubong',
   },
 };

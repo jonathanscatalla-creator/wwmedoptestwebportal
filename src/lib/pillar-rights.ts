@@ -10,21 +10,21 @@ export const PILLAR_ACCESS_RIGHTS: Record<
 > = {
   pillar_weekend: {
     title: 'Pillar 1: The Weekend',
-    subtitle: 'Candidate Recruitment, Staging, Logistics & Sunday Salubong',
+    subtitle: 'Candidate Inviting, Venue Arrangements & Sunday Salubong',
     rights: [
-      'Full management of Weekend batches, Candidate pipeline, rooming, nametags & pre-weekend logistics',
-      'Access to the Pillar Workspace, Master Calendar, and Community Profile Directory',
+      'Full management of Weekend batches, Candidate registrations, rooming, nametags & pre-weekend preparations',
+      'Access to the Pillar Hub, Master Calendar, and Community Profile Directory',
       'Preview access to Presenting Team & Encountered Member interfaces',
-      'Submit Pillar entries & revisions for ZET governance review',
+      'Submit Pillar entries & revisions for ZET review',
     ],
   },
   pillar_teams: {
     title: 'Pillar 2: Teams',
     subtitle: 'Presenting Teams Discernment, Deeper Weekend & Talk Workshopping',
     rights: [
-      'Full management of Presenting Teams roster, Pre-Team discernment, Deeper Weekend & Talk Workshopping Matrix (Sets 1–3)',
-      'Super-Admin access to the Weekend Talk Outlines & Mentality Library',
-      'Access to the Pillar Workspace, Master Calendar, and Presenting Team schedules',
+      'Full management of Presenting Teams roster, Pre-Team discernment, Deeper Weekend & Talk Workshopping Guide (Sets 1–3)',
+      'Full access to the Weekend Talk Outlines & Mentality Library',
+      'Access to the Pillar Hub, Master Calendar, and Presenting Team schedules',
       'Preview access to Presenting Team & Encountered Member interfaces',
     ],
   },
@@ -33,19 +33,19 @@ export const PILLAR_ACCESS_RIGHTS: Record<
     subtitle: '4th-Night Reunions, Love Circles, 90-Day Dialogue & Enrichments',
     rights: [
       'Full management of Love Circles / Living Cells, 4th-Night Reunions, and Diocesan Community Gatherings',
-      'Super-Admin access to the Enrichment Outlines & Mentality Library',
-      'Access to the Pillar Workspace, Master Calendar, and Member Directory',
+      'Full access to the Enrichment Outlines & Mentality Library',
+      'Access to the Pillar Hub, Master Calendar, and Member Directory',
       'Preview access to Presenting Team & Encountered Member interfaces',
     ],
   },
   pillar_structure: {
     title: 'Pillar 4: Structure',
-    subtitle: 'Zone Board Governance, Finance, Secretariat & Safe Environment',
+    subtitle: 'Zone Board Stewardship, Finance, Secretariat & Safe Environment',
     rights: [
-      'Full access to Finance & P&L ledgers, Secretariat minutes, Safeguarding compliance & Audit Log viewer',
-      'Access to the Pillar Workspace, Master Calendar, and Document Library',
+      'Full access to Financial ledgers, Secretariat minutes, Safe Environment care & Change History',
+      'Access to the Pillar Hub, Master Calendar, and Document Library',
       'Preview access to Presenting Team & Encountered Member interfaces',
-      'Submit governance proposals and financial reports for ZET review',
+      'Submit stewardship proposals and financial reports for ZET review',
     ],
   },
 };

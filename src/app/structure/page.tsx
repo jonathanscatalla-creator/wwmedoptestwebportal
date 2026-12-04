@@ -88,7 +88,7 @@ export default function PillarStructurePage() {
                     title: 'View-Only Mode',
                     subtitle: 'Managed by Pillar 4 (Structure) & ZET',
                     summary:
-                      'You can inspect Zone Board governance, summaries, and audit logs. Editing actions require Pillar 4 or ZET credentials.',
+                      'You can inspect Zone Board stewardship, summaries, and change history. Editing actions require Pillar 4 or ZET credentials.',
                   }}
                 >
                   View-Only Mode
@@ -96,10 +96,10 @@ export default function PillarStructurePage() {
               )}
             </div>
             <h1 className="mt-2 font-heading text-2xl font-montserrat-medium lowercase text-[#53565A] sm:text-3xl">
-              executive administration, finance &amp; compliance
+              board stewardship, finance &amp; safe environment
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-[#53565A]/80">
-              Consolidated command center for Zone Board governance, financial stewardship &amp; P&amp;L ledgers, Secretariat &amp; Outline Library, and Safe Environment compliance. Tap any card to open its full dossier.
+              Central diocesan hub for Zone Board stewardship, financial stewardship &amp; ledgers, Secretariat &amp; Outline Library, and Safe Environment care. Tap any card to open its full details.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -110,7 +110,7 @@ export default function PillarStructurePage() {
             </Link>
             <Link href="/audit-log">
               <Button variant="primary" size="sm">
-                Audit Log <ArrowRight className="h-4 w-4 text-[#F0B323]" />
+                Change History <ArrowRight className="h-4 w-4 text-[#F0B323]" />
               </Button>
             </Link>
             <Link href="/library">
@@ -155,9 +155,9 @@ export default function PillarStructurePage() {
           icon={<BookOpen className="h-5 w-5" />}
         />
         <StatCard
-          label="Safe Environment Audits"
+          label="Safe Environment Reviews"
           value={`${passedAudits}/${safeguardingAudits.length}`}
-          subtext="RA 10173 & venue compliance"
+          subtext="RA 10173 & venue care"
           accent="red"
           icon={<ShieldCheck className="h-5 w-5" />}
         />
@@ -181,7 +181,7 @@ export default function PillarStructurePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <FolderSync className="h-4 w-4 text-[#9A7000]" />
-              1. Zone Board Governance &amp; Minutes
+              1. Zone Board Stewardship &amp; Minutes
             </CardTitle>
             <CardDescription>
               Board meeting schedules, agendas, minutes archives, and action item tracking.
@@ -299,13 +299,13 @@ export default function PillarStructurePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#CB333B]" />
-              4. Safe Environment &amp; Tamper-Evident Audit Log
+              4. Safe Environment &amp; Change History
               {!canAccessConfidentialVault && (
                 <Lock className="h-3.5 w-3.5 text-[#53565A]/50" />
               )}
             </CardTitle>
             <CardDescription>
-              Diocesan/Asian Secretariat safeguarding protocols, venue safe-environment audits, RA 10173 data privacy compliance, and cryptographic audit logs.
+              Diocesan/Asian Secretariat safeguarding protocols, venue safe-environment reviews, RA 10173 data privacy care, and verified change history.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
@@ -314,7 +314,7 @@ export default function PillarStructurePage() {
             </span>
             <Link href="/audit-log" onClick={(e) => e.stopPropagation()} className="shrink-0">
               <Button size="sm" variant="primary">
-                Open Audit Log <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
+                Open Change History <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
               </Button>
             </Link>
           </CardContent>
@@ -333,8 +333,8 @@ export default function PillarStructurePage() {
         onOpenChange={(open) => !open && setActiveStructureModal(null)}
         modalType="structure"
         entityId="governance"
-        entityCategory="Pillar 4 • Secretariat & Governance"
-        title="zone board governance & minutes"
+        entityCategory="Pillar 4 • Secretariat & Stewardship"
+        title="zone board stewardship & minutes"
         subtitle={`${boardMeetings.length} archived meetings • ${openActions} open action items`}
         headerBadges={
           <EntityTagButton
@@ -342,7 +342,7 @@ export default function PillarStructurePage() {
             target={{
               kind: 'info',
               category: 'permission summary',
-              title: 'Governance Document Rights',
+              title: 'Stewardship Document Rights',
               summary: docPerms.roleSummary,
             }}
           >
@@ -499,7 +499,7 @@ export default function PillarStructurePage() {
         entityId="secretariat"
         entityCategory="Pillar 4 • Secretariat & Archive"
         title="secretariat & outline library"
-        subtitle={`${libraryDocuments.length} official WWME outlines, policies, and formation modules indexed`}
+        subtitle={`${libraryDocuments.length} official WWME outlines, policies, and formation guides indexed`}
       >
         <div className="space-y-2.5">
           {libraryDocuments.slice(0, 12).map((doc) => (
@@ -527,7 +527,7 @@ export default function PillarStructurePage() {
         modalType="structure"
         entityId="safeguarding"
         entityCategory="Pillar 4 • Safe Environment & RA 10173"
-        title="safe environment & venue audits"
+        title="safe environment & venue reviews"
         subtitle={`${passedAudits} of ${safeguardingAudits.length} retreat venue checklists verified compliant`}
       >
         <div className="space-y-2.5">

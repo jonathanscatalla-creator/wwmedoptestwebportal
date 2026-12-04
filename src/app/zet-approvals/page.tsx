@@ -91,7 +91,7 @@ export default function ZetApprovalsPage() {
               variant="teal"
               target={{
                 kind: 'info',
-                category: 'canonical governance',
+                category: 'zet stewardship',
                 title: 'Pillar 2: Teams Co-Approver Queue',
                 summary:
                   'ZET and Pillar 2 (Teams) co-approve Presenting Team Weekend associations and profile revisions.',
@@ -124,14 +124,14 @@ export default function ZetApprovalsPage() {
               <ShieldAlert className="h-6 w-6" />
             </div>
             <h1 className="font-heading text-xl font-semibold text-[#53565A]">
-              ZET Super-Admin Access Required
+              Zone Ecclesial Team (ZET) Access Required
             </h1>
             <p className="text-sm text-[#53565A]/80">
-              Board account verification and Pillar approval queues are reserved for the Zone Ecclesial Team (and Pillar 2: Teams for Presenting Team co-approvals).
+              Board account verification and Pillar approval queues are reserved for the Zone Ecclesial Team (and Pillar 2: Teams for Presenting Team approvals).
             </p>
             <div className="pt-2">
               <Link href={getDefaultRouteForRole(role)}>
-                <Button variant="primary">Return to Our Workspace</Button>
+                <Button variant="primary">Return to Our Portal</Button>
               </Link>
             </div>
           </CardContent>
@@ -173,7 +173,7 @@ export default function ZetApprovalsPage() {
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
               <Crown className="h-3.5 w-3.5 text-[#F0B323]" />
-              ZET Super-Admin Governance
+              ZET Stewardship &amp; Approvals
             </div>
             <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
               ZET Approvals &amp; Access Control
@@ -387,7 +387,7 @@ export default function ZetApprovalsPage() {
                 No Pending Board or Pillar Role Claims
               </p>
               <p className="mt-1 text-xs text-[#53565A]/75">
-                When a new account requests Board or Pillar privileges (from the Member Portal or manual intake), it will appear here for ZET approval or rejection.
+                When a new account requests Board or Pillar privileges (from the Member Portal or manual entry), it will appear here for ZET approval or rejection.
               </p>
             </Card>
           ) : (
@@ -547,7 +547,7 @@ export default function ZetApprovalsPage() {
                 No Pillar Submissions Waiting for ZET Approval
               </p>
               <p className="mt-1 text-xs text-[#53565A]/75">
-                Any new entry, task, or revision proposed by a Pillar in the Pillar Workspace will appear here for ZET review.
+                Any new entry, task, or revision proposed by a Pillar in the Pillar Hub will appear here for ZET review.
               </p>
             </Card>
           ) : (
