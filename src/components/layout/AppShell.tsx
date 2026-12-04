@@ -49,6 +49,10 @@ import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleRe
 import { BoardInvitationModal } from '@/components/zet/BoardInvitationModal';
 import { BoardNotificationsBell } from '@/components/layout/BoardNotificationsBell';
 import { SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
+import {
+  TEXT_SCALE_STORAGE_KEY,
+  type TextScalePreference,
+} from '@/components/providers/ScreenAdaptationProvider';
 import type { SupportedDialect, UserRole } from '@/types/communio';
 
 interface NavItem {
@@ -258,6 +262,34 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [hasHydrated, setHasHydrated] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [textScale, setTextScale] = useState<TextScalePreference>('normal');
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(TEXT_SCALE_STORAGE_KEY);
+      if (saved === 'lg' || saved === 'xl') {
+        setTextScale(saved);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const cycleTextScale = () => {
+    const next: TextScalePreference =
+      textScale === 'normal' ? 'lg' : textScale === 'lg' ? 'xl' : 'normal';
+    setTextScale(next);
+    if (next === 'normal') {
+      delete document.documentElement.dataset.textScale;
+    } else {
+      document.documentElement.dataset.textScale = next;
+    }
+    try {
+      window.localStorage.setItem(TEXT_SCALE_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage access errors
+    }
+  };
 
   const authenticatedRole = useCommunioStore((s) => s.authenticatedRole);
   const activeRole = useCommunioStore((s) => s.activeRole);
@@ -792,6 +824,32 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={cycleTextScale}
+                title={
+                  textScale === 'normal'
+                    ? 'Increase text size (Large)'
+                    : textScale === 'lg'
+                    ? 'Increase text size (Extra Large)'
+                    : 'Reset text size (Normal)'
+                }
+                aria-label={`Text size: ${
+                  textScale === 'normal'
+                    ? 'Normal'
+                    : textScale === 'lg'
+                    ? 'Large'
+                    : 'Extra Large'
+                }. Tap to change.`}
+                className={cn(
+                  'inline-flex h-8 min-w-[2.25rem] cursor-pointer items-center justify-center rounded-full border px-2 text-xs font-bold transition-colors',
+                  textScale === 'normal'
+                    ? 'border-slate-200 bg-[#FAFAF8] text-[#53565A] hover:border-[#CB333B]/50'
+                    : 'border-[#CB333B]/40 bg-[#CB333B]/10 text-[#CB333B]'
+                )}
+              >
+                {textScale === 'normal' ? 'A' : textScale === 'lg' ? 'A+' : 'A++'}
+              </button>
               <label className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200 bg-[#FAFAF8] px-2 text-[11px] font-montserrat-light text-[#53565A] hover:border-[#00A3AD]/50">
                 <Globe className="h-3.5 w-3.5 text-[#00A3AD] shrink-0" />
                 <select

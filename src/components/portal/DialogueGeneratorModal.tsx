@@ -104,18 +104,18 @@ export function DialogueGeneratorModal({
       role="dialog"
       aria-modal="true"
       aria-label="10/10 Daily Dialogue Question Generator"
-      className="fixed inset-0 z-50 flex items-stretch justify-center bg-slate-950/75 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-stretch justify-center bg-slate-950/75 backdrop-blur-xs lg:items-center lg:p-6"
       onClick={onClose}
     >
       <div
-        className="flex h-[100dvh] w-full flex-col overflow-y-auto overscroll-contain bg-white shadow-2xl sm:h-auto sm:max-h-[92vh] sm:max-w-2xl sm:rounded-3xl sm:border sm:border-slate-200"
+        className="flex h-[100dvh] w-full flex-col overflow-y-auto overscroll-contain bg-white shadow-2xl lg:h-auto lg:max-h-[92vh] lg:max-w-3xl lg:rounded-3xl lg:border lg:border-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-[#CB333B]/8 via-white to-[#F0B323]/15 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2 min-w-0">
-            <MessageCircleHeart className="h-5 w-5 text-[#CB333B] shrink-0" />
-            <h2 className="font-heading text-base font-montserrat-medium lowercase text-[#53565A] truncate">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-[#CB333B]/8 via-white to-[#F0B323]/15 px-5 py-4 sm:px-6">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <MessageCircleHeart className="h-6 w-6 text-[#CB333B] shrink-0" />
+            <h2 className="font-heading text-lg sm:text-xl font-montserrat-medium lowercase text-[#53565A] truncate">
               {dqHeading}
             </h2>
           </div>
@@ -123,20 +123,20 @@ export function DialogueGeneratorModal({
             type="button"
             onClick={onClose}
             aria-label="Close dialogue generator"
-            className="cursor-pointer rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-[#CB333B]"
+            className="cursor-pointer rounded-full p-2.5 text-slate-500 hover:bg-slate-100 hover:text-[#CB333B]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-6 w-6" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 space-y-4 p-4 sm:p-6">
+        <div className="flex-1 space-y-5 p-5 sm:p-6">
           {/* Source Tab Switcher: 90-Day Guarantee vs Random Question */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1">
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1.5">
             <button
               type="button"
               onClick={() => onChangeSourceTab('ninety_day')}
-              className={`cursor-pointer rounded-xl py-2.5 px-3 text-xs sm:text-sm font-montserrat-medium transition-all ${
+              className={`cursor-pointer rounded-xl py-3 px-3 text-sm sm:text-base font-montserrat-medium transition-all ${
                 sourceTab === 'ninety_day'
                   ? 'bg-[#CB333B] text-white shadow-xs'
                   : 'text-[#53565A] hover:text-[#CB333B]'
@@ -147,7 +147,7 @@ export function DialogueGeneratorModal({
             <button
               type="button"
               onClick={() => onChangeSourceTab('random')}
-              className={`cursor-pointer rounded-xl py-2.5 px-3 text-xs sm:text-sm font-montserrat-medium transition-all ${
+              className={`cursor-pointer rounded-xl py-3 px-3 text-sm sm:text-base font-montserrat-medium transition-all ${
                 sourceTab === 'random'
                   ? 'bg-[#00A3AD] text-white shadow-xs'
                   : 'text-[#53565A] hover:text-[#007a82]'
@@ -160,12 +160,12 @@ export function DialogueGeneratorModal({
           {sourceTab === 'ninety_day' ? (
             <>
               {/* 90-Day Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
+                    size="md"
                     onClick={() =>
                       onChangeNinetyDayIndex((ninetyDayIndex - 1 + 90) % 90)
                     }
@@ -178,7 +178,7 @@ export function DialogueGeneratorModal({
                     aria-label="Select 90-Day Guarantee Day"
                     value={ninetyDayIndex}
                     onChange={(e) => onChangeNinetyDayIndex(Number(e.target.value))}
-                    className="h-9 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A]"
+                    className="h-11 rounded-full border border-slate-200 bg-white px-3.5 text-sm font-semibold text-[#53565A]"
                   >
                     {NINETY_DAY_GUARANTEE_QUESTIONS.map((q, idx) => (
                       <option key={q.id} value={idx}>
@@ -189,7 +189,7 @@ export function DialogueGeneratorModal({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
+                    size="md"
                     onClick={() => onChangeNinetyDayIndex((ninetyDayIndex + 1) % 90)}
                     aria-label="Next day"
                   >
@@ -198,20 +198,20 @@ export function DialogueGeneratorModal({
                   </Button>
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <Button type="button" variant="primary" size="sm" onClick={handleRandomNinetyDay}>
-                    <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="primary" size="md" onClick={handleRandomNinetyDay}>
+                    <Shuffle className="h-4 w-4 text-[#F0B323]" />
                     Random Day
                   </Button>
-                  <Button type="button" variant="outline" size="sm" onClick={onCopyQuestion}>
+                  <Button type="button" variant="outline" size="md" onClick={onCopyQuestion}>
                     {copiedQuestion ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        <Check className="h-4 w-4 text-emerald-600" />
                         Copied!
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3.5 w-3.5" />
+                        <Copy className="h-4 w-4" />
                         Copy
                       </>
                     )}
@@ -219,33 +219,33 @@ export function DialogueGeneratorModal({
                 </div>
               </div>
 
-              {/* Large Focused 90-Day Question Box */}
-              <div className="rounded-2xl border-2 border-[#F0B323]/60 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/80 p-5 sm:p-6 space-y-3">
+              {/* Large Senior-Friendly 90-Day Question Box */}
+              <div className="rounded-2xl border-2 border-[#F0B323]/60 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/80 p-5 sm:p-7 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge variant="red" className="text-xs px-3 py-1">
+                  <Badge variant="red" className="text-sm px-3.5 py-1">
                     Day {currentNinetyDay.day} of 90
                   </Badge>
-                  <span className="text-[11px] font-medium text-[#53565A]/70">
+                  <span className="text-xs sm:text-sm font-medium text-[#53565A]/75">
                     WWME Philippines 90-Day Guarantee
                   </span>
                 </div>
 
-                <blockquote className="font-heading text-lg sm:text-xl font-montserrat-medium leading-relaxed text-[#53565A]">
+                <blockquote className="font-heading text-xl sm:text-2xl font-montserrat-medium leading-relaxed text-[#53565A]">
                   <span className="font-bold text-[#CB333B]">
                     Day {currentNinetyDay.day} of 90:
                   </span>{' '}
                   &ldquo;{currentNinetyDay.question}&rdquo;
                 </blockquote>
 
-                <p className="text-xs font-montserrat-light text-[#53565A]/75 leading-relaxed border-t border-[#F0B323]/30 pt-3">
+                <p className="text-sm sm:text-base font-montserrat-light text-[#53565A]/85 leading-relaxed border-t border-[#F0B323]/30 pt-3.5">
                   {NINETY_DAY_PRAYER_INTRO}
                 </p>
               </div>
 
               {/* Abbreviations Legend */}
-              <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3 text-[11px] text-[#53565A]">
-                <p className="font-semibold text-[#53565A] mb-1">WWME Abbreviations</p>
-                <div className="flex flex-wrap gap-x-3 gap-y-1">
+              <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-4 text-xs sm:text-sm text-[#53565A]">
+                <p className="font-semibold text-[#53565A] mb-1.5">WWME Abbreviations</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                   {NINETY_DAY_ABBREVIATIONS.map((ab) => (
                     <span key={ab.code}>
                       <strong className="text-[#CB333B]">{ab.code}</strong> = {ab.meaning}
@@ -344,12 +344,12 @@ export function DialogueGeneratorModal({
                     <Sparkles className="h-3 w-3" />
                     {currentAspectLabel}
                   </Badge>
-                  <span className="text-[11px] text-[#53565A]/65">
+                  <span className="text-xs sm:text-sm text-[#53565A]/75">
                     {randomPoolCount} non-90-day prompts
                   </span>
                 </div>
 
-                <blockquote className="font-heading text-lg sm:text-xl font-montserrat-medium leading-relaxed text-[#53565A]">
+                <blockquote className="font-heading text-xl sm:text-2xl font-montserrat-medium leading-relaxed text-[#53565A]">
                   &ldquo;{randomQuestionText}&rdquo;
                 </blockquote>
               </div>

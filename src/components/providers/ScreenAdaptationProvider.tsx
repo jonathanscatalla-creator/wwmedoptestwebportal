@@ -23,12 +23,14 @@ function detectDeviceFormFactor(): {
   const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
   const hasHover = window.matchMedia('(hover: hover)').matches;
   const hasTouch = navigator.maxTouchPoints > 0;
+  const ua = navigator.userAgent || '';
+  const isMobileOrTabletUA = /Android|iPhone|iPad|iPod|Mobile|SM-F9|Fold|Tablet/i.test(ua);
   const hasDualSegment =
     window.matchMedia('(horizontal-viewport-segments: 2)').matches ||
     window.matchMedia('(vertical-viewport-segments: 2)').matches;
 
-  // Distinguish touch-primary handhelds/foldables/tablets from mouse/trackpad desktops & touch laptops
-  const isTouchPrimary = isCoarsePointer || (!hasHover && hasTouch);
+  // Distinguish touch-primary handhelds/foldables/tablets from mouse/trackpad desktops & laptops
+  const isTouchPrimary = isMobileOrTabletUA || isCoarsePointer || (!hasHover && hasTouch);
 
   if (!isTouchPrimary) {
     return { device: 'desktop', orientation };
@@ -46,10 +48,10 @@ function detectDeviceFormFactor(): {
     return { device: 'bar-phone', orientation };
   }
 
-  // Unfolded foldables (e.g. Samsung Galaxy Z Fold 6, Pixel Fold, OnePlus Open)
-  // typically have a near-square aspect ratio (0.70–1.55), dual segments, or high DPR compact glass
-  const isNearSquare = aspect >= 0.7 && aspect <= 1.55;
-  const isCompactHighDpi = dpr >= 2 && Math.max(w, h) <= 1450;
+  // Unfolded foldables (e.g. Samsung Galaxy Z Fold6, Pixel Fold, OnePlus Open)
+  // have a near-square aspect ratio (0.65–1.55), dual segments, or high DPR compact glass
+  const isNearSquare = aspect >= 0.65 && aspect <= 1.55;
+  const isCompactHighDpi = dpr >= 2 && Math.max(w, h) <= 1500;
 
   if (hasDualSegment || isNearSquare || isCompactHighDpi) {
     return { device: 'foldable-unfolded', orientation };
@@ -57,6 +59,9 @@ function detectDeviceFormFactor(): {
 
   return { device: 'tablet', orientation };
 }
+
+export type TextScalePreference = 'normal' | 'lg' | 'xl';
+export const TEXT_SCALE_STORAGE_KEY = 'wwme_text_scale';
 
 /**
  * Automatically detects the user's active screen form factor (bar phone,
@@ -72,6 +77,17 @@ export function ScreenAdaptationProvider() {
       root.dataset.device = device;
       root.dataset.orientation = orientation;
     };
+
+    try {
+      const savedScale = window.localStorage.getItem(TEXT_SCALE_STORAGE_KEY);
+      if (savedScale === 'lg' || savedScale === 'xl') {
+        document.documentElement.dataset.textScale = savedScale;
+      } else {
+        delete document.documentElement.dataset.textScale;
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsers
+    }
 
     apply();
 

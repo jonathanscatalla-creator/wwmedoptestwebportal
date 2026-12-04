@@ -109,69 +109,78 @@ h1 {
    ============================================================================ */
 
 /* Zero-flicker CSS fallbacks before JS hydration on touch handhelds & tablets */
+html {
+  --base-font-size: 16px;
+  --text-scale-boost: 0px;
+  font-size: calc(var(--base-font-size) + var(--text-scale-boost));
+}
+
 @media (pointer: coarse) and (max-width: 639px) {
   html {
-    font-size: 18px;
+    --base-font-size: 19px;
   }
 }
 
-@media (pointer: coarse) and (min-width: 640px) and (max-width: 1450px) {
+@media (pointer: coarse) and (min-width: 640px) and (max-width: 1500px) {
   html {
-    font-size: 19.5px;
-  }
-}
-
-@media (pointer: coarse) and (min-width: 1000px) and (max-width: 1450px) {
-  html {
-    font-size: 20.5px;
+    --base-font-size: 22px;
   }
 }
 
 /* Precise runtime form-factor adaptation via ScreenAdaptationProvider */
 html[data-device="desktop"] {
-  font-size: 16px;
+  --base-font-size: 16px;
 }
 
 html[data-device="foldable-cover"] {
-  font-size: 17.5px;
+  --base-font-size: 18px;
 }
 
 html[data-device="bar-phone"] {
-  font-size: 18px;
+  --base-font-size: 19px;
 }
 
 html[data-device="bar-phone-landscape"] {
-  font-size: 17px;
+  --base-font-size: 18px;
 }
 
 html[data-device="tablet"] {
-  font-size: 18.5px;
+  --base-font-size: 20px;
 }
 
 html[data-device="tablet"][data-orientation="portrait"] {
-  font-size: 19.5px;
+  --base-font-size: 21px;
 }
 
 html[data-device="foldable-unfolded"] {
-  font-size: 20px;
+  --base-font-size: 22.5px;
 }
 
-/* Compensate for Chrome's Desktop-site / high-DPI scaling on unfolded foldables in landscape */
-@media (min-width: 960px) {
+/* Compensate for Chrome's Desktop-site / high-DPI scaling on unfolded foldables (e.g. Galaxy Z Fold6) */
+@media (min-width: 900px) {
   html[data-device="foldable-unfolded"] {
-    font-size: 21px;
+    --base-font-size: 24px;
   }
 }
 
-/* Lift micro-labels (10px / 11px / text-xs) across ALL phones, foldables, and portrait tablets
-   so body text, badges, and metadata are always comfortable to read without squinting */
+/* User-selectable Senior-Friendly Text Size boost (A / A+ / A++) that stacks on top of device base size */
+html[data-text-scale="lg"] {
+  --text-scale-boost: 3px;
+}
+
+html[data-text-scale="xl"] {
+  --text-scale-boost: 6px;
+}
+
+/* Force senior-friendly minimum legibility on micro-labels (10px / 11px / text-xs / text-sm)
+   across ALL phones, foldables, and portrait tablets */
 html[data-device="foldable-cover"] [class*="text-[10px]"],
 html[data-device="bar-phone"] [class*="text-[10px]"],
 html[data-device="bar-phone-landscape"] [class*="text-[10px]"],
 html[data-device="foldable-unfolded"] [class*="text-[10px]"],
 html[data-device="tablet"] [class*="text-[10px]"] {
-  font-size: 0.78rem;
-  line-height: 1.4;
+  font-size: 0.82rem !important;
+  line-height: 1.4 !important;
 }
 
 html[data-device="foldable-cover"] [class*="text-[11px]"],
@@ -179,21 +188,21 @@ html[data-device="bar-phone"] [class*="text-[11px]"],
 html[data-device="bar-phone-landscape"] [class*="text-[11px]"],
 html[data-device="foldable-unfolded"] [class*="text-[11px]"],
 html[data-device="tablet"] [class*="text-[11px]"] {
-  font-size: 0.84rem;
-  line-height: 1.45;
+  font-size: 0.88rem !important;
+  line-height: 1.45 !important;
 }
 
 html[data-device="foldable-cover"] .text-xs,
 html[data-device="bar-phone"] .text-xs,
 html[data-device="bar-phone-landscape"] .text-xs,
 html[data-device="foldable-unfolded"] .text-xs,
-html[data-device="tablet"][data-orientation="portrait"] .text-xs {
-  font-size: 0.88rem;
-  line-height: 1.5;
+html[data-device="tablet"] .text-xs {
+  font-size: 0.92rem !important;
+  line-height: 1.5 !important;
 }
 
-/* Portrait Tablet & Unfolded Foldable Portrait Layout Optimization:
-   Give two-column split cards full breathing room in portrait orientation */
+/* Portrait Tablet & Unfolded Foldable Layout Optimization:
+   Stack two-column split grids to single-column for generous reading width */
 html[data-device="tablet"][data-orientation="portrait"] .fold-hinge-safe,
 html[data-device="foldable-unfolded"][data-orientation="portrait"] .fold-hinge-safe {
   grid-template-columns: minmax(0, 1fr);
@@ -201,7 +210,7 @@ html[data-device="foldable-unfolded"][data-orientation="portrait"] .fold-hinge-s
 }
 
 /* Comfortable touch spacing & prevent iOS/mobile Safari auto-zoom on form controls */
-@media (pointer: coarse) and (max-width: 1024px) {
+@media (pointer: coarse) and (max-width: 1200px) {
   input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea {
