@@ -104,14 +104,20 @@ h1 {
 
 /* ============================================================================
    Self-Adjusting Screen & Form-Factor Typography Scaling
-   Adapts automatically to Desktop, Bar Phone, Foldable Cover, Unfolded Foldable
-   (e.g. Samsung Galaxy Z Fold 6 in portrait or landscape), and Tablet.
+   Optimized for Bar Cellphones, Foldable Phones (Cover & Unfolded),
+   and Tablets in Portrait Mode — while keeping Desktop crisp at 16px.
    ============================================================================ */
 
-/* Zero-flicker CSS fallback before JS hydration for touch foldables & tablets */
+/* Zero-flicker CSS fallbacks before JS hydration on touch handhelds & tablets */
+@media (pointer: coarse) and (max-width: 639px) {
+  html {
+    font-size: 18px;
+  }
+}
+
 @media (pointer: coarse) and (min-width: 640px) and (max-width: 1450px) {
   html {
-    font-size: 19px;
+    font-size: 19.5px;
   }
 }
 
@@ -127,49 +133,75 @@ html[data-device="desktop"] {
 }
 
 html[data-device="foldable-cover"] {
-  font-size: 15px;
+  font-size: 17.5px;
 }
 
 html[data-device="bar-phone"] {
-  font-size: 16.5px;
-}
-
-html[data-device="bar-phone-landscape"] {
-  font-size: 15.5px;
-}
-
-html[data-device="tablet"] {
   font-size: 18px;
 }
 
+html[data-device="bar-phone-landscape"] {
+  font-size: 17px;
+}
+
+html[data-device="tablet"] {
+  font-size: 18.5px;
+}
+
+html[data-device="tablet"][data-orientation="portrait"] {
+  font-size: 19.5px;
+}
+
 html[data-device="foldable-unfolded"] {
-  font-size: 19px;
+  font-size: 20px;
 }
 
 /* Compensate for Chrome's Desktop-site / high-DPI scaling on unfolded foldables in landscape */
 @media (min-width: 960px) {
   html[data-device="foldable-unfolded"] {
-    font-size: 20.5px;
+    font-size: 21px;
   }
 }
 
-/* Lift fixed-px micro-labels (10px/11px) on touch handhelds & foldables so text is never tiny */
+/* Lift micro-labels (10px / 11px / text-xs) across ALL phones, foldables, and portrait tablets
+   so body text, badges, and metadata are always comfortable to read without squinting */
+html[data-device="foldable-cover"] [class*="text-[10px]"],
+html[data-device="bar-phone"] [class*="text-[10px]"],
+html[data-device="bar-phone-landscape"] [class*="text-[10px]"],
 html[data-device="foldable-unfolded"] [class*="text-[10px]"],
-html[data-device="tablet"] [class*="text-[10px]"],
-html[data-device="bar-phone"] [class*="text-[10px]"] {
-  font-size: 0.72rem;
-  line-height: 1.35;
-}
-
-html[data-device="foldable-unfolded"] [class*="text-[11px]"],
-html[data-device="tablet"] [class*="text-[11px]"],
-html[data-device="bar-phone"] [class*="text-[11px]"] {
+html[data-device="tablet"] [class*="text-[10px]"] {
   font-size: 0.78rem;
   line-height: 1.4;
 }
 
-/* Prevent iOS/mobile Safari auto-zoom on form controls while keeping desktop sizing crisp */
-@media (pointer: coarse) and (max-width: 639px) {
+html[data-device="foldable-cover"] [class*="text-[11px]"],
+html[data-device="bar-phone"] [class*="text-[11px]"],
+html[data-device="bar-phone-landscape"] [class*="text-[11px]"],
+html[data-device="foldable-unfolded"] [class*="text-[11px]"],
+html[data-device="tablet"] [class*="text-[11px]"] {
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+html[data-device="foldable-cover"] .text-xs,
+html[data-device="bar-phone"] .text-xs,
+html[data-device="bar-phone-landscape"] .text-xs,
+html[data-device="foldable-unfolded"] .text-xs,
+html[data-device="tablet"][data-orientation="portrait"] .text-xs {
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+/* Portrait Tablet & Unfolded Foldable Portrait Layout Optimization:
+   Give two-column split cards full breathing room in portrait orientation */
+html[data-device="tablet"][data-orientation="portrait"] .fold-hinge-safe,
+html[data-device="foldable-unfolded"][data-orientation="portrait"] .fold-hinge-safe {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+/* Comfortable touch spacing & prevent iOS/mobile Safari auto-zoom on form controls */
+@media (pointer: coarse) and (max-width: 1024px) {
   input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea {
