@@ -59,6 +59,7 @@ import type {
   WeekendLedgerEntry,
   WeekendSundayProgram,
   WeekendTeamAssignment,
+  EventPhoto,
   ZoneBoardRole,
 } from '@/types/communio';
 import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
@@ -640,6 +641,10 @@ interface CommunioState {
 
   // Conjugal & Clergy/Religious Profiles + "Claim Your Entry" + Registration Vetting
   communityProfiles: CommunityProfile[];
+  eventPhotos: EventPhoto[];
+  addEventPhoto: (photo: Omit<EventPhoto, 'id' | 'uploadedAt'>) => string;
+  deleteEventPhoto: (id: string) => void;
+  setProfilePhotoPath: (profileId: string, photoPath: string | undefined) => void;
   claimedProfileId: string | null;
   setClaimedProfileId: (id: string | null) => void;
   addCommunityProfile: (profile: Omit<CommunityProfile, 'id' | 'updatedAt'>) => void;
@@ -3080,11 +3085,47 @@ export const useCommunioStore = create<CommunioState>()(
         }));
         return { found: true, ok: true, role: effectiveRole };
       },
-      logout: () =>
+      logout: () => {
+        if (typeof window !== 'undefined') {
+          void fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+        }
         set({
           isAuthenticated: false,
           authEmail: '',
-        }),
+        });
+      },
+      eventPhotos: [],
+      addEventPhoto: (photo) => {
+        const id = `evp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const nowIso = new Date().toISOString();
+        set((state) => ({
+          eventPhotos: [
+            {
+              ...photo,
+              id,
+              uploadedAt: nowIso,
+            },
+            ...(state.eventPhotos ?? []),
+          ],
+        }));
+        return id;
+      },
+      deleteEventPhoto: (id) =>
+        set((state) => ({
+          eventPhotos: (state.eventPhotos ?? []).filter((p) => p.id !== id),
+        })),
+      setProfilePhotoPath: (profileId, photoPath) =>
+        set((state) => ({
+          communityProfiles: state.communityProfiles.map((p) =>
+            p.id === profileId
+              ? {
+                  ...p,
+                  photoPath,
+                  updatedAt: new Date().toISOString().slice(0, 10),
+                }
+              : p
+          ),
+        })),
       completeFirstTimeZetSetup: (patch) =>
         set((state) => ({
           isProfileCompleted: true,

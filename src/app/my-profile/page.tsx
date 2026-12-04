@@ -30,6 +30,7 @@ import { PresentingAffirmationCard } from '@/components/profiles/PresentingAffir
 import { PresentedWeekendsProfileCard } from '@/components/profiles/PresentedWeekendsProfileCard';
 import { DeeperFormationMilestoneCard } from '@/components/profiles/DeeperFormationMilestoneCard';
 import { ReportSpousalPassingModal } from '@/components/profiles/ReportSpousalPassingModal';
+import { ProfilePhotoControl } from '@/components/photos/ProfilePhotoControl';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { usePermissions } from '@/hooks/usePermissions';
 import {
@@ -334,6 +335,14 @@ export default function MyProfileSelfServicePage() {
             <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
               Dearest {activeProfile.maritalStatus === 'widowed' ? formatProfileDirectoryName(activeProfile) : warmGreetingName}, welcome to your WWME DOP profile!
             </h1>
+            <div className="mt-4">
+              <ProfilePhotoControl
+                profileId={activeProfile.id}
+                displayName={activeProfile.displayName}
+                photoPath={activeProfile.photoPath}
+                canEdit={true}
+              />
+            </div>
             <p className="mt-1 text-sm text-[#53565A]/80">
               Only your preferred {isCouple ? 'nicknames are' : 'nickname is'} required — all other details below are completely optional.
             </p>

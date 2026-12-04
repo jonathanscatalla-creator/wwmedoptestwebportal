@@ -28,6 +28,7 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { refreshPortalState } from '@/lib/cloud-sync-bridge';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { getDefaultRouteForRole } from '@/lib/rbac';
 import { isMasterZetEmail, resolvePortalRoleForProfile } from '@/lib/auth-security';
@@ -190,10 +191,16 @@ export default function LoginPage() {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: resolvedEmail, password }),
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          email: resolvedEmail.includes('@') ? resolvedEmail : undefined,
+          profileId: matchedProfile?.id,
+          password,
+        }),
       });
       const data = (await response.json()) as {
         ok?: boolean;
+        verified?: boolean;
         error?: string;
         isMasterZet?: boolean;
         isNewAccount?: boolean;
@@ -207,7 +214,20 @@ export default function LoginPage() {
         return;
       }
 
-      // 1. Master ZET always receives direct super-admin access
+      // 1. Server-verified login (HttpOnly session cookie is now set)
+      if (data.verified) {
+        const verifiedRole: UserRole = data.role ?? (data.isMasterZet ? 'zet_couple' : 'encountered_member');
+        setAuthenticatedSession({
+          email: data.email ?? resolvedEmail,
+          role: verifiedRole,
+          profileId: data.profileId ?? matchedProfile?.id ?? 'cp-master-zet',
+        });
+        await refreshPortalState();
+        router.push(getDefaultRouteForRole(verifiedRole));
+        return;
+      }
+
+      // 2. Local fallback (dev without cloud storage): Master ZET direct access
       if (data.isMasterZet) {
         setAuthenticatedSession({
           email: data.email ?? resolvedEmail,
@@ -218,7 +238,7 @@ export default function LoginPage() {
         return;
       }
 
-      // 2. If this matches a locally registered account, verify hashed password & approval status
+      // 3. Local fallback: registered account password check
       const localCheck = verifyLocalRegisteredAccount(resolvedEmail, password);
       if (localCheck.found) {
         if (!localCheck.ok) {
@@ -229,7 +249,7 @@ export default function LoginPage() {
         return;
       }
 
-      // 3. Roster Gate: Block users who are NOT yet in the WWME DOP Community Roster
+      // 4. Roster Gate: Block users who are NOT yet in the WWME DOP Community Roster
       if (!matchedProfile) {
         setError(
           'We could not find your email or name in the WWME Diocese of Parañaque Community Roster. If you are an encountered couple, priest, or religious not yet listed, please switch to the "Register" tab above to submit your profile for verification.'
@@ -237,7 +257,7 @@ export default function LoginPage() {
         return;
       }
 
-      // 4. Approval Gate: Block profiles pending ZET / Continuity verification
+      // 5. Approval Gate: Block profiles pending ZET / Continuity verification
       if (matchedProfile.approvalStatus === 'pending_review') {
         setError(
           `Your profile (${matchedProfile.displayName}) is currently pending verification by our Continuity Pillar & ZET. We will notify you by email once your profile is approved and live.`
@@ -252,7 +272,6 @@ export default function LoginPage() {
         return;
       }
 
-      // 5. Resolve exact role from mandates (preserving ZET access for cp-master-zet & ZET Priest)
       const resolvedRole = resolvePortalRoleForProfile(
         matchedProfile,
         ecclesialMandates,
@@ -272,7 +291,7 @@ export default function LoginPage() {
     }
   };
 
-  const handleClaimRegisterSubmit = (e: FormEvent) => {
+  const handleClaimRegisterSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!selectedProfile) return;
     setClaimError(null);
@@ -286,17 +305,58 @@ export default function LoginPage() {
       return;
     }
 
-    const res = claimAndRegisterExistingProfile(selectedProfile.id, {
-      email: claimEmail,
-      password: claimPassword,
-    });
+    setSubmitting(true);
+    try {
+      const response = await fetch('/api/auth/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          profileId: selectedProfile.id,
+          email: claimEmail,
+          password: claimPassword,
+        }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        verified?: boolean;
+        error?: string;
+        role?: UserRole;
+        email?: string;
+        profileId?: string;
+      };
 
-    if (!res.ok) {
-      setClaimError(res.error ?? 'Unable to complete registration.');
-      return;
+      if (!response.ok || !data.ok) {
+        setClaimError(data.error ?? 'Unable to complete registration.');
+        return;
+      }
+
+      if (data.verified) {
+        setAuthenticatedSession({
+          email: data.email ?? claimEmail.trim().toLowerCase(),
+          role: data.role ?? 'encountered_member',
+          profileId: data.profileId ?? selectedProfile.id,
+        });
+        await refreshPortalState();
+        router.push('/my-profile');
+        return;
+      }
+
+      // Local dev fallback when cloud storage is not configured
+      const res = claimAndRegisterExistingProfile(selectedProfile.id, {
+        email: claimEmail,
+        password: claimPassword,
+      });
+      if (!res.ok) {
+        setClaimError(res.error ?? 'Unable to complete registration.');
+        return;
+      }
+      router.push('/my-profile');
+    } catch {
+      setClaimError('Unable to reach authentication service. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-
-    router.push('/my-profile');
   };
 
   return (

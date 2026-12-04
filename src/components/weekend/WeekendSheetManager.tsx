@@ -205,8 +205,7 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
     setModalMode(null);
   };
 
-  const handleAssignMember = (e: FormEvent) => {
-    e.preventDefault();
+  const handleAssignMember = () => {
     const profile = communityProfiles.find((p) => p.id === selectedProfileId);
     if (!profile) return;
     assignWeekendRosterMember({
@@ -220,7 +219,28 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
     setSelectedProfileId('');
   };
 
-  const displayFormat = weekend.format ?? 'Compressed 2-Day';
+  const presentingTeamSummary = useMemo(() => {
+    const slots: Array<{
+      key: 'set_1' | 'set_2' | 'set_3_mentor' | 'presenting_priest';
+      label: string;
+      isPriest?: boolean;
+    }> = [
+      { key: 'set_1', label: '1st Set Presenting Couple' },
+      { key: 'set_2', label: '2nd Set Presenting Couple' },
+      { key: 'set_3_mentor', label: '3rd Set Presenting Couple (Mentor)' },
+      { key: 'presenting_priest', label: 'Presenting Priest', isPriest: true },
+    ];
+    return slots.map((slot) => {
+      const assigned = weekendTeams.find(
+        (t) => t.weekendId === weekend.id && t.roleType === slot.key
+      );
+      return {
+        ...slot,
+        name: assigned?.coupleOrPriestName?.trim() || '',
+      };
+    });
+  }, [weekendTeams, weekend.id]);
+
   const displayStatus =
     weekend.sheetStatus ??
     (weekend.status === 'completed'
@@ -252,12 +272,12 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
               </span>
             </div>
             <h2 className="mt-1.5 font-heading text-base font-semibold text-[#53565A]">
-              {weekendCode} — Weekend Sheet &amp; Roster Assignments
+              {weekendCode} — Presenting Team &amp; Weekend Roster
             </h2>
             <p className="text-xs text-slate-500">
-              Conducted Mode (<code className="font-mono text-[11px] text-[#007a82]">conducted_mode</code>),
-              edits, and roster assignments sync to the Master Directory Sheet &amp;{' '}
-              <code className="font-mono text-[11px] text-[#007a82]">Audit_Logs</code>.
+              {canEdit
+                ? 'Read-only overview of the Presenting Team, Priest, and Roster. Click "Edit Weekend" above to modify team or roster assignments.'
+                : 'Read-only overview of the Presenting Team, Priest, and Roster for this Weekend.'}
             </p>
           </div>
 
@@ -323,93 +343,49 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
         </div>
       </div>
 
-      {/* Assign Couples & Priests from Roster */}
-      <div className="p-5 space-y-4">
-        {canEdit && (
-          <form
-            onSubmit={handleAssignMember}
-            className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 sm:grid-cols-12 items-end text-xs"
-          >
-            <div className="sm:col-span-5">
-              <label className="block font-semibold text-slate-700 mb-1">
-                Assign Couple or Priest from Directory
-              </label>
-              <select
-                value={selectedProfileId}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  setSelectedProfileId(id);
-                  const prof = communityProfiles.find((p) => p.id === id);
-                  if (prof?.entityType === 'clergy_religious') {
-                    setSelectedRole('Team Priest');
-                  }
-                }}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
-                required
+      {/* Read-Only Presenting Team, Priest & Roster */}
+      <div className="p-5 space-y-5">
+        {/* Presenting Teams & Priest (Read-only) */}
+        <div>
+          <div className="mb-2 flex items-center justify-between text-xs">
+            <span className="font-semibold text-[#53565A] flex items-center gap-1.5">
+              <Users className="h-4 w-4 text-[#CB333B]" />
+              Presenting Team &amp; Priest
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {presentingTeamSummary.map((slot) => (
+              <div
+                key={slot.key}
+                className="rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2.5"
               >
-                <option value="">Select couple or priest...</option>
-                {communityProfiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.displayName} ({p.entityType === 'clergy_religious' ? 'Priest/Religious' : 'Couple'})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sm:col-span-3">
-              <label className="block font-semibold text-slate-700 mb-1">Weekend Role</label>
-              <select
-                value={selectedRole}
-                onChange={(e) => setSelectedRole(e.target.value as WeekendRosterRole)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
-              >
-                {ROSTER_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sm:col-span-2">
-              <label className="block font-semibold text-slate-700 mb-1">Attendance</label>
-              <select
-                value={selectedAttendance}
-                onChange={(e) =>
-                  setSelectedAttendance(e.target.value as WeekendRosterAttendance)
-                }
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
-              >
-                {ATTENDANCE_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sm:col-span-2">
-              <button
-                type="submit"
-                disabled={!selectedProfileId}
-                className="w-full inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#00A3AD] hover:bg-[#00868f] disabled:opacity-50 px-3 py-2 text-xs font-semibold text-white"
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-                Assign
-              </button>
-            </div>
-          </form>
-        )}
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  {slot.label}
+                </p>
+                <p
+                  className={`mt-1 text-xs font-semibold ${
+                    slot.name ? 'text-[#53565A]' : 'italic text-slate-400'
+                  }`}
+                >
+                  {slot.name || 'Not yet assigned'}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
 
-        {/* Roster Table */}
+        {/* Roster Table (Read-only) */}
         <div>
           <div className="mb-2 flex items-center justify-between text-xs">
             <span className="font-semibold text-[#53565A] flex items-center gap-1.5">
               <Users className="h-4 w-4 text-[#00A3AD]" />
-              Assigned Weekend Roster ({rosterForWeekend.length})
+              Weekend Roster ({rosterForWeekend.length})
             </span>
           </div>
 
           {rosterForWeekend.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs text-slate-500">
-              No Couples or Priests assigned in <code>Weekend_Rosters</code> for {weekendCode} yet.
+              No Couples or Priests listed in the roster for {weekendCode} yet.
             </p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -420,7 +396,6 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                     <th className="py-2 px-3">Type</th>
                     <th className="py-2 px-3">Role</th>
                     <th className="py-2 px-3">Attendance</th>
-                    {canEdit && <th className="py-2 px-3 text-right">Action</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -434,62 +409,10 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                           {entry.participantType}
                         </span>
                       </td>
-                      <td className="py-2 px-3">
-                        {canEdit ? (
-                          <select
-                            value={entry.role}
-                            onChange={(e) =>
-                              updateWeekendRosterMember(entry.rosterId, {
-                                role: e.target.value as WeekendRosterRole,
-                              })
-                            }
-                            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px]"
-                          >
-                            {ROSTER_ROLES.map((r) => (
-                              <option key={r} value={r}>
-                                {r}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span className="font-medium text-slate-700">{entry.role}</span>
-                        )}
+                      <td className="py-2 px-3 font-medium text-slate-700">{entry.role}</td>
+                      <td className="py-2 px-3 font-medium text-emerald-700">
+                        {entry.attendanceStatus}
                       </td>
-                      <td className="py-2 px-3">
-                        {canEdit ? (
-                          <select
-                            value={entry.attendanceStatus}
-                            onChange={(e) =>
-                              updateWeekendRosterMember(entry.rosterId, {
-                                attendanceStatus: e.target.value as WeekendRosterAttendance,
-                              })
-                            }
-                            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px]"
-                          >
-                            {ATTENDANCE_STATUSES.map((st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span className="font-medium text-emerald-700">
-                            {entry.attendanceStatus}
-                          </span>
-                        )}
-                      </td>
-                      {canEdit && (
-                        <td className="py-2 px-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => removeWeekendRosterMember(entry.rosterId)}
-                            className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-[#CB333B]"
-                            title="Remove from Weekend roster"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </td>
-                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -499,21 +422,21 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
         </div>
       </div>
 
-      {/* Create / Edit Weekend Modal */}
+      {/* Create / Edit Weekend Modal (Pop-up) */}
       {modalMode && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4"
           onClick={() => setModalMode(null)}
         >
           <div
-            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
               <h3 className="font-heading text-sm font-semibold text-[#53565A]">
                 {modalMode === 'create'
                   ? 'Create New Weekend (Synced to Weekends Tab)'
-                  : `Edit ${weekendCode}`}
+                  : `Edit ${weekendCode} — Details, Presenting Team & Roster`}
               </h3>
               <button
                 type="button"
@@ -523,7 +446,7 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleSaveWeekend} className="space-y-3 p-5 text-xs">
+            <form onSubmit={handleSaveWeekend} className="space-y-4 p-5 text-xs">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Weekend Title</label>
                 <input
@@ -617,25 +540,29 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                   }}
                 />
               </div>
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Venue Name *</label>
-                <input
-                  type="text"
-                  value={formState.venueName}
-                  onChange={(e) => setFormState({ ...formState, venueName: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-                  required
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Venue Name *</label>
+                  <input
+                    type="text"
+                    value={formState.venueName}
+                    onChange={(e) => setFormState({ ...formState, venueName: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Venue Address</label>
+                  <input
+                    type="text"
+                    value={formState.venueAddress}
+                    onChange={(e) => setFormState({ ...formState, venueAddress: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Venue Address</label>
-                <input
-                  type="text"
-                  value={formState.venueAddress}
-                  onChange={(e) => setFormState({ ...formState, venueAddress: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-                />
-              </div>
+
+              {/* Presenting Team Assignment */}
               <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-2.5">
                 <div>
                   <p className="font-semibold text-[#53565A] text-xs">
@@ -700,6 +627,165 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                   />
                 </div>
               </div>
+
+              {/* Roster Management (only inside Edit Weekend pop-up) */}
+              {modalMode === 'edit' && (
+                <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-3">
+                  <div>
+                    <p className="font-semibold text-[#53565A] text-xs flex items-center gap-1.5">
+                      <Users className="h-3.5 w-3.5 text-[#00A3AD]" />
+                      Edit Weekend Roster ({rosterForWeekend.length})
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Assign couples or priests from the directory, adjust roles/attendance, or remove entries.
+                    </p>
+                  </div>
+
+                  {/* Add Roster Member */}
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-12 items-end">
+                    <div className="sm:col-span-5">
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Add Couple or Priest
+                      </label>
+                      <select
+                        value={selectedProfileId}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          setSelectedProfileId(id);
+                          const prof = communityProfiles.find((p) => p.id === id);
+                          if (prof?.entityType === 'clergy_religious') {
+                            setSelectedRole('Team Priest');
+                          }
+                        }}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                      >
+                        <option value="">Select couple or priest...</option>
+                        {communityProfiles.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.displayName} (
+                            {p.entityType === 'clergy_religious' ? 'Priest/Religious' : 'Couple'})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label className="block font-semibold text-slate-700 mb-1">Role</label>
+                      <select
+                        value={selectedRole}
+                        onChange={(e) => setSelectedRole(e.target.value as WeekendRosterRole)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                      >
+                        {ROSTER_ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-slate-700 mb-1">Attendance</label>
+                      <select
+                        value={selectedAttendance}
+                        onChange={(e) =>
+                          setSelectedAttendance(e.target.value as WeekendRosterAttendance)
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                      >
+                        {ATTENDANCE_STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <button
+                        type="button"
+                        onClick={handleAssignMember}
+                        disabled={!selectedProfileId}
+                        className="w-full inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#00A3AD] hover:bg-[#00868f] disabled:opacity-50 px-2.5 py-2 text-xs font-semibold text-white"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        Add
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Editable Roster List */}
+                  {rosterForWeekend.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-slate-300 bg-white p-3 text-center text-[11px] text-slate-500">
+                      No roster entries yet. Use the picker above to add couples or priests.
+                    </p>
+                  ) : (
+                    <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600">
+                          <tr>
+                            <th className="py-1.5 px-2.5">Participant</th>
+                            <th className="py-1.5 px-2.5">Role</th>
+                            <th className="py-1.5 px-2.5">Attendance</th>
+                            <th className="py-1.5 px-2.5 text-right">Remove</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {rosterForWeekend.map((entry) => (
+                            <tr key={entry.rosterId} className="hover:bg-slate-50/70">
+                              <td className="py-1.5 px-2.5 font-semibold text-slate-900">
+                                {entry.participantName}
+                              </td>
+                              <td className="py-1.5 px-2.5">
+                                <select
+                                  value={entry.role}
+                                  onChange={(e) =>
+                                    updateWeekendRosterMember(entry.rosterId, {
+                                      role: e.target.value as WeekendRosterRole,
+                                    })
+                                  }
+                                  className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px]"
+                                >
+                                  {ROSTER_ROLES.map((r) => (
+                                    <option key={r} value={r}>
+                                      {r}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                              <td className="py-1.5 px-2.5">
+                                <select
+                                  value={entry.attendanceStatus}
+                                  onChange={(e) =>
+                                    updateWeekendRosterMember(entry.rosterId, {
+                                      attendanceStatus: e.target.value as WeekendRosterAttendance,
+                                    })
+                                  }
+                                  className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px]"
+                                >
+                                  {ATTENDANCE_STATUSES.map((st) => (
+                                    <option key={st} value={st}>
+                                      {st}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                              <td className="py-1.5 px-2.5 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => removeWeekendRosterMember(entry.rosterId)}
+                                  className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-[#CB333B]"
+                                  title="Remove from Weekend roster"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Notes</label>
                 <textarea

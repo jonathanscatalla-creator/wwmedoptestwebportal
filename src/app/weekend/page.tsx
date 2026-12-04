@@ -45,6 +45,7 @@ import {
 } from '@/components/weekend/AddPastWeekendModal';
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
 import { WeekendSheetManager } from '@/components/weekend/WeekendSheetManager';
+import { EventPhotoGallery } from '@/components/photos/EventPhotoGallery';
 import { VirtualTechConsole } from '@/components/weekend/VirtualTechConsole';
 import { PrayerVigilAndOfferingCard } from '@/components/weekend/PrayerVigilAndOfferingCard';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
@@ -1011,6 +1012,13 @@ export default function WeekendLifecyclePage() {
 
       {/* Connected Google Sheet Weekends & Weekend_Rosters Manager + Change History */}
       <WeekendSheetManager weekend={activeWeekend} canEdit={canEdit} />
+
+      {/* Members-Only Weekend Photo Gallery (ZET / Board / Event Teams upload) */}
+      <EventPhotoGallery
+        weekendId={activeWeekend.id}
+        weekendLabel={formatWeekendName(activeWeekend.startDate)}
+        compact
+      />
 
       {/* Weekend Splash Banner (Compact, positioned below Priority Tasks) */}
       {(() => {

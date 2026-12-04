@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Badge, Button } from '@/components/ui/primitives';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
+import { ProfilePhotoControl } from '@/components/photos/ProfilePhotoControl';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
@@ -54,6 +55,7 @@ export function RosterProfileDetailModal({
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
   const weekends = useCommunioStore((s) => s.weekends);
   const loveCircles = useCommunioStore((s) => s.loveCircles);
+  const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
 
   if (!open || !profile) return null;
 
@@ -133,6 +135,15 @@ export function RosterProfileDetailModal({
 
         {/* Body */}
         <div className="space-y-5 p-5 text-xs text-[#53565A]">
+          {/* Members-only Profile Photo */}
+          <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+            <ProfilePhotoControl
+              profileId={profile.id}
+              displayName={canonicalName}
+              photoPath={profile.photoPath}
+              canEdit={isZET || claimedProfileId === profile.id}
+            />
+          </div>
           {/* Bereavement Memorial Ribbon */}
           {profile.maritalStatus === 'widowed' && (
             <div className="rounded-xl border border-[#D8B4FE] bg-[#F3E8FF]/55 px-4 py-3 text-xs text-[#6B21A8]">

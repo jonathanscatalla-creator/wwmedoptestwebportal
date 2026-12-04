@@ -10,6 +10,7 @@ import {
   Building2,
   CalendarClock,
   CalendarDays,
+  Camera,
   ClipboardCheck,
   Crown,
   Eye,
@@ -77,6 +78,13 @@ function getPersonalViewItems(isClergyReligious = false): NavItem[] {
       label: 'Community Home',
       shortLabel: 'Community Home',
       icon: Home,
+    },
+    {
+      key: 'photos',
+      href: '/photos',
+      label: 'Photo Gallery',
+      shortLabel: 'Photos',
+      icon: Camera,
     },
     {
       key: 'my_profile',
@@ -218,6 +226,7 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
         items: [
           { key: 'team_portal', href: '/team-portal', label: 'Presenting Team', shortLabel: 'Presenting Team', icon: HeartHandshake },
           { key: 'admin_report', href: '/weekend-admin-report', label: 'Admin Reports', shortLabel: 'Reports', icon: ClipboardCheck },
+          { key: 'photos', href: '/photos', label: 'Photo Gallery', shortLabel: 'Photos', icon: Camera },
           { key: 'my_profile', href: '/my-profile', label: profileLabel, shortLabel: profileLabel, icon: UserCog },
         ],
       },
@@ -229,6 +238,7 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
       id: 'community-home-nav',
       items: [
         { key: 'member_portal', href: '/member-portal', label: 'Home', shortLabel: 'Home', icon: Home },
+        { key: 'photos', href: '/photos', label: 'Photo Gallery', shortLabel: 'Photos', icon: Camera },
         { key: 'my_profile', href: '/my-profile', label: profileLabel, shortLabel: profileLabel, icon: UserCog },
       ],
     },

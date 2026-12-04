@@ -642,8 +642,29 @@ export interface CommunityProfile {
   preferredCalendarProvider?: PersonalCalendarProvider;
   personalCalendarEmail?: string;
 
+  // Members-only private profile photo (Supabase Storage object path)
+  photoPath?: string;
+
   createdByRole?: UserRole;
   updatedAt: string;
+}
+
+export type EventPhotoCategory = 'weekend' | 'deeper_weekend' | 'enrichment' | 'community' | 'other';
+
+export interface EventPhoto {
+  id: string;
+  /** Private Supabase Storage object path (served only via /api/photos/view to signed-in members) */
+  path: string;
+  category: EventPhotoCategory;
+  /** Optional linked Weekend batch id */
+  weekendId?: string;
+  eventLabel: string;
+  eventDate?: string;
+  caption?: string;
+  uploadedByEmail: string;
+  uploadedByName: string;
+  uploadedByRole: UserRole;
+  uploadedAt: string;
 }
 
 export type PreTeamStage =

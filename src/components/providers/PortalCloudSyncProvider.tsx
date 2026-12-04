@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { registerCloudSyncHandlers } from '@/lib/cloud-sync-bridge';
 
 // Keys that belong only to the current browser session (never shared across users)
 const SESSION_ONLY_KEYS = new Set([
@@ -26,14 +27,29 @@ function extractSharedState(
   return shared;
 }
 
+interface PortalStateResponse {
+  ok?: boolean;
+  configured?: boolean;
+  tableMissing?: boolean;
+  scope?: 'public' | 'member';
+  hasData?: boolean;
+  version?: number;
+  state?: Record<string, unknown> | null;
+  seedProfiles?: unknown[];
+}
+
 /**
  * Keeps the Zustand store synchronized with Supabase PostgreSQL (/api/portal-state)
  * across all connected devices (phones, tablets, laptops) while keeping each user's
  * login session private to their own browser.
+ *
+ * Security: the server only returns full member data when this browser holds a
+ * valid HttpOnly session cookie. Visitors receive a names-only directory.
  */
 export function PortalCloudSyncProvider() {
   const cloudEnabledRef = useRef(false);
   const lastVersionRef = useRef<number>(0);
+  const lastScopeRef = useRef<'public' | 'member' | null>(null);
   const isApplyingRemoteRef = useRef(false);
   const lastSavedSignatureRef = useRef<string>('');
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -60,11 +76,12 @@ export function PortalCloudSyncProvider() {
         if (res.ok) {
           const data = (await res.json()) as {
             ok?: boolean;
+            scope?: string;
             version?: number;
           };
           if (data.ok) {
             lastSavedSignatureRef.current = signature;
-            if (typeof data.version === 'number') {
+            if (data.scope === 'member' && typeof data.version === 'number') {
               lastVersionRef.current = Math.max(lastVersionRef.current, data.version);
             }
           }
@@ -74,18 +91,40 @@ export function PortalCloudSyncProvider() {
       }
     };
 
-    const pullStateFromCloud = async (isInitial = false) => {
+    const applyRemote = (patch: Record<string, unknown>) => {
+      isApplyingRemoteRef.current = true;
       try {
-        const res = await fetch('/api/portal-state', { cache: 'no-store' });
+        useCommunioStore.setState(
+          (prev) => ({
+            ...prev,
+            ...patch,
+            // Strictly preserve this browser's own login session
+            isAuthenticated: prev.isAuthenticated,
+            authEmail: prev.authEmail,
+            activeRole: prev.activeRole,
+            authenticatedRole: prev.authenticatedRole,
+            claimedProfileId: prev.claimedProfileId,
+            isProfileCompleted: prev.isProfileCompleted,
+            assignedWeekendIdForTeam: prev.assignedWeekendIdForTeam,
+          }),
+          false
+        );
+        lastSavedSignatureRef.current = JSON.stringify(
+          extractSharedState(useCommunioStore.getState() as unknown as Record<string, unknown>)
+        );
+      } finally {
+        isApplyingRemoteRef.current = false;
+      }
+    };
+
+    const pullStateFromCloud = async (isInitial = false, force = false) => {
+      try {
+        const res = await fetch('/api/portal-state', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
         if (!res.ok || !active) return;
-        const data = (await res.json()) as {
-          ok?: boolean;
-          configured?: boolean;
-          tableMissing?: boolean;
-          hasData?: boolean;
-          version?: number;
-          state?: Record<string, unknown> | null;
-        };
+        const data = (await res.json()) as PortalStateResponse;
 
         if (!data.configured || data.tableMissing) {
           cloudEnabledRef.current = false;
@@ -94,43 +133,55 @@ export function PortalCloudSyncProvider() {
 
         cloudEnabledRef.current = true;
 
-        if (data.hasData && data.state && (data.version ?? 0) > lastVersionRef.current) {
-          isApplyingRemoteRef.current = true;
-          try {
-            useCommunioStore.setState(
-              (prev) => ({
-                ...prev,
-                ...data.state,
-                // Strictly preserve this browser's own login session
-                isAuthenticated: prev.isAuthenticated,
-                authEmail: prev.authEmail,
-                activeRole: prev.activeRole,
-                authenticatedRole: prev.authenticatedRole,
-                claimedProfileId: prev.claimedProfileId,
-                isProfileCompleted: prev.isProfileCompleted,
-                assignedWeekendIdForTeam: prev.assignedWeekendIdForTeam,
-              }),
-              false
-            );
-            lastVersionRef.current = data.version ?? 1;
-            const latestShared = extractSharedState(
-              useCommunioStore.getState() as unknown as Record<string, unknown>
-            );
-            lastSavedSignatureRef.current = JSON.stringify(latestShared);
-          } finally {
-            isApplyingRemoteRef.current = false;
+        if (data.scope === 'public') {
+          // Not signed in on the server (or session expired)
+          if (useCommunioStore.getState().isAuthenticated) {
+            useCommunioStore.getState().logout();
+            return;
           }
-        } else if (isInitial && !data.hasData) {
-          // Brand-new Supabase table: seed it once from the initial portal state
-          await pushStateToCloud();
+          if (data.state) applyRemote(data.state);
+          lastScopeRef.current = 'public';
+          lastVersionRef.current = 0;
+          return;
+        }
+
+        const scopeChanged = lastScopeRef.current !== 'member';
+        lastScopeRef.current = 'member';
+
+        if (
+          data.hasData &&
+          data.state &&
+          (force || scopeChanged || (data.version ?? 0) > lastVersionRef.current)
+        ) {
+          applyRemote(data.state);
+          lastVersionRef.current = data.version ?? 1;
+        } else if (!data.hasData && Array.isArray(data.seedProfiles) && (force || scopeChanged)) {
+          applyRemote({ communityProfiles: data.seedProfiles });
+          if (isInitial || force) {
+            // Brand-new cloud store: seed it once from the initial portal state
+            lastSavedSignatureRef.current = '';
+            await pushStateToCloud();
+          }
         }
       } catch {
         // Offline — continue seamlessly with localStorage persistence
       }
     };
 
+    registerCloudSyncHandlers({
+      flush: async () => {
+        if (saveTimerRef.current) {
+          clearTimeout(saveTimerRef.current);
+          saveTimerRef.current = null;
+        }
+        await pushStateToCloud();
+      },
+      refresh: () => pullStateFromCloud(false, true),
+      isActive: () => cloudEnabledRef.current,
+    });
+
     // Initial pull on mount
-    pullStateFromCloud(true);
+    void pullStateFromCloud(true);
 
     // Subscribe to local store mutations and debounce-push to Supabase
     const unsubscribe = useCommunioStore.subscribe(() => {
@@ -155,6 +206,7 @@ export function PortalCloudSyncProvider() {
 
     return () => {
       active = false;
+      registerCloudSyncHandlers(null);
       unsubscribe();
       clearInterval(intervalId);
       window.removeEventListener('focus', onFocus);
