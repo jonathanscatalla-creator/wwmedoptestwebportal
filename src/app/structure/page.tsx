@@ -44,10 +44,14 @@ export default function PillarStructurePage() {
   const boardMeetings = useCommunioStore((s) => s.boardMeetings);
   const actionItems = useCommunioStore((s) => s.actionItems);
   const ledgerEntries = useCommunioStore((s) => s.ledgerEntries);
+  const weekendFinancialReports = useCommunioStore((s) => s.weekendFinancialReports);
   const libraryDocuments = useCommunioStore((s) => s.libraryDocuments);
   const safeguardingAudits = useCommunioStore((s) => s.safeguardingAudits);
 
   const openActions = actionItems.filter((a) => !a.completed).length;
+  const pendingFinanceAudits = weekendFinancialReports.filter(
+    (r) => r.status === 'submitted'
+  ).length;
   const netBalance = ledgerEntries.reduce(
     (sum, e) => sum + (e.entryType === 'income' ? e.amount : -e.amount),
     0
@@ -103,6 +107,19 @@ export default function PillarStructurePage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {financePerms.canViewSensitive && (
+              <Link href="/structure/finance/weekends">
+                <Button variant="teal" size="sm">
+                  <Coins className="h-3.5 w-3.5" />
+                  Finance Collation
+                  {pendingFinanceAudits > 0 && (
+                    <span className="ml-1 rounded-full bg-[#F0B323] px-1.5 py-0.5 text-[10px] font-extrabold text-slate-900">
+                      {pendingFinanceAudits}
+                    </span>
+                  )}
+                </Button>
+              </Link>
+            )}
             <Link href="/leadership/hall-of-servants">
               <Button variant="outline" size="sm">
                 Hall of Servants <ArrowRight className="h-3.5 w-3.5 text-[#CB333B]" />
@@ -226,17 +243,26 @@ export default function PillarStructurePage() {
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[#53565A]/80">
-              Current recorded net balance:{' '}
-              <strong>
-                {financePerms.canViewSensitive
-                  ? `₱${netBalance.toLocaleString('en-PH')}`
-                  : MASKED_VALUE}
-              </strong>{' '}
-              ({ledgerEntries.length} entries).
+              {financePerms.canViewSensitive ? (
+                <>
+                  <strong>{weekendFinancialReports.length}</strong> Weekend reports collated
+                  {pendingFinanceAudits > 0 ? ` • ${pendingFinanceAudits} pending audit` : ''} • Net
+                  ledger: <strong>₱{netBalance.toLocaleString('en-PH')}</strong>
+                </>
+              ) : (
+                <>
+                  Current recorded net balance: <strong>{MASKED_VALUE}</strong> (Restricted to
+                  Finance &amp; ZET).
+                </>
+              )}
             </span>
-            <Link href="/" onClick={(e) => e.stopPropagation()} className="shrink-0">
-              <Button size="sm" variant="outline">
-                Overview <ArrowRight className="h-3.5 w-3.5" />
+            <Link
+              href="/structure/finance/weekends"
+              onClick={(e) => e.stopPropagation()}
+              className="shrink-0"
+            >
+              <Button size="sm" variant="teal">
+                Weekend Collation <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
           </CardContent>

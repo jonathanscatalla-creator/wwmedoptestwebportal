@@ -10,8 +10,10 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  Coins,
   Crown,
   FileText,
+  Landmark,
   Lock,
   Mail,
   MessageSquarePlus,
@@ -32,8 +34,13 @@ import {
 } from '@/lib/admin-report-seed';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { LegacyAdminReportImporter } from '@/components/weekend/LegacyAdminReportImporter';
+import { WeekendFinancialReportModal } from '@/components/weekend/WeekendFinancialReportModal';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { formatWeekendName } from '@/lib/utils';
+import {
+  FINANCIAL_REPORT_STATUS_META,
+  getWeekendFinancialPermissions,
+} from '@/lib/weekend-financial-report';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import type {
   ComplianceChoice,
@@ -185,6 +192,16 @@ function WeekendAdminReportContent() {
   const isWeekendPillar = activeRole === 'pillar_weekend';
   const isTeamRole = activeRole === 'presenting_team' || isZet || isWeekendPillar;
   const isLockedApproved = draft.status === 'approved';
+  const financialPerms = getWeekendFinancialPermissions(activeRole);
+  const weekendFinancialReports = useCommunioStore((s) => s.weekendFinancialReports);
+  const [financialModalOpen, setFinancialModalOpen] = useState(false);
+  const selectedFinancialReport = useMemo(
+    () =>
+      selectedWeekend
+        ? weekendFinancialReports.find((r) => r.weekendId === selectedWeekend.id) ?? null
+        : null,
+    [weekendFinancialReports, selectedWeekend]
+  );
 
   const concurredCount = draft.concurrences.filter((c) => c.status === 'concurred').length;
   const bothCouplesConcurred = draft.concurrences.length >= 2 && concurredCount === 2;
@@ -407,6 +424,30 @@ function WeekendAdminReportContent() {
                 entryLabel={`Admin Report — ${formatWeekendName(selectedWeekend.startDate)}`}
                 className="border border-[#00A3AD]/35 bg-[#00A3AD]/10 text-[#007a82]"
               />
+            )}
+            {financialPerms.canViewReport && (
+              <button
+                type="button"
+                onClick={() => setFinancialModalOpen(true)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#CB333B] px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#b02b32] transition"
+              >
+                <Coins className="h-3.5 w-3.5 text-[#F0B323]" />
+                Weekend Financial Report
+                {selectedFinancialReport && (
+                  <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-extrabold">
+                    {FINANCIAL_REPORT_STATUS_META[selectedFinancialReport.status].shortLabel}
+                  </span>
+                )}
+              </button>
+            )}
+            {financialPerms.canAuditFinance && (
+              <Link
+                href="/structure/finance/weekends"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#00A3AD]/40 bg-[#00A3AD]/10 px-3 py-2 text-xs font-bold text-[#007a82] hover:bg-[#00A3AD]/20 transition"
+              >
+                <Landmark className="h-3.5 w-3.5" />
+                Finance Collation
+              </Link>
             )}
             <button
               type="button"
@@ -1912,6 +1953,13 @@ function WeekendAdminReportContent() {
           </div>
         </div>
       </Card>
+
+      <WeekendFinancialReportModal
+        open={financialModalOpen}
+        onClose={() => setFinancialModalOpen(false)}
+        weekend={selectedWeekend ?? null}
+        initialMode={financialPerms.canAuditFinance ? 'audit' : 'admin'}
+      />
     </div>
   );
 }

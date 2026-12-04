@@ -64,7 +64,13 @@ import type {
   PresenterWeekendAvailability,
   SupportedDialect,
   ZoneBoardRole,
+  FinancialTeamSignOffSlot,
+  WeekendFinancialReport,
 } from '@/types/communio';
+import {
+  SEED_WEEKEND_FINANCIAL_REPORTS,
+  computeWeekendFinancialTotals,
+} from '@/lib/weekend-financial-report';
 import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
 import {
   hashAccountPassword,
@@ -540,6 +546,33 @@ interface CommunioState {
     approverRole: 'ZET' | 'Pillar 1: The Weekend',
     remarks?: string
   ) => boolean;
+
+  // Weekend Financial Report & Diocesan Collation Engine (Migration 024)
+  weekendFinancialReports: WeekendFinancialReport[];
+  saveWeekendFinancialReport: (
+    report: Omit<WeekendFinancialReport, 'createdAt' | 'updatedAt'> & {
+      createdAt?: string;
+      updatedAt?: string;
+    }
+  ) => string;
+  toggleFinancialTeamSignOff: (
+    reportId: string,
+    slot: FinancialTeamSignOffSlot,
+    signerName: string
+  ) => void;
+  submitWeekendFinancialReport: (
+    reportId: string,
+    submittedByName: string
+  ) => { ok: boolean; error?: string };
+  auditWeekendFinancialReport: (
+    reportId: string,
+    decision: 'approve' | 'return',
+    auditorName: string,
+    auditorProfileId: string,
+    notes: string
+  ) => { ok: boolean; error?: string };
+  toggleFinancialCheckCleared: (reportId: string, checkId: string) => void;
+  toggleFinancialPledgeFulfilled: (reportId: string, pledgeId: string) => void;
 
   // Canonical Four Pillars Lifecycle Extensions (Migration 016)
   rookieWeekendRecords: RookieWeekendRecord[];
@@ -3250,6 +3283,330 @@ export const useCommunioStore = create<CommunioState>()(
         return approved;
       },
 
+      // Weekend Financial Report & Diocesan Collation Engine (Migration 024)
+      weekendFinancialReports: SEED_WEEKEND_FINANCIAL_REPORTS,
+      saveWeekendFinancialReport: (report) => {
+        const nowIso = new Date().toISOString();
+        const id = report.id || `wfr-${report.weekendId}`;
+        set((state) => {
+          const existing = state.weekendFinancialReports.find(
+            (r) => r.id === id || r.weekendId === report.weekendId
+          );
+          const nextReport: WeekendFinancialReport = {
+            ...report,
+            id: existing?.id ?? id,
+            createdAt: existing?.createdAt ?? report.createdAt ?? nowIso,
+            updatedAt: nowIso,
+          };
+          const totals = computeWeekendFinancialTotals(nextReport);
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || nextReport.preparedByName,
+            {
+              entity_type: 'weekend_financial_report',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: nextReport.id,
+              parent_record_id: nextReport.weekendId,
+              action: existing ? 'UPDATE' : 'CREATE',
+              old_data: existing
+                ? {
+                    status: existing.status,
+                    totalWeekendTake: computeWeekendFinancialTotals(existing).totalWeekendTake,
+                    totalExpenses: computeWeekendFinancialTotals(existing).totalExpenses,
+                  }
+                : null,
+              new_data: {
+                status: nextReport.status,
+                totalWeekendTake: totals.totalWeekendTake,
+                totalExpenses: totals.totalExpenses,
+                netFinancialPosition: totals.netFinancialPosition,
+              },
+            }
+          );
+          return {
+            weekendFinancialReports: existing
+              ? state.weekendFinancialReports.map((r) =>
+                  r.id === existing.id ? nextReport : r
+                )
+              : [nextReport, ...state.weekendFinancialReports],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return id;
+      },
+      toggleFinancialTeamSignOff: (reportId, slot, signerName) =>
+        set((state) => {
+          const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const patch: Partial<WeekendFinancialReport> = {};
+
+          if (slot === 'admin') {
+            patch.adminSignerName = signerName.trim() || existing.adminSignerName;
+            patch.signedByAdminAt = existing.signedByAdminAt ? undefined : nowIso;
+          } else if (slot === 'priest') {
+            patch.priestSignerName = signerName.trim() || existing.priestSignerName;
+            patch.signedByPriestAt = existing.signedByPriestAt ? undefined : nowIso;
+          } else if (slot === 'setter_1') {
+            patch.setter1SignerName = signerName.trim() || existing.setter1SignerName;
+            patch.signedBySetter1At = existing.signedBySetter1At ? undefined : nowIso;
+          } else if (slot === 'setter_2') {
+            patch.setter2SignerName = signerName.trim() || existing.setter2SignerName;
+            patch.signedBySetter2At = existing.signedBySetter2At ? undefined : nowIso;
+          } else if (slot === 'setter_3') {
+            patch.setter3SignerName = signerName.trim() || existing.setter3SignerName;
+            patch.signedBySetter3At = existing.signedBySetter3At ? undefined : nowIso;
+          }
+
+          const provisional: WeekendFinancialReport = {
+            ...existing,
+            ...patch,
+            updatedAt: nowIso,
+          };
+          const totals = computeWeekendFinancialTotals(provisional);
+          let nextStatus = provisional.status;
+          if (provisional.status === 'draft' || provisional.status === 'returned_for_revision') {
+            if (totals.allTeamCertified) nextStatus = 'certified_by_team';
+          } else if (provisional.status === 'certified_by_team' && !totals.allTeamCertified) {
+            nextStatus = 'draft';
+          }
+
+          const updated: WeekendFinancialReport = {
+            ...provisional,
+            status: nextStatus,
+          };
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || signerName,
+            {
+              entity_type: 'weekend_financial_report',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: reportId,
+              parent_record_id: existing.weekendId,
+              action: 'UPDATE',
+              old_data: { slot, status: existing.status },
+              new_data: { slot, signerName, status: updated.status },
+            }
+          );
+
+          return {
+            weekendFinancialReports: state.weekendFinancialReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      submitWeekendFinancialReport: (reportId, submittedByName) => {
+        let result: { ok: boolean; error?: string } = { ok: false, error: 'Report not found.' };
+        set((state) => {
+          const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+
+          if (!existing.confidentialityAcknowledged) {
+            result = {
+              ok: false,
+              error:
+                'Please acknowledge the Talk 12 Love Offering closed-door confidentiality protocol before submitting.',
+            };
+            return state;
+          }
+
+          const totals = computeWeekendFinancialTotals(existing);
+          if (!totals.allTeamCertified) {
+            result = {
+              ok: false,
+              error:
+                'All Presenting Team members (Admin Couple, Team Priest, 1st Setter, 2nd Setter, and 3rd Setter) must digitally certify the report before submission.',
+            };
+            return state;
+          }
+
+          const nowIso = new Date().toISOString();
+          const weekend = state.weekends.find((w) => w.id === existing.weekendId);
+          const weekendCode = weekend
+            ? weekend.title || `Batch #${weekend.batchNumber}`
+            : existing.weekendId;
+
+          const updated: WeekendFinancialReport = {
+            ...existing,
+            status: 'submitted',
+            submittedAt: nowIso,
+            submittedByName: submittedByName.trim() || existing.preparedByName,
+            updatedAt: nowIso,
+          };
+
+          const notification: PortalNotification = {
+            id: `notif-wfr-submit-${Date.now()}`,
+            recipientRoles: ['pillar_structure', 'zet_couple', 'zet_priest'],
+            eventType: 'general',
+            title: `Weekend Financial Report Submitted — ${weekendCode}`,
+            message: `${updated.submittedByName} submitted the certified Weekend Financial Report for ${weekendCode} (${weekend?.venueName ?? 'Diocese of Parañaque'}) for Finance Couple audit.`,
+            applicantName: updated.submittedByName,
+            weekendCode,
+            href: '/structure/finance/weekends',
+            channelsDispatched: ['in_app'],
+            readByRoles: [],
+            createdAt: nowIso,
+          };
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || submittedByName,
+            {
+              entity_type: 'weekend_financial_report',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: reportId,
+              parent_record_id: existing.weekendId,
+              action: 'UPDATE',
+              old_data: { status: existing.status },
+              new_data: {
+                status: 'submitted',
+                submittedByName: updated.submittedByName,
+                submittedAt: nowIso,
+                totalWeekendTake: totals.totalWeekendTake,
+                totalExpenses: totals.totalExpenses,
+                netFinancialPosition: totals.netFinancialPosition,
+              },
+            }
+          );
+
+          result = { ok: true };
+          return {
+            weekendFinancialReports: state.weekendFinancialReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            portalNotifications: [notification, ...state.portalNotifications],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return result;
+      },
+      auditWeekendFinancialReport: (
+        reportId,
+        decision,
+        auditorName,
+        auditorProfileId,
+        notes
+      ) => {
+        let result: { ok: boolean; error?: string } = { ok: false, error: 'Report not found.' };
+        set((state) => {
+          const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+
+          if (decision === 'return' && !notes.trim()) {
+            result = {
+              ok: false,
+              error: 'Please enter audit revision notes before returning the report to the Admin Couple.',
+            };
+            return state;
+          }
+
+          const nowIso = new Date().toISOString();
+          const weekend = state.weekends.find((w) => w.id === existing.weekendId);
+          const weekendCode = weekend
+            ? weekend.title || `Batch #${weekend.batchNumber}`
+            : existing.weekendId;
+          const nextStatus =
+            decision === 'approve' ? 'audited_approved' : 'returned_for_revision';
+
+          const updated: WeekendFinancialReport = {
+            ...existing,
+            status: nextStatus,
+            financeAuditedBy: auditorProfileId,
+            financeAuditedByName: auditorName,
+            financeAuditNotes: notes.trim() || existing.financeAuditNotes,
+            auditedAt: nowIso,
+            updatedAt: nowIso,
+          };
+
+          const notification: PortalNotification = {
+            id: `notif-wfr-audit-${Date.now()}`,
+            recipientRoles: ['pillar_weekend', 'zet_couple'],
+            eventType: 'general',
+            title:
+              decision === 'approve'
+                ? `Financial Report Audited & Approved — ${weekendCode}`
+                : `Financial Report Returned for Revision — ${weekendCode}`,
+            message:
+              decision === 'approve'
+                ? `${auditorName} verified and approved the ${weekendCode} Weekend Financial Report for diocesan collation.`
+                : `${auditorName} returned the ${weekendCode} Weekend Financial Report with notes: ${notes.trim()}`,
+            applicantName: auditorName,
+            weekendCode,
+            href: '/structure/finance/weekends',
+            channelsDispatched: ['in_app'],
+            readByRoles: [],
+            createdAt: nowIso,
+          };
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || auditorName,
+            {
+              entity_type: 'weekend_financial_report',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: reportId,
+              parent_record_id: existing.weekendId,
+              action: 'UPDATE',
+              old_data: { status: existing.status },
+              new_data: {
+                status: nextStatus,
+                financeAuditedByName: auditorName,
+                financeAuditNotes: updated.financeAuditNotes,
+                auditedAt: nowIso,
+              },
+            }
+          );
+
+          result = { ok: true };
+          return {
+            weekendFinancialReports: state.weekendFinancialReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            portalNotifications: [notification, ...state.portalNotifications],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return result;
+      },
+      toggleFinancialCheckCleared: (reportId, checkId) =>
+        set((state) => {
+          const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const updated: WeekendFinancialReport = {
+            ...existing,
+            checks: existing.checks.map((c) =>
+              c.id === checkId ? { ...c, cleared: !c.cleared } : c
+            ),
+            updatedAt: nowIso,
+          };
+          return {
+            weekendFinancialReports: state.weekendFinancialReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+          };
+        }),
+      toggleFinancialPledgeFulfilled: (reportId, pledgeId) =>
+        set((state) => {
+          const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const updated: WeekendFinancialReport = {
+            ...existing,
+            pledges: existing.pledges.map((p) =>
+              p.id === pledgeId ? { ...p, isFulfilled: !p.isFulfilled } : p
+            ),
+            updatedAt: nowIso,
+          };
+          return {
+            weekendFinancialReports: state.weekendFinancialReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+          };
+        }),
+
       preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
       updatePreWeekendTaskStatus: (id, status) =>
         set((state) => ({
@@ -5458,6 +5815,7 @@ export const useCommunioStore = create<CommunioState>()(
           ecclesialMandates: SEED_ECCLESIAL_MANDATES,
           weekendRosters: SEED_WEEKEND_ROSTERS,
           weekendAdminReports: SEED_WEEKEND_ADMIN_REPORTS,
+          weekendFinancialReports: SEED_WEEKEND_FINANCIAL_REPORTS,
           preWeekendTasks: SEED_PRE_WEEKEND_TASKS,
           palancaManifests: [],
           prayerCouplePairings: [],
@@ -5532,6 +5890,15 @@ export const useCommunioStore = create<CommunioState>()(
         const retiredPlaceholderRookieIds = new Set(['rookie-1', 'rookie-2', 'rookie-3', 'rookie-4']);
         const retiredPlaceholderBridgeIds = new Set(['bridge-1', 'bridge-2']);
 
+        const savedFinancialReports = persisted.weekendFinancialReports ?? [];
+        const savedFinancialIds = new Set(savedFinancialReports.map((r) => r.id));
+        const mergedFinancialReports = [
+          ...savedFinancialReports,
+          ...currentState.weekendFinancialReports.filter(
+            (r) => !savedFinancialIds.has(r.id) && !deletedW.has(r.weekendId)
+          ),
+        ];
+
         return {
           ...currentState,
           ...persisted,
@@ -5540,6 +5907,7 @@ export const useCommunioStore = create<CommunioState>()(
           weekends: mergedWeekends,
           communityProfiles: mergedProfiles,
           weekendRosters: mergedRosters,
+          weekendFinancialReports: mergedFinancialReports,
           ecclesialMandates: mergedMandates,
           rookieWeekendRecords: (persisted.rookieWeekendRecords ?? []).filter(
             (r) => !retiredPlaceholderRookieIds.has(r.id)

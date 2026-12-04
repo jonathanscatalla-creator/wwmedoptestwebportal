@@ -10,6 +10,7 @@ import {
   Check,
   CheckCircle2,
   Church,
+  Coins,
   Copy,
   Crown,
   Edit3,
@@ -45,7 +46,9 @@ import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleRe
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
 import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
+import { WeekendFinancialReportModal } from '@/components/weekend/WeekendFinancialReportModal';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
+import { getWeekendFinancialPermissions } from '@/lib/weekend-financial-report';
 import {
   formatTeamRoleLabel,
   formatWeekendName,
@@ -176,6 +179,7 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
   const { canEdit: checkEdit, profile } = usePermissions();
   const canEdit = checkEdit('weekends');
 
+  const activeRole = useCommunioStore((s) => s.activeRole);
   const storeWeekends = useCommunioStore((s) => s.weekends);
   const storeTeams = useCommunioStore((s) => s.weekendTeams);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
@@ -184,6 +188,8 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
   const reassignTeamAssignment = useCommunioStore((s) => s.reassignTeamAssignment);
   const removeTeamAssignmentById = useCommunioStore((s) => s.removeTeamAssignmentById);
 
+  const financialPerms = getWeekendFinancialPermissions(activeRole);
+  const [financialModalOpen, setFinancialModalOpen] = useState(false);
   const [weekendEditorOpen, setWeekendEditorOpen] = useState(false);
   const [weekendEditorInitialEdit, setWeekendEditorInitialEdit] = useState(false);
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
@@ -405,6 +411,16 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
           >
             Admin Report
           </Link>
+          {financialPerms.canViewReport && (
+            <button
+              type="button"
+              onClick={() => setFinancialModalOpen(true)}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#CB333B]/35 bg-[#CB333B]/10 px-3 text-xs font-bold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
+            >
+              <Coins className="h-3.5 w-3.5" />
+              Financial Report
+            </button>
+          )}
           <ChangeHistoryButton
             entryId={weekend.id}
             entryLabel={formatWeekendName(weekend.startDate)}
@@ -1140,6 +1156,14 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
         canEdit={canEdit}
         initialEditMode={weekendEditorInitialEdit}
         onClose={() => setWeekendEditorOpen(false)}
+      />
+
+      {/* Confidential Weekend Financial Report Modal (Admin & Finance Couple) */}
+      <WeekendFinancialReportModal
+        open={financialModalOpen}
+        onClose={() => setFinancialModalOpen(false)}
+        weekend={weekend}
+        initialMode={financialPerms.canAuditFinance ? 'audit' : 'admin'}
       />
     </div>
   );

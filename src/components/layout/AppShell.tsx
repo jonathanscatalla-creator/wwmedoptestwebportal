@@ -18,6 +18,7 @@ import {
   HeartHandshake,
   History,
   Home,
+  Landmark,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -122,6 +123,7 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
           { key: 'teams', href: '/teams', label: 'Pillar 2: Teams', shortLabel: 'Teams', icon: Users },
           { key: 'community', href: '/community', label: 'Pillar 3: Community', shortLabel: 'Community', icon: HeartHandshake },
           { key: 'structure', href: '/structure', label: 'Pillar 4: Structure', shortLabel: 'Structure', icon: Building2 },
+          { key: 'finance_collation', href: '/structure/finance/weekends', label: 'Finance Collation', shortLabel: 'Finance', icon: Landmark },
           { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
           { key: 'library', href: '/library', label: 'Library', shortLabel: 'Library', icon: BookOpen },
           { key: 'audit_log', href: '/audit-log', label: 'Change History', shortLabel: 'History', icon: History },
@@ -210,6 +212,7 @@ function getNavGroupsForRole(role: UserRole, isClergyReligious = false): NavGrou
         heading: 'Pillar 4: Structure',
         items: [
           { key: 'structure', href: '/structure', label: 'Structure & Finance', shortLabel: 'Structure', icon: Building2 },
+          { key: 'finance_collation', href: '/structure/finance/weekends', label: 'Finance Collation', shortLabel: 'Finance', icon: Landmark },
           { key: 'hall_of_servants', href: '/leadership/hall-of-servants', label: 'Hall of Servants', shortLabel: 'Servants', icon: Award },
           { key: 'library', href: '/library', label: 'Secretariat Library', shortLabel: 'Library', icon: BookOpen },
           { key: 'audit_log', href: '/audit-log', label: 'Change History', shortLabel: 'History', icon: History },

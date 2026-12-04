@@ -1260,6 +1260,108 @@ export interface CandidateReferral {
   createdAt: string;
 }
 
+// ==============================================================================
+// Weekend Financial Report & Diocesan Collation Engine (Migration 024)
+// ==============================================================================
+export type FinancialReportStatus =
+  | 'draft'
+  | 'certified_by_team'
+  | 'submitted'
+  | 'audited_approved'
+  | 'returned_for_revision';
+
+export type FinancialTeamSignOffSlot =
+  | 'admin'
+  | 'priest'
+  | 'setter_1'
+  | 'setter_2'
+  | 'setter_3';
+
+export interface WeekendCheckCollection {
+  id: string;
+  checkDate: string;
+  bankName: string;
+  checkNumber: string;
+  amount: number;
+  isPostDated: boolean;
+  cleared: boolean;
+}
+
+export interface WeekendCommittedPledge {
+  id: string;
+  donorLabel: string;
+  targetFulfillmentDate: string;
+  amount: number;
+  isFulfilled: boolean;
+}
+
+export interface WeekendFinancialReport {
+  id: string;
+  weekendId: string;
+  preparedByProfileId: string;
+  preparedByName: string;
+
+  // Part I — Cash Denominations (Pieces)
+  cash1000Pcs: number;
+  cash500Pcs: number;
+  cash200Pcs: number;
+  cash100Pcs: number;
+  cash50Pcs: number;
+  cash20Pcs: number;
+
+  // Part I — Checks & Pledges
+  checks: WeekendCheckCollection[];
+  pledges: WeekendCommittedPledge[];
+
+  // Part II — Board & Lodging Unit Counts / Rates
+  teamCouplesCount: number;
+  teamLodgingRate: number;
+  candidateCouplesCount: number;
+  candidateLodgingRate: number;
+  priestCount: number;
+  priestLodgingRate: number;
+
+  // Part II — Itemized Weekend Expenses (b)
+  expenseTeamLodging: number;
+  expenseCandidateLodging: number;
+  expensePriestLodging: number;
+  expenseSupplies: number;
+  expenseFoodToiletries: number;
+  expensePriestStipend: number;
+  expenseConferenceHall: number;
+  airconRoomsCount: number;
+  airconRoomRate: number;
+  expenseAirconFee: number;
+  expenseOtherAmount: number;
+  expenseOtherDescription: string;
+
+  // Workflow, Confidentiality & Certification
+  status: FinancialReportStatus;
+  confidentialityAcknowledged: boolean;
+
+  adminSignerName: string;
+  signedByAdminAt?: string;
+  priestSignerName: string;
+  signedByPriestAt?: string;
+  setter1SignerName: string;
+  signedBySetter1At?: string;
+  setter2SignerName: string;
+  signedBySetter2At?: string;
+  setter3SignerName: string;
+  signedBySetter3At?: string;
+
+  submittedAt?: string;
+  submittedByName?: string;
+
+  financeAuditedBy?: string;
+  financeAuditedByName?: string;
+  financeAuditNotes?: string;
+  auditedAt?: string;
+
+  createdAt: string;
+  updatedAt: string;
+}
+
 
 
 

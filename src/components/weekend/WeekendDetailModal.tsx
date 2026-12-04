@@ -5,6 +5,7 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  Coins,
   Edit3,
   MapPin,
   Plus,
@@ -17,8 +18,10 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { VenueSelect } from '@/components/weekend/VenueSelect';
 import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
+import { WeekendFinancialReportModal } from '@/components/weekend/WeekendFinancialReportModal';
 import { EventPhotoGallery } from '@/components/photos/EventPhotoGallery';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import { getWeekendFinancialPermissions } from '@/lib/weekend-financial-report';
 import { SEED_WEEKENDS } from '@/lib/seed-data';
 import {
   doesNameMatchProfile,
@@ -87,6 +90,7 @@ export function WeekendDetailModal({
   initialEditMode = false,
   onClose,
 }: WeekendDetailModalProps) {
+  const activeRole = useCommunioStore((s) => s.activeRole);
   const weekends = useCommunioStore((s) => s.weekends);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekendRosters = useCommunioStore((s) => s.weekendRosters);
@@ -99,6 +103,9 @@ export function WeekendDetailModal({
   const assignWeekendRosterMember = useCommunioStore((s) => s.assignWeekendRosterMember);
   const updateWeekendRosterMember = useCommunioStore((s) => s.updateWeekendRosterMember);
   const removeWeekendRosterMember = useCommunioStore((s) => s.removeWeekendRosterMember);
+
+  const financialPerms = getWeekendFinancialPermissions(activeRole);
+  const [financialModalOpen, setFinancialModalOpen] = useState(false);
 
   const weekend: WeekendBatch | null = useMemo(() => {
     if (!weekendId) return null;
@@ -473,6 +480,16 @@ export function WeekendDetailModal({
               entryLabel={weekendCode}
               className="h-8 border border-[#00A3AD]/35 bg-[#00A3AD]/10 text-[#007a82] hover:bg-[#00A3AD]/20"
             />
+            {financialPerms.canViewReport && !isEditing && (
+              <button
+                type="button"
+                onClick={() => setFinancialModalOpen(true)}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#CB333B]/35 bg-[#CB333B]/10 px-2.5 text-xs font-bold text-[#CB333B] hover:bg-[#CB333B] hover:text-white transition-colors"
+              >
+                <Coins className="h-3.5 w-3.5" />
+                Financial Report
+              </button>
+            )}
             {canEdit && !isEditing && (
               <>
                 <button
@@ -1401,6 +1418,13 @@ export function WeekendDetailModal({
           </form>
         )}
       </div>
+
+      <WeekendFinancialReportModal
+        open={financialModalOpen}
+        onClose={() => setFinancialModalOpen(false)}
+        weekend={weekend}
+        initialMode={financialPerms.canAuditFinance ? 'audit' : 'admin'}
+      />
     </div>
   );
 }
