@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
   addMonths,
@@ -1231,7 +1230,7 @@ export default function SchedulerPage() {
 
       <WeekendDetailModal
         weekendId={linkedWeekendModalId}
-        canEdit={checkEdit('weekend')}
+        canEdit={checkEdit('weekends')}
         onClose={() => setLinkedWeekendModalId(null)}
       />
 
