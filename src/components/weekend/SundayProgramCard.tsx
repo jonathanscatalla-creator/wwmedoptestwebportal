@@ -1,6 +1,7 @@
 'use client';
 
 import { Card } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
@@ -365,8 +366,17 @@ Please confirm your attendance here: ${rsvpLink}`;
       <div className="bg-gradient-to-r from-[#00A3AD]/10 via-white to-[#CB333B]/10 border-b border-slate-200 px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#F0B323]/20 text-amber-900 border border-[#F0B323]/40">
-              <Sun className="w-3.5 h-3.5 text-amber-600" />
+            <EntityTagButton
+              variant="yellow"
+              size="sm"
+              icon={<Sun className="w-3.5 h-3.5 text-amber-600" />}
+              target={{
+                kind: 'weekend',
+                weekendId: weekend.id,
+                weekendDate: weekend.startDate,
+                batchNumber: weekend.batchNumber,
+              }}
+            >
               {isVirtual
                 ? 'Virtual Closing Twin-Event'
                 : is3RE
@@ -374,10 +384,20 @@ Please confirm your attendance here: ${rsvpLink}`;
                   : isWeekday
                     ? 'Concluding Weekday Twin-Event'
                     : 'Sunday Twin-Event Engine'}
-            </span>
-            <span className="text-[11px] font-medium text-slate-500">
-              Pillar 3 (Community) ➔ Pillar 1 (The Weekend)
-            </span>
+            </EntityTagButton>
+            <EntityTagButton
+              variant="teal"
+              target={{
+                kind: 'info',
+                title: 'Pillar 3 ➔ Pillar 1 Sunday Bridge',
+                category: 'Four Pillars Continuity',
+                accentStrip: 'teal',
+                summary:
+                  'Pillar 3 (Community) hosts the 1:30 PM Enrichment session while candidate couples wrap up Talk 12, before both groups unite for the 3:30 PM Grand Salubong & Closing Mass led by Pillar 1.',
+              }}
+            >
+              Pillar 3 ➔ Pillar 1
+            </EntityTagButton>
           </div>
           <h2 className="mt-1.5 text-base sm:text-lg font-semibold text-[#53565A] flex items-center gap-2">
             <span>{modeMeta.icon} {modeMeta.closingHeading}</span>
@@ -441,9 +461,18 @@ Please confirm your attendance here: ${rsvpLink}`;
           <div>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#00A3AD]/15 text-[#007a82]">
+                <EntityTagButton
+                  variant="teal"
+                  target={{
+                    kind: 'info',
+                    title: 'Pillar 3 • Community Enrichment',
+                    category: 'Sunday Afternoon Program',
+                    accentStrip: 'teal',
+                    summary: `Topic: "${program.enrichmentTopic}" at ${program.enrichmentVenueHall} (${formatTime12h(program.enrichmentStartTime)} – ${formatTime12h(program.enrichmentEndTime)}).`,
+                  }}
+                >
                   Pillar 3 • Community Enrichment
-                </span>
+                </EntityTagButton>
                 <h3 className="mt-1.5 text-sm sm:text-base font-semibold text-slate-900 flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-[#00A3AD] shrink-0" />
                   <span>
@@ -484,18 +513,36 @@ Please confirm your attendance here: ${rsvpLink}`;
                   </p>
                   <p className="text-[11px] text-slate-600">{program.enrichmentVenueHall}</p>
                 </div>
-                <div className="bg-white/80 rounded-lg border border-slate-200/80 px-3 py-2">
+                <div className="bg-white/80 rounded-lg border border-slate-200/80 px-3 py-2 space-y-1.5">
                   <p className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">
                     Speaker Couple &amp; Priest
                   </p>
-                  <p className="font-semibold text-slate-800 mt-0.5">
-                    {program.enrichmentSpeakerCouple || 'TBA (Pillar 3)'}
-                  </p>
-                  {program.enrichmentSpeakerPriest && (
-                    <p className="text-[11px] text-slate-600">
-                      {program.enrichmentSpeakerPriest}
-                    </p>
-                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    <EntityTagButton
+                      variant="default"
+                      showChevron
+                      target={{
+                        kind: 'profile',
+                        displayName: program.enrichmentSpeakerCouple || 'Pillar 3 Enrichment Team',
+                        fallbackSubtitle: `Community Enrichment Speaker • ${weekendCode}`,
+                      }}
+                    >
+                      {program.enrichmentSpeakerCouple || 'TBA (Pillar 3)'}
+                    </EntityTagButton>
+                    {program.enrichmentSpeakerPriest && (
+                      <EntityTagButton
+                        variant="teal"
+                        showChevron
+                        target={{
+                          kind: 'profile',
+                          displayName: program.enrichmentSpeakerPriest,
+                          fallbackSubtitle: `Enrichment Priest • ${weekendCode}`,
+                        }}
+                      >
+                        {program.enrichmentSpeakerPriest}
+                      </EntityTagButton>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -527,9 +574,18 @@ Please confirm your attendance here: ${rsvpLink}`;
           <div>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#CB333B]/15 text-[#a82830]">
+                <EntityTagButton
+                  variant="red"
+                  target={{
+                    kind: 'info',
+                    title: 'Pillar 1 • The Weekend Grand Salubong',
+                    category: 'Sunday Afternoon Program',
+                    accentStrip: 'red',
+                    summary: `Grand Salubong & Closing Mass at ${program.salubongVenueHall} (${formatTime12h(program.salubongStartTime)} – ${formatTime12h(program.salubongEndTime)}).`,
+                  }}
+                >
                   Pillar 1 • The Weekend
-                </span>
+                </EntityTagButton>
                 <h3 className="mt-1.5 text-sm sm:text-base font-semibold text-slate-900 flex items-center gap-2">
                   <PartyPopper className="w-4 h-4 text-[#CB333B] shrink-0" />
                   <span>
@@ -551,22 +607,38 @@ Please confirm your attendance here: ${rsvpLink}`;
 
             <div className="mt-3 space-y-2 text-xs text-slate-700">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div className="bg-white/90 rounded-lg border border-[#CB333B]/20 px-3 py-2">
+                <div className="bg-white/90 rounded-lg border border-[#CB333B]/20 px-3 py-2 space-y-1">
                   <p className="text-[10px] uppercase tracking-wider text-[#a82830] font-semibold">
                     Closing Mass Celebrant
                   </p>
-                  <p className="font-semibold text-slate-900 mt-0.5">
+                  <EntityTagButton
+                    variant="teal"
+                    showChevron
+                    target={{
+                      kind: 'profile',
+                      displayName: program.massCelebrant || presentingPriest,
+                      fallbackSubtitle: `Closing Mass Celebrant • ${weekendCode}`,
+                    }}
+                  >
                     {program.massCelebrant || presentingPriest}
-                  </p>
+                  </EntityTagButton>
                   <p className="text-[11px] text-slate-600">{program.salubongVenueHall}</p>
                 </div>
-                <div className="bg-white/90 rounded-lg border border-amber-200 px-3 py-2">
+                <div className="bg-white/90 rounded-lg border border-amber-200 px-3 py-2 space-y-1">
                   <p className="text-[10px] uppercase tracking-wider text-amber-800 font-semibold">
                     Salubong Reception Lead
                   </p>
-                  <p className="font-semibold text-slate-900 mt-0.5">
+                  <EntityTagButton
+                    variant="default"
+                    showChevron
+                    target={{
+                      kind: 'profile',
+                      displayName: program.salubongLeadCouple || 'Pillar 1 Coordinators',
+                      fallbackSubtitle: `Salubong Lead • ${weekendCode}`,
+                    }}
+                  >
                     {program.salubongLeadCouple || 'Pillar 1 Coordinators'}
-                  </p>
+                  </EntityTagButton>
                   <p className="text-[11px] text-slate-600">
                     {formatTime12h(program.salubongStartTime)} –{' '}
                     {formatTime12h(program.salubongEndTime)}
@@ -711,18 +783,54 @@ Please confirm your attendance here: ${rsvpLink}`;
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="px-2.5 py-1 rounded-full bg-[#00A3AD]/15 text-[#007a82] font-semibold">
-              1:30 PM Enrichment: {stats.enrichmentHeadcount}
-            </span>
-            <span className="px-2.5 py-1 rounded-full bg-[#CB333B]/15 text-[#a82830] font-semibold">
-              3:30 PM Salubong: {stats.salubongHeadcount}
-            </span>
-            <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-semibold">
+            <EntityTagButton
+              variant="teal"
+              target={{
+                kind: 'info',
+                title: `Enrichment Headcount: ${stats.enrichmentHeadcount}`,
+                category: `${weekendCode} Sunday RSVP`,
+                accentStrip: 'teal',
+                summary: `${stats.enrichmentHeadcount} community members confirmed for the 1:30 PM Enrichment session (${program.enrichmentVenueHall}).`,
+              }}
+            >
+              Enrichment: {stats.enrichmentHeadcount}
+            </EntityTagButton>
+            <EntityTagButton
+              variant="red"
+              target={{
+                kind: 'info',
+                title: `Salubong Headcount: ${stats.salubongHeadcount}`,
+                category: `${weekendCode} Sunday RSVP`,
+                accentStrip: 'red',
+                summary: `${stats.salubongHeadcount} total headcount confirmed for the 3:30 PM Grand Salubong & Mass.`,
+              }}
+            >
+              Salubong: {stats.salubongHeadcount}
+            </EntityTagButton>
+            <EntityTagButton
+              variant="amber"
+              target={{
+                kind: 'info',
+                title: `Prayer Couples Confirmed: ${stats.prayerCouplesConfirmed}`,
+                category: `${weekendCode} Sunday RSVP`,
+                accentStrip: 'yellow',
+                summary: `${stats.prayerCouplesConfirmed} Prayer Couples have RSVP'd to welcome their candidate couples at the Salubong.`,
+              }}
+            >
               Prayer Couples: {stats.prayerCouplesConfirmed}
-            </span>
-            <span className="px-2.5 py-1 rounded-full bg-slate-200/80 text-slate-700 font-semibold">
+            </EntityTagButton>
+            <EntityTagButton
+              variant="slate"
+              target={{
+                kind: 'info',
+                title: `Gatekeeper Car Count: ${stats.visitingCars}`,
+                category: `${weekendCode} Gate Logistics`,
+                accentStrip: 'orange',
+                summary: `${stats.visitingCars} visiting vehicle plate numbers registered for gate entry.`,
+              }}
+            >
               Cars: {stats.visitingCars}
-            </span>
+            </EntityTagButton>
           </div>
         </div>
 
@@ -757,51 +865,98 @@ Please confirm your attendance here: ${rsvpLink}`;
                 {rsvps.map((r) => (
                   <tr key={r.id} className="hover:bg-slate-50/80">
                     <td className="py-2.5 px-3">
-                      <p className="font-semibold text-slate-900">{r.coupleOrMemberName}</p>
-                      {r.contactPhone && (
-                        <p className="text-[11px] text-slate-500">{r.contactPhone}</p>
-                      )}
+                      <EntityTagButton
+                        variant="default"
+                        showChevron
+                        target={{
+                          kind: 'profile',
+                          displayName: r.coupleOrMemberName,
+                          fallbackSubtitle: r.loveCircleName
+                            ? `RSVP • ${r.loveCircleName}`
+                            : `Sunday RSVP • ${weekendCode}`,
+                        }}
+                      >
+                        {r.coupleOrMemberName}
+                      </EntityTagButton>
                     </td>
                     <td className="py-2.5 px-3">
-                      <div className="flex flex-wrap items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         {r.loveCircleName && (
-                          <span className="text-[11px] text-slate-700 font-medium">
+                          <EntityTagButton
+                            variant="teal"
+                            target={{ kind: 'love_circle', name: r.loveCircleName }}
+                          >
                             {r.loveCircleName}
-                          </span>
+                          </EntityTagButton>
                         )}
                         {r.isPrayerCouple && (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-semibold">
+                          <EntityTagButton
+                            variant="amber"
+                            target={{
+                              kind: 'info',
+                              title: `Prayer Couple — ${r.coupleOrMemberName}`,
+                              category: `${weekendCode} Sunday Welcome`,
+                              accentStrip: 'yellow',
+                              summary: r.assignedCandidateLabel
+                                ? `${r.coupleOrMemberName} is serving as Prayer Couple welcoming ${r.assignedCandidateLabel}.`
+                                : `${r.coupleOrMemberName} is serving as an assigned Prayer Couple.`,
+                            }}
+                          >
                             Prayer Couple
-                          </span>
+                          </EntityTagButton>
                         )}
                         {r.isSponsorCouple && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#CB333B]/15 text-[#a82830] text-[10px] font-semibold">
+                          <EntityTagButton
+                            variant="red"
+                            target={{
+                              kind: 'info',
+                              title: `Sponsoring Couple — ${r.coupleOrMemberName}`,
+                              category: `${weekendCode} Sunday Welcome`,
+                              accentStrip: 'red',
+                              summary: r.assignedCandidateLabel
+                                ? `${r.coupleOrMemberName} sponsored ${r.assignedCandidateLabel}.`
+                                : `${r.coupleOrMemberName} is attending as a Sponsoring Couple.`,
+                            }}
+                          >
                             Sponsor
-                          </span>
+                          </EntityTagButton>
                         )}
                       </div>
-                      {r.assignedCandidateLabel && (
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          Welcoming: <strong className="text-slate-700">{r.assignedCandidateLabel}</strong>
-                        </p>
-                      )}
                     </td>
                     <td className="py-2.5 px-3 text-center">
                       {r.attendingEnrichment ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00A3AD]/15 text-[#007a82] text-[10px] font-semibold">
-                          <CheckCircle2 className="w-3 h-3" />
+                        <EntityTagButton
+                          variant="teal"
+                          icon={<CheckCircle2 className="w-3 h-3" />}
+                          target={{
+                            kind: 'info',
+                            title: `${r.coupleOrMemberName} • Attending Enrichment`,
+                            category: '1:30 PM Enrichment RSVP',
+                            accentStrip: 'teal',
+                            summary: `Confirmed ${r.headcount} pax for "${program.enrichmentTopic}" at ${program.enrichmentVenueHall}.`,
+                          }}
+                        >
                           Yes
-                        </span>
+                        </EntityTagButton>
                       ) : (
                         <span className="text-slate-400 text-[11px]">—</span>
                       )}
                     </td>
                     <td className="py-2.5 px-3 text-center">
                       {r.attendingSalubong ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#CB333B]/15 text-[#a82830] text-[10px] font-semibold">
-                          <CheckCircle2 className="w-3 h-3" />
+                        <EntityTagButton
+                          variant="red"
+                          icon={<CheckCircle2 className="w-3 h-3" />}
+                          target={{
+                            kind: 'info',
+                            title: `${r.coupleOrMemberName} • Attending Salubong`,
+                            category: '3:30 PM Grand Salubong RSVP',
+                            accentStrip: 'red',
+                            summary: `Confirmed ${r.headcount} pax for Grand Salubong & Closing Mass at ${program.salubongVenueHall}.`,
+                          }}
+                        >
                           Yes
-                        </span>
+                        </EntityTagButton>
                       ) : (
                         <span className="text-slate-400 text-[11px]">—</span>
                       )}

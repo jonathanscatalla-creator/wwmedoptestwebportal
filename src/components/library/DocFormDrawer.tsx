@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, AlertCircle, Link2, Lock, X } from 'lucide-react';
-import { Badge, Button, Input, Select, Textarea } from '@/components/ui/primitives';
+import { Button, Input, Select, Textarea } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
   extractGoogleDocId,
   isValidGoogleDocsUrl,
@@ -302,10 +303,21 @@ export function DocFormDrawer({
                   <>
                     <CheckCircle2 className="h-3.5 w-3.5 text-[#00A3AD]" />
                     <span className="text-[#00A3AD]">Valid Google Docs link • ID extracted:</span>
-                    <Badge variant="teal" className="font-mono text-[11px]">
+                    <EntityTagButton
+                      variant="teal"
+                      className="font-mono text-[11px]"
+                      target={{
+                        kind: 'info',
+                        category: 'google docs document id',
+                        title: extractedId,
+                        subtitle: title.trim() || 'Linked Library Outline',
+                        summary: 'Verified Google Docs / Drive identifier extracted from the provided URL.',
+                        facts: [{ label: 'Source URL', value: googleDocUrl.trim() }],
+                      }}
+                    >
                       {extractedId.slice(0, 22)}
                       {extractedId.length > 22 ? '…' : ''}
-                    </Badge>
+                    </EntityTagButton>
                   </>
                 ) : (
                   <>

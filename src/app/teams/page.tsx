@@ -14,7 +14,6 @@ import {
   Users,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -27,6 +26,7 @@ import {
   Textarea,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { RookieWeekendTrackerCard } from '@/components/teams/RookieWeekendTrackerCard';
 import { TeamChangeCoApprovalQueue } from '@/components/teams/TeamChangeCoApprovalQueue';
@@ -160,15 +160,37 @@ export default function PillarTeamsPage() {
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="teal">
-                <Users className="h-3.5 w-3.5" />
+              <EntityTagButton
+                variant="teal"
+                size="sm"
+                icon={<Users className="h-3.5 w-3.5" />}
+                target={{
+                  kind: 'info',
+                  category: 'canonical pillar',
+                  title: 'Pillar 2: Weekend Presenting Teams',
+                  subtitle: 'Diocese of Parañaque • Formation & Workshopping',
+                  summary:
+                    'Oversees Pre-Team discernment, National Deeper Weekend endorsement, AO2019 talk workshopping (Sets 1–3), and Rookie Weekend affirmations.',
+                }}
+              >
                 Pillar 2: Weekend Presenting Teams
-              </Badge>
+              </EntityTagButton>
               {!canManage && (
-                <Badge variant="yellow">
-                  <Eye className="h-3.5 w-3.5 text-[#CB333B]" />
-                  View-Only Mode: Managed by Pillar 2 (Teams)
-                </Badge>
+                <EntityTagButton
+                  variant="yellow"
+                  size="sm"
+                  icon={<Eye className="h-3.5 w-3.5 text-[#CB333B]" />}
+                  target={{
+                    kind: 'info',
+                    category: 'access scope',
+                    title: 'View-Only Mode',
+                    subtitle: 'Managed by Pillar 2 (Teams) & ZET',
+                    summary:
+                      'Team formation pipelines and workshopping logs are visible across Board leaders; editing requires Pillar 2 or ZET credentials.',
+                  }}
+                >
+                  View-Only Mode
+                </EntityTagButton>
               )}
             </div>
             <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
@@ -381,7 +403,19 @@ export default function PillarTeamsPage() {
                 <CardHeader className="py-3">
                   <div className="flex items-center justify-between gap-2">
                     <CardTitle className="text-sm">{meta.label}</CardTitle>
-                    <Badge variant={meta.badge}>{items.length}</Badge>
+                    <EntityTagButton
+                      variant={meta.badge}
+                      target={{
+                        kind: 'info',
+                        category: 'pre-team stage',
+                        title: meta.label,
+                        summary: `${items.length} presenting ${
+                          items.length === 1 ? 'member' : 'members'
+                        } currently at ${meta.label}.`,
+                      }}
+                    >
+                      {items.length}
+                    </EntityTagButton>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3 p-3.5">
@@ -396,20 +430,74 @@ export default function PillarTeamsPage() {
                         className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3 space-y-2"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="font-heading text-sm font-semibold text-[#53565A]">
+                          <div className="space-y-0.5 min-w-0">
+                            <EntityTagButton
+                              variant="default"
+                              size="sm"
+                              showChevron
+                              target={{
+                                kind: 'profile',
+                                displayName: team.displayName,
+                                fallbackParish: team.homeParish,
+                              }}
+                            >
                               {team.displayName}
+                            </EntityTagButton>
+                            <p className="text-[11px] text-[#53565A]/70 truncate pl-0.5">
+                              {team.homeParish}
                             </p>
-                            <p className="text-[11px] text-[#53565A]/70">{team.homeParish}</p>
                           </div>
-                          <Badge variant={team.entityType === 'priest' ? 'royal' : 'teal'}>
+                          <EntityTagButton
+                            variant={team.entityType === 'priest' ? 'royal' : 'teal'}
+                            target={{
+                              kind: 'info',
+                              category: 'presenting team record',
+                              title: `${team.displayName} — ${meta.label}`,
+                              subtitle: team.homeParish,
+                              summary:
+                                team.notes ||
+                                `Stage: ${meta.label}${
+                                  team.assignedWorkshopperCouple
+                                    ? ` • Mentor: ${team.assignedWorkshopperCouple}`
+                                    : ''
+                                }`,
+                              facts: [
+                                {
+                                  label: 'Profile',
+                                  value: team.displayName,
+                                  target: { kind: 'profile', displayName: team.displayName },
+                                },
+                                ...(team.assignedWorkshopperCouple
+                                  ? [
+                                      {
+                                        label: 'Workshopper Mentor',
+                                        value: team.assignedWorkshopperCouple,
+                                        target: {
+                                          kind: 'profile' as const,
+                                          displayName: team.assignedWorkshopperCouple,
+                                        },
+                                      },
+                                    ]
+                                  : []),
+                              ],
+                            }}
+                          >
                             {team.entityType === 'priest' ? 'Priest' : 'Couple'}
-                          </Badge>
+                          </EntityTagButton>
                         </div>
                         {team.assignedWorkshopperCouple && (
-                          <p className="text-[11px] text-[#00777F]">
-                            Mentor: <strong>{team.assignedWorkshopperCouple}</strong>
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <EntityTagButton
+                              variant="slate"
+                              showChevron
+                              target={{
+                                kind: 'profile',
+                                displayName: team.assignedWorkshopperCouple,
+                              }}
+                            >
+                              Mentor: {team.assignedWorkshopperCouple}
+                            </EntityTagButton>
+                          </div>
                         )}
                         {canManage && (
                           <Select
@@ -459,17 +547,33 @@ export default function PillarTeamsPage() {
                   key={team.id}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4"
                 >
-                  <div>
-                    <h4 className="font-heading text-sm font-semibold text-[#53565A]">
+                  <div className="space-y-0.5">
+                    <EntityTagButton
+                      variant="default"
+                      size="sm"
+                      showChevron
+                      target={{
+                        kind: 'profile',
+                        displayName: team.displayName,
+                        fallbackParish: team.homeParish,
+                      }}
+                    >
                       {team.displayName}
-                    </h4>
-                    <p className="text-xs text-[#53565A]/75">
+                    </EntityTagButton>
+                    <p className="text-xs text-[#53565A]/75 pl-0.5">
                       {team.deeperWeekendDate || 'Date TBD'} • {team.deeperWeekendVenue || 'Venue TBD'}
                     </p>
                   </div>
-                  <Badge variant={STATUS_META[team.status].badge}>
+                  <EntityTagButton
+                    variant={STATUS_META[team.status].badge}
+                    target={{
+                      kind: 'deeper',
+                      date: team.deeperWeekendDate,
+                      venue: team.deeperWeekendVenue,
+                    }}
+                  >
                     {STATUS_META[team.status].label}
-                  </Badge>
+                  </EntityTagButton>
                 </div>
               ))
             )}
@@ -584,12 +688,38 @@ export default function PillarTeamsPage() {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-heading text-sm font-semibold text-[#53565A]">
+                          <EntityTagButton
+                            variant="default"
+                            size="sm"
+                            showChevron
+                            target={{
+                              kind: 'profile',
+                              displayName: team?.displayName ?? 'Presenting Team',
+                            }}
+                          >
                             {team?.displayName ?? 'Presenting Team'}
-                          </span>
-                          <Badge variant="teal">
+                          </EntityTagButton>
+                          <EntityTagButton
+                            variant="teal"
+                            target={{
+                              kind: 'info',
+                              category: 'ao2019 workshopping session',
+                              title: `${log.talkSet.toUpperCase()} • Talk #${log.talkNumber}`,
+                              subtitle: `${team?.displayName ?? 'Presenting Team'} • ${log.sessionDate}`,
+                              summary:
+                                log.feedbackNotes ||
+                                `Mentored by ${log.workshopperName} under AO2019 outline fidelity.`,
+                              facts: [
+                                {
+                                  label: 'Workshopper Mentor',
+                                  value: log.workshopperName,
+                                  target: { kind: 'profile', displayName: log.workshopperName },
+                                },
+                              ],
+                            }}
+                          >
                             {log.talkSet.toUpperCase()} • Talk #{log.talkNumber}
-                          </Badge>
+                          </EntityTagButton>
                         </div>
                         {canManage ? (
                           <Button
@@ -601,16 +731,32 @@ export default function PillarTeamsPage() {
                             {log.isApproved ? 'AO2019 Approved' : 'Mark Approved'}
                           </Button>
                         ) : (
-                          <Badge variant={log.isApproved ? 'emerald' : 'yellow'}>
+                          <EntityTagButton
+                            variant={log.isApproved ? 'emerald' : 'yellow'}
+                            target={{
+                              kind: 'info',
+                              category: 'ao2019 approval status',
+                              title: log.isApproved ? 'AO2019 Approved' : 'In Review',
+                              subtitle: `${team?.displayName ?? 'Team'} • Talk #${log.talkNumber}`,
+                              summary: log.feedbackNotes || 'Reviewed with Workshopper mentor.',
+                            }}
+                          >
                             {log.isApproved ? 'AO2019 Approved' : 'In Review'}
-                          </Badge>
+                          </EntityTagButton>
                         )}
                       </div>
-                      <p className="text-xs text-[#53565A]/75">
-                        {log.sessionDate} • Workshopper: <strong>{log.workshopperName}</strong>
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#53565A]/75">
+                        <span>{log.sessionDate} • Workshopper:</span>
+                        <EntityTagButton
+                          variant="slate"
+                          showChevron
+                          target={{ kind: 'profile', displayName: log.workshopperName }}
+                        >
+                          {log.workshopperName}
+                        </EntityTagButton>
+                      </div>
                       {log.feedbackNotes && (
-                        <p className="text-xs text-[#53565A]">{log.feedbackNotes}</p>
+                        <p className="text-xs text-[#53565A] line-clamp-2">{log.feedbackNotes}</p>
                       )}
                     </div>
                   );
@@ -641,19 +787,48 @@ export default function PillarTeamsPage() {
                   key={team.id}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4"
                 >
-                  <div>
-                    <h4 className="font-heading text-sm font-semibold text-[#53565A]">
+                  <div className="space-y-1">
+                    <EntityTagButton
+                      variant="default"
+                      size="sm"
+                      showChevron
+                      target={{ kind: 'profile', displayName: team.displayName }}
+                    >
                       {team.displayName}
-                    </h4>
-                    <p className="text-xs text-[#53565A]/75">
-                      Rookie Weekend: <strong>{team.rookieWeekendDate || 'TBD'}</strong> • Evaluating Admin:{' '}
-                      <strong>{team.evaluatingAdminCouple || 'Unassigned'}</strong>
-                    </p>
-                    {team.notes && <p className="mt-1 text-xs text-[#53565A]">{team.notes}</p>}
+                    </EntityTagButton>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#53565A]/75">
+                      <EntityTagButton
+                        variant="teal"
+                        target={{
+                          kind: 'weekend',
+                          weekendDate: team.rookieWeekendDate,
+                        }}
+                      >
+                        {team.rookieWeekendDate || 'Date TBD'}
+                      </EntityTagButton>
+                      {team.evaluatingAdminCouple && (
+                        <EntityTagButton
+                          variant="slate"
+                          showChevron
+                          target={{ kind: 'profile', displayName: team.evaluatingAdminCouple }}
+                        >
+                          Admin: {team.evaluatingAdminCouple}
+                        </EntityTagButton>
+                      )}
+                    </div>
                   </div>
-                  <Badge variant={STATUS_META[team.status].badge}>
+                  <EntityTagButton
+                    variant={STATUS_META[team.status].badge}
+                    target={{
+                      kind: 'info',
+                      category: 'rookie presentation stage',
+                      title: `${team.displayName} — ${STATUS_META[team.status].label}`,
+                      subtitle: `Rookie Date: ${team.rookieWeekendDate || 'TBD'}`,
+                      summary: team.notes || 'Tracked for Rookie presentation and pastoral evaluation.',
+                    }}
+                  >
                     {STATUS_META[team.status].label}
-                  </Badge>
+                  </EntityTagButton>
                 </div>
               ))
             )}

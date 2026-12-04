@@ -10,7 +10,6 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -19,6 +18,7 @@ import {
   CardTitle,
   Input,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 
@@ -60,9 +60,18 @@ export function CommunityProfileApprovalsQueue() {
               ZET roster edits require <strong>Continuity Pillar (Pillar 3: Community)</strong> approval. Non-Board couple &amp; priest profile updates are reviewed and applied live here.
             </CardDescription>
           </div>
-          <Badge variant={pendingProfileSubs.length > 0 ? 'yellow' : 'emerald'}>
+          <EntityTagButton
+            variant={pendingProfileSubs.length > 0 ? 'yellow' : 'emerald'}
+            target={{
+              kind: 'info',
+              category: 'continuity governance',
+              title: `${pendingProfileSubs.length} Pending Profile Requests`,
+              summary:
+                'Profile change requests are reviewed by Pillar 3 (Continuity) or ZET before applying live to the Master Directory.',
+            }}
+          >
             {pendingProfileSubs.length} Pending
-          </Badge>
+          </EntityTagButton>
         </div>
       </CardHeader>
 
@@ -95,11 +104,18 @@ export function CommunityProfileApprovalsQueue() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="space-y-0.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant={requiresContinuityOnly ? 'teal' : 'yellow'}>
+                        <EntityTagButton
+                          variant={requiresContinuityOnly ? 'teal' : 'yellow'}
+                          target={{
+                            kind: 'profile',
+                            profileId: sub.targetProfileId,
+                            displayName: sub.targetRecordLabel || sub.submittedByName,
+                          }}
+                        >
                           {requiresContinuityOnly
                             ? 'ZET Edit → Continuity Pillar Approver'
                             : 'Member Profile Update'}
-                        </Badge>
+                        </EntityTagButton>
                         <p className="font-heading text-sm font-semibold text-[#53565A]">
                           {sub.title}
                         </p>
@@ -109,10 +125,28 @@ export function CommunityProfileApprovalsQueue() {
                         {new Date(sub.submittedAt).toLocaleDateString()}
                       </p>
                     </div>
-                    <Badge variant="yellow">
-                      <Clock className="h-3 w-3" />
+                    <EntityTagButton
+                      variant="yellow"
+                      icon={<Clock className="h-3 w-3" />}
+                      target={{
+                        kind: 'info',
+                        category: 'pending approval',
+                        title: sub.title,
+                        subtitle: `Submitted by ${sub.submittedByName}`,
+                        summary: sub.details,
+                        tags: sub.targetProfileId
+                          ? [
+                              {
+                                label: 'Open Member Profile',
+                                variant: 'teal',
+                                target: { kind: 'profile', profileId: sub.targetProfileId },
+                              },
+                            ]
+                          : [],
+                      }}
+                    >
                       Pending Approval
-                    </Badge>
+                    </EntityTagButton>
                   </div>
 
                   <p className="rounded-xl border border-gray-200/80 bg-white p-3 text-xs leading-relaxed text-[#53565A]">

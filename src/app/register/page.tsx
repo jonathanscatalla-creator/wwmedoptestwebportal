@@ -13,7 +13,6 @@ import {
   UserPlus,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -24,6 +23,7 @@ import {
   Select,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { useCommunioStore } from '@/store/useCommunioStore';
@@ -315,7 +315,19 @@ function PublicRegisterContent() {
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
               <CheckCircle2 className="h-8 w-8" />
             </div>
-            <Badge variant="yellow">Submitted for Pillar Review</Badge>
+            <EntityTagButton
+              variant="yellow"
+              size="sm"
+              target={{
+                kind: 'info',
+                category: 'registration review',
+                title: 'Submitted for Pillar Review',
+                subtitle: wwmeTrack === 'candidate' ? 'Weekend Pillar Review' : 'Continuity Pillar Review',
+                summary: 'New community registrations are verified by the assigned Pillar and Zone Ecclesial Team (ZET) before directory publication.',
+              }}
+            >
+              Submitted for Pillar Review
+            </EntityTagButton>
             <h1 className="font-heading text-2xl font-semibold text-[#53565A]">
               Welcome, {submittedName}!
             </h1>
@@ -352,10 +364,19 @@ function PublicRegisterContent() {
       <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
         <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
         <div className="relative space-y-1.5">
-          <Badge variant="red">
-            <UserPlus className="h-3.5 w-3.5" />
+          <EntityTagButton
+            variant="red"
+            size="sm"
+            icon={<UserPlus className="h-3.5 w-3.5" />}
+            target={{
+              kind: 'info',
+              category: 'community registration',
+              title: 'WWME Diocese of Parañaque Registration',
+              summary: 'Married and candidate couples share one unified conjugal entry; priests and consecrated religious register individually.',
+            }}
+          >
             WWME Diocese of Parañaque Registration
-          </Badge>
+          </EntityTagButton>
           <h1 className="font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
             Create Your WWME Community Profile
           </h1>

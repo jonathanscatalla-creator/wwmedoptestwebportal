@@ -16,7 +16,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -27,6 +26,7 @@ import {
   Select,
   Textarea,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
   UniversalCardModal,
   useUrlModalState,
@@ -127,9 +127,20 @@ export default function NationalDeeperHubPage() {
                 Pillar 2: Teams
               </Button>
             </Link>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3 py-1 text-[11px] font-bold text-[#7A5800]">
-              🇵🇭 National Formation | Under the Authority of the NET
-            </span>
+            <EntityTagButton
+              variant="gold"
+              size="sm"
+              target={{
+                kind: 'info',
+                category: 'national formation authority',
+                title: 'National Ecclesial Team (NET)',
+                subtitle: 'WWME Philippines National Secretariat',
+                summary:
+                  'Deeper Weekends are organized and presented at the national level by the NET, with local candidates discerned and prepared by ZET and Pillar 2.',
+              }}
+            >
+              🇵🇭 National Formation | NET Authority
+            </EntityTagButton>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link href="/teams/pre-teams">
@@ -315,7 +326,18 @@ export default function NationalDeeperHubPage() {
                         <h2 className="font-heading text-base sm:text-lg font-semibold text-[#53565A]">
                           {dw.batchLabel}
                         </h2>
-                        <Badge variant="gold">National NET Event</Badge>
+                        <EntityTagButton
+                          variant="gold"
+                          target={{
+                            kind: 'deeper',
+                            deeperId: dw.id,
+                            batchLabel: dw.batchLabel,
+                            date: dw.startDate,
+                            venue: dw.venueName,
+                          }}
+                        >
+                          National NET Event
+                        </EntityTagButton>
                       </div>
                       <p className="flex flex-wrap items-center gap-2 text-xs text-[#53565A]/80">
                         <span className="inline-flex items-center gap-1">
@@ -328,20 +350,40 @@ export default function NationalDeeperHubPage() {
                           {dw.venueName}
                         </span>
                       </p>
-                      <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#FFFDF2] px-3 py-1 text-xs font-semibold text-[#7A5800]">
-                        <Mic className="h-3.5 w-3.5 text-[#CB333B]" />
-                        <span>
-                          Presenters: {dw.presentingCoupleName} &amp; {dw.presentingPriestName}
-                        </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <EntityTagButton
+                          variant="red"
+                          showChevron
+                          icon={<Mic className="h-3 w-3" />}
+                          target={{ kind: 'profile', displayName: dw.presentingCoupleName }}
+                        >
+                          {dw.presentingCoupleName}
+                        </EntityTagButton>
+                        <EntityTagButton
+                          variant="teal"
+                          showChevron
+                          target={{ kind: 'profile', displayName: dw.presentingPriestName }}
+                        >
+                          {dw.presentingPriestName}
+                        </EntityTagButton>
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="teal">
-                        <Users className="h-3.5 w-3.5" />
+                      <EntityTagButton
+                        variant="teal"
+                        icon={<Users className="h-3.5 w-3.5" />}
+                        target={{
+                          kind: 'deeper',
+                          deeperId: dw.id,
+                          batchLabel: dw.batchLabel,
+                          date: dw.startDate,
+                          venue: dw.venueName,
+                        }}
+                      >
                         {couplesCount} {couplesCount === 1 ? 'Couple' : 'Couples'}, {priestsCount}{' '}
                         {priestsCount === 1 ? 'Priest' : 'Priests'}
-                      </Badge>
+                      </EntityTagButton>
                     </div>
                   </div>
 
@@ -356,11 +398,31 @@ export default function NationalDeeperHubPage() {
                     maxWidthClass="max-w-3xl"
                     headerBadges={
                       <>
-                        <Badge variant="gold">National NET Event</Badge>
-                        <Badge variant="teal">
+                        <EntityTagButton
+                          variant="gold"
+                          target={{
+                            kind: 'info',
+                            category: 'national net event',
+                            title: dw.batchLabel,
+                            subtitle: dw.endorsingNetLabel,
+                            summary: dw.notes || `${dw.venueName} (${dw.startDate} to ${dw.endDate})`,
+                          }}
+                        >
+                          National NET Event
+                        </EntityTagButton>
+                        <EntityTagButton
+                          variant="teal"
+                          target={{
+                            kind: 'info',
+                            category: 'deeper cohort headcount',
+                            title: `${couplesCount} Couples, ${priestsCount} Priests`,
+                            subtitle: dw.batchLabel,
+                            summary: 'Total DOP pre-team candidates tracked in this Deeper Weekend cohort.',
+                          }}
+                        >
                           {couplesCount} {couplesCount === 1 ? 'Couple' : 'Couples'}, {priestsCount}{' '}
                           {priestsCount === 1 ? 'Priest' : 'Priests'}
-                        </Badge>
+                        </EntityTagButton>
                       </>
                     }
                   >
@@ -418,16 +480,25 @@ export default function NationalDeeperHubPage() {
                                 }`}
                               >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <div>
-                                    <p className="font-heading text-sm font-semibold text-[#53565A]">
+                                  <div className="space-y-0.5">
+                                    <EntityTagButton
+                                      variant="default"
+                                      size="sm"
+                                      showChevron
+                                      target={{
+                                        kind: 'profile',
+                                        profileId: p.profileId,
+                                        displayName: p.participantName,
+                                      }}
+                                    >
                                       {p.participantName}
-                                    </p>
-                                    <p className="text-[11px] text-[#53565A]/70">
+                                    </EntityTagButton>
+                                    <p className="text-[11px] text-[#53565A]/70 pl-0.5">
                                       {p.participantType === 'couple' ? 'Couple' : 'Priest / Religious'} •{' '}
                                       {p.sponsoringZone}
                                     </p>
                                   </div>
-                                  <Badge
+                                  <EntityTagButton
                                     variant={
                                       isCommissioned
                                         ? 'emerald'
@@ -435,13 +506,30 @@ export default function NationalDeeperHubPage() {
                                         ? 'teal'
                                         : 'yellow'
                                     }
+                                    target={{
+                                      kind: 'info',
+                                      category: 'pre-team gatekeeper status',
+                                      title: isCommissioned
+                                        ? 'Commissioned • Set 1 Unlocked'
+                                        : allGatesPassed
+                                        ? 'Endorsed to NET Deeper'
+                                        : 'Pre-Team Gatekeeper In Progress',
+                                      subtitle: `${p.participantName} • ${dw.batchLabel}`,
+                                      summary: `Discernment: ${
+                                        p.discernmentVerified ? 'Yes' : 'Pending'
+                                      } • Kick-Off 1: ${
+                                        p.kickoff1Attended ? 'Yes' : 'Pending'
+                                      } • Kick-Off 2: ${
+                                        p.kickoff2Attended ? 'Yes' : 'Pending'
+                                      } • ZET Endorsed: ${p.endorsedByZet ? 'Yes' : 'Pending'}`,
+                                    }}
                                   >
                                     {isCommissioned
                                       ? 'Commissioned • Set 1 Unlocked'
                                       : allGatesPassed
                                       ? 'Endorsed to NET Deeper'
-                                      : 'Pre-Team Gatekeeper In Progress'}
-                                  </Badge>
+                                      : 'Gatekeeper In Progress'}
+                                  </EntityTagButton>
                                 </div>
 
                                 {/* 4-Checkbox Pre-Team Formation Gatekeeper */}

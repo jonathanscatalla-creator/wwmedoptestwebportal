@@ -16,11 +16,11 @@ import {
   X,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Input,
   Textarea,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
 import { useCommunioStore } from '@/store/useCommunioStore';
@@ -191,11 +191,33 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
         <div className="flex items-start justify-between gap-3 border-b border-gray-100 bg-[#FAFAF8] px-4 py-4 sm:px-6">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="teal">
-                <History className="h-3 w-3" />
+              <EntityTagButton
+                variant="teal"
+                icon={<History className="h-3 w-3" />}
+                target={{
+                  kind: 'info',
+                  title: 'Historical Weekend Archive',
+                  category: 'Diocese of Parañaque History',
+                  accentStrip: 'teal',
+                  summary:
+                    'Past WWME DOP Weekends archived here automatically generate a Completed Weekend Page with batchmates and Presenting Team tributes.',
+                }}
+              >
                 Historical Archive
-              </Badge>
-              <Badge variant="yellow">Pillar 1: The Weekend</Badge>
+              </EntityTagButton>
+              <EntityTagButton
+                variant="yellow"
+                target={{
+                  kind: 'info',
+                  title: 'Pillar 1: The Weekend',
+                  category: 'WWME Four Pillars',
+                  accentStrip: 'yellow',
+                  summary:
+                    'Pillar 1 stewards the original Marriage Encounter Weekend experience and preserves historical batch records.',
+                }}
+              >
+                Pillar 1: The Weekend
+              </EntityTagButton>
             </div>
             <h2
               id="add-past-weekend-title"

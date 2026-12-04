@@ -32,6 +32,7 @@ import {
 } from '@/lib/admin-report-seed';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { LegacyAdminReportImporter } from '@/components/weekend/LegacyAdminReportImporter';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { formatWeekendName } from '@/lib/utils';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import type {
@@ -169,12 +170,14 @@ function WeekendAdminReportContent() {
     textBody?: string;
   } | null>(null);
 
-  const daysSinceWeekendEnd = useMemo(() => {
-    if (!selectedWeekend?.endDate) return 0;
-    const endMs = new Date(`${selectedWeekend.endDate}T00:00:00+08:00`).getTime();
-    if (Number.isNaN(endMs)) return 0;
-    return Math.floor((Date.now() - endMs) / (1000 * 60 * 60 * 24));
-  }, [selectedWeekend?.endDate]);
+  const [nowMs] = useState(() => Date.now());
+
+  const endMs = selectedWeekend?.endDate
+    ? new Date(`${selectedWeekend.endDate}T00:00:00+08:00`).getTime()
+    : Number.NaN;
+  const daysSinceWeekendEnd = Number.isNaN(endMs)
+    ? 0
+    : Math.floor((nowMs - endMs) / (1000 * 60 * 60 * 24));
 
   const dayPlusOneEligible = daysSinceWeekendEnd >= 1;
 
@@ -332,14 +335,46 @@ function WeekendAdminReportContent() {
                 <ArrowLeft className="h-3 w-3" />
                 Team Portal
               </Link>
-              <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${statusMeta.bg} ${statusMeta.text}`}>
+              <EntityTagButton
+                size="sm"
+                variant={
+                  draft.status === 'approved'
+                    ? 'emerald'
+                    : draft.status === 'pending_approval'
+                      ? 'teal'
+                      : draft.status === 'revisions_requested'
+                        ? 'red'
+                        : draft.status === 'pending_concurrence'
+                          ? 'amber'
+                          : 'slate'
+                }
+                target={{
+                  kind: 'info',
+                  category: 'admin report status',
+                  title: statusMeta.label,
+                  subtitle: selectedWeekend ? formatWeekendName(selectedWeekend.startDate) : undefined,
+                  summary: `Concurrence: ${concurredCount}/2 presenting couples. Final sign-off required by ${requiredApproverRole}.`,
+                }}
+              >
                 {statusMeta.label}
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold ${reportModeMeta.badgeClasses}`}
+              </EntityTagButton>
+              <EntityTagButton
+                size="sm"
+                variant="gold"
+                target={
+                  selectedWeekend
+                    ? { kind: 'weekend', weekendId: selectedWeekend.id }
+                    : {
+                        kind: 'info',
+                        category: 'weekend modality',
+                        title: reportModeMeta.badgeLabel,
+                        subtitle: reportModeMeta.scheduleSummary,
+                        summary: reportModeMeta.shortDescription,
+                      }
+                }
               >
                 {reportModeMeta.badgeLabel}
-              </span>
+              </EntityTagButton>
             </div>
             <h1 className="font-heading text-xl sm:text-2xl font-bold text-[#53565A]">
               WORLDWIDE MARRIAGE ENCOUNTER, PHILIPPINES — Weekend Admin Report
@@ -431,10 +466,20 @@ function WeekendAdminReportContent() {
         <div className="mt-3 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between text-xs print:hidden">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#CB333B]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#CB333B]">
-                <Mail className="h-3 w-3" />
+              <EntityTagButton
+                size="xs"
+                variant="red"
+                icon={<Mail className="h-3 w-3" />}
+                target={{
+                  kind: 'info',
+                  category: 'automation',
+                  title: 'Day +1 Auto-Email Prompt',
+                  subtitle: `Admin Team: ${draft.adminTeamName}`,
+                  summary: 'Automatically prompts the designated Admin Team one day after Weekend completion to prepare the official report.',
+                }}
+              >
                 Day +1 Auto-Email Prompt
-              </span>
+              </EntityTagButton>
               {dayPlusOneEligible ? (
                 <span className="text-[11px] font-semibold text-emerald-700">
                   Eligible now (Day +{daysSinceWeekendEnd} after {selectedWeekend?.endDate})
@@ -592,21 +637,23 @@ function WeekendAdminReportContent() {
                       </p>
                       <p className="text-xs font-bold text-[#53565A]">{c.coupleName}</p>
                     </div>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        concurred
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : revReq
-                          ? 'bg-red-100 text-[#CB333B]'
-                          : 'bg-amber-100 text-amber-900'
-                      }`}
+                    <EntityTagButton
+                      size="xs"
+                      variant={concurred ? 'emerald' : revReq ? 'red' : 'amber'}
+                      target={{
+                        kind: 'info',
+                        category: 'presenting concurrence',
+                        title: `${c.coupleName} (${c.roleLabel})`,
+                        subtitle: concurred ? 'Concurred' : revReq ? 'Revision Suggested' : 'Pending Concurrence',
+                        summary: c.note || 'Both non-admin presenting couples must concur before final approval.',
+                      }}
                     >
                       {concurred
                         ? 'Concurred ✓'
                         : revReq
                         ? 'Revision Suggested'
                         : 'Pending'}
-                    </span>
+                    </EntityTagButton>
                   </div>
 
                   {c.note && (
@@ -709,15 +756,19 @@ function WeekendAdminReportContent() {
                     <span className="font-semibold text-[#53565A]">
                       {rev.authorName} • <span className="text-[#CB333B]">{rev.section}</span>
                     </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        rev.resolved
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-200 text-amber-950'
-                      }`}
+                    <EntityTagButton
+                      size="xs"
+                      variant={rev.resolved ? 'emerald' : 'amber'}
+                      target={{
+                        kind: 'info',
+                        category: 'revision request',
+                        title: rev.section,
+                        subtitle: `Suggested by ${rev.authorName}`,
+                        summary: rev.suggestion,
+                      }}
                     >
                       {rev.resolved ? 'Addressed ✓' : 'Action Needed by Admin Team'}
-                    </span>
+                    </EntityTagButton>
                   </div>
                   <p className="text-slate-700">{rev.suggestion}</p>
                   {rev.resolved ? (
@@ -768,9 +819,21 @@ function WeekendAdminReportContent() {
                 <ShieldCheck className="h-4 w-4 text-[#CB333B]" />
                 Final Approval Credentials
               </h2>
-              <span className="rounded-full bg-[#F0B323]/25 px-2.5 py-0.5 text-[10px] font-bold text-amber-950">
+              <EntityTagButton
+                size="xs"
+                variant="yellow"
+                target={{
+                  kind: 'info',
+                  category: 'governance approver',
+                  title: `Approver: ${requiredApproverRole}`,
+                  subtitle: draft.adminTeamIsZet ? 'Conflict-of-Interest Safeguard' : 'Standard ZET Approval',
+                  summary: draft.adminTeamIsZet
+                    ? 'When the Admin Team is the ZET, Pillar 1 (The Weekend) provides final approval.'
+                    : 'After both other presenting couples concur, the ZET provides final approval.',
+                }}
+              >
                 Approver: {requiredApproverRole}
-              </span>
+              </EntityTagButton>
             </div>
 
             {isLockedApproved ? (
@@ -1024,22 +1087,47 @@ function WeekendAdminReportContent() {
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#53565A]">
                     Conducted Mode of the Weekend
                   </p>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                    <Lock className="h-3 w-3" />
+                  <EntityTagButton
+                    size="xs"
+                    variant="slate"
+                    icon={<Lock className="h-3 w-3" />}
+                    target={
+                      selectedWeekend
+                        ? { kind: 'weekend', weekendId: selectedWeekend.id }
+                        : {
+                            kind: 'info',
+                            category: 'scheduler lock',
+                            title: 'Locked by Weekend Scheduler',
+                            summary: 'Weekend modality and format are synchronized directly from the Weekend Scheduler.',
+                          }
+                    }
+                  >
                     Locked by Weekend Scheduler
-                  </span>
+                  </EntityTagButton>
                 </div>
                 <p className="text-[11px] text-slate-600 mt-0.5">
                   {reportModeMeta.scheduleSummary} • {reportModeMeta.shortDescription}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${reportModeMeta.badgeClasses}`}
+                <EntityTagButton
+                  size="sm"
+                  variant="gold"
+                  icon={<Lock className="h-3 w-3 opacity-75" />}
+                  target={
+                    selectedWeekend
+                      ? { kind: 'weekend', weekendId: selectedWeekend.id }
+                      : {
+                          kind: 'info',
+                          category: 'weekend modality',
+                          title: reportModeMeta.badgeLabel,
+                          subtitle: reportModeMeta.scheduleSummary,
+                          summary: reportModeMeta.shortDescription,
+                        }
+                  }
                 >
-                  <Lock className="h-3 w-3 opacity-75" />
                   {reportModeMeta.badgeLabel}
-                </span>
+                </EntityTagButton>
                 {isZet && (
                   <Link
                     href="/weekend-scheduler"

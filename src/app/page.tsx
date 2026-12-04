@@ -4,20 +4,16 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Bell,
-  BookOpen,
   CalendarClock,
   CheckCircle2,
   Coins,
   FolderSync,
-  HeartHandshake,
-  MessageSquareShare,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   Users,
 } from 'lucide-react';
 import {
-  Badge,
   Card,
   CardContent,
   CardDescription,
@@ -26,6 +22,7 @@ import {
   StatCard,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   formatPHP,
@@ -46,7 +43,6 @@ export default function BoardOverviewPage() {
   const activeRole = useCommunioStore((s) => s.activeRole);
   const weekends = useCommunioStore((s) => s.weekends);
   const activeWeekendId = useCommunioStore((s) => s.activeWeekendId);
-  const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
   const candidates = useCommunioStore((s) => s.candidates);
   const scheduleItems = useCommunioStore((s) => s.scheduleItems);
   const prayerVigilSlots = useCommunioStore((s) => s.prayerVigilSlots);
@@ -187,9 +183,30 @@ export default function BoardOverviewPage() {
                         </p>
                         <p className="text-[11px] text-slate-500">{c.homeParish}</p>
                       </div>
-                      <Badge variant={c.regFeeStatus === 'paid' ? 'emerald' : 'amber'}>
+                      <EntityTagButton
+                        variant={c.regFeeStatus === 'paid' ? 'emerald' : 'amber'}
+                        showChevron
+                        target={{
+                          kind: 'info',
+                          category: 'candidate fee status',
+                          title: `${c.husbandName} ❤️ ${c.wifeName}`,
+                          subtitle: c.homeParish,
+                          summary: `Registration fee status: ${c.regFeeStatus}. Amount paid: ${formatPHP(c.amountPaid)}.`,
+                          facts: [
+                            { label: 'Status', value: c.regFeeStatus },
+                            { label: 'Home Parish', value: c.homeParish },
+                          ],
+                          tags: [
+                            {
+                              label: activeWeekendName,
+                              variant: 'red',
+                              target: { kind: 'weekend', weekendId: activeWeekend.id },
+                            },
+                          ],
+                        }}
+                      >
                         {c.regFeeStatus}
-                      </Badge>
+                      </EntityTagButton>
                     </div>
                   ))}
                 </div>
@@ -230,9 +247,26 @@ export default function BoardOverviewPage() {
                           Day {item.dayNumber} • {item.scheduledTime} • Dialogue {item.dialogueMinutes}m
                         </p>
                       </div>
-                      <Badge variant={item.status === 'done' ? 'emerald' : 'yellow'}>
+                      <EntityTagButton
+                        variant={item.status === 'done' ? 'emerald' : 'yellow'}
+                        showChevron
+                        target={{
+                          kind: 'info',
+                          category: 'ao2019 run-sheet session',
+                          title: item.activityTitle,
+                          subtitle: `Day ${item.dayNumber} • ${item.scheduledTime}`,
+                          summary: `Session status: ${item.status.replace('_', ' ')}. Dialogue allocation: ${item.dialogueMinutes} minutes.`,
+                          tags: [
+                            {
+                              label: activeWeekendName,
+                              variant: 'red',
+                              target: { kind: 'weekend', weekendId: activeWeekend.id },
+                            },
+                          ],
+                        }}
+                      >
                         {item.status.replace('_', ' ')}
-                      </Badge>
+                      </EntityTagButton>
                     </div>
                   ))}
                 </div>
@@ -323,9 +357,25 @@ export default function BoardOverviewPage() {
                         {audit.verifiedBy ? ` • Verified by ${audit.verifiedBy}` : ''}
                       </p>
                     </div>
-                    <Badge variant={audit.isCompliant ? 'emerald' : 'amber'}>
+                    <EntityTagButton
+                      variant={audit.isCompliant ? 'emerald' : 'amber'}
+                      showChevron
+                      target={{
+                        kind: 'info',
+                        category: 'safeguarding audit',
+                        title: audit.checklistItem,
+                        subtitle: `${audit.venueName} • ${audit.standardRef}`,
+                        summary: audit.isCompliant
+                          ? `Verified compliant${audit.verifiedBy ? ` by ${audit.verifiedBy}` : ''}.`
+                          : 'Pending safeguarding verification.',
+                        facts: [
+                          { label: 'Venue', value: audit.venueName },
+                          { label: 'Standard', value: audit.standardRef },
+                        ],
+                      }}
+                    >
                       {audit.isCompliant ? 'Compliant' : 'Pending'}
-                    </Badge>
+                    </EntityTagButton>
                   </div>
                 ))}
               </div>
@@ -364,7 +414,13 @@ export default function BoardOverviewPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <CardTitle>{activeWeekendName} — Weekend Journey</CardTitle>
-                  <Badge variant="yellow">AO2019</Badge>
+                  <EntityTagButton
+                    variant="yellow"
+                    showChevron
+                    target={{ kind: 'weekend', weekendId: activeWeekend.id }}
+                  >
+                    AO2019
+                  </EntityTagButton>
                 </div>
                 <CardDescription>
                   {activeWeekend.venueName} • {activeWeekend.startDate} to {activeWeekend.endDate}
@@ -465,9 +521,32 @@ export default function BoardOverviewPage() {
                         <td className="py-2.5 text-xs text-[#53565A]/75 tabular-nums">{entry.recordedAt}</td>
                         <td className="py-2.5 font-medium text-[#53565A]">{entry.description}</td>
                         <td className="py-2.5">
-                          <Badge variant={entry.entryType === 'income' ? 'teal' : 'slate'}>
+                          <EntityTagButton
+                            variant={entry.entryType === 'income' ? 'teal' : 'slate'}
+                            target={{
+                              kind: 'info',
+                              category: 'financial ledger',
+                              title: entry.description,
+                              subtitle: `${entry.recordedAt} • ${activeWeekendName}`,
+                              facts: [
+                                { label: 'Category', value: entry.category.replace('_', ' ') },
+                                {
+                                  label: 'Type',
+                                  value: entry.entryType === 'income' ? 'Receipt' : 'Expense',
+                                },
+                                { label: 'Amount', value: formatPHP(entry.amount) },
+                              ],
+                              tags: [
+                                {
+                                  label: activeWeekendName,
+                                  variant: 'red',
+                                  target: { kind: 'weekend', weekendId: activeWeekend.id },
+                                },
+                              ],
+                            }}
+                          >
                             {entry.category.replace('_', ' ')}
-                          </Badge>
+                          </EntityTagButton>
                         </td>
                         <td
                           className={`py-2.5 text-right font-medium tabular-nums ${
@@ -514,7 +593,18 @@ export default function BoardOverviewPage() {
                       Batch {c.weekendBatch} • {c.homeParish}
                     </p>
                   </div>
-                  <Badge variant="yellow">{c.milestone}</Badge>
+                  <EntityTagButton
+                    variant="yellow"
+                    showChevron
+                    target={{
+                      kind: 'profile',
+                      displayName: c.coupleNickname,
+                      fallbackSubtitle: `${c.milestone} • Batch ${c.weekendBatch}`,
+                      fallbackParish: c.homeParish,
+                    }}
+                  >
+                    {c.milestone}
+                  </EntityTagButton>
                 </div>
               ))}
             </CardContent>
@@ -539,9 +629,23 @@ export default function BoardOverviewPage() {
                 <p className="text-sm font-semibold text-[#53565A]">{nextMeeting.title}</p>
                 <div className="flex items-center justify-between text-xs text-[#53565A]/80">
                   <span>Open Action Items</span>
-                  <Badge variant={pendingActions > 0 ? 'orange' : 'emerald'}>
+                  <EntityTagButton
+                    variant={pendingActions > 0 ? 'orange' : 'emerald'}
+                    showChevron
+                    target={{
+                      kind: 'info',
+                      category: 'board action items',
+                      title: nextMeeting.title,
+                      subtitle: nextMeeting.venue,
+                      summary: `${pendingActions} pending board action item(s) tracked for governance follow-up.`,
+                      facts: actionItems.slice(0, 5).map((item) => ({
+                        label: item.completed ? 'Completed' : 'Pending',
+                        value: item.description,
+                      })),
+                    }}
+                  >
                     {pendingActions} Pending
-                  </Badge>
+                  </EntityTagButton>
                 </div>
                 <div className="space-y-1.5 pt-1">
                   {actionItems.slice(0, 3).map((item) => (

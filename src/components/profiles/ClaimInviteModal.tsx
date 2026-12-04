@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Check, Copy, ExternalLink, KeyRound, X } from 'lucide-react';
-import { Badge, Button } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { buildClaimInviteMessage } from '@/lib/profiles-seed';
 import type { CommunityProfile } from '@/types/communio';
 
@@ -68,9 +69,13 @@ export function ClaimInviteModal({ profile, onClose }: ClaimInviteModalProps) {
         <div className="space-y-4 px-6 py-5">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F0B323]/40 bg-[#F0B323]/12 px-4 py-2.5 text-xs">
             <span className="font-medium text-[#7A5800]">Personal Claim Code:</span>
-            <Badge variant="yellow" className="font-mono text-xs font-bold">
+            <EntityTagButton
+              variant="yellow"
+              className="font-mono text-xs font-bold"
+              target={{ kind: 'profile', profileId: profile.id }}
+            >
               {profile.claimToken}
-            </Badge>
+            </EntityTagButton>
           </div>
 
           <pre className="whitespace-pre-wrap rounded-xl border border-gray-200 bg-[#FAFAF8] p-4 font-sans text-xs leading-relaxed text-[#53565A]">

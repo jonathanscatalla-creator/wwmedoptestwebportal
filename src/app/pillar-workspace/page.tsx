@@ -13,7 +13,6 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -25,6 +24,7 @@ import {
   Textarea,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { ROLE_METADATA, getDefaultRouteForRole } from '@/lib/rbac';
@@ -141,10 +141,19 @@ export default function PillarWorkspacePage() {
         <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <Badge variant="yellow">
-              <ClipboardList className="h-3.5 w-3.5 text-[#CB333B]" />
+            <EntityTagButton
+              variant="yellow"
+              icon={<ClipboardList className="h-3.5 w-3.5 text-[#CB333B]" />}
+              target={{
+                kind: 'info',
+                category: 'pillar admin desk',
+                title: ROLE_METADATA[role].label,
+                subtitle: moduleInfo.title,
+                summary: moduleInfo.description,
+              }}
+            >
               {ROLE_METADATA[role].label} • Pillar Admin Desk
-            </Badge>
+            </EntityTagButton>
             <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
               {moduleInfo.title}
             </h1>
@@ -266,8 +275,30 @@ export default function PillarWorkspacePage() {
                 </CardDescription>
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant="yellow">{pendingCount} Pending</Badge>
-                <Badge variant="emerald">{approvedCount} Approved</Badge>
+                <EntityTagButton
+                  variant="yellow"
+                  target={{
+                    kind: 'info',
+                    category: 'approval queue',
+                    title: `${pendingCount} Pending Proposals`,
+                    subtitle: moduleInfo.title,
+                    summary: 'Awaiting Zone Ecclesial Team (ZET) review and approval.',
+                  }}
+                >
+                  {pendingCount} Pending
+                </EntityTagButton>
+                <EntityTagButton
+                  variant="emerald"
+                  target={{
+                    kind: 'info',
+                    category: 'approval queue',
+                    title: `${approvedCount} Approved Proposals`,
+                    subtitle: moduleInfo.title,
+                    summary: 'Proposals approved by ZET and synced to the portal.',
+                  }}
+                >
+                  {approvedCount} Approved
+                </EntityTagButton>
               </div>
             </div>
           </CardHeader>
@@ -288,25 +319,78 @@ export default function PillarWorkspacePage() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="teal">{KIND_LABELS[sub.kind]}</Badge>
+                      <EntityTagButton
+                        variant="teal"
+                        target={{
+                          kind: 'info',
+                          category: 'pillar proposal',
+                          title: sub.title,
+                          subtitle: KIND_LABELS[sub.kind],
+                          summary: sub.details,
+                          facts: [
+                            { label: 'Submitted By', value: sub.submittedByName },
+                            { label: 'Module', value: MODULE_META[sub.module].title },
+                          ],
+                        }}
+                      >
+                        {KIND_LABELS[sub.kind]}
+                      </EntityTagButton>
                       {sub.targetRecordLabel && (
-                        <Badge variant="slate">{sub.targetRecordLabel}</Badge>
+                        <EntityTagButton
+                          variant="slate"
+                          showChevron
+                          target={{ kind: 'weekend', label: sub.targetRecordLabel }}
+                        >
+                          {sub.targetRecordLabel}
+                        </EntityTagButton>
                       )}
                     </div>
                     {sub.status === 'pending' && (
-                      <Badge variant="yellow">
-                        <Clock className="h-3 w-3" /> Pending ZET Approval
-                      </Badge>
+                      <EntityTagButton
+                        variant="yellow"
+                        icon={<Clock className="h-3 w-3" />}
+                        target={{
+                          kind: 'info',
+                          category: 'proposal status',
+                          title: 'Pending ZET Approval',
+                          subtitle: sub.title,
+                          summary: `Submitted by ${sub.submittedByName}.`,
+                        }}
+                      >
+                        Pending ZET Approval
+                      </EntityTagButton>
                     )}
                     {sub.status === 'approved' && (
-                      <Badge variant="emerald">
-                        <CheckCircle2 className="h-3 w-3" /> Approved by ZET
-                      </Badge>
+                      <EntityTagButton
+                        variant="emerald"
+                        icon={<CheckCircle2 className="h-3 w-3" />}
+                        target={{
+                          kind: 'info',
+                          category: 'proposal status',
+                          title: 'Approved by ZET',
+                          subtitle: sub.title,
+                          summary: sub.reviewedBy
+                            ? `Approved by ${sub.reviewedBy}${sub.reviewNotes ? `: ${sub.reviewNotes}` : ''}`
+                            : 'Approved for portal publication.',
+                        }}
+                      >
+                        Approved by ZET
+                      </EntityTagButton>
                     )}
                     {sub.status === 'rejected' && (
-                      <Badge variant="crimson">
-                        <XCircle className="h-3 w-3" /> Needs Revision
-                      </Badge>
+                      <EntityTagButton
+                        variant="crimson"
+                        icon={<XCircle className="h-3 w-3" />}
+                        target={{
+                          kind: 'info',
+                          category: 'proposal status',
+                          title: 'Needs Revision',
+                          subtitle: sub.title,
+                          summary: sub.reviewNotes || 'ZET requested revisions before approval.',
+                        }}
+                      >
+                        Needs Revision
+                      </EntityTagButton>
                     )}
                   </div>
                   <h4 className="font-heading text-sm font-semibold text-[#53565A]">{sub.title}</h4>

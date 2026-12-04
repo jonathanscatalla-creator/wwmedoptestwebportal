@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { useTagPopupStore } from '@/store/useTagPopupStore';
 import {
   ECCLESIAL_POSITION_META,
   isMandateCurrentlyActive,
@@ -19,6 +20,7 @@ import {
 import { EcclesialMandateModal } from '@/components/leadership/EcclesialMandateModal';
 import { ReportSpousalPassingModal } from '@/components/profiles/ReportSpousalPassingModal';
 import { DeeperFormationMilestoneCard } from '@/components/profiles/DeeperFormationMilestoneCard';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { formatProfileDirectoryName } from '@/lib/utils';
 import type { CommunityProfile, EcclesialMandate } from '@/types/communio';
 
@@ -36,6 +38,7 @@ export function ProfileDossierModal({
   const activeRole = useCommunioStore((s) => s.activeRole);
   const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
   const deleteEcclesialMandate = useCommunioStore((s) => s.deleteEcclesialMandate);
+  const openTagPopup = useTagPopupStore((s) => s.openTagPopup);
 
   const [mandateModalOpen, setMandateModalOpen] = useState(false);
   const [editingMandate, setEditingMandate] = useState<EcclesialMandate | null>(null);
@@ -138,26 +141,57 @@ export function ProfileDossierModal({
                     m.endDate ? m.endDate.slice(0, 4) : 'Present'
                   }`;
                   return (
-                    <span
+                    <EntityTagButton
                       key={m.id}
-                      className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/25 px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                      variant="default"
+                      className="bg-white/15 border-white/25 text-white hover:bg-white/25 hover:text-white hover:border-white/50"
+                      onClick={() =>
+                        openTagPopup({
+                          kind: 'info',
+                          category: 'ecclesial mandate',
+                          title: `${meta.icon} ${meta.label}`,
+                          subtitle: `${m.termLabel} • ${m.zoneName}`,
+                          summary: m.historicalNotes || `${canonicalName} served from ${m.startDate} to ${m.endDate ?? 'Present'}.`,
+                          facts: [
+                            { label: 'Status', value: active ? 'Currently Serving' : 'Completed Mandate' },
+                            { label: 'Term', value: `${m.startDate} to ${m.endDate ?? 'Present'}` },
+                          ],
+                        })
+                      }
                     >
-                      <span>{meta.icon}</span>
-                      <span>
-                        {active ? 'Active' : 'Past'} {meta.shortLabel} ({years})
-                      </span>
-                    </span>
+                      {meta.icon} {active ? 'Active' : 'Past'} {meta.shortLabel} ({years})
+                    </EntityTagButton>
                   );
                 })}
                 {profileMandates.some((m) => m.isPioneer) && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F0B323] px-2.5 py-0.5 text-[11px] font-bold text-slate-950">
+                  <EntityTagButton
+                    variant="gold"
+                    target={{
+                      kind: 'info',
+                      category: 'wwme pioneer legacy',
+                      title: '🌟 Pioneer Leader',
+                      subtitle: canonicalName,
+                      summary:
+                        'Recognized for foundational service establishing and nurturing the WWME community.',
+                    }}
+                  >
                     🌟 Pioneer Leader
-                  </span>
+                  </EntityTagButton>
                 )}
                 {profileMandates.some((m) => m.isInMemoriam) && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-purple-900/80 border border-purple-300/40 px-2.5 py-0.5 text-[11px] font-semibold text-purple-100">
+                  <EntityTagButton
+                    variant="purple"
+                    target={{
+                      kind: 'info',
+                      category: 'memorial honor',
+                      title: '🕊️ In Loving Memory',
+                      subtitle: canonicalName,
+                      summary:
+                        'Honored with eternal gratitude for faithful witness to Marriage Encounter.',
+                    }}
+                  >
                     🕊️ In Loving Memory
-                  </span>
+                  </EntityTagButton>
                 )}
               </div>
             )}
@@ -224,29 +258,70 @@ export function ProfileDossierModal({
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeBg} ${meta.badgeText}`}
+                            <EntityTagButton
+                              variant="royal"
+                              size="sm"
+                              onClick={() =>
+                                openTagPopup({
+                                  kind: 'info',
+                                  category: 'ecclesial mandate',
+                                  title: `${meta.icon} ${meta.label}`,
+                                  subtitle: `${m.termLabel} • ${m.zoneName}`,
+                                  summary:
+                                    m.historicalNotes ||
+                                    `${canonicalName} served from ${m.startDate} to ${m.endDate ?? 'Present'}.`,
+                                  facts: [
+                                    { label: 'Jurisdiction', value: m.zoneName },
+                                    { label: 'Term Dates', value: `${m.startDate} to ${m.endDate ?? 'Present'}` },
+                                  ],
+                                })
+                              }
                             >
                               {meta.icon} {meta.label}
-                            </span>
-                            {active ? (
-                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
-                                Currently Serving
-                              </span>
-                            ) : (
-                              <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                                Completed Mandate
-                              </span>
-                            )}
+                            </EntityTagButton>
+                            <EntityTagButton
+                              variant={active ? 'emerald' : 'slate'}
+                              target={{
+                                kind: 'info',
+                                category: 'mandate status',
+                                title: active ? 'Currently Serving' : 'Completed Mandate',
+                                subtitle: `${canonicalName} • ${m.termLabel}`,
+                                summary: active
+                                  ? 'This ecclesial leadership mandate is active for the current term.'
+                                  : `Completed service (${m.startDate} to ${m.endDate ?? 'Completed'}).`,
+                              }}
+                            >
+                              {active ? 'Currently Serving' : 'Completed Mandate'}
+                            </EntityTagButton>
                             {m.isPioneer && (
-                              <span className="rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-2 py-0.5 text-[10px] font-bold text-amber-950">
+                              <EntityTagButton
+                                variant="gold"
+                                target={{
+                                  kind: 'info',
+                                  category: 'wwme pioneer legacy',
+                                  title: '🌟 Pioneer Leader',
+                                  subtitle: canonicalName,
+                                  summary:
+                                    'Recognized for foundational service establishing and nurturing the WWME community.',
+                                }}
+                              >
                                 🌟 Pioneer
-                              </span>
+                              </EntityTagButton>
                             )}
                             {m.isInMemoriam && (
-                              <span className="rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-semibold text-purple-900">
+                              <EntityTagButton
+                                variant="purple"
+                                target={{
+                                  kind: 'info',
+                                  category: 'memorial honor',
+                                  title: '🕊️ In Loving Memory',
+                                  subtitle: canonicalName,
+                                  summary:
+                                    'Honored with eternal gratitude for faithful witness to Marriage Encounter.',
+                                }}
+                              >
                                 🕊️ In Loving Memory
-                              </span>
+                              </EntityTagButton>
                             )}
                           </div>
                           <p className="text-xs font-semibold text-[#53565A]">

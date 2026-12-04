@@ -11,7 +11,6 @@ import {
   Users,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -21,6 +20,7 @@ import {
   Input,
   Select,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatWeekendName } from '@/lib/utils';
 import type { OnboardingStage } from '@/types/communio';
@@ -242,26 +242,102 @@ export function BridgingFunnelAndMilestones({ canManage }: { canManage: boolean 
                   className="rounded-2xl border border-gray-200/80 bg-[#FAFAF8] p-3.5 space-y-2.5 text-xs"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="font-heading text-sm font-semibold text-[#53565A]">
+                    <div className="space-y-0.5 min-w-0">
+                      <EntityTagButton
+                        variant="default"
+                        size="sm"
+                        showChevron
+                        target={{
+                          kind: 'profile',
+                          profileId: rec.profileId,
+                          displayName: rec.coupleDisplayName,
+                          fallbackParish: rec.homeParish,
+                        }}
+                      >
                         {rec.coupleDisplayName}
-                      </p>
-                      <p className="text-[11px] text-[#53565A]/75">
-                        {rec.weekendLabel} • {rec.homeParish}
+                      </EntityTagButton>
+                      <p className="text-[11px] text-[#53565A]/75 truncate pl-0.5">
+                        {rec.homeParish}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1">
-                      <Badge variant={meta.badge}>{meta.label}</Badge>
-                      {rec.isBabyDj && <Badge variant="orange">Baby DJ</Badge>}
+                      <EntityTagButton
+                        variant="teal"
+                        showChevron
+                        target={{
+                          kind: 'weekend',
+                          weekendId: rec.weekendId,
+                          label: rec.weekendLabel,
+                        }}
+                      >
+                        {rec.weekendLabel}
+                      </EntityTagButton>
+                      <EntityTagButton
+                        variant={meta.badge}
+                        target={{
+                          kind: 'info',
+                          category: 'post-weekend bridging funnel',
+                          title: meta.label,
+                          subtitle: `${rec.coupleDisplayName} • ${rec.weekendLabel}`,
+                          summary:
+                            meta.nextLabel
+                              ? `Next recommended step: ${meta.nextLabel}.`
+                              : 'Couple is actively dialoguing in a parish Love Circle.',
+                          facts: [
+                            {
+                              label: 'Couple Profile',
+                              value: rec.coupleDisplayName,
+                              target: {
+                                kind: 'profile',
+                                profileId: rec.profileId,
+                                displayName: rec.coupleDisplayName,
+                              },
+                            },
+                            {
+                              label: 'Encountered Weekend',
+                              value: rec.weekendLabel,
+                              target: {
+                                kind: 'weekend',
+                                weekendId: rec.weekendId,
+                                label: rec.weekendLabel,
+                              },
+                            },
+                          ],
+                        }}
+                      >
+                        Stage {meta.step}
+                      </EntityTagButton>
+                      {rec.isBabyDj && (
+                        <EntityTagButton
+                          variant="orange"
+                          target={{
+                            kind: 'info',
+                            category: 'baby dialogue journey',
+                            title: '90-Day Baby DJ Cohort',
+                            subtitle: rec.coupleDisplayName,
+                            summary:
+                              'Accompanying newly encountered couples through their first 90 days of daily dialogue (90-Day Guarantee).',
+                          }}
+                        >
+                          Baby DJ
+                        </EntityTagButton>
+                      )}
+                      {assignedCircle && (
+                        <EntityTagButton
+                          variant="emerald"
+                          showChevron
+                          icon={<CheckCircle2 className="h-3 w-3" />}
+                          target={{
+                            kind: 'love_circle',
+                            loveCircleId: assignedCircle.id,
+                            name: assignedCircle.name,
+                          }}
+                        >
+                          {assignedCircle.name}
+                        </EntityTagButton>
+                      )}
                     </div>
                   </div>
-
-                  {assignedCircle && (
-                    <p className="text-[11px] text-emerald-800 font-medium">
-                      <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" />
-                      Love Circle: <strong>{assignedCircle.name}</strong>
-                    </p>
-                  )}
 
                   {canManage && meta.next && (
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
@@ -331,16 +407,39 @@ export function BridgingFunnelAndMilestones({ canManage }: { canManage: boolean 
                   key={m.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F0B323]/35 bg-[#FFFDF7] px-3 py-2 text-xs"
                 >
-                  <div>
-                    <p className="font-semibold text-[#53565A] flex items-center gap-1.5">
-                      <Heart className="h-3.5 w-3.5 text-[#CB333B]" />
+                  <div className="space-y-0.5">
+                    <EntityTagButton
+                      variant="red"
+                      showChevron
+                      icon={<Heart className="h-3 w-3" />}
+                      target={{ kind: 'profile', profileId: m.id, displayName: m.name }}
+                    >
                       {m.name}
-                    </p>
-                    <p className="text-[11px] text-[#53565A]/70">
+                    </EntityTagButton>
+                    <p className="text-[11px] text-[#53565A]/70 pl-0.5">
                       {m.kind} • {m.dateStr}
                     </p>
                   </div>
-                  <Badge variant="gold">{m.jubileeLabel}</Badge>
+                  <EntityTagButton
+                    variant="gold"
+                    target={{
+                      kind: 'info',
+                      category: 'sacramental jubilee milestone',
+                      title: `${m.jubileeLabel} — ${m.name}`,
+                      subtitle: `${m.kind} Anniversary (${m.dateStr})`,
+                      summary:
+                        'Recognize and celebrate this milestone with a WWME community blessing and anniversary tribute.',
+                      facts: [
+                        {
+                          label: 'Open Profile',
+                          value: m.name,
+                          target: { kind: 'profile', profileId: m.id, displayName: m.name },
+                        },
+                      ],
+                    }}
+                  >
+                    {m.jubileeLabel}
+                  </EntityTagButton>
                 </div>
               ))
             )}
@@ -363,17 +462,32 @@ export function BridgingFunnelAndMilestones({ canManage }: { canManage: boolean 
                 key={lc.id}
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200/80 bg-[#FAFAF8] px-3 py-2.5 text-xs"
               >
-                <div>
-                  <p className="font-semibold text-[#53565A] flex items-center gap-1.5">
-                    <Users className="h-3.5 w-3.5 text-[#00A3AD]" />
+                <div className="space-y-1">
+                  <EntityTagButton
+                    variant="teal"
+                    showChevron
+                    icon={<Users className="h-3 w-3" />}
+                    target={{ kind: 'love_circle', loveCircleId: lc.id, name: lc.name }}
+                  >
                     {lc.name}
-                  </p>
-                  <p className="text-[11px] text-[#53565A]/70">
-                    {lc.parishCluster} • Leaders: {lc.leaderCouple}
+                  </EntityTagButton>
+                  <p className="text-[11px] text-[#53565A]/70 pl-0.5">
+                    {lc.parishCluster} • {lc.leaderCouple}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  {lc.isBabyDialogueJourney && <Badge variant="orange">Baby DJ Cell</Badge>}
+                <div className="flex items-center gap-1.5">
+                  {lc.isBabyDialogueJourney && (
+                    <EntityTagButton
+                      variant="orange"
+                      target={{
+                        kind: 'love_circle',
+                        loveCircleId: lc.id,
+                        name: lc.name,
+                      }}
+                    >
+                      Baby DJ Cell
+                    </EntityTagButton>
+                  )}
                   {canManage && (
                     <button
                       type="button"

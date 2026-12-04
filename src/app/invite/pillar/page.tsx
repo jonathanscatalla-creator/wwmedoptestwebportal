@@ -15,7 +15,6 @@ import {
   UserPlus,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -25,6 +24,7 @@ import {
   Input,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { getDefaultRouteForRole } from '@/lib/rbac';
@@ -248,7 +248,19 @@ function PillarInviteAcceptContent() {
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
               <CheckCircle2 className="h-8 w-8" />
             </div>
-            <Badge variant="emerald">Pillar Access Activated</Badge>
+            <EntityTagButton
+              variant="emerald"
+              size="sm"
+              target={{
+                kind: 'info',
+                category: 'pillar stewardship',
+                title: invite.pillarTitle,
+                subtitle: invite.pillarSubtitle,
+                summary: invite.accessRights.join(' • '),
+              }}
+            >
+              Pillar Access Activated
+            </EntityTagButton>
             <h1 className="font-heading text-2xl font-semibold text-[#53565A]">
               Welcome to {invite.pillarTitle}!
             </h1>
@@ -275,11 +287,33 @@ function PillarInviteAcceptContent() {
             className="h-9 w-auto object-contain"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="yellow">
-              <Crown className="h-3.5 w-3.5 text-[#CB333B]" />
+            <EntityTagButton
+              variant="yellow"
+              size="sm"
+              icon={<Crown className="h-3.5 w-3.5 text-[#CB333B]" />}
+              target={{
+                kind: 'info',
+                category: 'zet invitation',
+                title: 'Official ZET Pillar Invitation',
+                subtitle: `Issued by ${invite.invitedBy}`,
+                summary: `Expires ${new Date(invite.expiresAt).toLocaleDateString()}.`,
+              }}
+            >
               Official ZET Pillar Invitation
-            </Badge>
-            <Badge variant="red">{invite.pillarTitle}</Badge>
+            </EntityTagButton>
+            <EntityTagButton
+              variant="red"
+              size="sm"
+              target={{
+                kind: 'info',
+                category: 'pillar stewardship',
+                title: invite.pillarTitle,
+                subtitle: invite.pillarSubtitle,
+                summary: invite.accessRights.join(' • '),
+              }}
+            >
+              {invite.pillarTitle}
+            </EntityTagButton>
           </div>
           <h1 className="font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
             Dearest {invite.inviteeName}, You Are Invited to Serve!

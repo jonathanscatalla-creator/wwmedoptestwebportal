@@ -13,7 +13,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -23,6 +22,7 @@ import {
   StatCard,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
   UniversalCardModal,
   useUrlModalState,
@@ -62,15 +62,37 @@ export default function PillarStructurePage() {
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="amber">
-                <Building2 className="h-3.5 w-3.5" />
+              <EntityTagButton
+                variant="amber"
+                size="sm"
+                icon={<Building2 className="h-3.5 w-3.5" />}
+                target={{
+                  kind: 'info',
+                  category: 'canonical pillar',
+                  title: 'Pillar 4: Structure ("The Way We Organize Our Love")',
+                  subtitle: 'Diocese of Parañaque • Governance, Finance & Compliance',
+                  summary:
+                    'Coordinates Zone Board meetings, financial stewardship, secretariat archives, and RA 10173 safeguarding compliance.',
+                }}
+              >
                 Pillar 4: Structure (&ldquo;The Way We Organize Our Love&rdquo;)
-              </Badge>
+              </EntityTagButton>
               {!canManage && (
-                <Badge variant="yellow">
-                  <Eye className="h-3.5 w-3.5 text-[#CB333B]" />
-                  View-Only Mode: Managed by Pillar 4 (Structure)
-                </Badge>
+                <EntityTagButton
+                  variant="yellow"
+                  size="sm"
+                  icon={<Eye className="h-3.5 w-3.5 text-[#CB333B]" />}
+                  target={{
+                    kind: 'info',
+                    category: 'access scope',
+                    title: 'View-Only Mode',
+                    subtitle: 'Managed by Pillar 4 (Structure) & ZET',
+                    summary:
+                      'You can inspect Zone Board governance, summaries, and audit logs. Editing actions require Pillar 4 or ZET credentials.',
+                  }}
+                >
+                  View-Only Mode
+                </EntityTagButton>
               )}
             </div>
             <h1 className="mt-2 font-heading text-2xl font-montserrat-medium lowercase text-[#53565A] sm:text-3xl">
@@ -314,7 +336,19 @@ export default function PillarStructurePage() {
         entityCategory="Pillar 4 • Secretariat & Governance"
         title="zone board governance & minutes"
         subtitle={`${boardMeetings.length} archived meetings • ${openActions} open action items`}
-        headerBadges={<Badge variant="yellow">{docPerms.roleSummary}</Badge>}
+        headerBadges={
+          <EntityTagButton
+            variant="yellow"
+            target={{
+              kind: 'info',
+              category: 'permission summary',
+              title: 'Governance Document Rights',
+              summary: docPerms.roleSummary,
+            }}
+          >
+            {docPerms.roleSummary}
+          </EntityTagButton>
+        }
       >
         <div className="space-y-4">
           <div className="space-y-2">
@@ -333,7 +367,18 @@ export default function PillarStructurePage() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-heading text-sm font-semibold text-[#53565A]">{m.title}</p>
-                    <Badge variant="yellow">{m.meetingDate}</Badge>
+                    <EntityTagButton
+                      variant="yellow"
+                      target={{
+                        kind: 'info',
+                        category: 'board meeting minutes',
+                        title: m.title,
+                        subtitle: `${m.meetingDate} • ${m.venue}`,
+                        summary: m.agenda,
+                      }}
+                    >
+                      {m.meetingDate}
+                    </EntityTagButton>
                   </div>
                   <p className="text-xs text-[#53565A]/80">
                     {m.venue} • {m.agenda}
@@ -360,9 +405,20 @@ export default function PillarStructurePage() {
                     Owner: {a.ownerPillar} • Due: {a.dueDate}
                   </p>
                 </div>
-                <Badge variant={a.completed ? 'emerald' : 'amber'}>
+                <EntityTagButton
+                  variant={a.completed ? 'emerald' : 'amber'}
+                  target={{
+                    kind: 'info',
+                    category: 'board action item',
+                    title: a.description,
+                    subtitle: `${a.ownerPillar} • Due ${a.dueDate}`,
+                    summary: a.completed
+                      ? 'Completed and verified by Zone Board.'
+                      : 'Open action item assigned for upcoming Board review.',
+                  }}
+                >
                   {a.completed ? 'Done' : 'Open'}
-                </Badge>
+                </EntityTagButton>
               </div>
             ))}
           </div>
@@ -382,9 +438,17 @@ export default function PillarStructurePage() {
             : 'Field-level amounts are masked for non-Finance roles'
         }
         headerBadges={
-          <Badge variant={financePerms.canViewSensitive ? 'teal' : 'amber'}>
+          <EntityTagButton
+            variant={financePerms.canViewSensitive ? 'teal' : 'amber'}
+            target={{
+              kind: 'info',
+              category: 'finance visibility',
+              title: 'Stewardship Visibility',
+              summary: financePerms.roleSummary,
+            }}
+          >
             {financePerms.roleSummary}
-          </Badge>
+          </EntityTagButton>
         }
       >
         <div className="space-y-4">
@@ -486,9 +550,20 @@ export default function PillarStructurePage() {
                   {audit.verifiedBy ? ` • Verified by ${audit.verifiedBy}` : ''}
                 </p>
               </div>
-              <Badge variant={audit.isCompliant ? 'emerald' : 'amber'}>
+              <EntityTagButton
+                variant={audit.isCompliant ? 'emerald' : 'amber'}
+                target={{
+                  kind: 'info',
+                  category: 'safe environment audit',
+                  title: `${audit.venueName} — ${audit.checklistItem}`,
+                  subtitle: `Standard: ${audit.standardRef}`,
+                  summary: audit.isCompliant
+                    ? `Verified compliant${audit.verifiedBy ? ` by ${audit.verifiedBy}` : ''}.`
+                    : 'Pending safe-environment checklist verification.',
+                }}
+              >
                 {audit.isCompliant ? 'Compliant' : 'Pending'}
-              </Badge>
+              </EntityTagButton>
             </div>
           ))}
         </div>

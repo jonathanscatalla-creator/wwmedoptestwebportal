@@ -11,7 +11,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -21,6 +20,7 @@ import {
   Input,
   Select,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import type { SatelliteUnitStatus } from '@/types/communio';
 
@@ -52,23 +52,22 @@ export function GovernanceSatellitesAndReportCard({ canManage }: { canManage: bo
   const [coordinatingPriestName, setCoordinatingPriestName] = useState('Fr. Edgar Moron');
   const [notes, setNotes] = useState('');
   const [reportPreview, setReportPreview] = useState<string | null>(null);
+  const [nowTs] = useState(() => Date.now());
 
   // 90-Day Mandate Expiration Watcher (3-year canonical term)
   const expiringMandates = useMemo(() => {
-    const now = Date.now();
-    const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
     return ecclesialMandates
       .filter((m) => !m.isInMemoriam && (m.endDate || m.startDate))
       .map((m) => {
         const endTs = m.endDate
           ? new Date(m.endDate).getTime()
           : new Date(m.startDate).getTime() + 3 * 365.25 * 24 * 60 * 60 * 1000;
-        const daysLeft = Math.ceil((endTs - now) / (1000 * 60 * 60 * 24));
+        const daysLeft = Math.ceil((endTs - nowTs) / (1000 * 60 * 60 * 24));
         return { mandate: m, daysLeft, endTs };
       })
       .filter((item) => !Number.isNaN(item.endTs) && item.daysLeft >= -30 && item.daysLeft <= 90)
       .sort((a, b) => a.daysLeft - b.daysLeft);
-  }, [ecclesialMandates]);
+  }, [ecclesialMandates, nowTs]);
 
   const handleAddSatellite = (e: FormEvent) => {
     e.preventDefault();
@@ -171,19 +170,50 @@ export function GovernanceSatellitesAndReportCard({ canManage }: { canManage: bo
               expiringMandates.map(({ mandate, daysLeft }) => (
                 <div
                   key={mandate.id}
-                  className="rounded-xl border border-amber-300 bg-amber-50/70 p-3 text-xs space-y-1"
+                  className="rounded-xl border border-amber-300 bg-amber-50/70 p-3 text-xs space-y-1.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[#53565A]">
+                    <EntityTagButton
+                      variant="red"
+                      showChevron
+                      target={{
+                        kind: 'dossier',
+                        profileId: mandate.profileId,
+                        displayName: mandate.leaderDisplayName,
+                        mandateId: mandate.id,
+                      }}
+                    >
                       {mandate.leaderDisplayName} ({mandate.level})
-                    </span>
-                    <Badge variant={daysLeft <= 30 ? 'crimson' : 'yellow'}>
+                    </EntityTagButton>
+                    <EntityTagButton
+                      variant={daysLeft <= 30 ? 'crimson' : 'yellow'}
+                      target={{
+                        kind: 'info',
+                        category: '90-day mandate transition',
+                        title: daysLeft <= 0 ? 'Term Elapsed' : `${daysLeft} Days Remaining`,
+                        subtitle: `${mandate.leaderDisplayName} • ${mandate.termLabel}`,
+                        summary:
+                          'Schedule the 7-Ballot Prayerful Discernment and 3-Day Leadership Transmission Process ahead of canonical handover.',
+                        facts: [
+                          {
+                            label: 'Open Leader Dossier',
+                            value: mandate.leaderDisplayName,
+                            target: {
+                              kind: 'dossier',
+                              profileId: mandate.profileId,
+                              displayName: mandate.leaderDisplayName,
+                              mandateId: mandate.id,
+                            },
+                          },
+                          { label: 'Zone', value: mandate.zoneName },
+                        ],
+                      }}
+                    >
                       {daysLeft <= 0 ? 'Term Elapsed' : `${daysLeft}d remaining`}
-                    </Badge>
+                    </EntityTagButton>
                   </div>
                   <p className="text-[11px] text-amber-950">
-                    Schedule <strong>7-Ballot Prayerful Discernment</strong> &amp;{' '}
-                    <strong>3-Day Leadership Transmission Process</strong> ({mandate.termLabel}).
+                    7-Ballot Prayerful Discernment &amp; 3-Day Transmission ({mandate.termLabel})
                   </p>
                 </div>
               ))
@@ -289,7 +319,7 @@ export function GovernanceSatellitesAndReportCard({ canManage }: { canManage: bo
               return (
                 <div
                   key={unit.id}
-                  className="rounded-2xl border border-gray-200/80 bg-[#FAFAF8] p-4 space-y-2 text-xs"
+                  className="rounded-2xl border border-gray-200/80 bg-[#FAFAF8] p-4 space-y-2.5 text-xs"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
@@ -300,15 +330,58 @@ export function GovernanceSatellitesAndReportCard({ canManage }: { canManage: bo
                         Mother Zone: {unit.motherZone}
                       </p>
                     </div>
-                    <Badge variant={meta.badge}>{meta.label}</Badge>
+                    <EntityTagButton
+                      variant={meta.badge}
+                      target={{
+                        kind: 'info',
+                        category: 'satellite unit incubation',
+                        title: `${unit.unitName} — ${meta.label}`,
+                        subtitle: `Mother Zone: ${unit.motherZone}`,
+                        summary:
+                          unit.notes ||
+                          `Tracked outreach unit under ${unit.motherZone} (${unit.activeTeamsCount} active teams, ${unit.candidateYieldCount} candidate couples).`,
+                        facts: [
+                          {
+                            label: 'Coordinating Couple',
+                            value: unit.coordinatingCoupleName,
+                            target: { kind: 'profile', displayName: unit.coordinatingCoupleName },
+                          },
+                          ...(unit.coordinatingPriestName
+                            ? [
+                                {
+                                  label: 'Coordinating Priest',
+                                  value: unit.coordinatingPriestName,
+                                  target: {
+                                    kind: 'profile' as const,
+                                    displayName: unit.coordinatingPriestName,
+                                  },
+                                },
+                              ]
+                            : []),
+                        ],
+                      }}
+                    >
+                      {meta.label}
+                    </EntityTagButton>
                   </div>
-                  <p className="text-[11px] text-[#53565A]/85">
-                    Coordinators: <strong>{unit.coordinatingCoupleName}</strong>
-                    {unit.coordinatingPriestName ? ` & ${unit.coordinatingPriestName}` : ''}
-                  </p>
-                  {unit.notes && (
-                    <p className="text-[11px] text-[#53565A]/75">{unit.notes}</p>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <EntityTagButton
+                      variant="red"
+                      showChevron
+                      target={{ kind: 'profile', displayName: unit.coordinatingCoupleName }}
+                    >
+                      {unit.coordinatingCoupleName}
+                    </EntityTagButton>
+                    {unit.coordinatingPriestName && (
+                      <EntityTagButton
+                        variant="teal"
+                        showChevron
+                        target={{ kind: 'profile', displayName: unit.coordinatingPriestName }}
+                      >
+                        {unit.coordinatingPriestName}
+                      </EntityTagButton>
+                    )}
+                  </div>
                   {canManage && (
                     <div className="pt-1">
                       <Select

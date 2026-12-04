@@ -13,6 +13,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import type { LegacyReportAttachment, WeekendAdminReport } from '@/types/communio';
 
 const ACCEPTED_LEGACY_FORMATS =
@@ -225,20 +226,50 @@ export function LegacyAdminReportImporter({
         )}
       </div>
 
-      {/* Format Badges */}
-      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-amber-900">
-          <ImageIcon className="h-3 w-3" />
-          Scanned / Handwritten Images (JPG, PNG, HEIC, TIFF, WebP)
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-[#CB333B]">
-          <FileText className="h-3 w-3" />
-          PDFs &amp; Word Docs (PDF, DOCX, DOC, ODT, RTF, Pages)
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-emerald-800">
-          <FileSpreadsheet className="h-3 w-3" />
-          Spreadsheets (XLSX, XLS, ODS, CSV, TSV, Numbers)
-        </span>
+      {/* Format Tags */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <EntityTagButton
+          variant="amber"
+          icon={<ImageIcon className="h-3 w-3" />}
+          target={{
+            kind: 'info',
+            category: 'supported formats',
+            title: 'Scanned Paper & Handwritten Images',
+            subtitle: 'JPG, PNG, HEIC, TIFF, WebP, BMP, GIF',
+            summary:
+              'Upload photos or scans of handwritten legacy Weekend Admin Reports for side-by-side preview and archiving.',
+          }}
+        >
+          Scanned Images
+        </EntityTagButton>
+        <EntityTagButton
+          variant="red"
+          icon={<FileText className="h-3 w-3" />}
+          target={{
+            kind: 'info',
+            category: 'supported formats',
+            title: 'PDF & Word Processor Documents',
+            subtitle: 'PDF, DOCX, DOC, ODT, RTF, Pages, TXT',
+            summary:
+              'TXT files auto-extract fields when formatted; PDF and Word documents are archived with this report.',
+          }}
+        >
+          PDF &amp; Word Docs
+        </EntityTagButton>
+        <EntityTagButton
+          variant="emerald"
+          icon={<FileSpreadsheet className="h-3 w-3" />}
+          target={{
+            kind: 'info',
+            category: 'supported formats',
+            title: 'Spreadsheets & CSV Archives',
+            subtitle: 'XLSX, XLS, ODS, CSV, TSV, Numbers',
+            summary:
+              'CSV and TSV files automatically map key fields like Setters, Team Priest, and Couple counts into the report.',
+          }}
+        >
+          Spreadsheets &amp; CSV
+        </EntityTagButton>
       </div>
 
       {statusMessage && (

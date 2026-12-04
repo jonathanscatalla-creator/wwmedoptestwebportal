@@ -5,6 +5,7 @@ import './globals.css';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { AppShell } from '@/components/layout/AppShell';
 import { PrivacyNoticeModal } from '@/components/privacy/PrivacyNoticeModal';
+import { GlobalTagPopupHost } from '@/components/ui/GlobalTagPopupHost';
 import ModalStacker from '@/components/ModalStacker';
 
 const montserrat = Montserrat({
@@ -45,6 +46,7 @@ export default function RootLayout({
             <AppShell>{children}</AppShell>
           </Suspense>
           <PrivacyNoticeModal />
+          <GlobalTagPopupHost />
           <ModalStacker />
         </AppProviders>
       </body>

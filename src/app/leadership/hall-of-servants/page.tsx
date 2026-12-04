@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Award,
-  Calendar,
+  ChevronRight,
   Crown,
   Edit3,
   MapPin,
@@ -18,6 +18,8 @@ import {
   X,
 } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { useTagPopupStore } from '@/store/useTagPopupStore';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
   ECCLESIAL_POSITION_META,
   isMandateCurrentlyActive,
@@ -32,6 +34,7 @@ export default function HallOfServantsPage() {
   const activeRole = useCommunioStore((s) => s.activeRole);
   const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
   const deleteEcclesialMandate = useCommunioStore((s) => s.deleteEcclesialMandate);
+  const openTagPopup = useTagPopupStore((s) => s.openTagPopup);
 
   const [activeTab, setActiveTab] = useState<RegistryTab>('ZET');
   const [searchQuery, setSearchQuery] = useState('');
@@ -250,89 +253,167 @@ export default function HallOfServantsPage() {
             const active = isMandateCurrentlyActive(m);
             const otherTerms = getOtherMandatesForLeader(m);
 
+            const openMandatePopup = () =>
+              openTagPopup({
+                kind: 'info',
+                category: 'ecclesial mandate',
+                title: `${meta.icon} ${meta.label}`,
+                subtitle: `${m.leaderDisplayName} • ${m.termLabel}`,
+                summary:
+                  m.historicalNotes ||
+                  `${m.leaderDisplayName} served in ${m.zoneName} for mandate ${m.termLabel}.`,
+                facts: [
+                  {
+                    label: 'Servant Leader',
+                    value: m.leaderDisplayName,
+                    target: {
+                      kind: 'dossier',
+                      profileId: m.profileId,
+                      displayName: m.leaderDisplayName,
+                      mandateId: m.id,
+                    },
+                  },
+                  { label: 'Jurisdiction', value: m.zoneName },
+                  { label: 'Term Dates', value: `${m.startDate} to ${m.endDate ?? 'Present'}` },
+                  { label: 'Status', value: active ? 'Currently Serving' : 'Completed Mandate' },
+                ],
+                tags: otherTerms.map((o) => ({
+                  label: `${ECCLESIAL_POSITION_META[o.position].shortLabel} (${o.startDate.slice(
+                    0,
+                    4
+                  )}–${o.endDate ? o.endDate.slice(0, 4) : 'Present'})`,
+                  variant: 'teal' as const,
+                  target: {
+                    kind: 'dossier' as const,
+                    profileId: m.profileId,
+                    displayName: m.leaderDisplayName,
+                    mandateId: o.id,
+                  },
+                })),
+              });
+
             return (
               <article
                 key={m.id}
                 className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
               >
-                {/* Passionate Red Top Ribbon with Joyful Yellow Mandate Label */}
+                {/* Passionate Red Top Ribbon with Interactive Term & Status Tags */}
                 <div className="flex items-center justify-between gap-2 bg-[#CB333B] px-4 py-2.5">
-                  <span className="font-heading text-xs font-bold tracking-wide text-[#F0B323]">
-                    Mandate: {m.termLabel}
-                  </span>
-                  {active ? (
-                    <span className="rounded-full bg-emerald-400/20 border border-emerald-300/40 px-2 py-0.5 text-[10px] font-bold text-emerald-100">
-                      Active
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white/90">
-                      Alumnus
-                    </span>
-                  )}
+                  <button
+                    type="button"
+                    onClick={openMandatePopup}
+                    className="cursor-pointer font-heading text-xs font-bold tracking-wide text-[#F0B323] hover:underline text-left truncate"
+                  >
+                    {m.termLabel}
+                  </button>
+                  <EntityTagButton
+                    variant={active ? 'emerald' : 'default'}
+                    className={
+                      active
+                        ? 'bg-emerald-500/20 border-emerald-300/40 text-emerald-50 hover:bg-emerald-500/35 hover:text-white'
+                        : 'bg-white/15 border-white/25 text-white hover:bg-white/25 hover:text-white hover:border-white/40'
+                    }
+                    onClick={openMandatePopup}
+                  >
+                    {active ? 'Active' : 'Alumnus'}
+                  </EntityTagButton>
                 </div>
 
-                {/* Card Body */}
+                {/* Minimalist Card Body */}
                 <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
                   <div className="space-y-2.5">
                     <div>
-                      <h2 className="font-heading text-base font-bold text-[#53565A]">
-                        {m.leaderDisplayName}
-                      </h2>
-                      <p className="mt-0.5 text-xs font-semibold text-[#CB333B]">
-                        {meta.icon} {meta.label}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openTagPopup({
+                            kind: 'dossier',
+                            profileId: m.profileId,
+                            displayName: m.leaderDisplayName,
+                            mandateId: m.id,
+                          })
+                        }
+                        className="group inline-flex cursor-pointer items-center gap-1 text-left font-heading text-base font-bold text-[#53565A] hover:text-[#CB333B] transition-colors"
+                      >
+                        <span>{m.leaderDisplayName}</span>
+                        <ChevronRight className="h-3.5 w-3.5 opacity-40 group-hover:opacity-100 shrink-0" />
+                      </button>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-600 truncate">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
+                        <span className="truncate">{m.zoneName}</span>
                       </p>
                     </div>
 
-                    {/* Special Pioneer & In Memoriam Chips */}
+                    {/* Interactive Essential Tag Strip */}
                     <div className="flex flex-wrap items-center gap-1.5">
+                      <EntityTagButton variant="red" onClick={openMandatePopup}>
+                        {meta.icon} {meta.shortLabel}
+                      </EntityTagButton>
                       {m.isPioneer && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-950">
-                          🌟 Pioneer Leader
-                        </span>
+                        <EntityTagButton
+                          variant="gold"
+                          target={{
+                            kind: 'info',
+                            category: 'wwme pioneer legacy',
+                            title: '🌟 Pioneer Leader',
+                            subtitle: m.leaderDisplayName,
+                            summary:
+                              m.historicalNotes ||
+                              `${m.leaderDisplayName} is honored among WWME DOP Pioneers (${m.termLabel}).`,
+                            facts: [
+                              {
+                                label: 'Full Dossier',
+                                value: m.leaderDisplayName,
+                                target: {
+                                  kind: 'dossier',
+                                  profileId: m.profileId,
+                                  displayName: m.leaderDisplayName,
+                                  mandateId: m.id,
+                                },
+                              },
+                            ],
+                          }}
+                        >
+                          🌟 Pioneer
+                        </EntityTagButton>
                       )}
                       {m.isInMemoriam && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-purple-300 bg-purple-50 px-2.5 py-0.5 text-[10px] font-semibold text-purple-900">
-                          🕊️ In Loving Memory
-                        </span>
+                        <EntityTagButton
+                          variant="purple"
+                          target={{
+                            kind: 'info',
+                            category: 'memorial honor',
+                            title: '🕊️ In Loving Memory',
+                            subtitle: m.leaderDisplayName,
+                            summary:
+                              'Remembered with gratitude for sacrificial love and faithful servant leadership in WWME.',
+                            facts: [
+                              {
+                                label: 'Open Dossier',
+                                value: m.leaderDisplayName,
+                                target: {
+                                  kind: 'dossier',
+                                  profileId: m.profileId,
+                                  displayName: m.leaderDisplayName,
+                                  mandateId: m.id,
+                                },
+                              },
+                            ],
+                          }}
+                        >
+                          🕊️ In Memoriam
+                        </EntityTagButton>
+                      )}
+                      {otherTerms.length > 0 && (
+                        <EntityTagButton
+                          variant="teal"
+                          icon={<Sparkles className="h-2.5 w-2.5" />}
+                          onClick={openMandatePopup}
+                        >
+                          +{otherTerms.length} Other Term{otherTerms.length > 1 ? 's' : ''}
+                        </EntityTagButton>
                       )}
                     </div>
-
-                    <div className="space-y-1 text-[11px] text-slate-600">
-                      <p className="flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
-                        <span>{m.zoneName}</span>
-                      </p>
-                      <p className="flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                        <span>
-                          {m.startDate} to {m.endDate ?? 'Present'}
-                        </span>
-                      </p>
-                    </div>
-
-                    {m.historicalNotes && (
-                      <blockquote className="rounded-xl border-l-3 border-[#F0B323] bg-[#FAFAF8] px-3 py-2 text-xs italic leading-relaxed text-slate-700">
-                        &ldquo;{m.historicalNotes}&rdquo;
-                      </blockquote>
-                    )}
-
-                    {otherTerms.length > 0 && (
-                      <div className="rounded-lg bg-[#00A3AD]/8 border border-[#00A3AD]/20 px-2.5 py-1.5 text-[11px] text-[#007a82]">
-                        <span className="font-semibold inline-flex items-center gap-1">
-                          <Sparkles className="h-3 w-3" />
-                          Multi-Term Service:
-                        </span>{' '}
-                        {otherTerms
-                          .map(
-                            (o) =>
-                              `${ECCLESIAL_POSITION_META[o.position].shortLabel} (${o.startDate.slice(
-                                0,
-                                4
-                              )}–${o.endDate ? o.endDate.slice(0, 4) : 'Present'})`
-                          )
-                          .join(' ➔ ')}
-                      </div>
-                    )}
                   </div>
 
                   {/* Admin Footer */}

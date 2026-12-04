@@ -13,7 +13,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -24,7 +23,9 @@ import {
   Select,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { useTagPopupStore } from '@/store/useTagPopupStore';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { PresentingAffirmationCard } from '@/components/profiles/PresentingAffirmationCard';
 import { PresentedWeekendsProfileCard } from '@/components/profiles/PresentedWeekendsProfileCard';
@@ -43,22 +44,19 @@ import {
 } from '@/lib/utils';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
 import { getDialectCopy, SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
-import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import type { PersonalCalendarProvider, SupportedDialect } from '@/types/communio';
 
 export default function MyProfileSelfServicePage() {
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const { isZET, isPillar, role } = usePermissions();
   const isBoardOrZet = isZET || isPillar;
-  const canEditWeekends =
-    isZET || role === 'pillar_weekend' || role === 'pillar_teams';
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekends = useCommunioStore((s) => s.weekends);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const setClaimedProfileId = useCommunioStore((s) => s.setClaimedProfileId);
   const updateCommunityProfile = useCommunioStore((s) => s.updateCommunityProfile);
   const submitPillarProposal = useCommunioStore((s) => s.submitPillarProposal);
-  const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
+  const openTagPopup = useTagPopupStore((s) => s.openTagPopup);
 
   const claimedProfiles = communityProfiles.filter((p) => p.isClaimed);
   const activeProfile =
@@ -328,14 +326,31 @@ export default function MyProfileSelfServicePage() {
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="emerald">
-                <CheckCircle2 className="h-3.5 w-3.5" />
+              <EntityTagButton
+                variant="emerald"
+                icon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                target={{
+                  kind: 'profile',
+                  profileId: activeProfile.id,
+                  displayName: activeProfile.displayName,
+                }}
+              >
                 Claimed &amp; Verified Self-Service Portal
-              </Badge>
+              </EntityTagButton>
               {activeProfile.maritalStatus === 'widowed' && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#D8B4FE] bg-[#F3E8FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B21A8]">
+                <EntityTagButton
+                  variant="purple"
+                  target={{
+                    kind: 'info',
+                    category: 'memorial continuity',
+                    title: 'Solo / In Memoriam',
+                    subtitle: formatProfileDirectoryName(activeProfile),
+                    summary:
+                      'Your profile honors your sacramental bond while keeping you connected to the WWME DOP family.',
+                  }}
+                >
                   🕊️ Solo / In Memoriam
-                </span>
+                </EntityTagButton>
               )}
             </div>
             <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
@@ -443,40 +458,59 @@ export default function MyProfileSelfServicePage() {
                 )
               : undefined;
 
-            return matchedOriginalWeekend ? (
-              <button
-                type="button"
-                onClick={() => setDetailWeekendId(matchedOriginalWeekend.id)}
-                className="cursor-pointer rounded-xl border border-[#00A3AD]/35 bg-white p-3 text-left transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFFDF7]"
-              >
-                <span className="text-[#53565A]/70">Original Weekend</span>
-                <p className="mt-0.5 text-sm font-semibold text-[#007a82] hover:text-[#CB333B]">
-                  {formatWeekendName(activeProfile.weekendDate!)}
-                </p>
-              </button>
-            ) : (
-              <Card className="rounded-xl border border-gray-200/70 bg-white p-3">
-                <span className="text-[#53565A]/70">Original Weekend</span>
-                <p className="mt-0.5 text-sm font-semibold text-[#53565A]">
-                  {activeProfile.weekendDate
-                    ? formatWeekendName(activeProfile.weekendDate)
-                    : 'Recorded by Secretariat'}
-                </p>
-              </Card>
+            return (
+              <div className="rounded-xl border border-gray-200/70 bg-white p-3 space-y-1.5">
+                <span className="text-[#53565A]/70 block">Original Weekend</span>
+                {activeProfile.weekendDate || activeProfile.batchNumber ? (
+                  <EntityTagButton
+                    variant="teal"
+                    size="sm"
+                    showChevron
+                    target={{
+                      kind: 'weekend',
+                      weekendId: matchedOriginalWeekend?.id,
+                      weekendDate: activeProfile.weekendDate,
+                      batchNumber: activeProfile.batchNumber,
+                      label: activeProfile.weekendDate
+                        ? formatWeekendName(activeProfile.weekendDate)
+                        : `Batch ${activeProfile.batchNumber}`,
+                    }}
+                  >
+                    {activeProfile.weekendDate
+                      ? formatWeekendName(activeProfile.weekendDate)
+                      : `Batch ${activeProfile.batchNumber}`}
+                  </EntityTagButton>
+                ) : (
+                  <p className="text-sm font-semibold text-[#53565A]">Recorded by Secretariat</p>
+                )}
+              </div>
             );
           })()}
-          <Card className="rounded-xl border border-gray-200/70 bg-white p-3">
-            <span className="text-[#53565A]/70">Weekend Date</span>
-            <p className="mt-0.5 text-sm font-semibold text-[#53565A]">
+          <div className="rounded-xl border border-gray-200/70 bg-white p-3 space-y-1">
+            <span className="text-[#53565A]/70 block">Weekend Date</span>
+            <p className="text-sm font-semibold text-[#53565A]">
               {activeProfile.weekendDate || 'Recorded by Secretariat'}
             </p>
-          </Card>
-          <Card className="rounded-xl border border-gray-200/70 bg-white p-3">
-            <span className="text-[#53565A]/70">Official Member Status</span>
-            <p className="mt-0.5 text-sm font-semibold text-[#00A3AD]">
+          </div>
+          <div className="rounded-xl border border-gray-200/70 bg-white p-3 space-y-1.5">
+            <span className="text-[#53565A]/70 block">Official Member Status</span>
+            <EntityTagButton
+              variant="default"
+              size="sm"
+              onClick={() =>
+                openTagPopup({
+                  kind: 'info',
+                  category: 'official member status',
+                  title: MEMBER_STATUS_LABELS[activeProfile.memberStatus],
+                  subtitle: formatProfileDirectoryName(activeProfile),
+                  summary:
+                    'Locked sacramental and roster status managed by Weekend Pillar, Continuity Pillar, or ZET.',
+                })
+              }
+            >
               {MEMBER_STATUS_LABELS[activeProfile.memberStatus]}
-            </p>
-          </Card>
+            </EntityTagButton>
+          </div>
         </CardContent>
       </Card>
 
@@ -1118,13 +1152,6 @@ export default function MyProfileSelfServicePage() {
         open={bereavementModalOpen}
         onClose={() => setBereavementModalOpen(false)}
         profile={activeProfile}
-      />
-
-      {/* Live Weekend Pop-Up (Original Weekend) */}
-      <WeekendDetailModal
-        weekendId={detailWeekendId}
-        canEdit={canEditWeekends}
-        onClose={() => setDetailWeekendId(null)}
       />
     </div>
   );

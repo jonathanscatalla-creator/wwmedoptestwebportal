@@ -13,7 +13,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -23,6 +22,7 @@ import {
   Input,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import type { CommunityProfile } from '@/types/communio';
 
@@ -138,10 +138,20 @@ function ClaimEntryContent() {
       <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <WwmeWatermark className="absolute -right-6 -top-8 h-48 w-48" />
         <div className="relative space-y-1.5">
-          <Badge variant="yellow">
-            <ShieldCheck className="h-3.5 w-3.5" />
+          <EntityTagButton
+            variant="yellow"
+            size="sm"
+            icon={<ShieldCheck className="h-3.5 w-3.5" />}
+            target={{
+              kind: 'info',
+              category: 'data privacy',
+              title: 'RA 10173 Right to Access & Rectification',
+              subtitle: 'Data Privacy Act of 2012',
+              summary: 'Encountered couples, priests, and religious may claim their pre-registered directory entry to review, verify, and manage their contact and privacy preferences.',
+            }}
+          >
             RA 10173 Right to Access &amp; Rectification
-          </Badge>
+          </EntityTagButton>
           <h1 className="font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
             Claim Your WWME DOP Entry
           </h1>

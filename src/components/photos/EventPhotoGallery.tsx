@@ -18,6 +18,7 @@ import { deletePortalPhoto, uploadPortalPhoto } from '@/lib/photo-client';
 import { canUploadEventPhotos, isZetRole, photoViewUrl } from '@/lib/profile-privacy';
 import { flushPortalState } from '@/lib/cloud-sync-bridge';
 import { formatWeekendName } from '@/lib/utils';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import type { EventPhoto, EventPhotoCategory } from '@/types/communio';
 
 const CATEGORY_LABELS: Record<EventPhotoCategory, string> = {
@@ -152,13 +153,32 @@ export function EventPhotoGallery({
       <div className="flex flex-col gap-3 border-b border-slate-200 bg-gradient-to-r from-[#53565A]/5 via-white to-[#00A3AD]/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800">
-              <Lock className="h-3 w-3" />
+            <EntityTagButton
+              variant="emerald"
+              icon={<Lock className="h-3 w-3" />}
+              target={{
+                kind: 'info',
+                category: 'ra 10173 privacy vault',
+                title: 'Members-Only Private Vault',
+                subtitle: 'WWME Diocese of Parañaque Gallery',
+                summary:
+                  'Uploaded photos are automatically compressed and stripped of EXIF/GPS metadata. Accessible only to signed-in community members.',
+              }}
+            >
               Members-Only Private Vault
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600">
+            </EntityTagButton>
+            <EntityTagButton
+              variant="slate"
+              target={{
+                kind: 'info',
+                category: 'gallery summary',
+                title: `${visiblePhotos.length} ${visiblePhotos.length === 1 ? 'Photo' : 'Photos'}`,
+                subtitle: weekendLabel ? `${weekendLabel} Album` : 'All Filtered Categories',
+                summary: 'Tap any photo to open the full lightbox viewer.',
+              }}
+            >
               {visiblePhotos.length} {visiblePhotos.length === 1 ? 'photo' : 'photos'}
-            </span>
+            </EntityTagButton>
           </div>
           <h2 className="mt-1.5 font-heading text-base font-semibold text-[#53565A] flex items-center gap-2">
             <ImageIcon className="h-4 w-4 text-[#CB333B]" />
@@ -238,9 +258,25 @@ export function EventPhotoGallery({
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     )}
-                    <span className="absolute left-2.5 top-2.5 rounded-full bg-slate-900/75 px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                      {CATEGORY_LABELS[photo.category]}
-                    </span>
+                    <div className="absolute left-2.5 top-2.5">
+                      <EntityTagButton
+                        variant="slate"
+                        className="bg-slate-900/80 text-white border-white/20 hover:bg-slate-900 hover:text-white"
+                        target={
+                          photo.weekendId
+                            ? { kind: 'weekend', weekendId: photo.weekendId }
+                            : {
+                                kind: 'info',
+                                category: 'event photo',
+                                title: photo.eventLabel,
+                                subtitle: `${CATEGORY_LABELS[photo.category]} • ${photo.eventDate || photo.uploadedAt.slice(0, 10)}`,
+                                summary: photo.caption || `Uploaded by ${photo.uploadedByName}.`,
+                              }
+                        }
+                      >
+                        {CATEGORY_LABELS[photo.category]}
+                      </EntityTagButton>
+                    </div>
                   </div>
                   <div className="p-3 space-y-1">
                     <p className="text-xs font-semibold text-[#53565A] truncate">

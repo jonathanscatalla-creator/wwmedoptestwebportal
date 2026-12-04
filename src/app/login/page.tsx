@@ -17,7 +17,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -27,6 +26,7 @@ import {
   Input,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { refreshPortalState } from '@/lib/cloud-sync-bridge';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
@@ -369,10 +369,20 @@ export default function LoginPage() {
           className="mx-auto h-11 w-auto object-contain"
         />
         <div className="mt-3 flex justify-center">
-          <Badge variant="yellow">
-            <Crown className="h-3 w-3 text-[#CB333B]" />
+          <EntityTagButton
+            variant="yellow"
+            size="sm"
+            icon={<Crown className="h-3 w-3 text-[#CB333B]" />}
+            target={{
+              kind: 'info',
+              category: 'wwme dop portal',
+              title: 'WWME Diocese of Parañaque Web Portal',
+              subtitle: 'Diocesan Community & Stewardship Hub',
+              summary: 'Sign in with your registered email, couple name, or priest/religious name, or claim your WWME DOP directory profile.',
+            }}
+          >
             WWME Diocese of Parañaque Web Portal
-          </Badge>
+          </EntityTagButton>
         </div>
         <h1 className="mt-2 font-heading text-xl font-semibold text-[#53565A]">
           Welcome to WWME DOP
@@ -612,42 +622,50 @@ export default function LoginPage() {
                       {directoryMatches.length === 1 ? 'entry' : 'entries'} in the WWME DOP Master Directory — click yours to review and claim:
                     </p>
                     <div className="space-y-2">
-                      {directoryMatches.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => handleSelectDirectoryMatch(p)}
-                          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3 text-left transition-colors hover:border-[#00A3AD] hover:bg-white"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              {p.entityType === 'couple' ? (
-                                <Heart className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
-                              ) : (
-                                <Church className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
-                              )}
-                              <span className="font-heading text-sm font-semibold text-[#53565A] truncate">
-                                {p.displayName}
-                              </span>
-                            </div>
-                            <p className="mt-0.5 text-[11px] text-[#53565A]/75 truncate">
-                              {p.entityType === 'couple' ? 'Married Couple' : 'Priest / Religious'}
-                              {p.weekendDate ? ` • ${formatWeekendName(p.weekendDate)}` : ''}
-                              {p.homeParish ? ` • ${p.homeParish}` : ''}
-                            </p>
-                          </div>
-                          <span
-                            className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                              isProfileAlreadyRegistered(p)
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-[#00A3AD]/10 text-[#007a82]'
-                            }`}
+                      {directoryMatches.map((p) => {
+                        const alreadyRegistered = isProfileAlreadyRegistered(p);
+                        return (
+                          <div
+                            key={p.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => handleSelectDirectoryMatch(p)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleSelectDirectoryMatch(p);
+                              }
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3 text-left transition-colors hover:border-[#00A3AD] hover:bg-white"
                           >
-                            {isProfileAlreadyRegistered(p) ? 'Already Registered' : 'Review Info'}
-                            <ArrowRight className="h-3 w-3" />
-                          </span>
-                        </button>
-                      ))}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                {p.entityType === 'couple' ? (
+                                  <Heart className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                                ) : (
+                                  <Church className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
+                                )}
+                                <span className="font-heading text-sm font-semibold text-[#53565A] truncate">
+                                  {p.displayName}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-[11px] text-[#53565A]/75 truncate">
+                                {p.entityType === 'couple' ? 'Married Couple' : 'Priest / Religious'}
+                                {p.weekendDate ? ` • ${formatWeekendName(p.weekendDate)}` : ''}
+                                {p.homeParish ? ` • ${p.homeParish}` : ''}
+                              </p>
+                            </div>
+                            <EntityTagButton
+                              size="xs"
+                              variant={alreadyRegistered ? 'emerald' : 'teal'}
+                              showChevron
+                              onClick={() => handleSelectDirectoryMatch(p)}
+                            >
+                              {alreadyRegistered ? 'Already Registered' : 'Review Info'}
+                            </EntityTagButton>
+                          </div>
+                        );
+                      })}
                     </div>
                   </>
                 ) : (
@@ -679,15 +697,25 @@ export default function LoginPage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <Badge
+                    <EntityTagButton
+                      size="sm"
                       variant={
                         isProfileAlreadyRegistered(selectedProfile) ? 'emerald' : 'teal'
                       }
+                      target={{
+                        kind: 'info',
+                        category: 'directory status',
+                        title: selectedProfile.displayName,
+                        subtitle: selectedProfile.homeParish,
+                        summary: isProfileAlreadyRegistered(selectedProfile)
+                          ? 'This WWME DOP directory profile is already claimed and registered.'
+                          : 'This profile was found in the WWME DOP Master Directory and is ready to be claimed.',
+                      }}
                     >
                       {isProfileAlreadyRegistered(selectedProfile)
                         ? 'Already Registered on WWME DOP Portal'
                         : 'Found in WWME DOP Master Directory'}
-                    </Badge>
+                    </EntityTagButton>
                     <h3 className="mt-1.5 font-heading text-base font-semibold text-[#53565A]">
                       {selectedProfile.displayName}
                     </h3>

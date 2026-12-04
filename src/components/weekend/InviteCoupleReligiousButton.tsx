@@ -13,10 +13,10 @@ import {
   X,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Input,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { DOP_PARISHES } from '@/lib/parishes';
@@ -173,8 +173,29 @@ export function InviteCoupleReligiousButton({
             <div className="flex items-start justify-between gap-3 border-b border-gray-100 bg-[#FAFAF8] px-5 py-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="yellow">{weekendTitle} Weekend</Badge>
-                  <Badge variant="teal">{weekend.startDate}</Badge>
+                  <EntityTagButton
+                    variant="yellow"
+                    showChevron
+                    target={{
+                      kind: 'weekend',
+                      weekendId: weekend.id,
+                      weekendDate: weekend.startDate,
+                      batchNumber: weekend.batchNumber,
+                    }}
+                  >
+                    {weekendTitle} Weekend
+                  </EntityTagButton>
+                  <EntityTagButton
+                    variant="teal"
+                    target={{
+                      kind: 'weekend',
+                      weekendId: weekend.id,
+                      weekendDate: weekend.startDate,
+                      batchNumber: weekend.batchNumber,
+                    }}
+                  >
+                    {weekend.startDate}
+                  </EntityTagButton>
                 </div>
                 <h2 className="mt-1.5 font-heading text-lg font-semibold text-[#53565A]">
                   Invite a Couple or Priest / Religious

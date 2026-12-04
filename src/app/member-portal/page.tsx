@@ -199,9 +199,9 @@ export default function CommunityHomePage() {
                     : 'Name (e.g., Fr. Edgar or Sr. Grace)'
                 }
               />
-              <Card className="rounded-xl border border-gray-200 bg-white p-3 text-xs leading-relaxed text-[#53565A]/85 break-words">
+              <div className="rounded-xl border border-gray-200 bg-white p-3 text-xs leading-relaxed text-[#53565A]/85 break-words">
                 {inviteMessage}
-              </Card>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="primary" onClick={handleCopyInvite}>
                   {copiedInvite ? (
@@ -321,17 +321,9 @@ export default function CommunityHomePage() {
               </p>
             )}
 
-            <ol className="space-y-2 rounded-xl border border-gray-100 bg-white p-3.5 text-xs text-[#53565A]/85 list-decimal list-inside">
-              <li>
-                Click{' '}
-                <strong>
-                  {myProfile?.entityType === 'clergy_religious' ? 'Open My Profile' : 'Open Our Profile'}
-                </strong>{' '}
-                below.
-              </li>
-              <li>Update mobile numbers, email, home parish, dietary notes, or RA 10173 privacy opt-ins.</li>
-              <li>Click <strong>Save {myProfile?.entityType === 'clergy_religious' ? 'My' : 'Our'} Profile</strong> — updates take effect immediately.</li>
-            </ol>
+            <p className="text-xs text-[#53565A]/75">
+              Update mobile numbers, home parish, anniversary, and RA 10173 privacy settings anytime.
+            </p>
 
             <Link href="/my-profile" className="block">
               <Button variant="primary" className="w-full">

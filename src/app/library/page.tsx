@@ -16,13 +16,13 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
   Input,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { DocViewerModal } from '@/components/library/DocViewerModal';
 import { DocFormDrawer } from '@/components/library/DocFormDrawer';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
@@ -255,9 +255,20 @@ export default function DocumentLibraryPage() {
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#CB333B]/10 text-[#CB333B]">
               <Lock className="h-7 w-7" />
             </div>
-            <Badge variant="red" className="mt-4">
+            <EntityTagButton
+              variant="red"
+              className="mt-4"
+              target={{
+                kind: 'info',
+                category: 'vault access policy',
+                title: 'Weekend Talk Outlines & Mentality Vault',
+                subtitle: '403 • Restricted to ZET & Pillar 2 (Teams)',
+                summary:
+                  'Official Asian Outline (AO2019) manuscripts and Talks 1–12 mentalities are super-administered exclusively by ZET and Pillar 2: Weekend Presenting Teams.',
+              }}
+            >
               403 • Restricted to ZET &amp; Pillar 2 (Teams)
-            </Badge>
+            </EntityTagButton>
             <h2 className="mt-3 font-heading text-xl font-semibold text-[#53565A]">
               Weekend Talk Outlines &amp; Mentality Vault is Locked
             </h2>
@@ -357,34 +368,65 @@ export default function DocumentLibraryPage() {
                     className="flex flex-col justify-between p-5"
                   >
                     <div className="space-y-3">
-                      {/* Top Row: Category & Version Badges */}
+                      {/* Top Row: Category & Version Tags */}
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         {isWeekend ? (
-                          <Badge variant="red">
-                            <Sparkles className="h-3 w-3" />
+                          <EntityTagButton
+                            variant="red"
+                            icon={<Sparkles className="h-3 w-3" />}
+                            showChevron
+                            target={{ kind: 'document', document: doc }}
+                          >
                             Weekend AO2019
                             {doc.talkNumber ? ` • T${String(doc.talkNumber).padStart(2, '0')}` : ''}
-                          </Badge>
+                          </EntityTagButton>
                         ) : (
-                          <Badge variant="teal">
+                          <EntityTagButton
+                            variant="teal"
+                            showChevron
+                            target={{ kind: 'document', document: doc }}
+                          >
                             {doc.subCategory ?? 'Enrichment'}
-                          </Badge>
+                          </EntityTagButton>
                         )}
-                        <Badge variant="yellow">{doc.versionLabel}</Badge>
+                        <EntityTagButton
+                          variant="yellow"
+                          target={{
+                            kind: 'info',
+                            category: 'document version & track',
+                            title: doc.title,
+                            subtitle: `${doc.versionLabel} • ${TARGET_SET_LABELS[doc.targetSet]}`,
+                            summary:
+                              doc.description ||
+                              'Official WWME formation outline linked via Google Docs.',
+                            facts: [
+                              { label: 'Target Track', value: TARGET_SET_LABELS[doc.targetSet] },
+                              { label: 'Updated', value: doc.updatedAt },
+                              ...(doc.createdBy
+                                ? [{ label: 'Maintained By', value: doc.createdBy }]
+                                : []),
+                            ],
+                            tags: [
+                              {
+                                label: 'Open Document Preview',
+                                variant: 'teal',
+                                target: { kind: 'document', document: doc },
+                              },
+                            ],
+                          }}
+                        >
+                          {doc.versionLabel}
+                        </EntityTagButton>
                       </div>
 
-                      {/* Title & Subtitle */}
+                      {/* Minimalist Title & Concise Summary */}
                       <div>
                         <h3 className="font-heading text-lg font-semibold leading-snug text-[#53565A]">
                           {doc.title}
                         </h3>
-                        <p className="mt-1 text-xs font-medium text-[#00A3AD]">
-                          {TARGET_SET_LABELS[doc.targetSet]}
-                        </p>
                       </div>
 
-                      {/* Description */}
-                      <p className="text-xs leading-relaxed text-[#53565A]/80 line-clamp-3">
+                      <p className="text-xs leading-relaxed text-[#53565A]/80 line-clamp-2">
                         {doc.description || 'Official WWME formation outline linked via Google Docs.'}
                       </p>
                     </div>
@@ -393,7 +435,7 @@ export default function DocumentLibraryPage() {
                     <div className="mt-5 space-y-3 border-t border-gray-100 pt-3.5">
                       <div className="flex items-center justify-between text-[11px] text-[#53565A]/65">
                         <span>Updated {doc.updatedAt}</span>
-                        {doc.createdBy && <span>By {doc.createdBy}</span>}
+                        <span>{TARGET_SET_LABELS[doc.targetSet]}</span>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">

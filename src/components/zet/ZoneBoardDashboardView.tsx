@@ -10,7 +10,6 @@ import {
   Crown,
   ExternalLink,
   Mail,
-  Phone,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -19,7 +18,6 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -29,6 +27,7 @@ import {
   StatCard,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { AssignBoardModal } from '@/components/zet/AssignBoardModal';
@@ -146,11 +145,34 @@ export function ZoneBoardDashboardView() {
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="royal">
-                <Crown className="h-3.5 w-3.5 text-[#F0B323]" />
+              <EntityTagButton
+                variant="royal"
+                size="sm"
+                icon={<Crown className="h-3.5 w-3.5 text-[#F0B323]" />}
+                target={{
+                  kind: 'info',
+                  category: 'zone ecclesial team',
+                  title: 'Zone Ecclesial Team (ZET) Executive Board',
+                  subtitle: 'Diocese of Parañaque Chapter',
+                  summary:
+                    'Coordinates the Four Canonical Pillars (Weekend, Teams, Community, Structure) in faithful service to the Diocese of Parañaque.',
+                }}
+              >
                 Zone Ecclesial Team (ZET) Executive Board
-              </Badge>
-              <Badge variant="gold">Diocese of Parañaque Chapter</Badge>
+              </EntityTagButton>
+              <EntityTagButton
+                variant="gold"
+                size="sm"
+                target={{
+                  kind: 'info',
+                  category: 'wwme jurisdiction',
+                  title: 'Diocese of Parañaque Chapter',
+                  summary:
+                    'WWME Philippines Zone spanning Parañaque, Las Piñas, Muntinlupa, and Alabang parishes.',
+                }}
+              >
+                Diocese of Parañaque Chapter
+              </EntityTagButton>
             </div>
             <h1 className="font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
               Zone Board Composition &amp; Servant Leader Invitations
@@ -159,30 +181,51 @@ export function ZoneBoardDashboardView() {
               View the active Diocesan Board across the ZET &amp; Four Pillars, invite any priest from the directory as ZET Ecclesial Priest, nominate couples with non-blocking advisories, and modify appointments anytime.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CB333B]/30 bg-[#CB333B]/[0.06] px-3 py-1 font-semibold text-[#CB333B]">
-                👑 ZET Coordinator Couple: {activeZetCoupleName}
-              </span>
-              <span className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#00A3AD]/30 bg-[#00A3AD]/[0.06] px-3 py-1 font-semibold text-[#006b73]">
-                <span>
-                  ⛪ ZET Ecclesial Priest:{' '}
-                  {zetPriestHolder
-                    ? formatProfileDirectoryName(zetPriestHolder)
-                    : pendingZetPriestInvite
-                    ? `Pending (${pendingZetPriestInvite.coupleDisplayName})`
-                    : activeZetPriestName && activeZetPriestName !== 'Fr. Edgar Moron'
-                    ? activeZetPriestName
-                    : 'Not Yet Assigned'}
-                </span>
-                {isZET && (
-                  <button
-                    type="button"
-                    onClick={() => setAssignRole('zet_priest')}
-                    className="ml-1 cursor-pointer rounded-full border border-[#00A3AD]/40 bg-white px-2 py-0.5 text-[10px] font-bold text-[#007a82] hover:bg-[#00A3AD] hover:text-white transition-colors"
-                  >
-                    {zetPriestHolder ? 'Modify' : '+ Invite / Set ZET Priest'}
-                  </button>
-                )}
-              </span>
+              <EntityTagButton
+                variant="red"
+                size="sm"
+                showChevron
+                target={{ kind: 'profile', displayName: activeZetCoupleName }}
+              >
+                👑 ZET Couple: {activeZetCoupleName}
+              </EntityTagButton>
+              <EntityTagButton
+                variant="teal"
+                size="sm"
+                showChevron={Boolean(zetPriestHolder)}
+                target={
+                  zetPriestHolder
+                    ? { kind: 'profile', profileId: zetPriestHolder.id }
+                    : {
+                        kind: 'info',
+                        category: 'zet ecclesial priest',
+                        title: 'ZET Ecclesial Priest',
+                        subtitle: pendingZetPriestInvite
+                          ? `Invitation Pending: ${pendingZetPriestInvite.coupleDisplayName}`
+                          : activeZetPriestName,
+                        summary:
+                          'Ecclesial Priest serving alongside the ZET Coordinator Couple for the Diocese of Parañaque.',
+                      }
+                }
+              >
+                ⛪ ZET Priest:{' '}
+                {zetPriestHolder
+                  ? formatProfileDirectoryName(zetPriestHolder)
+                  : pendingZetPriestInvite
+                  ? `Pending (${pendingZetPriestInvite.coupleDisplayName})`
+                  : activeZetPriestName && activeZetPriestName !== 'Fr. Edgar Moron'
+                  ? activeZetPriestName
+                  : 'Not Yet Assigned'}
+              </EntityTagButton>
+              {isZET && (
+                <button
+                  type="button"
+                  onClick={() => setAssignRole('zet_priest')}
+                  className="cursor-pointer rounded-full border border-[#00A3AD]/40 bg-white px-2.5 py-1 text-[11px] font-bold text-[#007a82] hover:bg-[#00A3AD] hover:text-white transition-colors"
+                >
+                  {zetPriestHolder ? 'Modify ZET Priest' : '+ Invite / Set ZET Priest'}
+                </button>
+              )}
             </div>
           </div>
 
@@ -303,80 +346,99 @@ export function ZoneBoardDashboardView() {
                       <span>{portfolio.label}</span>
                     </h2>
                   </div>
-                  {isOccupied ? (
-                    <Badge variant="emerald">Active</Badge>
-                  ) : isPending ? (
-                    <Badge variant="amber">⏳ Pending</Badge>
-                  ) : (
-                    <Badge variant="slate">Vacant</Badge>
-                  )}
+                  <EntityTagButton
+                    variant={isOccupied ? 'emerald' : isPending ? 'amber' : 'slate'}
+                    target={{
+                      kind: 'info',
+                      category: 'zone board portfolio',
+                      title: `${portfolio.icon} ${portfolio.label}`,
+                      subtitle: portfolio.pillarGroup,
+                      summary: portfolio.description,
+                      facts: [
+                        {
+                          label: 'Seat Status',
+                          value: isOccupied
+                            ? `Active: ${formatProfileDirectoryName(holder!)}`
+                            : isPending && pendingInvite
+                            ? `Pending: ${pendingInvite.coupleDisplayName}`
+                            : 'Vacant — Open for ZET nomination',
+                          target: holder
+                            ? { kind: 'profile', profileId: holder.id }
+                            : undefined,
+                        },
+                      ],
+                    }}
+                  >
+                    {isOccupied ? 'Active' : isPending ? '⏳ Pending' : 'Vacant'}
+                  </EntityTagButton>
                 </div>
 
-                <p className="text-xs text-[#53565A]/75 leading-relaxed">
+                <p className="text-xs text-[#53565A]/75 leading-relaxed line-clamp-2">
                   {portfolio.description}
                 </p>
 
-                {/* State 1: Occupied */}
+                {/* Minimalist State 1: Occupied (Click name/tags for contact & profile details) */}
                 {holder && (
-                  <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/45 p-3.5 space-y-1.5 text-xs">
-                    <p className="font-heading text-sm font-semibold text-[#53565A]">
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <EntityTagButton
+                      variant="emerald"
+                      size="sm"
+                      showChevron
+                      target={{ kind: 'profile', profileId: holder.id }}
+                    >
                       {formatProfileDirectoryName(holder)}
-                    </p>
-                    <p className="text-[11px] text-[#53565A]/75">
+                    </EntityTagButton>
+                    <EntityTagButton
+                      variant="slate"
+                      target={{ kind: 'profile', profileId: holder.id }}
+                    >
                       {holder.homeParish || 'Diocese of Parañaque'}
-                      {holder.boardAssignedAt
-                        ? ` • Appointed ${new Date(holder.boardAssignedAt).toLocaleDateString()}`
-                        : ''}
-                    </p>
-                    {(holder.husbandPhone || holder.wifePhone || holder.clergyPhone) && (
-                      <p className="flex items-center gap-1.5 text-[11px] text-[#53565A]/80">
-                        <Phone className="h-3 w-3 text-[#00A3AD]" />
-                        <span>
-                          {holder.husbandPhone || holder.wifePhone || holder.clergyPhone}
-                        </span>
-                      </p>
-                    )}
-                    {(holder.husbandEmail || holder.wifeEmail || holder.clergyEmail) && (
-                      <p className="flex items-center gap-1.5 text-[11px] text-[#53565A]/80 truncate">
-                        <Mail className="h-3 w-3 text-[#00A3AD] shrink-0" />
-                        <span className="truncate">
-                          {holder.husbandEmail || holder.wifeEmail || holder.clergyEmail}
-                        </span>
-                      </p>
-                    )}
+                    </EntityTagButton>
                   </div>
                 )}
 
-                {/* State 2: Pending Invitation */}
+                {/* Minimalist State 2: Pending Invitation */}
                 {isPending && pendingInvite && (
-                  <div className="rounded-xl border border-[#F0B323]/60 bg-[#FFFDF4] p-3.5 space-y-2 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#7A5800]">
-                        ⏳ Invitation Sent (Waiting for Acceptance)
-                      </span>
+                  <div className="space-y-2 pt-0.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <EntityTagButton
+                        variant="amber"
+                        size="sm"
+                        showChevron
+                        target={{
+                          kind: 'profile',
+                          profileId: pendingInvite.profileId,
+                          displayName: pendingInvite.coupleDisplayName,
+                        }}
+                      >
+                        {pendingInvite.coupleDisplayName}
+                      </EntityTagButton>
+                      <EntityTagButton
+                        variant={pendingInvite.qualificationSnapshot.isFullyQualified ? 'emerald' : 'yellow'}
+                        target={{
+                          kind: 'info',
+                          category: 'discernment advisory',
+                          title: pendingInvite.qualificationSnapshot.isFullyQualified
+                            ? 'Fully Qualified'
+                            : 'Pastoral Prerogative',
+                          subtitle: pendingInvite.coupleDisplayName,
+                          summary:
+                            pendingInvite.qualificationSnapshot.advisoryMessage ||
+                            `Invitation sent on ${new Date(pendingInvite.createdAt).toLocaleDateString()}.`,
+                        }}
+                      >
+                        {pendingInvite.qualificationSnapshot.isFullyQualified
+                          ? 'Qualified'
+                          : 'Pastoral Prerogative'}
+                      </EntityTagButton>
                     </div>
-                    <p className="font-heading text-sm font-semibold text-[#53565A]">
-                      {pendingInvite.coupleDisplayName}
-                    </p>
-                    <p className="text-[11px] text-[#53565A]/75">
-                      Sent {new Date(pendingInvite.createdAt).toLocaleDateString()} •{' '}
-                      {pendingInvite.deliveryChannel === 'in_app'
-                        ? '🔔 In-App Only'
-                        : pendingInvite.deliveryChannel === 'email'
-                        ? '✉️ Email Only'
-                        : '🔔✉️ In-App & Email'}{' '}
-                      •{' '}
-                      {pendingInvite.qualificationSnapshot.isFullyQualified
-                        ? '🟢 Fully Qualified'
-                        : '🟡 Pastoral Prerogative'}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <Link
                         href={`/invitations/board/${pendingInvite.invitationToken}`}
                         className="inline-flex items-center gap-1 rounded-lg border border-[#CB333B]/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#CB333B] hover:bg-red-50"
                       >
                         <ExternalLink className="h-3 w-3" />
-                        Preview / Open Link
+                        Preview Link
                       </Link>
                       {pendingInvite.acceptUrl && (
                         <button
@@ -387,7 +449,7 @@ export function ZoneBoardDashboardView() {
                           className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD]"
                         >
                           <Copy className="h-3 w-3" />
-                          {copiedId === pendingInvite.id ? 'Copied!' : 'Copy Link'}
+                          {copiedId === pendingInvite.id ? 'Copied!' : 'Copy'}
                         </button>
                       )}
                     </div>
@@ -501,27 +563,39 @@ export function ZoneBoardDashboardView() {
               return (
                 <div
                   key={inv.id}
-                  className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 text-xs"
                 >
-                  <div className="space-y-0.5">
-                    <p className="font-semibold text-[#53565A]">
-                      {inv.coupleDisplayName} • {meta.icon} {meta.label}
-                    </p>
-                    {inv.responseNotes && (
-                      <p className="text-[#53565A]/80 italic">
-                        &ldquo;{inv.responseNotes}&rdquo;
-                      </p>
-                    )}
-                    <p className="text-[11px] text-[#53565A]/60">
-                      Responded{' '}
-                      {inv.respondedAt
-                        ? new Date(inv.respondedAt).toLocaleString()
-                        : ''}
-                    </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <EntityTagButton
+                      variant="red"
+                      size="sm"
+                      showChevron
+                      target={{
+                        kind: 'profile',
+                        profileId: inv.profileId,
+                        displayName: inv.coupleDisplayName,
+                      }}
+                    >
+                      {inv.coupleDisplayName}
+                    </EntityTagButton>
+                    <span className="text-[11px] text-[#53565A]/80">
+                      {meta.icon} {meta.label}
+                    </span>
                   </div>
-                  <Badge variant={inv.status === 'accepted' ? 'emerald' : 'crimson'}>
+                  <EntityTagButton
+                    variant={inv.status === 'accepted' ? 'emerald' : 'crimson'}
+                    target={{
+                      kind: 'info',
+                      category: 'board discernment response',
+                      title: `${inv.status === 'accepted' ? '🕊️ Accepted' : 'Declined'} — ${meta.label}`,
+                      subtitle: inv.coupleDisplayName,
+                      summary:
+                        inv.responseNotes ||
+                        `Responded ${inv.respondedAt ? new Date(inv.respondedAt).toLocaleString() : ''}.`,
+                    }}
+                  >
                     {inv.status === 'accepted' ? '🕊️ Accepted' : 'Declined'}
-                  </Badge>
+                  </EntityTagButton>
                 </div>
               );
             })}

@@ -8,7 +8,6 @@ import {
   endOfMonth,
   endOfWeek,
   format,
-  isSameDay,
   isSameMonth,
   parseISO,
   startOfDay,
@@ -47,7 +46,6 @@ import {
 } from 'lucide-react';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -58,6 +56,7 @@ import {
   Select,
   Textarea,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PermissionGate, ReadOnlyBadge } from '@/components/auth/PermissionGate';
@@ -128,6 +127,7 @@ export default function SchedulerPage() {
   const addEventRoleAssignment = useCommunioStore((s) => s.addEventRoleAssignment);
   const weekends = useCommunioStore((s) => s.weekends);
 
+  const [nowMs] = useState(() => Date.now());
   const [viewMode, setViewMode] = useState<ViewMode>('roadmap');
   const [filterChip, setFilterChip] = useState<FilterChip>('all');
   const [roadmapYear, setRoadmapYear] = useState<number>(() => new Date().getFullYear());
@@ -244,7 +244,7 @@ export default function SchedulerPage() {
     ? events.some((e) => e.id === selectedEvent.id)
     : false;
   const isSelectedEventPast = selectedEvent
-    ? parseISO(selectedEvent.endDatetime || selectedEvent.startDatetime).getTime() < Date.now()
+    ? parseISO(selectedEvent.endDatetime || selectedEvent.startDatetime).getTime() < nowMs
     : false;
 
   const startEditingEvent = (ev: CommunityEvent) => {
@@ -516,7 +516,23 @@ export default function SchedulerPage() {
                     <CardTitle>{q.label}</CardTitle>
                     <CardDescription>{q.highlight}</CardDescription>
                   </div>
-                  <Badge variant="slate">{q.items.length} Events</Badge>
+                  <EntityTagButton
+                    variant="slate"
+                    showChevron
+                    target={{
+                      kind: 'info',
+                      category: 'pastoral quarter',
+                      title: `${q.label} (${roadmapYear})`,
+                      subtitle: q.highlight,
+                      summary: `${q.items.length} scheduled WWME Diocese of Parañaque events in this quarter.`,
+                      facts: q.items.slice(0, 6).map((item) => ({
+                        label: format(parseISO(item.startDatetime), 'MMM dd'),
+                        value: item.title,
+                      })),
+                    }}
+                  >
+                    {q.items.length} Events
+                  </EntityTagButton>
                 </CardHeader>
                 <CardContent className="space-y-2.5">
                   {q.items.length === 0 ? (
@@ -536,11 +552,25 @@ export default function SchedulerPage() {
                         : ev.isSundaySalubong
                         ? '3:30 PM 💒 Grand Salubong'
                         : meta.shortLabel;
+                      const tagVariant = ev.isPreSalubongEnrichment
+                        ? 'teal'
+                        : ev.isSundaySalubong || ev.eventType === 'original_weekend'
+                        ? 'red'
+                        : ev.eventType === 'enrichment_session'
+                        ? 'emerald'
+                        : 'slate';
                       return (
-                        <button
+                        <div
                           key={ev.id}
-                          type="button"
+                          role="button"
+                          tabIndex={0}
                           onClick={() => openEventCard(ev)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              openEventCard(ev);
+                            }
+                          }}
                           className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-3 text-left transition-all hover:border-[#CB333B]/30 hover:bg-white hover:shadow-xs"
                         >
                           <div
@@ -556,16 +586,30 @@ export default function SchedulerPage() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white"
-                                style={{ backgroundColor: chipColor }}
+                              <EntityTagButton
+                                variant={tagVariant}
+                                target={
+                                  ev.linkedWeekendId
+                                    ? { kind: 'weekend', weekendId: ev.linkedWeekendId }
+                                    : { kind: 'event', event: ev }
+                                }
                               >
                                 {chipLabel}
-                              </span>
+                              </EntityTagButton>
                               {ev.recurrence !== 'none' && (
-                                <Badge variant="slate" className="text-[10px]">
-                                  <Repeat className="h-2.5 w-2.5" /> {ev.recurrence}
-                                </Badge>
+                                <EntityTagButton
+                                  variant="slate"
+                                  icon={<Repeat className="h-2.5 w-2.5" />}
+                                  target={{
+                                    kind: 'info',
+                                    category: 'event recurrence',
+                                    title: ev.title,
+                                    subtitle: `Repeats ${ev.recurrence}`,
+                                    summary: `${ev.venueName} • ${AUDIENCE_LABELS[ev.targetAudience]}`,
+                                  }}
+                                >
+                                  {ev.recurrence}
+                                </EntityTagButton>
                               )}
                             </div>
                             <p className="mt-1 text-sm font-semibold text-[#53565A] truncate">
@@ -573,7 +617,7 @@ export default function SchedulerPage() {
                             </p>
                             <p className="text-xs text-[#53565A]/75 truncate">{ev.venueName}</p>
                           </div>
-                        </button>
+                        </div>
                       );
                     })
                   )}
@@ -732,17 +776,37 @@ export default function SchedulerPage() {
                         </div>
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span
-                              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-white"
-                              style={{ backgroundColor: meta.color }}
+                            <EntityTagButton
+                              variant={
+                                ev.isPreSalubongEnrichment
+                                  ? 'teal'
+                                  : ev.isSundaySalubong || ev.eventType === 'original_weekend'
+                                  ? 'red'
+                                  : 'slate'
+                              }
+                              icon={<EventTypeIcon type={ev.eventType} className="h-3 w-3" />}
+                              target={
+                                ev.linkedWeekendId
+                                  ? { kind: 'weekend', weekendId: ev.linkedWeekendId }
+                                  : { kind: 'event', event: ev }
+                              }
                             >
-                              <EventTypeIcon type={ev.eventType} className="h-3 w-3" />
                               {meta.label}
-                            </span>
+                            </EntityTagButton>
                             {ev.topicOrModuleTitle && (
-                              <Badge variant="teal" className="text-[10px]">
-                                Enrichment Module Ready
-                              </Badge>
+                              <EntityTagButton
+                                variant="teal"
+                                target={{
+                                  kind: 'info',
+                                  category: 'enrichment module',
+                                  title: ev.topicOrModuleTitle,
+                                  subtitle: ev.speakerOrFacilitator || ev.venueName,
+                                  summary:
+                                    ev.description || 'Enrichment module prepared for this event.',
+                                }}
+                              >
+                                Enrichment Ready
+                              </EntityTagButton>
                             )}
                           </div>
                           <p className="font-heading text-sm font-semibold text-[#53565A]">{ev.title}</p>
@@ -756,18 +820,21 @@ export default function SchedulerPage() {
                                 <Clock className="h-3 w-3" />
                                 {ev.isAllDay ? 'All-Day / Multi-Day' : format(parseISO(ev.startDatetime), 'h:mm a')}
                               </span>
-                              {parseISO(ev.endDatetime || ev.startDatetime).getTime() >= Date.now() ? (
+                              {parseISO(ev.endDatetime || ev.startDatetime).getTime() >= nowMs ? (
                                 <span className="inline-flex items-center gap-1">
                                   <UserCheck className="h-3 w-3 text-[#00A3AD]" />
                                   {evRsvps.length} RSVP Confirmed
                                 </span>
                               ) : (
-                                <Badge variant="slate" className="text-[10px]">
+                                <EntityTagButton
+                                  variant="slate"
+                                  target={{ kind: 'event', event: ev }}
+                                >
                                   Past Event
-                                </Badge>
+                                </EntityTagButton>
                               )}
                             </div>
-                            {parseISO(ev.endDatetime || ev.startDatetime).getTime() >= Date.now() && (
+                            {parseISO(ev.endDatetime || ev.startDatetime).getTime() >= nowMs && (
                               <AddToCalendarButton
                                 variant="compact"
                                 event={{
@@ -817,15 +884,43 @@ export default function SchedulerPage() {
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-gray-100 bg-white px-4 py-4 sm:px-6 sm:py-5">
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-white"
-                    style={{ backgroundColor: EVENT_TAXONOMY[selectedEvent.eventType].color }}
+                  <EntityTagButton
+                    variant={
+                      selectedEvent.eventType === 'original_weekend'
+                        ? 'red'
+                        : selectedEvent.eventType === 'enrichment_session'
+                        ? 'teal'
+                        : 'slate'
+                    }
+                    size="sm"
+                    icon={<EventTypeIcon type={selectedEvent.eventType} className="h-3.5 w-3.5" />}
+                    target={
+                      selectedEvent.linkedWeekendId
+                        ? { kind: 'weekend', weekendId: selectedEvent.linkedWeekendId }
+                        : {
+                            kind: 'info',
+                            category: 'event category',
+                            title: EVENT_TAXONOMY[selectedEvent.eventType].label,
+                            subtitle: selectedEvent.title,
+                            summary: selectedEvent.description || `${selectedEvent.venueName} • ${AUDIENCE_LABELS[selectedEvent.targetAudience]}`,
+                          }
+                    }
                   >
-                    <EventTypeIcon type={selectedEvent.eventType} className="h-3.5 w-3.5" />
                     {EVENT_TAXONOMY[selectedEvent.eventType].label}
-                  </span>
+                  </EntityTagButton>
                   {isSelectedEventPast && (
-                    <Badge variant="slate">Past Event • Info Only</Badge>
+                    <EntityTagButton
+                      variant="slate"
+                      target={{
+                        kind: 'info',
+                        category: 'archived event',
+                        title: selectedEvent.title,
+                        subtitle: `${selectedEvent.venueName} • ${format(parseISO(selectedEvent.startDatetime), 'MMM d, yyyy')}`,
+                        summary: 'This event has already concluded and is preserved as read-only archive.',
+                      }}
+                    >
+                      Past Event • Info Only
+                    </EntityTagButton>
                   )}
                 </div>
                 <h2 id="event-drawer-title" className="font-heading text-lg font-semibold text-[#53565A]">
@@ -1039,7 +1134,20 @@ export default function SchedulerPage() {
                     {!selectedEvent.isAllDay && (
                       <span>• {format(parseISO(selectedEvent.startDatetime), 'h:mm a')}</span>
                     )}
-                    {selectedEvent.isAllDay && <Badge variant="yellow">Multi-Day / All-Day</Badge>}
+                    {selectedEvent.isAllDay && (
+                      <EntityTagButton
+                        variant="yellow"
+                        target={{
+                          kind: 'info',
+                          category: 'schedule format',
+                          title: 'Multi-Day / All-Day Event',
+                          subtitle: selectedEvent.title,
+                          summary: `${selectedEvent.startDatetime.slice(0, 10)} to ${(selectedEvent.endDatetime || selectedEvent.startDatetime).slice(0, 10)}`,
+                        }}
+                      >
+                        Multi-Day / All-Day
+                      </EntityTagButton>
+                    )}
                   </div>
                   <div className="flex items-start gap-2">
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#CB333B]" />
@@ -1051,9 +1159,31 @@ export default function SchedulerPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <Badge variant="slate">{AUDIENCE_LABELS[selectedEvent.targetAudience]}</Badge>
+                    <EntityTagButton
+                      variant="slate"
+                      target={{
+                        kind: 'info',
+                        category: 'target audience',
+                        title: AUDIENCE_LABELS[selectedEvent.targetAudience],
+                        subtitle: selectedEvent.title,
+                        summary: `Designated audience scope for ${selectedEvent.title}.`,
+                      }}
+                    >
+                      {AUDIENCE_LABELS[selectedEvent.targetAudience]}
+                    </EntityTagButton>
                     {selectedEvent.recurrence !== 'none' && (
-                      <Badge variant="teal">Repeats {selectedEvent.recurrence}</Badge>
+                      <EntityTagButton
+                        variant="teal"
+                        target={{
+                          kind: 'info',
+                          category: 'recurrence cadence',
+                          title: `Repeats ${selectedEvent.recurrence}`,
+                          subtitle: selectedEvent.title,
+                          summary: 'Recurring pastoral gathering on the WWME DOP master calendar.',
+                        }}
+                      >
+                        Repeats {selectedEvent.recurrence}
+                      </EntityTagButton>
                     )}
                   </div>
 
@@ -1133,14 +1263,33 @@ export default function SchedulerPage() {
                       <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
                         Your RSVP ({activeProfile.coupleNickname})
                       </p>
-                      <Badge variant="teal">
+                      <EntityTagButton
+                        variant="teal"
+                        showChevron
+                        target={{
+                          kind: 'info',
+                          category: 'event rsvps',
+                          title: `${
+                            rsvps.filter(
+                              (r) => r.eventId === selectedEvent.id && r.status === 'attending'
+                            ).length
+                          } Attending`,
+                          subtitle: selectedEvent.title,
+                          facts: rsvps
+                            .filter((r) => r.eventId === selectedEvent.id)
+                            .map((r) => ({
+                              label: r.status,
+                              value: r.coupleOrPriestName,
+                            })),
+                        }}
+                      >
                         {
                           rsvps.filter(
                             (r) => r.eventId === selectedEvent.id && r.status === 'attending'
                           ).length
                         }{' '}
                         Attending
-                      </Badge>
+                      </EntityTagButton>
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       {(['attending', 'tentative', 'declined'] as const).map((st) => {
@@ -1200,7 +1349,16 @@ export default function SchedulerPage() {
                               <p className="font-semibold text-[#53565A]">{r.roleName}</p>
                               <p className="text-[#53565A]/75">{r.assignedName}</p>
                             </div>
-                            <Badge variant="emerald">{r.status}</Badge>
+                            <EntityTagButton
+                              variant="emerald"
+                              target={{
+                                kind: 'profile',
+                                displayName: r.assignedName,
+                                fallbackSubtitle: `${r.roleName} • ${r.status}`,
+                              }}
+                            >
+                              {r.status}
+                            </EntityTagButton>
                           </div>
                         ))}
                     </div>

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, Crown, ShieldCheck, X } from 'lucide-react';
 import { Button, Input, Select } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatCoupleName } from '@/lib/utils';
 import { ParishSelect } from '@/components/ui/ParishSelect';
@@ -118,10 +119,20 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
       {/* Branded Header */}
       <div className="border-b border-gray-100 bg-[#FAFAF8] px-6 py-5 pr-12">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3 py-0.5 text-xs font-semibold text-[#7A5800]">
-            <Crown className="h-3.5 w-3.5 text-[#CB333B]" />
+          <EntityTagButton
+            size="sm"
+            variant="gold"
+            icon={<Crown className="h-3.5 w-3.5 text-[#CB333B]" />}
+            target={{
+              kind: 'info',
+              category: 'zet onboarding',
+              title: 'Master ZET First-Time Setup',
+              subtitle: authEmail || 'Zone Ecclesial Team',
+              summary: 'Completing this profile activates full Zone Ecclesial Team stewardship and directory verification credentials.',
+            }}
+          >
             Master ZET First-Time Setup
-          </span>
+          </EntityTagButton>
           <span className="inline-flex items-center gap-1 text-xs text-[#00A3AD] font-medium">
             <ShieldCheck className="h-3.5 w-3.5" />
             {authEmail || 'Master ZET Account'}

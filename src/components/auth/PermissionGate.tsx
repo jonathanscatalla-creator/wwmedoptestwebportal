@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Eye, Lock } from 'lucide-react';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { usePermissions, type ModuleName } from '@/hooks/usePermissions';
 
 interface PermissionGateProps {
@@ -35,29 +36,45 @@ export function ReadOnlyBadge({ module }: { module: ModuleName }) {
 
   const owner = getPillarOwnerLabel(module);
   return (
-    <span
+    <EntityTagButton
+      variant="slate"
+      size="sm"
+      icon={<Eye className="h-3.5 w-3.5 text-[#53565A]/75" />}
       title={`Only the ZET or the ${owner} Coordinator can edit this section.`}
-      className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-[#F5F5F3] px-3 py-1 text-xs font-medium text-[#53565A]"
+      target={{
+        kind: 'info',
+        category: 'governance permissions',
+        title: 'View-Only Access',
+        subtitle: `Managed by ${owner}`,
+        summary: `Only the Zone Ecclesial Team (ZET) or the ${owner} Coordinator can edit records in this section.`,
+      }}
     >
-      <Eye className="h-3.5 w-3.5 text-[#53565A]/75" />
       View-Only Mode: Managed by {owner}
-    </span>
+    </EntityTagButton>
   );
 }
 
 /**
- * Disabled button fallback with explanatory tooltip for read-only board viewers.
+ * Interactive stewardship chip shown to read-only board viewers when editing is restricted.
  */
 export function LockedActionChip({ module, label }: { module: ModuleName; label: string }) {
   const { getPillarOwnerLabel } = usePermissions();
   const owner = getPillarOwnerLabel(module);
   return (
-    <span
+    <EntityTagButton
+      variant="slate"
+      size="sm"
+      icon={<Lock className="h-3.5 w-3.5" />}
       title={`Only the ZET or the ${owner} Coordinator can edit this section.`}
-      className="inline-flex min-h-[38px] cursor-not-allowed items-center gap-1.5 rounded-full border border-gray-200 bg-[#F5F5F3] px-3.5 py-1.5 text-xs font-medium text-[#53565A]/60"
+      target={{
+        kind: 'info',
+        category: 'locked action',
+        title: label,
+        subtitle: `Managed by ${owner}`,
+        summary: `Only the Zone Ecclesial Team (ZET) or the ${owner} Coordinator can perform "${label}".`,
+      }}
     >
-      <Lock className="h-3.5 w-3.5" />
       {label}
-    </span>
+    </EntityTagButton>
   );
 }

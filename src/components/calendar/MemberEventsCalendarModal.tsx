@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import type { WeekendBatch } from '@/types/communio';
 
@@ -103,6 +104,7 @@ export function MemberEventsCalendarModal({
     return new Date();
   }, [events, initialEventId]);
 
+  const [nowMs] = useState(() => Date.now());
   const [currentMonth, setCurrentMonth] = useState<Date>(startOfMonth(defaultDate));
   const [selectedEventId, setSelectedEventId] = useState<string | null>(
     initialEventId ?? events[0]?.id ?? null
@@ -399,9 +401,33 @@ export function MemberEventsCalendarModal({
             {selectedEvent ? (
               <div className="space-y-4">
                 <div>
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-white"
-                    style={{ backgroundColor: getChipStyle(selectedEvent).bg }}
+                  <EntityTagButton
+                    variant={
+                      selectedEvent.isPreSalubongEnrichment
+                        ? 'teal'
+                        : selectedEvent.isSundaySalubong || selectedEvent.kind === 'weekend'
+                        ? 'red'
+                        : 'slate'
+                    }
+                    showChevron
+                    target={
+                      selectedEvent.linkedWeekendId
+                        ? { kind: 'weekend', weekendId: selectedEvent.linkedWeekendId }
+                        : {
+                            kind: 'info',
+                            category: 'community event',
+                            title: selectedEvent.title,
+                            subtitle: `${selectedEvent.venueName} • ${selectedEvent.dateStr}`,
+                            summary: selectedEvent.subtitle || 'WWME Diocese of Parañaque event.',
+                            facts: [
+                              { label: 'Venue', value: selectedEvent.venueName },
+                              { label: 'Date', value: selectedEvent.dateStr },
+                              ...(selectedEvent.timeLabel
+                                ? [{ label: 'Time', value: selectedEvent.timeLabel }]
+                                : []),
+                            ],
+                          }
+                    }
                   >
                     {selectedEvent.isPreSalubongEnrichment
                       ? '1:30 PM 📖 Pre-Salubong Enrichment'
@@ -410,7 +436,7 @@ export function MemberEventsCalendarModal({
                       : selectedEvent.kind === 'weekend'
                       ? 'Original Marriage Encounter Weekend'
                       : 'WWME DOP Community Event'}
-                  </span>
+                  </EntityTagButton>
                   <h3 className="mt-2 font-heading text-base font-semibold text-[#53565A]">
                     {selectedEvent.title}
                   </h3>
@@ -446,7 +472,7 @@ export function MemberEventsCalendarModal({
 
                 {/* Quick Actions & RSVP — future events only (past events show info only) */}
                 {new Date(selectedEvent.endDatetime || selectedEvent.startDatetime).getTime() >=
-                Date.now() ? (
+                nowMs ? (
                   <>
                     <div className="flex flex-wrap items-center gap-2">
                       <AddToCalendarButton

@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { Bell, CheckCheck } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -12,6 +11,7 @@ import {
   CardTitle,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { BoardNotificationSettingsCard } from '@/components/zet/BoardNotificationSettingsCard';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -36,10 +36,20 @@ export default function BoardNotificationsPage() {
         <WwmeWatermark className="absolute -right-6 -top-8 h-48 w-48" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
-            <Badge variant="teal">
-              <Bell className="h-3.5 w-3.5" />
+            <EntityTagButton
+              variant="teal"
+              icon={<Bell className="h-3.5 w-3.5" />}
+              target={{
+                kind: 'info',
+                category: 'notification center',
+                title: 'ZET & Board Notification Center',
+                subtitle: `${roleNotifs.length} alerts for your role`,
+                summary:
+                  'Manages Email, In-App, WhatsApp, Messenger, and SMS alerts for Weekend registrations and Board governance updates.',
+              }}
+            >
               ZET &amp; Board Notification Center
-            </Badge>
+            </EntityTagButton>
             <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A]">
               Notification Channels &amp; Recent Alerts
             </h1>
@@ -91,7 +101,26 @@ export default function BoardNotificationsPage() {
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <p className="font-semibold text-[#53565A]">{n.title}</p>
-                      {unread && <Badge variant="amber">New</Badge>}
+                      {unread && (
+                        <EntityTagButton
+                          variant="amber"
+                          target={{
+                            kind: 'info',
+                            category: 'unread alert',
+                            title: n.title,
+                            subtitle: new Date(n.createdAt).toLocaleString(),
+                            summary: n.message,
+                            facts: [
+                              {
+                                label: 'Channels',
+                                value: n.channelsDispatched.join(', '),
+                              },
+                            ],
+                          }}
+                        >
+                          New
+                        </EntityTagButton>
+                      )}
                     </div>
                     <p className="text-[#53565A]/80">{n.message}</p>
                     <p className="text-[11px] text-[#53565A]/60">

@@ -1,9 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight,
   CalendarClock,
   CalendarDays,
   Check,
@@ -20,13 +18,13 @@ import {
   Timer,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   COUPLE_ASPECT_LABELS,
@@ -95,7 +93,6 @@ const EVENT_TYPE_BADGE: Record<
 export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team' }) {
   const weekends = useCommunioStore((s) => s.weekends);
   const communityEvents = useCommunioStore((s) => s.communityEvents);
-  const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const activeRole = useCommunioStore((s) => s.activeRole);
@@ -109,6 +106,7 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
     activeRole === 'zet_priest' ||
     activeRole === 'pillar_weekend';
 
+  const [nowMs] = useState(() => Date.now());
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarFocusEventId, setCalendarFocusEventId] = useState<string | null>(null);
   const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
@@ -323,9 +321,16 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
     <div className="space-y-4">
       {/* 1. Original Weekend Banner — opens full-featured pop-up without leaving current view */}
       {myOriginalWeekend && (
-        <button
-          type="button"
+        <div
+          role="button"
+          tabIndex={0}
           onClick={() => setDetailWeekendId(myOriginalWeekend.id)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setDetailWeekendId(myOriginalWeekend.id);
+            }
+          }}
           className="group relative block min-h-[124px] sm:h-32 w-full cursor-pointer text-left overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 shadow-sm transition-all hover:border-[#CB333B]/50 hover:shadow-md"
         >
           <img
@@ -337,12 +342,17 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
           <div className="relative flex min-h-[124px] sm:h-full flex-col items-start justify-end gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-5 text-white">
             <div className="min-w-0 w-full sm:w-auto space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#F0B323] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-900 shadow-xs">
-                  <Heart className="h-3 w-3 text-[#CB333B]" />
+                <EntityTagButton
+                  variant="gold"
+                  icon={<Heart className="h-3 w-3 text-[#CB333B]" />}
+                  showChevron
+                  className="bg-[#F0B323] text-slate-900 border-[#F0B323] hover:bg-[#D89E1A] hover:text-slate-950"
+                  target={{ kind: 'weekend', weekendId: myOriginalWeekend.id }}
+                >
                   {myProfile?.entityType === 'clergy_religious'
                     ? 'My Original Weekend'
                     : 'Our Original Weekend'}
-                </span>
+                </EntityTagButton>
                 <span className="hidden sm:inline text-[11px] font-medium text-white/85">
                   {myOriginalWeekend.venueName} • {myOriginalWeekend.startDate}
                 </span>
@@ -352,7 +362,7 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
               </h1>
             </div>
           </div>
-        </button>
+        </div>
       )}
 
       <WeekendDetailModal
@@ -392,10 +402,14 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
               </CardTitle>
               <div className="flex flex-wrap items-center gap-1.5">
                 {nextUpcoming && daysToNext !== null && (
-                  <Badge variant="yellow">
-                    <CalendarClock className="h-3.5 w-3.5 text-[#CB333B]" />
+                  <EntityTagButton
+                    variant="yellow"
+                    icon={<CalendarClock className="h-3.5 w-3.5 text-[#CB333B]" />}
+                    showChevron
+                    target={{ kind: 'weekend', weekendId: nextUpcoming.id }}
+                  >
                     {daysToNext}d to {formatWeekendName(nextUpcoming.startDate)}
-                  </Badge>
+                  </EntityTagButton>
                 )}
               </div>
             </div>
@@ -446,10 +460,28 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                         className="flex flex-wrap items-center gap-1.5 shrink-0"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <Badge variant={badgeMeta.variant} className="text-[10px]">
+                        <EntityTagButton
+                          variant={badgeMeta.variant}
+                          target={
+                            ev.linkedWeekendId
+                              ? { kind: 'weekend', weekendId: ev.linkedWeekendId }
+                              : {
+                                  kind: 'info',
+                                  category: 'community event',
+                                  title: ev.title,
+                                  subtitle: `${ev.venueName} • ${ev.dateStr}`,
+                                  summary: ev.subtitle || 'WWME Diocese of Parañaque community event.',
+                                  facts: [
+                                    { label: 'Venue', value: ev.venueName },
+                                    { label: 'Date', value: ev.dateStr },
+                                    ...(ev.timeLabel ? [{ label: 'Time', value: ev.timeLabel }] : []),
+                                  ],
+                                }
+                          }
+                        >
                           {badgeMeta.label}
-                        </Badge>
-                        {new Date(ev.endDatetime || ev.startDatetime).getTime() >= Date.now() ? (
+                        </EntityTagButton>
+                        {new Date(ev.endDatetime || ev.startDatetime).getTime() >= nowMs ? (
                           <>
                             {(ev.isPreSalubongEnrichment || ev.isSundaySalubong) && (
                               <button
@@ -476,9 +508,22 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                             )}
                           </>
                         ) : (
-                          <Badge variant="slate" className="text-[10px]">
+                          <EntityTagButton
+                            variant="slate"
+                            target={
+                              ev.linkedWeekendId
+                                ? { kind: 'weekend', weekendId: ev.linkedWeekendId }
+                                : {
+                                    kind: 'info',
+                                    category: 'past community event',
+                                    title: ev.title,
+                                    subtitle: `${ev.venueName} • ${ev.dateStr}`,
+                                    summary: ev.subtitle || 'Archived WWME DOP gathering.',
+                                  }
+                            }
+                          >
                             Past Event
-                          </Badge>
+                          </EntityTagButton>
                         )}
                       </div>
                     </div>
@@ -490,11 +535,6 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                         {ev.timeLabel ? ` • ${ev.timeLabel}` : ''}
                       </span>
                     </p>
-                    {ev.subtitle && (
-                      <p className="mt-0.5 line-clamp-1 text-[11px] text-[#53565A]/70">
-                        {ev.subtitle}
-                      </p>
-                    )}
                   </div>
                 );
               })
@@ -680,12 +720,36 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
               <div className="rounded-2xl border border-[#F0B323]/40 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3.5 sm:p-4 space-y-2.5 transition-all hover:border-[#CB333B]/50">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {dqSourceTab === 'ninety_day' ? (
-                    <Badge variant="red">Day {currentNinetyDay.day} of 90</Badge>
+                    <EntityTagButton
+                      variant="red"
+                      showChevron
+                      target={{
+                        kind: 'info',
+                        category: '90-day dialogue guarantee',
+                        title: `Day ${currentNinetyDay.day} of 90`,
+                        subtitle: 'WWME Philippines 90-Day Daily Dialogue',
+                        summary: currentNinetyDay.question,
+                        notes: NINETY_DAY_PRAYER_INTRO,
+                      }}
+                    >
+                      Day {currentNinetyDay.day} of 90
+                    </EntityTagButton>
                   ) : (
-                    <Badge variant={vocation === 'couple' ? 'red' : 'teal'}>
-                      <Sparkles className="h-3 w-3" />
+                    <EntityTagButton
+                      variant={vocation === 'couple' ? 'red' : 'teal'}
+                      icon={<Sparkles className="h-3 w-3" />}
+                      showChevron
+                      target={{
+                        kind: 'info',
+                        category: vocation === 'couple' ? 'couple dialogue aspect' : 'religious dialogue aspect',
+                        title: currentAspectLabel,
+                        subtitle: dialectCopy.dqHeading,
+                        summary: localizedRandomQuestion,
+                        notes: NINETY_DAY_PRAYER_INTRO,
+                      }}
+                    >
                       {currentAspectLabel}
-                    </Badge>
+                    </EntityTagButton>
                   )}
                 </div>
 

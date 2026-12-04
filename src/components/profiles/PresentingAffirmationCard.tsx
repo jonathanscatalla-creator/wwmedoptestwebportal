@@ -11,7 +11,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Badge, Card, CardContent } from '@/components/ui/primitives';
+import { Card, CardContent } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useCommunioStore } from '@/store/useCommunioStore';
@@ -34,7 +35,6 @@ export function PresentingAffirmationCard() {
   const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
 
   const [carouselIdx, setCarouselIdx] = useState(0);
-  const [expandedRecordId, setExpandedRecordId] = useState<string | null>(null);
   const [popupOpen, setPopupOpen] = useState(false);
   const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
 
@@ -162,30 +162,48 @@ export function PresentingAffirmationCard() {
         {/* Hero Header */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F0B323]/25 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#7A5800]">
-              <Sparkles className="h-3.5 w-3.5 text-[#CB333B]" />
+            <EntityTagButton
+              variant="gold"
+              icon={<Sparkles className="h-3.5 w-3.5 text-[#CB333B]" />}
+              target={{
+                kind: 'info',
+                category: 'sacramental witness',
+                title: displayName,
+                subtitle: `${witnessStats.weekendCount} Weekends Presented`,
+                summary: `Dearest ${displayName}, your love has blessed ${witnessStats.weekendCount} Weekends, inspiring ${witnessStats.companionedCouples} couples and ${witnessStats.companionedPriests} priests.`,
+              }}
+            >
               Sacramental Witness &amp; Presentations
-            </div>
+            </EntityTagButton>
             <h2 className="font-heading text-lg sm:text-xl font-semibold text-[#53565A]">
               {displayName}
             </h2>
             <div className="flex flex-wrap items-center gap-1.5">
               {qualifiedSets.length > 0 && (
-                <Badge variant="gold">
-                  <Award className="h-3.5 w-3.5" />
+                <EntityTagButton
+                  variant="gold"
+                  icon={<Award className="h-3.5 w-3.5" />}
+                  showChevron
+                  target={{ kind: 'dossier', profileId: myProfile?.id, displayName }}
+                >
                   {qualifiedSets.join(', ')} Presenters
-                </Badge>
+                </EntityTagButton>
               )}
               {activeLeadershipChips.slice(0, 2).map((chip) => (
-                <Badge key={chip} variant="teal">
+                <EntityTagButton
+                  key={chip}
+                  variant="teal"
+                  showChevron
+                  target={{ kind: 'dossier', profileId: myProfile?.id, displayName }}
+                >
                   {chip}
-                </Badge>
+                </EntityTagButton>
               ))}
             </div>
           </div>
 
           {/* Cumulative Witness Counter */}
-          <Card className="rounded-2xl border border-[#F0B323]/50 bg-white/90 px-4 py-3 text-xs text-[#53565A] shadow-2xs max-w-md">
+          <div className="rounded-2xl border border-[#F0B323]/50 bg-white/90 px-4 py-3 text-xs text-[#53565A] shadow-2xs max-w-md">
             <p className="flex items-start gap-2 leading-relaxed">
               <Heart className="mt-0.5 h-4 w-4 shrink-0 text-[#CB333B]" />
               <span>
@@ -197,28 +215,27 @@ export function PresentingAffirmationCard() {
                 <strong className="text-[#7A5800]">{witnessStats.companionedPriests} priests</strong>!
               </span>
             </p>
-          </Card>
+          </div>
         </div>
 
-        {/* Rookie Presentation Milestone Badges — Live Clickable Weekends */}
+        {/* Rookie Presentation Milestone Tags — Live Clickable Weekends */}
         <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/70">
             Rookie &amp; Presentation Milestones
           </p>
           <div className="flex flex-wrap gap-2">
             {myRecords.map((rec) => (
-              <button
+              <EntityTagButton
                 key={rec.id}
-                type="button"
-                onClick={() => setDetailWeekendId(rec.weekendId)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#F0B323]/60 bg-white px-3 py-1.5 text-xs font-semibold text-[#53565A] transition-all text-left hover:border-[#CB333B]/60 hover:bg-[#CB333B]/5 hover:text-[#CB333B]"
+                variant="gold"
+                size="sm"
+                icon={<Calendar className="h-3.5 w-3.5 text-[#00A3AD]" />}
+                showChevron
+                target={{ kind: 'weekend', weekendId: rec.weekendId }}
               >
-                <Calendar className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
-                <span>
-                  {rec.presentationOrder === 1 ? '🎖️ Rookie Weekend:' : '🌟 Full Presenting Team:'}{' '}
-                  {rec.weekendLabel} – {SET_LABEL[rec.talkSet]} ({rec.venueName})
-                </span>
-              </button>
+                {rec.presentationOrder === 1 ? '🎖️ Rookie Weekend:' : '🌟 Full Presenting Team:'}{' '}
+                {rec.weekendLabel} – {SET_LABEL[rec.talkSet]} ({rec.venueName})
+              </EntityTagButton>
             ))}
           </div>
         </div>
@@ -336,7 +353,13 @@ export function PresentingAffirmationCard() {
                         {rec.presentationOrder === 1 ? '🎖️ Rookie Weekend:' : '🌟 Full Presenting Team:'}{' '}
                         {rec.weekendLabel} – {SET_LABEL[rec.talkSet]}
                       </span>
-                      <Badge variant="emerald">{rec.presentedAt}</Badge>
+                      <EntityTagButton
+                        variant="emerald"
+                        showChevron
+                        target={{ kind: 'weekend', weekendId: rec.weekendId }}
+                      >
+                        {rec.presentedAt}
+                      </EntityTagButton>
                     </div>
                     <p className="text-xs text-[#53565A]/80">
                       Venue: {rec.venueName} • Evaluator: {rec.observingAdminCouple} • Workshopper: {rec.workshopperCouple}

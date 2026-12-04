@@ -17,11 +17,12 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { Badge, Button } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { ProfilePhotoControl } from '@/components/photos/ProfilePhotoControl';
-import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { useTagPopupStore } from '@/store/useTagPopupStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
 import {
@@ -58,12 +59,9 @@ export function RosterProfileDetailModal({
   const weekends = useCommunioStore((s) => s.weekends);
   const loveCircles = useCommunioStore((s) => s.loveCircles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
-  const [nestedWeekendId, setNestedWeekendId] = useState<string | null>(null);
+  const openTagPopup = useTagPopupStore((s) => s.openTagPopup);
 
   if (!open || !profile) return null;
-
-  const canEditWeekends =
-    isZET || role === 'pillar_weekend' || role === 'pillar_teams';
 
   const originalWeekendMatch = profile.weekendDate
     ? weekends.find(
@@ -122,39 +120,75 @@ export function RosterProfileDetailModal({
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-white/95 backdrop-blur px-5 py-4">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="emerald">Verified</Badge>
-              <Badge variant="slate">
+              <EntityTagButton
+                variant="emerald"
+                target={{
+                  kind: 'info',
+                  category: 'directory verification',
+                  title: 'Verified Community Member',
+                  subtitle: canonicalName,
+                  summary:
+                    'Approved and active in the Diocese of Parañaque WWME Community Roster.',
+                }}
+              >
+                Verified
+              </EntityTagButton>
+              <EntityTagButton
+                variant="slate"
+                target={{
+                  kind: 'info',
+                  category: 'vocation',
+                  title: isCouple ? 'Married Couple' : 'Priest / Consecrated Religious',
+                  subtitle: canonicalName,
+                }}
+              >
                 {isCouple ? 'Married Couple' : 'Priest / Religious'}
-              </Badge>
+              </EntityTagButton>
               {profile.maritalStatus === 'widowed' && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#D8B4FE] bg-[#F3E8FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B21A8]">
+                <EntityTagButton
+                  variant="purple"
+                  target={{
+                    kind: 'info',
+                    category: 'memorial continuity',
+                    title: 'Solo Encountered / In Memoriam',
+                    subtitle: canonicalName,
+                    summary:
+                      'Honoring the sacramental bond in loving memory and community fellowship.',
+                  }}
+                >
                   🕊️ Solo / In Memoriam
-                </span>
+                </EntityTagButton>
               )}
             </div>
             <h2 className="font-heading text-lg font-semibold text-[#53565A] sm:text-xl">
               {canonicalName}
             </h2>
-            <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#00A3AD] font-medium">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#00A3AD] font-medium">
               <span>{MEMBER_STATUS_LABELS[profile.memberStatus]}</span>
-              {profile.weekendDate && (
+              {(profile.weekendDate || profile.batchNumber) && (
                 <>
                   <span>•</span>
-                  {originalWeekendMatch ? (
-                    <button
-                      type="button"
-                      onClick={() => setNestedWeekendId(originalWeekendMatch.id)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#00A3AD]/35 bg-[#00A3AD]/8 px-2.5 py-0.5 text-[11px] font-semibold text-[#006b73] transition-colors hover:border-[#CB333B]/50 hover:bg-[#CB333B]/10 hover:text-[#CB333B]"
-                    >
-                      <Calendar className="h-3 w-3 shrink-0" />
-                      {formatWeekendName(profile.weekendDate)}
-                    </button>
-                  ) : (
-                    <span>Original Weekend: {formatWeekendName(profile.weekendDate)}</span>
-                  )}
+                  <EntityTagButton
+                    variant="teal"
+                    showChevron
+                    icon={<Calendar className="h-3 w-3 shrink-0" />}
+                    target={{
+                      kind: 'weekend',
+                      weekendId: originalWeekendMatch?.id,
+                      weekendDate: profile.weekendDate,
+                      batchNumber: profile.batchNumber,
+                      label: profile.weekendDate
+                        ? formatWeekendName(profile.weekendDate)
+                        : `Batch ${profile.batchNumber}`,
+                    }}
+                  >
+                    {profile.weekendDate
+                      ? formatWeekendName(profile.weekendDate)
+                      : `Batch ${profile.batchNumber}`}
+                  </EntityTagButton>
                 </>
               )}
-            </p>
+            </div>
           </div>
           <button
             type="button"
@@ -394,7 +428,14 @@ export function RosterProfileDetailModal({
                 <Sparkles className="h-4 w-4 text-[#F0B323] shrink-0 mt-0.5" />
                 <div>
                   <p className="text-[11px] text-[#53565A]/65">Love Circle</p>
-                  <p className="font-semibold">{loveCircle.name}</p>
+                  <EntityTagButton
+                    variant="red"
+                    showChevron
+                    className="mt-0.5"
+                    target={{ kind: 'love_circle', loveCircleId: loveCircle.id, name: loveCircle.name }}
+                  >
+                    {loveCircle.name}
+                  </EntityTagButton>
                 </div>
               </div>
             )}
@@ -407,11 +448,23 @@ export function RosterProfileDetailModal({
                 WWME Formation &amp; Presenting Team Journey
               </p>
               {(profile.deeperWeekendDate || profile.deeperWeekendBatchLabel) && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
-                  🌟 <strong>National Deeper Weekend:</strong>{' '}
-                  {profile.deeperWeekendBatchLabel || 'Completed'}
-                  {profile.deeperWeekendDate ? ` (${profile.deeperWeekendDate})` : ''}
-                  {profile.deeperVenue ? ` • ${profile.deeperVenue}` : ''}
+                <div className="flex flex-wrap items-center gap-2">
+                  <EntityTagButton
+                    variant="gold"
+                    size="sm"
+                    showChevron
+                    target={{
+                      kind: 'deeper',
+                      batchLabel: profile.deeperWeekendBatchLabel || 'National Deeper Weekend',
+                      date: profile.deeperWeekendDate,
+                      venue: profile.deeperVenue,
+                      presenterName: profile.deeperPresentingCouple,
+                      participantName: canonicalName,
+                    }}
+                  >
+                    🌟 {profile.deeperWeekendBatchLabel || 'National Deeper Weekend'}
+                    {profile.deeperWeekendDate ? ` (${profile.deeperWeekendDate})` : ''}
+                  </EntityTagButton>
                 </div>
               )}
               {presentedWeekends.length > 0 && (
@@ -424,15 +477,15 @@ export function RosterProfileDetailModal({
                       const wk = weekends.find((w) => w.id === t.weekendId);
                       const wkLabel = wk ? formatWeekendName(wk.startDate) : t.weekendId;
                       return (
-                        <button
+                        <EntityTagButton
                           key={t.id}
-                          type="button"
-                          onClick={() => setNestedWeekendId(t.weekendId)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#00A3AD]/35 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#006b73] transition-colors hover:border-[#CB333B]/50 hover:bg-[#CB333B]/10 hover:text-[#CB333B]"
+                          variant="teal"
+                          showChevron
+                          icon={<Calendar className="h-3 w-3 shrink-0" />}
+                          target={{ kind: 'weekend', weekendId: t.weekendId, label: wkLabel }}
                         >
-                          <Calendar className="h-3 w-3 shrink-0" />
                           {wkLabel} • {formatTeamRole(t.roleType)}
-                        </button>
+                        </EntityTagButton>
                       );
                     })}
                   </div>
@@ -455,18 +508,24 @@ export function RosterProfileDetailModal({
                     m.endDate ? m.endDate.slice(0, 4) : 'Now'
                   }`;
                   return (
-                    <span
+                    <EntityTagButton
                       key={m.id}
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${meta.badgeBg} ${meta.badgeText}`}
+                      variant={active ? 'red' : 'slate'}
+                      showChevron
+                      onClick={() => openTagPopup({ kind: 'dossier', profileId: profile.id, mandateId: m.id })}
                     >
                       {meta.icon} {active ? 'Active' : 'Past'} {meta.shortLabel} ({yr})
-                    </span>
+                    </EntityTagButton>
                   );
                 })}
                 {mandates.some((m) => m.isPioneer) && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-2.5 py-1 text-[11px] font-bold text-amber-950">
+                  <EntityTagButton
+                    variant="gold"
+                    showChevron
+                    target={{ kind: 'dossier', profileId: profile.id }}
+                  >
                     🌟 Pioneer
-                  </span>
+                  </EntityTagButton>
                 )}
               </div>
             </div>
@@ -571,12 +630,6 @@ export function RosterProfileDetailModal({
         </div>
       </div>
     </div>
-
-    <WeekendDetailModal
-      weekendId={nestedWeekendId}
-      canEdit={canEditWeekends}
-      onClose={() => setNestedWeekendId(null)}
-    />
     </>
   );
 }

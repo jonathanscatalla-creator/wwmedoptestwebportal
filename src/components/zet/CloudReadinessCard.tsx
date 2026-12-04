@@ -9,7 +9,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -17,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { usePermissions } from '@/hooks/usePermissions';
 
 interface HealthStatusPayload {
@@ -95,7 +95,18 @@ export function CloudReadinessCard() {
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
               Security &amp; Roster Gate
             </span>
-            <Badge variant="emerald">Active</Badge>
+            <EntityTagButton
+              variant="emerald"
+              target={{
+                kind: 'info',
+                category: 'security gate',
+                title: 'Security & Roster Gate Active',
+                summary:
+                  'Passwords are encrypted, ZET Coordinator Couple & ZET Priest accounts stay protected, and unlisted visitors cannot enter.',
+              }}
+            >
+              Active
+            </EntityTagButton>
           </div>
           <p className="text-[11px] leading-relaxed text-emerald-900">
             Passwords are encrypted, your ZET accounts (ZET Coordinator Couple &amp; ZET Priest) stay protected, and unlisted or unapproved visitors cannot enter.
@@ -119,9 +130,19 @@ export function CloudReadinessCard() {
               />
               Shared Cloud Sync
             </span>
-            <Badge variant={cloudConnected ? 'emerald' : 'amber'}>
+            <EntityTagButton
+              variant={cloudConnected ? 'emerald' : 'amber'}
+              target={{
+                kind: 'info',
+                category: 'cloud sync status',
+                title: cloudConnected ? 'Shared Cloud Sync Connected' : 'Cloud Sync Setup Guide',
+                summary: cloudConnected
+                  ? 'Portal state is syncing across all ZET, Pillar, and member devices.'
+                  : 'Connect Supabase or Upstash Storage in Vercel and redeploy once to enable cross-device real-time sync.',
+              }}
+            >
               {cloudConnected ? 'Connected' : '1-Click Setup'}
-            </Badge>
+            </EntityTagButton>
           </div>
 
           {cloudConnected ? (
@@ -160,9 +181,19 @@ export function CloudReadinessCard() {
               />
               In-App &amp; Email Alerts
             </span>
-            <Badge variant={emailConnected ? 'emerald' : 'teal'}>
+            <EntityTagButton
+              variant={emailConnected ? 'emerald' : 'teal'}
+              target={{
+                kind: 'info',
+                category: 'notification transport',
+                title: emailConnected ? 'In-App & Email Alerts Active' : 'In-App Notifications Ready',
+                summary: emailConnected
+                  ? 'Both in-app notification bells and Resend email delivery are active.'
+                  : 'In-app notification bells are active now. Optionally configure Resend for automated inbox emails.',
+              }}
+            >
               {emailConnected ? 'All Active' : 'In-App Ready'}
-            </Badge>
+            </EntityTagButton>
           </div>
           <p className="text-[11px] leading-relaxed opacity-90">
             {emailConnected

@@ -15,7 +15,6 @@ import {
   Video,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -24,6 +23,7 @@ import {
   CardTitle,
   Select,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { getDefaultRouteForRole } from '@/lib/rbac';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
@@ -109,14 +109,35 @@ export default function WeekendSchedulerPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CB333B]/10 px-3 py-1 text-[11px] font-bold text-[#CB333B]">
-                {isZet ? <Crown className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
+              <EntityTagButton
+                variant="red"
+                size="sm"
+                icon={isZet ? <Crown className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
+                target={{
+                  kind: 'info',
+                  title: isZet ? 'ZET Super Admin' : 'Pillar 1: The Weekend Super Admin',
+                  category: 'Scheduling Governance',
+                  accentStrip: 'red',
+                  summary:
+                    'ZET and Pillar 1 hold Super Admin authority to schedule WWME DOP Weekends, configure Conducted Modes, and provision run-sheets.',
+                }}
+              >
                 {isZet ? 'ZET Super Admin' : 'Pillar 1: The Weekend Super Admin'}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-950">
-                <Lock className="h-3 w-3" />
+              </EntityTagButton>
+              <EntityTagButton
+                variant="amber"
+                icon={<Lock className="h-3 w-3" />}
+                target={{
+                  kind: 'info',
+                  title: 'Canonical Mode Authority',
+                  category: 'Admin Report Synchronization',
+                  accentStrip: 'yellow',
+                  summary:
+                    'Once a Conducted Mode is assigned here, it automatically configures the run-sheet, closing program, and Admin Report builder.',
+                }}
+              >
                 Canonical Mode Authority
-              </span>
+              </EntityTagButton>
             </div>
             <h1 className="font-heading text-xl sm:text-2xl font-bold text-[#53565A] flex items-center gap-2">
               <CalendarClock className="h-6 w-6 text-[#CB333B]" />
@@ -234,22 +255,61 @@ export default function WeekendSchedulerPage() {
                       <span className="font-heading text-base font-semibold text-[#53565A]">
                         {formatWeekendName(w.startDate)}
                       </span>
-                      <span className="text-xs text-[#53565A]/70">
-                        ({formatWeekendTitleName(w.startDate)} Weekend)
-                      </span>
-                      <span
-                        className={cn(
-                          'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
-                          meta.badgeClasses
-                        )}
+                      <EntityTagButton
+                        variant={meta.isVirtual ? 'teal' : 'red'}
+                        target={{
+                          kind: 'info',
+                          title: meta.label,
+                          category: `${formatWeekendTitleName(w.startDate)} Weekend Mode`,
+                          accentStrip: 'red',
+                          summary: meta.shortDescription,
+                          facts: [
+                            { label: 'Schedule', value: meta.scheduleSummary },
+                            { label: 'Venue', value: meta.isVirtual ? 'Virtual Video Conference' : w.venueName },
+                          ],
+                          tags: [
+                            {
+                              label: `Open ${formatWeekendName(w.startDate)} Details`,
+                              variant: 'teal',
+                              target: {
+                                kind: 'weekend',
+                                weekendId: w.id,
+                                weekendDate: w.startDate,
+                                batchNumber: w.batchNumber,
+                              },
+                            },
+                          ],
+                        }}
                       >
                         {meta.badgeLabel}
-                      </span>
+                      </EntityTagButton>
                       {isReportStarted && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-950">
-                          <Lock className="h-3 w-3" />
-                          Mode Locked in Admin Report
-                        </span>
+                        <EntityTagButton
+                          variant="amber"
+                          icon={<Lock className="h-3 w-3" />}
+                          target={{
+                            kind: 'info',
+                            title: 'Mode Locked in Admin Report',
+                            category: `${formatWeekendName(w.startDate)} Admin Report`,
+                            accentStrip: 'yellow',
+                            summary:
+                              'An Admin Report has already been started for this Weekend, locking its canonical Conducted Mode.',
+                            tags: [
+                              {
+                                label: `View ${formatWeekendName(w.startDate)}`,
+                                variant: 'teal',
+                                target: {
+                                  kind: 'weekend',
+                                  weekendId: w.id,
+                                  weekendDate: w.startDate,
+                                  batchNumber: w.batchNumber,
+                                },
+                              },
+                            ],
+                          }}
+                        >
+                          Mode Locked
+                        </EntityTagButton>
                       )}
                     </div>
 

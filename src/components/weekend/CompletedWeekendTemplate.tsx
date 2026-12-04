@@ -22,7 +22,6 @@ import {
   Users,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -33,6 +32,7 @@ import {
   Select,
   Textarea,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { SEED_WEEKEND_TEAMS, SEED_WEEKENDS } from '@/lib/seed-data';
@@ -328,7 +328,18 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
             <ArrowLeft className="h-3.5 w-3.5" />
             Member Portal
           </Link>
-          <Badge variant="teal">Completed Weekend Template</Badge>
+          <EntityTagButton
+            variant="teal"
+            size="sm"
+            target={{
+              kind: 'weekend',
+              weekendId: weekend.id,
+              weekendDate: weekend.startDate,
+              batchNumber: weekend.batchNumber,
+            }}
+          >
+            Completed Weekend
+          </EntityTagButton>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -377,10 +388,19 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
           {/* Top-Right Anniversary Pill */}
           <div className="absolute right-4 top-4 flex flex-wrap items-center gap-2">
             {yearsSince > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0B323] px-3.5 py-1 text-xs font-bold text-slate-900 shadow-md">
-                <Sparkles className="h-3.5 w-3.5 text-[#CB333B]" />
+              <EntityTagButton
+                variant="gold"
+                size="sm"
+                icon={<Sparkles className="h-3.5 w-3.5 text-[#CB333B]" />}
+                target={{
+                  kind: 'weekend',
+                  weekendId: weekend.id,
+                  weekendDate: weekend.startDate,
+                  batchNumber: weekend.batchNumber,
+                }}
+              >
                 {yearsSince} {yearsSince === 1 ? 'Year' : 'Years'} of Living in Love
-              </span>
+              </EntityTagButton>
             )}
           </div>
 
@@ -389,15 +409,31 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00A3AD] px-3 py-0.5 text-xs font-semibold text-white">
-                    <Camera className="h-3.5 w-3.5" />
-                    {formatWeekendName(weekend.startDate)} • Completed Weekend
-                  </span>
+                  <EntityTagButton
+                    variant="teal"
+                    size="sm"
+                    icon={<Camera className="h-3.5 w-3.5" />}
+                    target={{
+                      kind: 'weekend',
+                      weekendId: weekend.id,
+                      weekendDate: weekend.startDate,
+                      batchNumber: weekend.batchNumber,
+                    }}
+                  >
+                    {formatWeekendName(weekend.startDate)} • Completed
+                  </EntityTagButton>
                   {weekend.id === 'wknd-mar-19' && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#CB333B] px-3 py-0.5 text-xs font-semibold text-white">
-                      <Crown className="h-3 w-3 text-[#F0B323]" />
+                    <EntityTagButton
+                      variant="royal"
+                      size="sm"
+                      icon={<Crown className="h-3 w-3 text-[#F0B323]" />}
+                      target={{
+                        kind: 'dossier',
+                        displayName: 'Jonathan❤️Eden',
+                      }}
+                    >
                       Home Weekend of Current ZET (Jonathan❤️Eden)
-                    </span>
+                    </EntityTagButton>
                   )}
                 </div>
                 <h1 className="font-heading text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -475,6 +511,7 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
             <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {classmates.map((c) => {
                 const isZet = c.highlightRole === 'Current ZET Couple';
+                const profileId = c.id.startsWith('m19-') ? undefined : c.id;
                 return (
                   <div
                     key={c.id}
@@ -485,23 +522,55 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <p className="font-heading text-sm font-semibold text-[#53565A] flex items-center gap-1.5">
-                        {c.entityType === 'clergy_religious' ? (
-                          <Church className="h-3.5 w-3.5 text-[#00A3AD] shrink-0" />
-                        ) : (
-                          <Heart className="h-3.5 w-3.5 text-[#CB333B] shrink-0" />
-                        )}
-                        <span>{c.name}</span>
-                      </p>
+                      <EntityTagButton
+                        variant={c.entityType === 'clergy_religious' ? 'teal' : 'default'}
+                        size="sm"
+                        showChevron
+                        icon={
+                          c.entityType === 'clergy_religious' ? (
+                            <Church className="h-3.5 w-3.5 text-[#00A3AD]" />
+                          ) : (
+                            <Heart className="h-3.5 w-3.5 text-[#CB333B]" />
+                          )
+                        }
+                        target={{
+                          kind: 'profile',
+                          profileId,
+                          displayName: c.name,
+                          fallbackParish: c.parish,
+                          fallbackSubtitle: `${titleName} Weekend Classmate`,
+                        }}
+                      >
+                        {c.name}
+                      </EntityTagButton>
                       {c.highlightRole && (
-                        <Badge variant={isZet ? 'yellow' : 'teal'} className="text-[10px]">
-                          {isZet && <Crown className="h-3 w-3 text-[#CB333B]" />}
+                        <EntityTagButton
+                          variant={isZet ? 'yellow' : 'teal'}
+                          icon={isZet ? <Crown className="h-3 w-3 text-[#CB333B]" /> : undefined}
+                          target={
+                            isZet
+                              ? { kind: 'dossier', displayName: c.name }
+                              : {
+                                  kind: 'profile',
+                                  profileId,
+                                  displayName: c.name,
+                                  fallbackParish: c.parish,
+                                }
+                          }
+                        >
                           {c.highlightRole}
-                        </Badge>
+                        </EntityTagButton>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-[#53565A]/80 truncate">{c.parish}</p>
-                    <p className="mt-0.5 text-[11px] font-medium text-[#00777F]">{c.loveCircle}</p>
+                    <p className="mt-1.5 text-xs text-[#53565A]/80 truncate">{c.parish}</p>
+                    <div className="mt-1.5">
+                      <EntityTagButton
+                        variant="teal"
+                        target={{ kind: 'love_circle', name: c.loveCircle }}
+                      >
+                        {c.loveCircle}
+                      </EntityTagButton>
+                    </div>
                   </div>
                 );
               })}
@@ -528,10 +597,47 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-[#53565A]">{m.author}</span>
-                        <Badge variant="yellow" className="text-[10px]">
+                        <EntityTagButton
+                          variant="default"
+                          showChevron
+                          target={{
+                            kind: 'profile',
+                            displayName: m.author,
+                            fallbackSubtitle: `${titleName} Weekend Batchmate`,
+                          }}
+                        >
+                          {m.author}
+                        </EntityTagButton>
+                        <EntityTagButton
+                          variant="yellow"
+                          target={{
+                            kind: 'info',
+                            title: m.momentTag,
+                            category: `${titleName} Weekend Memory`,
+                            subtitle: `${m.author} • ${m.postedAt}`,
+                            accentStrip: 'yellow',
+                            summary: m.message,
+                            tags: [
+                              {
+                                label: m.author,
+                                variant: 'red',
+                                target: { kind: 'profile', displayName: m.author },
+                              },
+                              {
+                                label: `${formatWeekendName(weekend.startDate)} Weekend`,
+                                variant: 'teal',
+                                target: {
+                                  kind: 'weekend',
+                                  weekendId: weekend.id,
+                                  weekendDate: weekend.startDate,
+                                  batchNumber: weekend.batchNumber,
+                                },
+                              },
+                            ],
+                          }}
+                        >
                           {m.momentTag}
-                        </Badge>
+                        </EntityTagButton>
                       </div>
                       <span className="text-[11px] text-[#53565A]/65">{m.postedAt}</span>
                     </div>
@@ -663,9 +769,20 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-[#CB333B]">
                       {TEAM_ROLE_TITLES[tm.roleType]}
                     </p>
-                    <p className="mt-0.5 text-sm font-semibold text-[#53565A]">
-                      {tm.coupleOrPriestName}
-                    </p>
+                    <div className="mt-1.5">
+                      <EntityTagButton
+                        variant={tm.roleType === 'presenting_priest' ? 'teal' : 'default'}
+                        size="sm"
+                        showChevron
+                        target={{
+                          kind: 'profile',
+                          displayName: tm.coupleOrPriestName,
+                          fallbackSubtitle: `${TEAM_ROLE_TITLES[tm.roleType]} • ${titleName}`,
+                        }}
+                      >
+                        {tm.coupleOrPriestName}
+                      </EntityTagButton>
+                    </div>
                   </div>
                 ))
               )}

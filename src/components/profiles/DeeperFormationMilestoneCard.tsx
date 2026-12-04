@@ -1,7 +1,8 @@
 'use client';
 
 import { Award, CalendarDays, MapPin, Mic } from 'lucide-react';
-import { Badge, Card, CardContent, CardHeader, CardTitle } from '@/components/ui/primitives';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import type { CommunityProfile } from '@/types/communio';
 
 const PRE_TEAM_STATUS_LABEL: Record<string, string> = {
@@ -9,7 +10,7 @@ const PRE_TEAM_STATUS_LABEL: Record<string, string> = {
   kickoff_1_completed: 'Kick-Off 1 Completed',
   kickoff_2_completed: 'Kick-Off 2 Completed',
   endorsed_to_net: 'Endorsed to NET Deeper',
-  deeper_completed: 'Commissioned • Set 1 Workshopping Unlocked',
+  deeper_completed: 'Commissioned • Set 1 Ready',
   re_deeper_required: 'Re-Deepering Recommended',
 };
 
@@ -18,74 +19,97 @@ export function DeeperFormationMilestoneCard({ profile }: { profile: CommunityPr
     return null;
   }
 
+  const deeperTarget = {
+    kind: 'deeper' as const,
+    batchLabel: profile.deeperWeekendBatchLabel || 'National Deeper Weekend',
+    date: profile.deeperWeekendDate,
+    venue: profile.deeperVenue,
+    presenterName: profile.deeperPresentingCouple,
+    participantName: profile.displayName,
+  };
+
   return (
     <Card accentStrip="yellow">
-      <CardHeader className="py-3.5">
+      <CardHeader className="py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Award className="h-5 w-5 text-[#F0B323]" />
-            Deeper Weekend Formation (Team Commissioning)
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+            <Award className="h-4 w-4 text-[#F0B323]" />
+            Deeper Weekend Formation
           </CardTitle>
           {profile.preTeamStatus && (
-            <Badge variant={profile.preTeamStatus === 'deeper_completed' ? 'emerald' : 'gold'}>
+            <EntityTagButton
+              variant={profile.preTeamStatus === 'deeper_completed' ? 'emerald' : 'gold'}
+              target={{
+                kind: 'info',
+                category: 'pre-team commissioning',
+                title: PRE_TEAM_STATUS_LABEL[profile.preTeamStatus] ?? profile.preTeamStatus,
+                subtitle: profile.displayName,
+                facts: [
+                  ...(profile.deeperWeekendBatchLabel
+                    ? [{ label: 'National Batch', value: profile.deeperWeekendBatchLabel, target: deeperTarget }]
+                    : []),
+                  ...(profile.deeperWeekendDate
+                    ? [{ label: 'Date Completed', value: profile.deeperWeekendDate }]
+                    : []),
+                  ...(profile.deeperVenue
+                    ? [{ label: 'Venue', value: profile.deeperVenue }]
+                    : []),
+                ],
+                tags: [
+                  {
+                    label: 'Open Deeper Weekend Dossier',
+                    variant: 'gold',
+                    target: deeperTarget,
+                  },
+                ],
+              }}
+            >
               {PRE_TEAM_STATUS_LABEL[profile.preTeamStatus] ?? profile.preTeamStatus}
-            </Badge>
+            </EntityTagButton>
           )}
         </div>
       </CardHeader>
-      <CardContent className="space-y-2.5 text-xs">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {profile.deeperWeekendBatchLabel && (
-            <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-2.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/65">
-                National Batch
-              </p>
-              <p className="mt-0.5 font-semibold text-[#53565A]">
-                {profile.deeperWeekendBatchLabel}
-              </p>
-            </div>
-          )}
-          {profile.deeperWeekendDate && (
-            <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-2.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/65">
-                Date Completed
-              </p>
-              <p className="mt-0.5 font-semibold text-[#53565A] flex items-center gap-1">
-                <CalendarDays className="h-3.5 w-3.5 text-[#CB333B]" />
-                {profile.deeperWeekendDate}
-              </p>
-            </div>
-          )}
-          {profile.deeperVenue && (
-            <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-2.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/65">
-                Retreat Venue
-              </p>
-              <p className="mt-0.5 font-semibold text-[#53565A] flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5 text-[#00A3AD]" />
-                {profile.deeperVenue}
-              </p>
-            </div>
-          )}
-        </div>
 
-        {(profile.deeperPresentingCouple || profile.deeperPresentingPriest) && (
-          <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF2] p-3 space-y-1">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#7A5800]">
-              <Mic className="h-3.5 w-3.5 text-[#CB333B]" />
-              National Formators Honored (NET)
-            </p>
-            {profile.deeperPresentingCouple && (
-              <p className="text-[#53565A]">
-                <strong>Presenting Couple:</strong> {profile.deeperPresentingCouple}
-              </p>
-            )}
-            {profile.deeperPresentingPriest && (
-              <p className="text-[#53565A]">
-                <strong>Presenting Priest:</strong> {profile.deeperPresentingPriest}
-              </p>
-            )}
-          </div>
+      <CardContent className="pt-3 flex flex-wrap items-center gap-2 text-xs">
+        {profile.deeperWeekendBatchLabel && (
+          <EntityTagButton variant="gold" showChevron target={deeperTarget}>
+            {profile.deeperWeekendBatchLabel}
+          </EntityTagButton>
+        )}
+        {profile.deeperWeekendDate && (
+          <EntityTagButton
+            variant="red"
+            icon={<CalendarDays className="h-3 w-3" />}
+            target={deeperTarget}
+          >
+            {profile.deeperWeekendDate}
+          </EntityTagButton>
+        )}
+        {profile.deeperVenue && (
+          <EntityTagButton
+            variant="teal"
+            icon={<MapPin className="h-3 w-3" />}
+            target={deeperTarget}
+          >
+            {profile.deeperVenue}
+          </EntityTagButton>
+        )}
+        {profile.deeperPresentingCouple && (
+          <EntityTagButton
+            variant="default"
+            icon={<Mic className="h-3 w-3 text-[#CB333B]" />}
+            target={{ kind: 'profile', displayName: profile.deeperPresentingCouple }}
+          >
+            NET: {profile.deeperPresentingCouple}
+          </EntityTagButton>
+        )}
+        {profile.deeperPresentingPriest && (
+          <EntityTagButton
+            variant="default"
+            target={{ kind: 'profile', displayName: profile.deeperPresentingPriest }}
+          >
+            {profile.deeperPresentingPriest}
+          </EntityTagButton>
         )}
       </CardContent>
     </Card>

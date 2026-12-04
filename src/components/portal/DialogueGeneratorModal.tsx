@@ -16,7 +16,8 @@ import {
   Timer,
   X,
 } from 'lucide-react';
-import { Badge, Button } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
   NINETY_DAY_ABBREVIATIONS,
   NINETY_DAY_GUARANTEE_QUESTIONS,
@@ -222,9 +223,21 @@ export function DialogueGeneratorModal({
               {/* Large Senior-Friendly 90-Day Question Box */}
               <div className="rounded-2xl border-2 border-[#F0B323]/60 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/80 p-5 sm:p-7 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge variant="red" className="text-sm px-3.5 py-1">
+                  <EntityTagButton
+                    variant="red"
+                    size="sm"
+                    showChevron
+                    target={{
+                      kind: 'info',
+                      category: '90-day dialogue guarantee',
+                      title: `Day ${currentNinetyDay.day} of 90`,
+                      subtitle: 'WWME Philippines 90-Day Daily Dialogue',
+                      summary: currentNinetyDay.question,
+                      notes: NINETY_DAY_PRAYER_INTRO,
+                    }}
+                  >
                     Day {currentNinetyDay.day} of 90
-                  </Badge>
+                  </EntityTagButton>
                   <span className="text-xs sm:text-sm font-medium text-[#53565A]/75">
                     WWME Philippines 90-Day Guarantee
                   </span>
@@ -340,10 +353,22 @@ export function DialogueGeneratorModal({
               {/* Large Focused Random Question Box */}
               <div className="rounded-2xl border-2 border-[#00A3AD]/40 bg-gradient-to-br from-[#F4FCFD] to-[#FFFDF7] p-5 sm:p-6 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge variant={vocation === 'couple' ? 'red' : 'teal'}>
-                    <Sparkles className="h-3 w-3" />
+                  <EntityTagButton
+                    variant={vocation === 'couple' ? 'red' : 'teal'}
+                    size="sm"
+                    icon={<Sparkles className="h-3 w-3" />}
+                    showChevron
+                    target={{
+                      kind: 'info',
+                      category: vocation === 'couple' ? 'couple dialogue aspect' : 'religious dialogue aspect',
+                      title: currentAspectLabel,
+                      subtitle: dqHeading,
+                      summary: randomQuestionText,
+                      notes: NINETY_DAY_PRAYER_INTRO,
+                    }}
+                  >
                     {currentAspectLabel}
-                  </Badge>
+                  </EntityTagButton>
                   <span className="text-xs sm:text-sm text-[#53565A]/75">
                     {randomPoolCount} non-90-day prompts
                   </span>

@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -11,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 
@@ -88,24 +88,55 @@ export default function PreTeamFormationGatekeeperPage() {
                   className="rounded-2xl border border-gray-200 bg-[#FAFAF8] p-4 space-y-3 text-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="font-heading text-sm font-semibold text-[#53565A]">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <EntityTagButton
+                        variant="default"
+                        size="sm"
+                        showChevron
+                        target={{
+                          kind: 'profile',
+                          profileId: p.profileId,
+                          displayName: p.participantName,
+                        }}
+                      >
                         {p.participantName}
-                      </p>
-                      <p className="text-[11px] text-[#53565A]/75">
-                        Target Deeper: <strong>{dw?.batchLabel ?? 'National Deeper'}</strong>
-                      </p>
+                      </EntityTagButton>
+                      <EntityTagButton
+                        variant="teal"
+                        showChevron
+                        target={{
+                          kind: 'deeper',
+                          deeperId: p.deeperWeekendId,
+                          batchLabel: dw?.batchLabel ?? 'National Deeper',
+                        }}
+                      >
+                        {dw?.batchLabel ?? 'National Deeper'}
+                      </EntityTagButton>
                     </div>
-                    <Badge variant={done ? 'emerald' : allReady ? 'teal' : 'yellow'}>
+                    <EntityTagButton
+                      variant={done ? 'emerald' : allReady ? 'teal' : 'yellow'}
+                      target={{
+                        kind: 'info',
+                        category: 'pre-team endorsement',
+                        title: done
+                          ? 'Commissioned • Set 1 Unlocked'
+                          : allReady
+                          ? 'Ready for NET Deeper'
+                          : 'Prerequisites Pending',
+                        subtitle: `${p.participantName} • ${dw?.batchLabel ?? 'National Deeper'}`,
+                        summary:
+                          'Requires ZET discernment interview, Kick-Off 1, Kick-Off 2, and ZET formal endorsement.',
+                      }}
+                    >
                       {done
                         ? 'Commissioned • Set 1 Unlocked'
                         : allReady
                         ? 'Ready for NET Deeper'
                         : 'Prerequisites Pending'}
-                    </Badge>
+                    </EntityTagButton>
                   </div>
 
-                  <Card className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-gray-200 bg-white p-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-gray-200 bg-white p-3">
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
@@ -158,7 +189,7 @@ export default function PreTeamFormationGatekeeperPage() {
                       />
                       Zone Ecclesial Team (ZET) Formal Endorsement
                     </label>
-                  </Card>
+                  </div>
 
                   {canManage && !done && (
                     <div className="flex justify-end">

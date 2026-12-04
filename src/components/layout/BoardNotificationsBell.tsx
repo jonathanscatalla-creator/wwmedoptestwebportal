@@ -138,16 +138,11 @@ export function BoardNotificationsBell({ urgentTasksCount }: BoardNotificationsB
                     <p className="mt-0.5 text-[11px] text-[#53565A]/80 leading-snug">
                       {n.message}
                     </p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                      {n.channelsDispatched.map((ch) => (
-                        <span
-                          key={ch}
-                          className="rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[9px] font-semibold text-[#53565A]"
-                        >
-                          {formatChannelPill(ch)}
-                        </span>
-                      ))}
-                      <span className="ml-auto text-[10px] text-[#53565A]/60">
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-[#53565A]/65">
+                      <span className="truncate">
+                        {n.channelsDispatched.map(formatChannelPill).join(' · ')}
+                      </span>
+                      <span className="shrink-0">
                         {new Date(n.createdAt).toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',

@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Church, Heart, Plus, X } from 'lucide-react';
 import { Button, Input } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -588,10 +589,16 @@ export function RosterMemberModal({
                     return (
                       <span
                         key={t.id}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#00A3AD]/40 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#006b73]"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#00A3AD]/40 bg-white pr-2 pl-0.5 py-0.5 text-[11px] font-semibold text-[#006b73]"
                       >
-                        {wkLabel} ({roleLabel})
-                        <button aria-label="Close"
+                        <EntityTagButton
+                          size="xs"
+                          variant="teal"
+                          target={{ kind: 'weekend', weekendId: t.weekendId }}
+                        >
+                          {wkLabel} ({roleLabel})
+                        </EntityTagButton>
+                        <button aria-label="Remove Weekend tag"
                           type="button"
                           onClick={() => updateTeamAssignment(t.weekendId, t.roleType, '', '')}
                           className="ml-0.5 text-slate-400 hover:text-[#CB333B]"

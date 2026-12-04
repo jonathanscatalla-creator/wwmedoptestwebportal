@@ -10,7 +10,8 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { Badge, Button } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   computeFieldDiffs,
@@ -72,11 +73,32 @@ export function ChangeHistoryButton({
             <div className="sticky top-0 z-10 flex shrink-0 items-start justify-between gap-3 border-b border-gray-100 bg-[#FAFAF8] px-4 py-4 sm:px-5">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="teal">
-                    <ShieldCheck className="h-3 w-3" />
+                  <EntityTagButton
+                    variant="teal"
+                    icon={<ShieldCheck className="h-3 w-3" />}
+                    target={{
+                      kind: 'info',
+                      category: 'cryptographic change history',
+                      title: entryLabel,
+                      subtitle: `record_id: ${entryId}`,
+                      summary:
+                        'All mutations on this entry are chained with SHA-256 hashes and stored chronologically.',
+                    }}
+                  >
                     SHA-256 Hash-Chained History
-                  </Badge>
-                  <Badge variant="slate">{entryLogs.length} changes</Badge>
+                  </EntityTagButton>
+                  <EntityTagButton
+                    variant="slate"
+                    target={{
+                      kind: 'info',
+                      category: 'change summary',
+                      title: `${entryLogs.length} recorded changes`,
+                      subtitle: entryLabel,
+                      summary: `Showing full audit trail for ${entryId}.`,
+                    }}
+                  >
+                    {entryLogs.length} changes
+                  </EntityTagButton>
                 </div>
                 <h2 className="mt-1.5 break-words font-heading text-base font-semibold text-[#53565A] sm:text-lg">
                   Change History — {entryLabel}
@@ -118,12 +140,60 @@ export function ChangeHistoryButton({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge variant={ACTION_BADGE[log.action]}>{log.action}</Badge>
-                          <Badge variant="slate">{tabLabel}</Badge>
+                          <EntityTagButton
+                            variant={ACTION_BADGE[log.action]}
+                            target={{
+                              kind: 'info',
+                              category: 'audit mutation',
+                              title: `${log.action} • ${tabLabel}`,
+                              subtitle: `Sequence #${log.sequence_num}`,
+                              summary: `Performed by ${log.changed_by} at ${new Date(log.changed_at).toUTCString()}.`,
+                              facts: [{ label: 'record_hash', value: log.record_hash }],
+                            }}
+                          >
+                            {log.action}
+                          </EntityTagButton>
+                          <EntityTagButton
+                            variant="slate"
+                            target={{
+                              kind: 'info',
+                              category: 'audited section',
+                              title: tabLabel,
+                              subtitle: entryLabel,
+                              summary: `${diffs.length} changed field(s) recorded.`,
+                            }}
+                          >
+                            {tabLabel}
+                          </EntityTagButton>
                           {log.parent_record_id === entryId && (
-                            <Badge variant="teal">Roster Change</Badge>
+                            <EntityTagButton
+                              variant="teal"
+                              target={{
+                                kind: 'info',
+                                category: 'roster link',
+                                title: 'Roster Change',
+                                subtitle: `Linked to ${entryLabel}`,
+                                summary: `Entry ${log.entry_id} belongs to parent record ${entryId}.`,
+                              }}
+                            >
+                              Roster Change
+                            </EntityTagButton>
                           )}
-                          <Badge variant="slate">Seq #{log.sequence_num}</Badge>
+                          <EntityTagButton
+                            variant="slate"
+                            target={{
+                              kind: 'info',
+                              category: 'hash sequence',
+                              title: `Sequence #${log.sequence_num}`,
+                              subtitle: log.entry_id,
+                              facts: [
+                                { label: 'prev_hash', value: log.prev_hash },
+                                { label: 'record_hash', value: log.record_hash },
+                              ],
+                            }}
+                          >
+                            Seq #{log.sequence_num}
+                          </EntityTagButton>
                         </div>
                         <span className="inline-flex min-w-0 items-center gap-1 break-words text-[11px] text-[#53565A]/75">
                           <Clock className="h-3 w-3 shrink-0" />

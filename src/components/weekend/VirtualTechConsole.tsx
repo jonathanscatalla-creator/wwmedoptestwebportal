@@ -1,7 +1,7 @@
 'use client';
 
-import { Card } from '@/components/ui/primitives';
 import { useEffect, useRef, useState } from 'react';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
   Bell,
   Check,
@@ -146,10 +146,24 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
       <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50/70 via-white to-white p-5 shadow-2xs space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold text-blue-900">
-              <Video className="h-3.5 w-3.5" />
+            <EntityTagButton
+              variant="teal"
+              icon={<Video className="h-3.5 w-3.5" />}
+              target={{
+                kind: 'info',
+                category: 'virtual weekend tech',
+                title: 'Virtual Platform & Tech Console',
+                subtitle: weekend.virtualMeetingUrl || 'Zoom / Google Meet Setup',
+                summary:
+                  'One-click credentials for the Tech Host Couple, Presenting Team, and Candidate Couples.',
+                facts: [
+                  { label: 'Tech Host', value: weekend.techHostCouple || 'TBA' },
+                  { label: 'Meeting ID', value: weekend.virtualMeetingId || 'TBA' },
+                ],
+              }}
+            >
               Virtual Platform &amp; Tech Console
-            </span>
+            </EntityTagButton>
             <h3 className="mt-1.5 font-heading text-base font-semibold text-[#53565A]">
               Video Conference Credentials
             </h3>
@@ -172,7 +186,7 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
 
         <div className="space-y-2.5 text-xs">
           {/* Meeting URL */}
-          <Card className="flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-white px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-white px-3.5 py-2.5">
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-800">
                 Meeting URL (Zoom / Google Meet)
@@ -190,11 +204,11 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
               {copiedKey === 'url' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copiedKey === 'url' ? 'Copied' : 'Copy'}
             </button>
-          </Card>
+          </div>
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {/* Meeting ID */}
-            <Card className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/70">
                   Meeting ID
@@ -211,10 +225,10 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
               >
                 {copiedKey === 'id' ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
               </button>
-            </Card>
+            </div>
 
             {/* Passcode */}
-            <Card className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/70">
                   Passcode
@@ -231,11 +245,11 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
               >
                 {copiedKey === 'passcode' ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
               </button>
-            </Card>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <Card className="rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
+            <div className="rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/70 flex items-center gap-1">
                 <Wifi className="h-3 w-3 text-[#00A3AD]" />
                 Designated Tech Host
@@ -243,7 +257,7 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
               <p className="mt-0.5 font-semibold text-[#53565A]">
                 {weekend.techHostCouple || 'Pillar 1 Tech Host Couple TBA'}
               </p>
-            </Card>
+            </div>
 
             <div className="rounded-xl border border-amber-200 bg-amber-50/50 px-3.5 py-2.5">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-900 flex items-center gap-1">
@@ -263,10 +277,20 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00A3AD]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#007a82]">
-                <ShieldCheck className="h-3.5 w-3.5" />
+              <EntityTagButton
+                variant="teal"
+                icon={<ShieldCheck className="h-3.5 w-3.5" />}
+                target={{
+                  kind: 'info',
+                  category: 'conjugal boundary',
+                  title: 'Sacred Conjugal Boundary • Off-Camera',
+                  subtitle: activePreset.label,
+                  summary:
+                    'During writing and spousal dialogue phases, cameras and microphones remain strictly off-camera to preserve conjugal privacy.',
+                }}
+              >
                 Sacred Conjugal Boundary • Off-Camera
-              </span>
+              </EntityTagButton>
               <h3 className="mt-1.5 font-heading text-base font-semibold text-[#53565A]">
                 Off-Camera Spousal Dialogue Timer
               </h3>
@@ -302,7 +326,7 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
         </div>
 
         {/* Countdown Display */}
-        <Card className="rounded-2xl border border-gray-200 bg-white px-4 py-4 text-center">
+        <div className="rounded-2xl border border-gray-200 bg-white px-4 py-4 text-center">
           <p className="text-[11px] font-semibold uppercase tracking-widest text-[#CB333B]">
             {phase === 'writing'
               ? 'Phase 1: Silent Love Letter Writing (Cameras Off)'
@@ -337,7 +361,7 @@ export function VirtualTechConsole({ weekend }: VirtualTechConsoleProps) {
               Reset
             </button>
           </div>
-        </Card>
+        </div>
       </div>
     </div>
   );

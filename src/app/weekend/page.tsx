@@ -24,7 +24,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -34,6 +33,7 @@ import {
   Input,
   Select,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PermissionGate, ReadOnlyBadge } from '@/components/auth/PermissionGate';
@@ -531,20 +531,31 @@ export default function WeekendLifecyclePage() {
               <h1 className="font-heading text-xl font-semibold tracking-tight text-[#53565A] sm:text-2xl">
                 Pillar 1: {activeTitleName} Weekend
               </h1>
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
-                  modeMeta.badgeClasses
-                )}
+              <EntityTagButton
+                variant={modeMeta.isVirtual ? 'teal' : 'red'}
+                target={{
+                  kind: 'weekend',
+                  weekendId: activeWeekend.id,
+                  weekendDate: activeWeekend.startDate,
+                  batchNumber: activeWeekend.batchNumber,
+                }}
               >
                 {modeMeta.badgeLabel}
-              </span>
+              </EntityTagButton>
               <ReadOnlyBadge module="weekends" />
               {activeWeekend.status !== 'completed' && (
-                <Badge variant="yellow">
-                  <Clock className="h-3 w-3 text-[#CB333B]" />
+                <EntityTagButton
+                  variant="yellow"
+                  icon={<Clock className="h-3 w-3 text-[#CB333B]" />}
+                  target={{
+                    kind: 'weekend',
+                    weekendId: activeWeekend.id,
+                    weekendDate: activeWeekend.startDate,
+                    batchNumber: activeWeekend.batchNumber,
+                  }}
+                >
                   {activeDaysUntil} {activeDaysUntil === 1 ? 'day' : 'days'} to go
-                </Badge>
+                </EntityTagButton>
               )}
             </div>
             <p className="text-xs text-[#53565A]/80 sm:text-sm">
@@ -725,15 +736,27 @@ export default function WeekendLifecyclePage() {
                         : 'On Track';
 
                 return (
-                  <button
+                  <div
                     key={task.id}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (canEdit) {
                         updatePreWeekendTaskStatus(task.id, isDone ? 'pending' : 'completed');
                       } else {
                         setTasksModalOpen(true);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (canEdit) {
+                          updatePreWeekendTaskStatus(task.id, isDone ? 'pending' : 'completed');
+                        } else {
+                          setTasksModalOpen(true);
+                        }
                       }
                     }}
                     className={cn(
@@ -750,31 +773,58 @@ export default function WeekendLifecyclePage() {
                     ) : (
                       <Circle className="mt-0.5 h-4 w-4 shrink-0 text-[#CB333B]/70" />
                     )}
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <p
-                          className={cn(
-                            'text-xs font-semibold sm:text-sm',
-                            isDone ? 'text-[#53565A]/60 line-through' : 'text-[#53565A]'
-                          )}
-                        >
-                          {task.title}
-                        </p>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <Badge variant="slate" className="text-[10px]">
-                            T-{task.targetTMinusDays}d
-                          </Badge>
-                          <Badge variant={urgencyVariant} className="text-[10px]">
-                            {urgencyLabel}
-                          </Badge>
-                        </div>
-                      </div>
-                      <p className="text-[11px] text-[#53565A]/75 line-clamp-1">
-                        Assigned: <strong className="text-[#53565A]">{task.assignedCoupleName}</strong>
-                        {task.nonPillarRole ? ` (${task.nonPillarRole})` : ''}
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p
+                        className={cn(
+                          'text-xs font-semibold sm:text-sm truncate',
+                          isDone ? 'text-[#53565A]/60 line-through' : 'text-[#53565A]'
+                        )}
+                      >
+                        {task.title}
                       </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <EntityTagButton
+                          variant="slate"
+                          target={{
+                            kind: 'info',
+                            title: task.title,
+                            category: `Target T-${task.targetTMinusDays} Days`,
+                            accentStrip: isDone ? 'teal' : 'red',
+                            summary: task.description,
+                            facts: [
+                              { label: 'Status', value: urgencyLabel },
+                              { label: 'Assigned', value: task.assignedCoupleName },
+                            ],
+                          }}
+                        >
+                          T-{task.targetTMinusDays}d
+                        </EntityTagButton>
+                        <EntityTagButton
+                          variant={urgencyVariant}
+                          target={{
+                            kind: 'info',
+                            title: `${task.title} — ${urgencyLabel}`,
+                            category: `${activeTitleName} Task`,
+                            accentStrip: isDone ? 'teal' : 'red',
+                            summary: task.description,
+                          }}
+                        >
+                          {urgencyLabel}
+                        </EntityTagButton>
+                        <EntityTagButton
+                          variant="default"
+                          showChevron
+                          target={{
+                            kind: 'profile',
+                            displayName: task.assignedCoupleName,
+                            fallbackSubtitle: task.nonPillarRole || task.title,
+                          }}
+                        >
+                          {task.assignedCoupleName}
+                        </EntityTagButton>
+                      </div>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -864,14 +914,20 @@ export default function WeekendLifecyclePage() {
                             : 'On Track';
 
                     return (
-                      <button
+                      <div
                         key={task.id}
-                        type="button"
-                        disabled={!canEdit}
+                        role="button"
+                        tabIndex={canEdit ? 0 : -1}
                         onClick={() =>
                           canEdit &&
                           updatePreWeekendTaskStatus(task.id, isDone ? 'pending' : 'completed')
                         }
+                        onKeyDown={(e) => {
+                          if (canEdit && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault();
+                            updatePreWeekendTaskStatus(task.id, isDone ? 'pending' : 'completed');
+                          }
+                        }}
                         className={cn(
                           'flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition-colors',
                           canEdit ? 'cursor-pointer' : 'cursor-default',
@@ -887,7 +943,7 @@ export default function WeekendLifecyclePage() {
                         ) : (
                           <Circle className="mt-0.5 h-5 w-5 shrink-0 text-[#CB333B]/70" />
                         )}
-                        <div className="min-w-0 flex-1 space-y-1">
+                        <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <p
                               className={cn(
@@ -898,20 +954,48 @@ export default function WeekendLifecyclePage() {
                               {task.title}
                             </p>
                             <div className="flex items-center gap-1.5 shrink-0">
-                              <Badge variant="slate" className="text-[10px]">
+                              <EntityTagButton
+                                variant="slate"
+                                target={{
+                                  kind: 'info',
+                                  title: task.title,
+                                  category: `Target T-${task.targetTMinusDays}d`,
+                                  accentStrip: isDone ? 'teal' : 'red',
+                                  summary: task.description,
+                                }}
+                              >
                                 T-{task.targetTMinusDays}d
-                              </Badge>
-                              <Badge variant={urgencyVariant} className="text-[10px]">
+                              </EntityTagButton>
+                              <EntityTagButton
+                                variant={urgencyVariant}
+                                target={{
+                                  kind: 'info',
+                                  title: `${task.title} — ${urgencyLabel}`,
+                                  category: `${activeTitleName} Task`,
+                                  accentStrip: isDone ? 'teal' : 'red',
+                                  summary: task.description,
+                                }}
+                              >
                                 {urgencyLabel}
-                              </Badge>
+                              </EntityTagButton>
                             </div>
                           </div>
-                          <p className="text-xs text-[#53565A]/80">
-                            Assigned: <strong className="text-[#53565A]">{task.assignedCoupleName}</strong>
-                            {task.nonPillarRole ? ` (${task.nonPillarRole})` : ''}
-                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#53565A]/80">
+                            <span>Assigned:</span>
+                            <EntityTagButton
+                              variant="default"
+                              showChevron
+                              target={{
+                                kind: 'profile',
+                                displayName: task.assignedCoupleName,
+                                fallbackSubtitle: task.nonPillarRole || task.title,
+                              }}
+                            >
+                              {task.assignedCoupleName}
+                            </EntityTagButton>
+                          </div>
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -1119,62 +1203,106 @@ export default function WeekendLifecyclePage() {
                             }
                           }}
                           className={cn(
-                            'flex cursor-pointer flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-all',
+                            'flex cursor-pointer flex-col items-start gap-2 rounded-xl border p-3.5 text-left transition-all',
                             isSelected
                               ? 'border-[#CB333B] bg-[#CB333B]/6 shadow-xs'
                               : 'border-gray-200/80 bg-[#FAFAF8] hover:border-[#CB333B]/40 hover:bg-white'
                           )}
                         >
-                          <div className="flex w-full items-center justify-between gap-2">
+                          <div className="flex w-full items-start justify-between gap-2">
                             <span className="font-heading text-sm font-semibold text-[#53565A]">
                               {formatWeekendName(w.startDate)}
                             </span>
-                            <div className="flex items-center gap-1 shrink-0">
-                              <span
-                                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${wModeMeta.badgeClasses}`}
-                              >
-                                {wModeMeta.badgeLabel}
-                              </span>
-                              <Badge
-                                variant={
-                                  w.status === 'completed'
-                                    ? 'teal'
-                                    : w.status === 'active'
-                                      ? 'yellow'
-                                      : 'slate'
-                                }
-                              >
-                                {w.status === 'active' ? 'Upcoming' : w.status}
-                              </Badge>
-                            </div>
+                            <EntityTagButton
+                              variant={
+                                w.status === 'completed'
+                                  ? 'teal'
+                                  : w.status === 'active'
+                                    ? 'yellow'
+                                    : 'slate'
+                              }
+                              target={{
+                                kind: 'weekend',
+                                weekendId: w.id,
+                                weekendDate: w.startDate,
+                                batchNumber: w.batchNumber,
+                              }}
+                            >
+                              {w.status === 'active' ? 'Upcoming' : w.status}
+                            </EntityTagButton>
                           </div>
                           <p className="text-[11px] text-[#53565A]/80 truncate w-full">
-                            <strong className="text-[#53565A]">{w.venueName}</strong> • {w.startDate}
+                            {w.venueName} • {w.startDate}
                           </p>
-                          <p className="text-[11px] text-[#53565A]/75">
-                            Team Priest: <strong className="text-[#53565A]">{priestName}</strong>
-                          </p>
-                          {presentingCouples.length > 0 && (
-                            <p className="line-clamp-1 text-[11px] text-[#53565A]/80">
-                              Presenting Team: {presentingCouples.join(' • ')}
-                            </p>
-                          )}
-                          <div className="flex w-full items-center justify-between gap-2 pt-1">
-                            <div className="flex flex-wrap items-center gap-1 min-w-0">
-                              {matchReasons.slice(0, 2).map((reason) => (
-                                <span
-                                  key={reason}
-                                  className="rounded-full bg-[#F0B323]/25 px-2 py-0.5 text-[10px] font-semibold text-[#7A5800] truncate max-w-[180px]"
-                                >
-                                  {reason}
-                                </span>
-                              ))}
-                              {matchReasons.length === 0 && (
-                                <span className="text-[10px] text-[#53565A]/65">
-                                  {participantsCount} {participantsCount === 1 ? 'participant' : 'participants'}
-                                </span>
-                              )}
-                            </div>
+                          <div className="flex w-full flex-wrap items-center gap-1.5 pt-0.5">
+                            <EntityTagButton
+                              variant={wModeMeta.isVirtual ? 'teal' : 'red'}
+                              target={{
+                                kind: 'info',
+                                title: wModeMeta.label,
+                                category: `${formatWeekendName(w.startDate)} Mode`,
+                                accentStrip: 'red',
+                                summary: wModeMeta.shortDescription,
+                                tags: [
+                                  {
+                                    label: `Open ${formatWeekendName(w.startDate)}`,
+                                    variant: 'teal',
+                                    target: {
+                                      kind: 'weekend',
+                                      weekendId: w.id,
+                                      weekendDate: w.startDate,
+                                      batchNumber: w.batchNumber,
+                                    },
+                                  },
+                                ],
+                              }}
+                            >
+                              {wModeMeta.badgeLabel}
+                            </EntityTagButton>
+                            {priestName !== 'TBA' && (
+                              <EntityTagButton
+                                variant="teal"
+                                target={{
+                                  kind: 'profile',
+                                  displayName: priestName,
+                                  fallbackSubtitle: `Team Priest • ${formatWeekendName(w.startDate)}`,
+                                }}
+                              >
+                                {priestName}
+                              </EntityTagButton>
+                            )}
+                            {presentingCouples.slice(0, 1).map((couple) => (
+                              <EntityTagButton
+                                key={couple}
+                                variant="default"
+                                target={{
+                                  kind: 'profile',
+                                  displayName: couple,
+                                  fallbackSubtitle: `Presenting Team • ${formatWeekendName(w.startDate)}`,
+                                }}
+                              >
+                                {couple}
+                              </EntityTagButton>
+                            ))}
+                            {matchReasons.slice(0, 1).map((reason) => (
+                              <EntityTagButton
+                                key={reason}
+                                variant="yellow"
+                                target={{
+                                  kind: 'weekend',
+                                  weekendId: w.id,
+                                  weekendDate: w.startDate,
+                                  batchNumber: w.batchNumber,
+                                }}
+                              >
+                                {reason}
+                              </EntityTagButton>
+                            ))}
+                            {participantsCount > 0 && matchReasons.length === 0 && (
+                              <span className="text-[10px] text-[#53565A]/65 ml-auto">
+                                {participantsCount} {participantsCount === 1 ? 'couple' : 'couples'}
+                              </span>
+                            )}
                           </div>
                         </div>
                       );
@@ -1266,17 +1394,26 @@ export default function WeekendLifecyclePage() {
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                   <div className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      {isCompleted ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00A3AD] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                          <Camera className="h-3 w-3" />
-                          Weekend Completed • Class Photo
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0B323] px-2.5 py-0.5 text-[11px] font-semibold text-slate-900">
-                          <Clock className="h-3 w-3 text-[#CB333B]" />
-                          {daysUntil} {daysUntil === 1 ? 'day' : 'days'} to {titleName} Weekend
-                        </span>
-                      )}
+                      <EntityTagButton
+                        variant={isCompleted ? 'teal' : 'gold'}
+                        icon={
+                          isCompleted ? (
+                            <Camera className="h-3 w-3" />
+                          ) : (
+                            <Clock className="h-3 w-3 text-[#CB333B]" />
+                          )
+                        }
+                        target={{
+                          kind: 'weekend',
+                          weekendId: activeWeekend.id,
+                          weekendDate: activeWeekend.startDate,
+                          batchNumber: activeWeekend.batchNumber,
+                        }}
+                      >
+                        {isCompleted
+                          ? 'Weekend Completed • Class Photo'
+                          : `${daysUntil} ${daysUntil === 1 ? 'day' : 'days'} to ${titleName} Weekend`}
+                      </EntityTagButton>
                     </div>
                     <h2 className="font-heading text-lg font-semibold tracking-tight text-white sm:text-xl">
                       {titleName} Weekend
@@ -1586,14 +1723,31 @@ export default function WeekendLifecyclePage() {
                                 />
                               </td>
                             )}
-                            <td className="py-3 pr-3">
-                              <p className="font-semibold text-[#53565A]">
+                            <td className="py-3 pr-3 space-y-1">
+                              <EntityTagButton
+                                variant="default"
+                                showChevron
+                                target={{
+                                  kind: 'profile',
+                                  displayName: `${c.husbandNickname}❤️${c.wifeNickname}`,
+                                  fallbackParish: c.homeParish,
+                                  fallbackSubtitle: `${c.husbandName}❤️${c.wifeName} • Candidate`,
+                                }}
+                              >
                                 {c.husbandNickname}❤️{c.wifeNickname}
-                              </p>
-                              <p className="text-xs text-[#53565A]/75">
-                                {c.husbandName}❤️{c.wifeName}
-                              </p>
-                              <p className="text-[11px] text-[#00A3AD]">Sponsor: {c.sponsorCouple}</p>
+                              </EntityTagButton>
+                              <div>
+                                <EntityTagButton
+                                  variant="teal"
+                                  target={{
+                                    kind: 'profile',
+                                    displayName: c.sponsorCouple,
+                                    fallbackSubtitle: `Sponsoring ${c.husbandNickname}❤️${c.wifeNickname}`,
+                                  }}
+                                >
+                                  Sponsor: {c.sponsorCouple}
+                                </EntityTagButton>
+                              </div>
                             </td>
                             <td className="py-3 pr-3">
                               <Select
@@ -1615,9 +1769,18 @@ export default function WeekendLifecyclePage() {
                             <td className="py-3 pr-3">
                               {modeMeta.isVirtual ? (
                                 <div className="space-y-0.5">
-                                  <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-800 border border-blue-200">
+                                  <EntityTagButton
+                                    variant="teal"
+                                    target={{
+                                      kind: 'info',
+                                      title: `${c.husbandNickname}❤️${c.wifeNickname} • Tech Readiness`,
+                                      category: 'Virtual Weekend Check',
+                                      accentStrip: 'teal',
+                                      summary: c.medicalMobilityNotes !== 'None' ? c.medicalMobilityNotes : 'Zoom / Camera Ready verified.',
+                                    }}
+                                  >
                                     Zoom / Camera Ready
-                                  </span>
+                                  </EntityTagButton>
                                   {c.medicalMobilityNotes !== 'None' && (
                                     <p className="text-xs text-[#53565A]/80">
                                       {c.medicalMobilityNotes}
@@ -1709,13 +1872,30 @@ export default function WeekendLifecyclePage() {
                             key={roleKey}
                             className="flex flex-col gap-2 rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5"
                           >
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-semibold uppercase tracking-wider text-[#CB333B]">
                                 {TEAM_ROLE_LABELS[roleKey].label}
                               </span>
-                              <Badge variant={assigned ? 'teal' : 'orange'}>
+                              <EntityTagButton
+                                variant={assigned ? 'teal' : 'orange'}
+                                target={
+                                  assigned
+                                    ? {
+                                        kind: 'profile',
+                                        displayName: assigned.coupleOrPriestName,
+                                        fallbackSubtitle: `${TEAM_ROLE_LABELS[roleKey].label} • ${activeWeekendName}`,
+                                      }
+                                    : {
+                                        kind: 'info',
+                                        title: `${TEAM_ROLE_LABELS[roleKey].label} — Open`,
+                                        category: `${activeWeekendName} Team Slot`,
+                                        accentStrip: 'orange',
+                                        summary: `This ${groupName} assignment for ${activeWeekendName} is currently open.`,
+                                      }
+                                }
+                              >
                                 {assigned ? 'Assigned' : 'Open'}
-                              </Badge>
+                              </EntityTagButton>
                             </div>
                             <Select
                               aria-label={`Assign ${TEAM_ROLE_LABELS[roleKey].label}`}
@@ -1764,7 +1944,20 @@ export default function WeekendLifecyclePage() {
                     >
                       <div>
                         <div className="flex items-center gap-2">
-                          <Badge variant="red">{slot.dayLabel}</Badge>
+                          <EntityTagButton
+                            variant="red"
+                            target={{
+                              kind: 'info',
+                              title: `${slot.dayLabel} • ${slot.timeSlot}`,
+                              category: `${activeWeekendName} 24-Hr Prayer Vigil`,
+                              accentStrip: 'red',
+                              summary: slot.confirmed
+                                ? `Covered by ${slot.volunteerCouple} (${slot.parishOrCircle}).`
+                                : 'Open prayer vigil intercession slot.',
+                            }}
+                          >
+                            {slot.dayLabel}
+                          </EntityTagButton>
                           <span className="font-mono text-xs font-semibold text-[#53565A]">{slot.timeSlot}</span>
                         </div>
                         {editingVigilId === slot.id ? (
@@ -1792,16 +1985,44 @@ export default function WeekendLifecyclePage() {
                             </Button>
                           </div>
                         ) : (
-                          <p className={cn('mt-1 text-sm font-medium', slot.confirmed ? 'text-[#53565A]' : 'text-[#F68D2E]')}>
-                            {slot.volunteerCouple}
-                            <span className="ml-2 text-xs text-[#53565A]/70">• {slot.parishOrCircle}</span>
-                          </p>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                            {slot.confirmed ? (
+                              <EntityTagButton
+                                variant="default"
+                                showChevron
+                                target={{
+                                  kind: 'profile',
+                                  displayName: slot.volunteerCouple,
+                                  fallbackParish: slot.parishOrCircle,
+                                  fallbackSubtitle: `Prayer Vigil • ${slot.dayLabel} ${slot.timeSlot}`,
+                                }}
+                              >
+                                {slot.volunteerCouple}
+                              </EntityTagButton>
+                            ) : (
+                              <span className="text-sm font-medium text-[#F68D2E]">
+                                {slot.volunteerCouple}
+                              </span>
+                            )}
+                            <span className="text-xs text-[#53565A]/70">• {slot.parishOrCircle}</span>
+                          </div>
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant={slot.confirmed ? 'teal' : 'orange'}>
+                        <EntityTagButton
+                          variant={slot.confirmed ? 'teal' : 'orange'}
+                          target={{
+                            kind: 'info',
+                            title: slot.confirmed ? `Covered — ${slot.volunteerCouple}` : 'Open Vigil Slot',
+                            category: `${slot.dayLabel} (${slot.timeSlot})`,
+                            accentStrip: slot.confirmed ? 'teal' : 'orange',
+                            summary: slot.confirmed
+                              ? `${slot.volunteerCouple} (${slot.parishOrCircle}) is interceding during this hour.`
+                              : 'This prayer vigil slot needs a volunteer couple or Love Circle.',
+                          }}
+                        >
                           {slot.confirmed ? 'Covered' : 'Open Slot'}
-                        </Badge>
+                        </EntityTagButton>
                         {slot.confirmed && (
                           <Button
                             size="sm"
@@ -1844,10 +2065,20 @@ export default function WeekendLifecyclePage() {
                       className="flex items-center justify-between rounded-xl border border-gray-100 bg-[#FAFAF8] p-3"
                     >
                       <div>
-                        <p className="text-sm font-semibold text-[#53565A]">
+                        <EntityTagButton
+                          variant="default"
+                          size="sm"
+                          showChevron
+                          target={{
+                            kind: 'profile',
+                            displayName: `${c.husbandNickname}❤️${c.wifeNickname}`,
+                            fallbackParish: c.homeParish,
+                            fallbackSubtitle: `Sponsor: ${c.sponsorCouple}`,
+                          }}
+                        >
                           {c.husbandNickname}❤️{c.wifeNickname}
-                        </p>
-                        <p className="text-xs text-[#53565A]/70">
+                        </EntityTagButton>
+                        <p className="mt-1 text-xs text-[#53565A]/70">
                           Sponsor: {c.sponsorCouple} • {c.loveLetterCount} letters
                         </p>
                       </div>
@@ -2048,7 +2279,20 @@ export default function WeekendLifecyclePage() {
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            {item.talkCode && <Badge variant="red">{item.talkCode}</Badge>}
+                            {item.talkCode && (
+                              <EntityTagButton
+                                variant="red"
+                                target={{
+                                  kind: 'info',
+                                  title: `${item.talkCode} • ${item.activityTitle}`,
+                                  category: `Day ${item.dayNumber} • ${item.scheduledTime}`,
+                                  accentStrip: 'red',
+                                  summary: `Presenter: ${item.presenterRole.replace('_', ' ')}${item.dialogueMinutes > 0 ? ` • ${item.dialogueMinutes} mins 10/10 Dialogue` : ''}.`,
+                                }}
+                              >
+                                {item.talkCode}
+                              </EntityTagButton>
+                            )}
                             <p className="font-semibold text-[#53565A]">{item.activityTitle}</p>
                           </div>
                           <p className="mt-1 text-xs text-[#53565A]/75">
@@ -2104,7 +2348,19 @@ export default function WeekendLifecyclePage() {
                       {activeWeekend.curfewTime ? ` • Evening Curfew: ${activeWeekend.curfewTime}` : ''}
                     </p>
                   </div>
-                  <Badge variant="yellow">Rooming &amp; Key Issuance Disabled</Badge>
+                  <EntityTagButton
+                    variant="yellow"
+                    target={{
+                      kind: 'info',
+                      title: 'Rooming & Key Issuance Disabled',
+                      category: modeMeta.label,
+                      accentStrip: 'yellow',
+                      summary:
+                        'Non-residential Weekend formats track arrival and nametag issuance without overnight hotel room assignments.',
+                    }}
+                  >
+                    Rooming Disabled
+                  </EntityTagButton>
                 </div>
               )}
 
@@ -2120,10 +2376,20 @@ export default function WeekendLifecyclePage() {
                           : 'Track commuter couple arrivals, issue nametags, and settle registration balances (no overnight rooming)'}
                     </CardDescription>
                   </div>
-                  <Badge variant="teal">
+                  <EntityTagButton
+                    variant="teal"
+                    size="sm"
+                    target={{
+                      kind: 'info',
+                      title: `${batchCandidates.filter((c) => c.checkedIn).length} / ${batchCandidates.length} ${modeMeta.isVirtual ? 'Online' : 'Arrived'}`,
+                      category: `${activeWeekendName} Check-In`,
+                      accentStrip: 'teal',
+                      summary: 'Live arrival tracking for candidate couples registered in this Weekend batch.',
+                    }}
+                  >
                     {batchCandidates.filter((c) => c.checkedIn).length} / {batchCandidates.length}{' '}
                     {modeMeta.isVirtual ? 'Online' : 'Arrived'}
-                  </Badge>
+                  </EntityTagButton>
                 </CardHeader>
                 <CardContent className="divide-y divide-gray-100 p-0">
                   {batchCandidates.map((c) => {
@@ -2149,11 +2415,34 @@ export default function WeekendLifecyclePage() {
                         className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div>
-                          <div className="flex items-center gap-2">
-                            {modeMeta.requiresLodging && <Badge variant="red">Rm {c.roomNumber}</Badge>}
-                            <p className="font-semibold text-[#53565A]">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {modeMeta.requiresLodging && (
+                              <EntityTagButton
+                                variant="red"
+                                target={{
+                                  kind: 'info',
+                                  title: `Room ${c.roomNumber} — ${c.husbandNickname}❤️${c.wifeNickname}`,
+                                  category: `${activeWeekend.venueName} Lodging`,
+                                  accentStrip: 'red',
+                                  summary: `Dietary: ${c.dietaryRestrictions} • Medical/Mobility: ${c.medicalMobilityNotes}`,
+                                }}
+                              >
+                                Rm {c.roomNumber}
+                              </EntityTagButton>
+                            )}
+                            <EntityTagButton
+                              variant="default"
+                              size="sm"
+                              showChevron
+                              target={{
+                                kind: 'profile',
+                                displayName: `${c.husbandNickname}❤️${c.wifeNickname}`,
+                                fallbackParish: c.homeParish,
+                                fallbackSubtitle: `Candidate Couple • ${activeWeekendName}`,
+                              }}
+                            >
                               {c.husbandNickname}❤️{c.wifeNickname}
-                            </p>
+                            </EntityTagButton>
                           </div>
                           <p className="mt-0.5 text-xs text-[#53565A]/75">
                             {c.homeParish} • Balance:{' '}
@@ -2212,18 +2501,37 @@ export default function WeekendLifecyclePage() {
                     Mass vestments, hosts, wine, Roman Missal, and quiet reconciliation room preparation for Team Priest
                   </CardDescription>
                 </div>
-                <Badge variant="teal">
+                <EntityTagButton
+                  variant="teal"
+                  size="sm"
+                  target={{
+                    kind: 'info',
+                    title: 'Liturgical & Sacristy Preparation',
+                    category: `${batchLiturgy.filter((l) => l.ready).length} / ${batchLiturgy.length} Ready`,
+                    accentStrip: 'teal',
+                    summary: 'Checklist of vestments, hosts, wine, Roman Missal, and reconciliation room setup for the Team Priest.',
+                  }}
+                >
                   {batchLiturgy.filter((l) => l.ready).length} / {batchLiturgy.length} Ready
-                </Badge>
+                </EntityTagButton>
               </CardHeader>
               <CardContent className="divide-y divide-gray-100 p-0">
                 {batchLiturgy.map((item) => (
-                  <button
+                  <div
                     key={item.id}
-                    type="button"
-                    disabled={!canEdit}
-                    onClick={() => toggleLiturgyChecklist(item.id)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left hover:bg-[#FAFAF8]"
+                    role="button"
+                    tabIndex={canEdit ? 0 : -1}
+                    onClick={() => canEdit && toggleLiturgyChecklist(item.id)}
+                    onKeyDown={(e) => {
+                      if (canEdit && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        toggleLiturgyChecklist(item.id);
+                      }
+                    }}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-[#FAFAF8]',
+                      canEdit ? 'cursor-pointer' : 'cursor-default'
+                    )}
                   >
                     <div className="flex items-start gap-3">
                       {item.ready ? (
@@ -2232,16 +2540,37 @@ export default function WeekendLifecyclePage() {
                         <Circle className="mt-0.5 h-5 w-5 shrink-0 text-gray-300" />
                       )}
                       <div>
-                        <Badge variant="yellow" className="mb-1">{item.category}</Badge>
+                        <EntityTagButton
+                          variant="yellow"
+                          className="mb-1"
+                          target={{
+                            kind: 'info',
+                            title: item.item,
+                            category: item.category,
+                            accentStrip: 'yellow',
+                            summary: `Status: ${item.ready ? 'Prepared' : 'Pending'} for ${activeWeekendName}.`,
+                          }}
+                        >
+                          {item.category}
+                        </EntityTagButton>
                         <p className={cn('text-sm font-medium text-[#53565A]', item.ready && 'line-through opacity-60')}>
                           {item.item}
                         </p>
                       </div>
                     </div>
-                    <Badge variant={item.ready ? 'emerald' : 'orange'}>
+                    <EntityTagButton
+                      variant={item.ready ? 'emerald' : 'orange'}
+                      target={{
+                        kind: 'info',
+                        title: item.item,
+                        category: item.category,
+                        accentStrip: item.ready ? 'teal' : 'orange',
+                        summary: item.ready ? 'Item is marked prepared for liturgy.' : 'Item is pending preparation.',
+                      }}
+                    >
                       {item.ready ? 'Prepared' : 'Pending'}
-                    </Badge>
-                  </button>
+                    </EntityTagButton>
+                  </div>
                 ))}
               </CardContent>
             </Card>
@@ -2273,12 +2602,21 @@ export default function WeekendLifecyclePage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {batchSalubong.map((task) => (
-                <button
+                <div
                   key={task.id}
-                  type="button"
-                  disabled={!canEdit}
-                  onClick={() => toggleSalubongTask(task.id)}
-                  className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5 text-left hover:bg-gray-50"
+                  role="button"
+                  tabIndex={canEdit ? 0 : -1}
+                  onClick={() => canEdit && toggleSalubongTask(task.id)}
+                  onKeyDown={(e) => {
+                    if (canEdit && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      toggleSalubongTask(task.id);
+                    }
+                  }}
+                  className={cn(
+                    'flex w-full items-start justify-between gap-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5 text-left hover:bg-gray-50',
+                    canEdit ? 'cursor-pointer' : 'cursor-default'
+                  )}
                 >
                   <div className="flex items-start gap-2.5">
                     {task.completed ? (
@@ -2286,15 +2624,37 @@ export default function WeekendLifecyclePage() {
                     ) : (
                       <Circle className="mt-0.5 h-4 w-4 shrink-0 text-gray-300" />
                     )}
-                    <div>
-                      <Badge variant="red" className="mb-1">{task.area}</Badge>
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <EntityTagButton
+                          variant="red"
+                          target={{
+                            kind: 'info',
+                            title: task.task,
+                            category: `Salubong Area • ${task.area}`,
+                            accentStrip: 'red',
+                            summary: `Assigned to ${task.assignedTo}. Status: ${task.completed ? 'Completed' : 'Pending'}.`,
+                          }}
+                        >
+                          {task.area}
+                        </EntityTagButton>
+                        <EntityTagButton
+                          variant="default"
+                          target={{
+                            kind: 'profile',
+                            displayName: task.assignedTo,
+                            fallbackSubtitle: `Salubong • ${task.area}`,
+                          }}
+                        >
+                          {task.assignedTo}
+                        </EntityTagButton>
+                      </div>
                       <p className={cn('text-xs font-medium text-[#53565A]', task.completed && 'line-through opacity-60')}>
                         {task.task}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#53565A]/70">Assigned: {task.assignedTo}</p>
                     </div>
                   </div>
-                </button>
+                </div>
               ))}
 
               <div className="pt-2">
@@ -2327,14 +2687,34 @@ export default function WeekendLifecyclePage() {
                     key={c.id}
                     className="flex flex-col gap-2.5 rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#53565A] truncate">
+                    <div className="min-w-0 space-y-0.5">
+                      <EntityTagButton
+                        variant="default"
+                        size="sm"
+                        showChevron
+                        target={{
+                          kind: 'profile',
+                          displayName: `${c.husbandNickname}❤️${c.wifeNickname}`,
+                          fallbackParish: c.homeParish,
+                          fallbackSubtitle: `${activeWeekendName} Graduate`,
+                        }}
+                      >
                         {c.husbandNickname}❤️{c.wifeNickname}
-                      </p>
+                      </EntityTagButton>
                       <p className="text-xs text-[#53565A]/70 truncate">{c.homeParish}</p>
                     </div>
                     {c.graduatedToDirectory ? (
-                      <Badge variant="teal">✓ In Directory ({activeWeekendName})</Badge>
+                      <EntityTagButton
+                        variant="teal"
+                        target={{
+                          kind: 'weekend',
+                          weekendId: activeWeekend.id,
+                          weekendDate: activeWeekend.startDate,
+                          batchNumber: activeWeekend.batchNumber,
+                        }}
+                      >
+                        ✓ In Directory ({activeWeekendName})
+                      </EntityTagButton>
                     ) : (
                       <div className="flex items-center gap-2">
                         <Select

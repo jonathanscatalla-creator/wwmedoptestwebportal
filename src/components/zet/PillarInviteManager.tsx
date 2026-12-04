@@ -14,7 +14,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -25,6 +24,7 @@ import {
   Select,
   Textarea,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { ROLE_METADATA } from '@/lib/rbac';
@@ -165,15 +165,36 @@ export function PillarInviteManager({ inviterLabel }: PillarInviteManagerProps) 
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={lastResult.emailSent ? 'emerald' : 'yellow'}>
-                      <CheckCircle2 className="h-3 w-3" />
+                    <EntityTagButton
+                      variant={lastResult.emailSent ? 'emerald' : 'yellow'}
+                      icon={<CheckCircle2 className="h-3 w-3" />}
+                      target={{
+                        kind: 'info',
+                        category: 'pillar invitation delivery',
+                        title: lastResult.emailSent
+                          ? 'Email Sent Automatically'
+                          : 'Invite Link Generated',
+                        subtitle: `${lastResult.invitation.inviteeName} (${lastResult.invitation.email})`,
+                        summary:
+                          lastResult.emailError ||
+                          'Share this onboarding link with the invitee so they can accept their Pillar assignment.',
+                      }}
+                    >
                       {lastResult.emailSent
                         ? 'Email Sent Automatically'
-                        : 'Invite Link Generated — Ready to Email'}
-                    </Badge>
-                    <Badge variant="red">
+                        : 'Invite Link Generated'}
+                    </EntityTagButton>
+                    <EntityTagButton
+                      variant="red"
+                      target={{
+                        kind: 'info',
+                        category: 'canonical pillar rights',
+                        title: ROLE_METADATA[lastResult.invitation.assignedRole].label,
+                        summary: PILLAR_ACCESS_RIGHTS[lastResult.invitation.assignedRole].rights.join(' • '),
+                      }}
+                    >
                       {ROLE_METADATA[lastResult.invitation.assignedRole].label}
-                    </Badge>
+                    </EntityTagButton>
                   </div>
                   <p className="text-sm font-semibold text-[#53565A]">
                     Invitation created for {lastResult.invitation.inviteeName} ({lastResult.invitation.email})
@@ -416,12 +437,61 @@ export function PillarInviteManager({ inviterLabel }: PillarInviteManagerProps) 
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="text-sm font-semibold text-[#53565A]">{inv.inviteeName}</p>
-                        <Badge variant="red">{pillarLabel}</Badge>
-                        <Badge variant={statusVariant}>{inv.status}</Badge>
-                        <Badge variant="slate">
+                        <EntityTagButton
+                          variant="default"
+                          size="sm"
+                          showChevron
+                          target={{
+                            kind: 'profile',
+                            displayName: inv.inviteeName,
+                            fallbackParish: inv.homeParish,
+                          }}
+                        >
+                          {inv.inviteeName}
+                        </EntityTagButton>
+                        <EntityTagButton
+                          variant="red"
+                          target={{
+                            kind: 'info',
+                            category: 'pillar assignment rights',
+                            title: pillarLabel,
+                            subtitle: inv.inviteeName,
+                            summary: PILLAR_ACCESS_RIGHTS[inv.assignedRole].rights.join(' • '),
+                          }}
+                        >
+                          {pillarLabel}
+                        </EntityTagButton>
+                        <EntityTagButton
+                          variant={statusVariant}
+                          target={{
+                            kind: 'info',
+                            category: 'invitation status',
+                            title: `${inv.inviteeName} — ${inv.status}`,
+                            subtitle: `${inv.email} • ${inv.homeParish}`,
+                            summary: `Invited by ${inv.invitedBy} on ${new Date(
+                              inv.createdAt
+                            ).toLocaleDateString()}. Expires ${new Date(
+                              inv.expiresAt
+                            ).toLocaleDateString()}.`,
+                          }}
+                        >
+                          {inv.status}
+                        </EntityTagButton>
+                        <EntityTagButton
+                          variant="slate"
+                          target={{
+                            kind: 'info',
+                            category: 'delivery channel',
+                            title: inv.deliveryMode === 'resend' ? 'Email Sent' : 'Direct Link',
+                            subtitle: inv.email,
+                            summary:
+                              inv.deliveryMode === 'resend'
+                                ? 'Dispatched automatically via Resend transactional email.'
+                                : 'Direct onboarding link staged for sharing.',
+                          }}
+                        >
                           {inv.deliveryMode === 'resend' ? 'Email Sent' : 'Direct Link'}
-                        </Badge>
+                        </EntityTagButton>
                       </div>
                       <p className="text-xs text-[#53565A]/80 break-all">
                         {inv.email}

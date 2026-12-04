@@ -16,6 +16,7 @@ import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { VenueSelect } from '@/components/weekend/VenueSelect';
 import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
 import { EventPhotoGallery } from '@/components/photos/EventPhotoGallery';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { formatWeekendName } from '@/lib/utils';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import type {
@@ -244,18 +245,56 @@ export function WeekendDetailModal({
         <div className="sticky top-0 z-10 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-[#53565A]/8 via-white to-[#00A3AD]/10 px-5 py-4">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${conductedModeMeta.badgeClasses}`}
+              <EntityTagButton
+                variant={conductedModeMeta.isVirtual ? 'teal' : 'red'}
+                target={{
+                  kind: 'info',
+                  title: conductedModeMeta.label,
+                  category: 'Conducted Mode',
+                  badgeLabel: conductedModeMeta.badgeLabel,
+                  accentStrip: 'red',
+                  summary: conductedModeMeta.shortDescription,
+                  facts: [
+                    { label: 'Schedule', value: conductedModeMeta.scheduleSummary },
+                    {
+                      label: 'Lodging',
+                      value: conductedModeMeta.requiresLodging ? 'Overnight Residential' : 'Non-Residential',
+                    },
+                    { label: 'Weekend', value: weekend.title || `${weekendCode} Weekend` },
+                  ],
+                }}
               >
                 {conductedModeMeta.badgeLabel}
-              </span>
-              <span className="inline-flex items-center rounded-full bg-[#F0B323]/25 px-2.5 py-0.5 text-[10px] font-bold text-amber-950">
+              </EntityTagButton>
+              <EntityTagButton
+                variant="yellow"
+                target={{
+                  kind: 'info',
+                  title: `${weekendCode} • ${displayStatus}`,
+                  category: 'Weekend Lifecycle Status',
+                  accentStrip: 'yellow',
+                  summary: `Current Weekend status is ${displayStatus}. Venue: ${weekend.venueName}.`,
+                  facts: [
+                    { label: 'Dates', value: `${weekend.startDate} to ${weekend.endDate}` },
+                    { label: 'Roster Entries', value: `${rosterForWeekend.length}` },
+                  ],
+                }}
+              >
                 Status: {displayStatus}
-              </span>
+              </EntityTagButton>
               {weekend.format && (
-                <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                <EntityTagButton
+                  variant="slate"
+                  target={{
+                    kind: 'info',
+                    title: `${weekend.format} Format`,
+                    category: 'Weekend Structure',
+                    accentStrip: 'teal',
+                    summary: conductedModeMeta.scheduleSummary,
+                  }}
+                >
                   {weekend.format}
-                </span>
+                </EntityTagButton>
               )}
             </div>
             <h2 className="font-heading text-lg font-semibold text-[#53565A]">
@@ -344,13 +383,24 @@ export function WeekendDetailModal({
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                       {slot.label}
                     </p>
-                    <p
-                      className={`mt-1 text-xs font-semibold ${
-                        slot.name ? 'text-[#53565A]' : 'italic text-slate-400'
-                      }`}
-                    >
-                      {slot.name || 'Not yet assigned'}
-                    </p>
+                    <div className="mt-1.5">
+                      {slot.name ? (
+                        <EntityTagButton
+                          variant={slot.key === 'presenting_priest' ? 'teal' : 'default'}
+                          size="sm"
+                          showChevron
+                          target={{
+                            kind: 'profile',
+                            displayName: slot.name,
+                            fallbackSubtitle: `${slot.label} • ${weekendCode}`,
+                          }}
+                        >
+                          {slot.name}
+                        </EntityTagButton>
+                      ) : (
+                        <span className="text-xs italic text-slate-400">Not yet assigned</span>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -380,17 +430,58 @@ export function WeekendDetailModal({
                     <tbody className="divide-y divide-slate-100">
                       {rosterForWeekend.map((entry) => (
                         <tr key={entry.rosterId} className="hover:bg-slate-50/70">
-                          <td className="py-2 px-3 font-semibold text-slate-900">
-                            {entry.participantName}
+                          <td className="py-2 px-3">
+                            <EntityTagButton
+                              variant={entry.participantType === 'Priest' ? 'teal' : 'default'}
+                              showChevron
+                              target={{
+                                kind: 'profile',
+                                profileId: entry.participantId,
+                                displayName: entry.participantName,
+                                fallbackSubtitle: `${entry.role} • ${weekendCode}`,
+                              }}
+                            >
+                              {entry.participantName}
+                            </EntityTagButton>
                           </td>
                           <td className="py-2 px-3">
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                            <EntityTagButton
+                              variant={entry.participantType === 'Priest' ? 'teal' : 'slate'}
+                              target={{
+                                kind: 'profile',
+                                profileId: entry.participantId,
+                                displayName: entry.participantName,
+                                fallbackSubtitle: `${entry.participantType} • ${entry.role}`,
+                              }}
+                            >
                               {entry.participantType}
-                            </span>
+                            </EntityTagButton>
                           </td>
                           <td className="py-2 px-3 font-medium text-slate-700">{entry.role}</td>
-                          <td className="py-2 px-3 font-medium text-emerald-700">
-                            {entry.attendanceStatus}
+                          <td className="py-2 px-3">
+                            <EntityTagButton
+                              variant={entry.attendanceStatus === 'Cancelled' ? 'crimson' : 'emerald'}
+                              target={{
+                                kind: 'info',
+                                title: `${entry.participantName} — ${entry.attendanceStatus}`,
+                                category: 'Roster Assignment',
+                                accentStrip: 'teal',
+                                summary: `${entry.participantName} is listed as ${entry.role} (${entry.attendanceStatus}) for ${weekendCode}.`,
+                                tags: [
+                                  {
+                                    label: entry.participantName,
+                                    variant: 'red',
+                                    target: {
+                                      kind: 'profile',
+                                      profileId: entry.participantId,
+                                      displayName: entry.participantName,
+                                    },
+                                  },
+                                ],
+                              }}
+                            >
+                              {entry.attendanceStatus}
+                            </EntityTagButton>
                           </td>
                         </tr>
                       ))}

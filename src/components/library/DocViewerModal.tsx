@@ -8,7 +8,8 @@ import {
   Lock,
   X,
 } from 'lucide-react';
-import { Badge, Button } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
   buildGoogleDocEmbedUrl,
   buildGoogleDocExportUrl,
@@ -59,18 +60,65 @@ export function DocViewerModal({ document: doc, onClose }: DocViewerModalProps) 
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               {isWeekend ? (
-                <Badge variant="red">
-                  <Lock className="h-3 w-3" />
+                <EntityTagButton
+                  variant="red"
+                  icon={<Lock className="h-3 w-3" />}
+                  target={{
+                    kind: 'info',
+                    category: 'weekend ao2019 vault',
+                    title: doc.title,
+                    subtitle: `AO2019 Official Manuscript${doc.talkNumber ? ` • Talk ${String(doc.talkNumber).padStart(2, '0')}` : ''}`,
+                    summary:
+                      doc.description ||
+                      'Official AO2019 Weekend talk outline restricted to ZET and Pillar 2 (Teams).',
+                  }}
+                >
                   Weekend AO2019{doc.talkNumber ? ` • Talk ${String(doc.talkNumber).padStart(2, '0')}` : ''}
-                </Badge>
+                </EntityTagButton>
               ) : (
-                <Badge variant="teal">
-                  <FileText className="h-3 w-3" />
+                <EntityTagButton
+                  variant="teal"
+                  icon={<FileText className="h-3 w-3" />}
+                  target={{
+                    kind: 'info',
+                    category: 'enrichment module',
+                    title: doc.title,
+                    subtitle: doc.subCategory ?? 'Enrichment Module',
+                    summary:
+                      doc.description ||
+                      'Official WWME Philippines enrichment & LCDJ formation outline.',
+                  }}
+                >
                   {doc.subCategory ?? 'Enrichment Module'}
-                </Badge>
+                </EntityTagButton>
               )}
-              <Badge variant="yellow">{doc.versionLabel}</Badge>
-              <Badge variant="slate">{TARGET_SET_LABELS[doc.targetSet]}</Badge>
+              <EntityTagButton
+                variant="yellow"
+                target={{
+                  kind: 'info',
+                  category: 'document version',
+                  title: doc.versionLabel,
+                  subtitle: doc.title,
+                  facts: [
+                    { label: 'Updated', value: doc.updatedAt },
+                    ...(doc.createdBy ? [{ label: 'Author', value: doc.createdBy }] : []),
+                  ],
+                }}
+              >
+                {doc.versionLabel}
+              </EntityTagButton>
+              <EntityTagButton
+                variant="slate"
+                target={{
+                  kind: 'info',
+                  category: 'presenter track',
+                  title: TARGET_SET_LABELS[doc.targetSet],
+                  subtitle: doc.title,
+                  summary: 'Designated presenting team set or community track for this outline.',
+                }}
+              >
+                {TARGET_SET_LABELS[doc.targetSet]}
+              </EntityTagButton>
             </div>
             <h2
               id="doc-viewer-title"

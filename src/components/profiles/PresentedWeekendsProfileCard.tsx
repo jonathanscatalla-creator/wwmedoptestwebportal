@@ -15,7 +15,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -25,6 +24,7 @@ import {
   Input,
   Select,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { formatWeekendName, formatWeekendTitleName, fuzzyMatch } from '@/lib/utils';
@@ -132,6 +132,7 @@ export function PresentedWeekendsProfileCard() {
     const normMe = normalizeForMatch(myDisplayName);
     const past: {
       key: string;
+      weekendId: string;
       weekendLabel: string;
       venueName: string;
       dateStr: string;
@@ -139,6 +140,7 @@ export function PresentedWeekendsProfileCard() {
     }[] = [];
     const upcoming: {
       key: string;
+      weekendId: string;
       weekendLabel: string;
       venueName: string;
       dateStr: string;
@@ -153,6 +155,7 @@ export function PresentedWeekendsProfileCard() {
     ) => {
       const entry = {
         key,
+        weekendId: w.id,
         weekendLabel: formatWeekendTitleName(w.startDate),
         venueName: w.venueName,
         dateStr: w.startDate,
@@ -488,7 +491,7 @@ export function PresentedWeekendsProfileCard() {
 
               {/* Archive Match Confirmation Prompt with Live Set Mismatch Check */}
               {archiveMatches.length > 0 && !creatingNewWeekend && (
-                <Card className="rounded-xl border border-[#00A3AD]/40 bg-white p-3.5 space-y-2.5">
+                <div className="rounded-xl border border-[#00A3AD]/40 bg-white p-3.5 space-y-2.5">
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-[#007a82]">
                     <Sparkles className="h-4 w-4 shrink-0 text-[#F0B323]" />
                     We found matching Weekend(s) in the WWME DOP archive — is one of these the Weekend you would like to be associated with as a Presenting Team?
@@ -547,7 +550,7 @@ export function PresentedWeekendsProfileCard() {
                   >
                     Not listed above? Enter a Weekend not yet in the archive →
                   </button>
-                </Card>
+                </div>
               )}
 
               {/* New Historical Weekend Form */}
@@ -615,20 +618,44 @@ export function PresentedWeekendsProfileCard() {
               {pastPresentedWeekends.map((item) => (
                 <div
                   key={item.key}
-                  className="flex items-start justify-between gap-2 rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-3 text-xs"
                 >
-                  <div className="min-w-0">
-                    <p className="font-heading font-semibold text-[#53565A] flex items-center gap-1.5">
-                      <CalendarClock className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
-                      <span className="truncate">{item.weekendLabel}</span>
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[#53565A]/75 truncate">
+                  <div className="min-w-0 space-y-1">
+                    <EntityTagButton
+                      variant="default"
+                      size="sm"
+                      showChevron
+                      icon={<CalendarClock className="h-3.5 w-3.5 text-[#00A3AD]" />}
+                      target={{ kind: 'weekend', weekendId: item.weekendId }}
+                    >
+                      {item.weekendLabel}
+                    </EntityTagButton>
+                    <p className="text-[11px] text-[#53565A]/75 truncate pl-0.5">
                       {item.venueName} • {item.dateStr}
                     </p>
                   </div>
-                  <Badge variant="teal" className="shrink-0 text-[10px]">
+                  <EntityTagButton
+                    variant="teal"
+                    target={{
+                      kind: 'info',
+                      category: 'presenting assignment',
+                      title: item.roleLabel,
+                      subtitle: `${item.weekendLabel} • ${item.venueName}`,
+                      facts: [
+                        { label: 'Weekend Date', value: item.dateStr },
+                        { label: 'Venue', value: item.venueName },
+                      ],
+                      tags: [
+                        {
+                          label: `Open ${item.weekendLabel}`,
+                          variant: 'teal',
+                          target: { kind: 'weekend', weekendId: item.weekendId },
+                        },
+                      ],
+                    }}
+                  >
                     {item.roleLabel}
-                  </Badge>
+                  </EntityTagButton>
                 </div>
               ))}
             </div>
@@ -657,20 +684,40 @@ export function PresentedWeekendsProfileCard() {
               {upcomingAssignedWeekends.map((item) => (
                 <div
                   key={item.key}
-                  className="flex items-start justify-between gap-2 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF7] p-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF7] p-3 text-xs"
                 >
-                  <div className="min-w-0">
-                    <p className="font-heading font-semibold text-[#53565A] flex items-center gap-1.5">
-                      <CalendarClock className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
-                      <span className="truncate">{item.weekendLabel}</span>
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[#53565A]/75 truncate">
+                  <div className="min-w-0 space-y-1">
+                    <EntityTagButton
+                      variant="default"
+                      size="sm"
+                      showChevron
+                      icon={<CalendarClock className="h-3.5 w-3.5 text-[#CB333B]" />}
+                      target={{ kind: 'weekend', weekendId: item.weekendId }}
+                    >
+                      {item.weekendLabel}
+                    </EntityTagButton>
+                    <p className="text-[11px] text-[#53565A]/75 truncate pl-0.5">
                       {item.venueName} • {item.dateStr}
                     </p>
                   </div>
-                  <Badge variant="yellow" className="shrink-0 text-[10px]">
+                  <EntityTagButton
+                    variant="yellow"
+                    target={{
+                      kind: 'info',
+                      category: 'upcoming assignment',
+                      title: item.roleLabel,
+                      subtitle: `${item.weekendLabel} • ${item.venueName}`,
+                      tags: [
+                        {
+                          label: `Open ${item.weekendLabel}`,
+                          variant: 'yellow',
+                          target: { kind: 'weekend', weekendId: item.weekendId },
+                        },
+                      ],
+                    }}
+                  >
                     {item.roleLabel}
-                  </Badge>
+                  </EntityTagButton>
                 </div>
               ))}
             </div>

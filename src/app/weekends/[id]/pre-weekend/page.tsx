@@ -22,7 +22,6 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -32,6 +31,7 @@ import {
   Input,
   Select,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PermissionGate, ReadOnlyBadge } from '@/components/auth/PermissionGate';
@@ -193,16 +193,69 @@ export default function PreWeekendOrchestratorPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CB333B] px-3 py-1 text-xs font-semibold text-white">
-                <Clock className="h-3.5 w-3.5 text-[#F0B323]" />
-                T-{Math.max(0, daysRemaining)} DAYS UNTIL {weekendName}
-              </span>
-              <Badge variant="yellow">{weekend.venueName}</Badge>
-              <Badge variant="teal">{weekendCandidates.length} Couples Registered</Badge>
+              <EntityTagButton
+                variant="royal"
+                size="sm"
+                icon={<Clock className="h-3.5 w-3.5 text-[#F0B323]" />}
+                target={{
+                  kind: 'weekend',
+                  weekendId: weekend.id,
+                  weekendDate: weekend.startDate,
+                  batchNumber: weekend.batchNumber,
+                }}
+              >
+                T-{Math.max(0, daysRemaining)} DAYS • {weekendName}
+              </EntityTagButton>
+              <EntityTagButton
+                variant="yellow"
+                target={{
+                  kind: 'weekend',
+                  weekendId: weekend.id,
+                  weekendDate: weekend.startDate,
+                  batchNumber: weekend.batchNumber,
+                }}
+              >
+                {weekend.venueName}
+              </EntityTagButton>
+              <EntityTagButton
+                variant="teal"
+                target={{
+                  kind: 'info',
+                  title: `${weekendCandidates.length} Candidate Couples Registered`,
+                  category: `${weekendName} Pre-Weekend`,
+                  accentStrip: 'teal',
+                  summary: `Registered couples for ${weekendName} at ${weekend.venueName}.`,
+                  tags: weekendCandidates.slice(0, 6).map((c) => ({
+                    label: `${c.husbandNickname}❤️${c.wifeNickname}`,
+                    variant: 'red',
+                    target: {
+                      kind: 'profile',
+                      displayName: `${c.husbandNickname}❤️${c.wifeNickname}`,
+                      fallbackParish: c.homeParish,
+                    },
+                  })),
+                }}
+              >
+                {weekendCandidates.length} Couples Registered
+              </EntityTagButton>
               {urgentAlerts.length > 0 && (
-                <Badge variant="crimson" className="animate-pulse">
-                  {urgentAlerts.length} Urgent / Overdue Flags
-                </Badge>
+                <EntityTagButton
+                  variant="crimson"
+                  className="animate-pulse"
+                  target={{
+                    kind: 'info',
+                    title: `${urgentAlerts.length} Urgent / Overdue Tasks`,
+                    category: `${weekendName} T-Minus Alerts`,
+                    accentStrip: 'red',
+                    summary: 'Tasks currently flagged as critical or overdue relative to T-minus deadlines.',
+                    facts: urgentAlerts.slice(0, 5).map((a) => ({
+                      label: `T-${a.targetTMinusDays}d`,
+                      value: `${a.title} (${a.assignedCoupleName})`,
+                    })),
+                  }}
+                >
+                  {urgentAlerts.length} Urgent Flags
+                </EntityTagButton>
               )}
             </div>
             <h1 className="mt-2.5 font-heading text-2xl font-medium tracking-tight text-[#53565A] lowercase sm:text-3xl">
@@ -238,12 +291,29 @@ export default function PreWeekendOrchestratorPage() {
               {missingFamilyLetterCandidates.length > 0 && (
                 <div className="flex min-w-[290px] max-w-[340px] shrink-0 flex-col justify-between gap-2.5 rounded-2xl border border-[#CB333B]/30 bg-[#CB333B]/5 p-3.5">
                   <div>
-                    <Badge variant="crimson">T-48h CRITICAL RED FLAG</Badge>
+                    <EntityTagButton
+                      variant="crimson"
+                      target={{
+                        kind: 'info',
+                        title: 'T-48h Missing Family Love Letters',
+                        category: 'Palanca Red Flag',
+                        accentStrip: 'red',
+                        summary: `${missingFamilyLetterCandidates.length} candidate couples still have 0 recorded family love letters.`,
+                        tags: missingFamilyLetterCandidates.slice(0, 6).map((c) => ({
+                          label: `${c.husbandNickname}❤️${c.wifeNickname}`,
+                          variant: 'red',
+                          target: {
+                            kind: 'profile',
+                            displayName: `${c.husbandNickname}❤️${c.wifeNickname}`,
+                            fallbackParish: c.homeParish,
+                          },
+                        })),
+                      }}
+                    >
+                      T-48h CRITICAL RED FLAG
+                    </EntityTagButton>
                     <p className="mt-1.5 text-xs font-semibold text-[#53565A]">
                       {missingFamilyLetterCandidates.length} Candidate Couples missing family love letters
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[#53565A]/75">
-                      {missingFamilyLetterCandidates.map((c) => `${c.husbandNickname}❤️${c.wifeNickname}`).join(', ')}
                     </p>
                   </div>
                   <Button size="sm" variant="primary" onClick={() => setActiveTab('palanca')}>
@@ -259,15 +329,45 @@ export default function PreWeekendOrchestratorPage() {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant={alert.computedUrgency === 'overdue' ? 'crimson' : 'orange'}>
+                      <EntityTagButton
+                        variant={alert.computedUrgency === 'overdue' ? 'crimson' : 'orange'}
+                        target={{
+                          kind: 'info',
+                          title: alert.title,
+                          category: `T-${alert.targetTMinusDays}d Flag`,
+                          accentStrip: 'orange',
+                          summary: alert.description,
+                          facts: [
+                            { label: 'Assigned Couple', value: alert.assignedCoupleName },
+                            {
+                              label: 'Role',
+                              value:
+                                alert.nonPillarRole ??
+                                (alert.assignedPillar ? ROLE_METADATA[alert.assignedPillar].shortLabel : 'Board'),
+                            },
+                          ],
+                        }}
+                      >
                         {alert.computedUrgency.toUpperCase()} • T-{alert.targetTMinusDays}d
-                      </Badge>
+                      </EntityTagButton>
                       <span className="text-[11px] font-medium text-[#53565A]/75 truncate">
                         {alert.nonPillarRole ?? (alert.assignedPillar ? ROLE_METADATA[alert.assignedPillar].shortLabel : 'Board')}
                       </span>
                     </div>
                     <p className="mt-1.5 text-xs font-semibold text-[#53565A]">{alert.title}</p>
-                    <p className="mt-0.5 text-[11px] text-[#53565A]/75">Owner: {alert.assignedCoupleName}</p>
+                    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#53565A]/75">
+                      <span>Owner:</span>
+                      <EntityTagButton
+                        variant="default"
+                        target={{
+                          kind: 'profile',
+                          displayName: alert.assignedCoupleName,
+                          fallbackSubtitle: alert.title,
+                        }}
+                      >
+                        {alert.assignedCoupleName}
+                      </EntityTagButton>
+                    </div>
                   </div>
                   <Button
                     size="sm"
@@ -416,9 +516,16 @@ export default function PreWeekendOrchestratorPage() {
 
             return (
               <Card key={track.id} accentStrip={track.accent}>
-                <button
-                  type="button"
+                <div
+                  role="button"
+                  tabIndex={0}
                   onClick={() => setOpenTracks((prev) => ({ ...prev, [track.id]: !prev[track.id] }))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setOpenTracks((prev) => ({ ...prev, [track.id]: !prev[track.id] }));
+                    }
+                  }}
                   className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left"
                 >
                   <div>
@@ -426,9 +533,18 @@ export default function PreWeekendOrchestratorPage() {
                       <h2 className="font-heading text-sm font-semibold text-[#53565A] sm:text-base">
                         {track.title}
                       </h2>
-                      <Badge variant={doneCount === trackTasks.length && trackTasks.length > 0 ? 'emerald' : 'slate'}>
+                      <EntityTagButton
+                        variant={doneCount === trackTasks.length && trackTasks.length > 0 ? 'emerald' : 'slate'}
+                        target={{
+                          kind: 'info',
+                          title: track.title,
+                          category: `Pre-Weekend Track (${doneCount}/${trackTasks.length} Done)`,
+                          accentStrip: 'teal',
+                          summary: track.subtitle,
+                        }}
+                      >
                         {doneCount}/{trackTasks.length} Done
-                      </Badge>
+                      </EntityTagButton>
                     </div>
                     <p className="mt-0.5 text-xs text-[#53565A]/75">{track.subtitle}</p>
                   </div>
@@ -437,7 +553,7 @@ export default function PreWeekendOrchestratorPage() {
                   ) : (
                     <ChevronDown className="h-4 w-4 shrink-0 text-[#53565A]/60" />
                   )}
-                </button>
+                </div>
 
                 {isOpen && (
                   <CardContent className="divide-y divide-gray-100 border-t border-gray-100 p-0">
@@ -452,8 +568,8 @@ export default function PreWeekendOrchestratorPage() {
                           className="flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-center lg:justify-between"
                         >
                           <div className="space-y-1.5 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Badge
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <EntityTagButton
                                 variant={
                                   task.status === 'completed'
                                     ? 'emerald'
@@ -465,17 +581,59 @@ export default function PreWeekendOrchestratorPage() {
                                     ? 'orange'
                                     : 'slate'
                                 }
+                                target={{
+                                  kind: 'info',
+                                  title: task.title,
+                                  category: `Target T-${task.targetTMinusDays} Days`,
+                                  accentStrip: task.status === 'completed' ? 'teal' : 'red',
+                                  summary: task.description,
+                                  facts: [
+                                    { label: 'Status', value: task.status.replace('_', ' ') },
+                                    { label: 'Assigned Couple', value: task.assignedCoupleName },
+                                  ],
+                                }}
                               >
                                 T-{task.targetTMinusDays}d
-                              </Badge>
+                              </EntityTagButton>
                               {task.assignedPillar && (
-                                <Badge variant="teal">
+                                <EntityTagButton
+                                  variant="teal"
+                                  target={{
+                                    kind: 'info',
+                                    title: ROLE_METADATA[task.assignedPillar].label,
+                                    category: 'Board Pillar Owner',
+                                    accentStrip: 'teal',
+                                    summary: `Task "${task.title}" falls under ${ROLE_METADATA[task.assignedPillar].label}.`,
+                                  }}
+                                >
                                   Pillar: {ROLE_METADATA[task.assignedPillar].shortLabel}
-                                </Badge>
+                                </EntityTagButton>
                               )}
                               {task.nonPillarRole && (
-                                <Badge variant="yellow">Non-Pillar: {task.nonPillarRole}</Badge>
+                                <EntityTagButton
+                                  variant="yellow"
+                                  target={{
+                                    kind: 'info',
+                                    title: task.nonPillarRole,
+                                    category: 'Non-Pillar Service Role',
+                                    accentStrip: 'yellow',
+                                    summary: `${task.nonPillarRole} stewarding "${task.title}" for ${weekendName}.`,
+                                  }}
+                                >
+                                  {task.nonPillarRole}
+                                </EntityTagButton>
                               )}
+                              <EntityTagButton
+                                variant="default"
+                                showChevron
+                                target={{
+                                  kind: 'profile',
+                                  displayName: task.assignedCoupleName,
+                                  fallbackSubtitle: `Task Owner • ${task.title}`,
+                                }}
+                              >
+                                {task.assignedCoupleName}
+                              </EntityTagButton>
                             </div>
                             <p
                               className={cn(
@@ -485,11 +643,7 @@ export default function PreWeekendOrchestratorPage() {
                             >
                               {task.title}
                             </p>
-                            <p className="text-xs text-[#53565A]/75">{task.description}</p>
-                            <p className="text-[11px] font-medium text-[#53565A]/80">
-                              Assigned to: <strong>{task.assignedCoupleName}</strong>
-                              {task.notes && <span className="ml-2 text-[#CB333B]">• {task.notes}</span>}
-                            </p>
+                            <p className="text-xs text-[#53565A]/75 line-clamp-1">{task.description}</p>
                           </div>
 
                           <div className="flex flex-wrap shrink-0 items-center gap-2">
@@ -578,15 +732,31 @@ export default function PreWeekendOrchestratorPage() {
                             <span className="font-mono text-xs font-bold text-[#CB333B]">
                               {task.targetTMinusDays === 0 ? 'T-4h (Friday)' : `T-${task.targetTMinusDays} Days`}
                             </span>
-                            <Badge variant={isDone ? 'emerald' : isOverdue ? 'crimson' : 'yellow'}>
+                            <EntityTagButton
+                              variant={isDone ? 'emerald' : isOverdue ? 'crimson' : 'yellow'}
+                              target={{
+                                kind: 'info',
+                                title: task.title,
+                                category: `Milestone • T-${task.targetTMinusDays}d`,
+                                accentStrip: isDone ? 'teal' : 'red',
+                                summary: task.description,
+                              }}
+                            >
                               {isDone ? 'Completed' : isOverdue ? 'Overdue' : task.status.replace('_', ' ')}
-                            </Badge>
-                            <span className="text-xs text-[#53565A]/75">
-                              {task.nonPillarRole ?? (task.assignedPillar ? ROLE_METADATA[task.assignedPillar].label : '')}
-                            </span>
+                            </EntityTagButton>
+                            <EntityTagButton
+                              variant="default"
+                              showChevron
+                              target={{
+                                kind: 'profile',
+                                displayName: task.assignedCoupleName,
+                                fallbackSubtitle: task.title,
+                              }}
+                            >
+                              {task.assignedCoupleName}
+                            </EntityTagButton>
                           </div>
                           <p className="mt-1 text-sm font-semibold text-[#53565A]">{task.title}</p>
-                          <p className="text-xs text-[#53565A]/75">Owner: {task.assignedCoupleName}</p>
                         </div>
                         {canEdit && (
                           <Button
@@ -623,11 +793,36 @@ export default function PreWeekendOrchestratorPage() {
                 Ensure every candidate couple has Sponsor, Family/Children, and Prayer Couple letters before T-48 Hours
               </CardDescription>
             </div>
-            <Badge variant={missingFamilyLetterCandidates.length > 0 ? 'crimson' : 'emerald'}>
+            <EntityTagButton
+              variant={missingFamilyLetterCandidates.length > 0 ? 'crimson' : 'emerald'}
+              size="sm"
+              target={{
+                kind: 'info',
+                title:
+                  missingFamilyLetterCandidates.length > 0
+                    ? `${missingFamilyLetterCandidates.length} Missing Family Letters`
+                    : '100% Palanca Ready',
+                category: `${weekendName} Palanca Readiness`,
+                accentStrip: missingFamilyLetterCandidates.length > 0 ? 'red' : 'teal',
+                summary:
+                  missingFamilyLetterCandidates.length > 0
+                    ? 'Candidate couples below need family love letters collected before T-48 hours.'
+                    : 'All candidate couples have sponsor, family, and prayer couple love letters.',
+                tags: missingFamilyLetterCandidates.slice(0, 6).map((c) => ({
+                  label: `${c.husbandNickname}❤️${c.wifeNickname}`,
+                  variant: 'red',
+                  target: {
+                    kind: 'profile',
+                    displayName: `${c.husbandNickname}❤️${c.wifeNickname}`,
+                    fallbackParish: c.homeParish,
+                  },
+                })),
+              }}
+            >
               {missingFamilyLetterCandidates.length > 0
-                ? `${missingFamilyLetterCandidates.length} Critical Missing Family Letters`
+                ? `${missingFamilyLetterCandidates.length} Missing Family Letters`
                 : '100% Palanca Ready'}
-            </Badge>
+            </EntityTagButton>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -664,18 +859,52 @@ export default function PreWeekendOrchestratorPage() {
                   return (
                     <tr key={c.id} className={cn('hover:bg-[#FAFAF8]', isCritical && 'bg-[#CB333B]/4')}>
                       <td className="py-3 pr-3">
-                        <p className="font-semibold text-[#53565A]">{candLabel}</p>
-                        <p className="text-[11px] text-[#53565A]/70">Rm {c.roomNumber}</p>
+                        <EntityTagButton
+                          variant="default"
+                          showChevron
+                          target={{
+                            kind: 'profile',
+                            displayName: candLabel,
+                            fallbackParish: c.homeParish,
+                            fallbackSubtitle: `Candidate Couple • Rm ${c.roomNumber}`,
+                          }}
+                        >
+                          {candLabel}
+                        </EntityTagButton>
                       </td>
-                      <td className="py-3 pr-3 text-xs font-medium text-[#53565A]">{c.sponsorCouple}</td>
                       <td className="py-3 pr-3 text-xs">
-                        <p className="font-medium text-[#00777F]">{prayer?.prayerCoupleName ?? 'Unassigned'}</p>
+                        <EntityTagButton
+                          variant="slate"
+                          target={{
+                            kind: 'profile',
+                            displayName: c.sponsorCouple,
+                            fallbackSubtitle: `Sponsoring ${candLabel}`,
+                          }}
+                        >
+                          {c.sponsorCouple}
+                        </EntityTagButton>
+                      </td>
+                      <td className="py-3 pr-3 text-xs">
+                        {prayer?.prayerCoupleName ? (
+                          <EntityTagButton
+                            variant="teal"
+                            target={{
+                              kind: 'profile',
+                              displayName: prayer.prayerCoupleName,
+                              fallbackSubtitle: `Prayer Couple for ${candLabel}`,
+                            }}
+                          >
+                            {prayer.prayerCoupleName}
+                          </EntityTagButton>
+                        ) : (
+                          <span className="font-medium text-slate-400">Unassigned</span>
+                        )}
                         {prayer && (
                           <button
                             type="button"
                             disabled={!canEdit}
                             onClick={() => togglePrayerGuidelinesSent(c.id)}
-                            className="mt-0.5 cursor-pointer text-[11px] text-[#53565A]/75 hover:underline"
+                            className="mt-1 block cursor-pointer text-[11px] text-[#53565A]/75 hover:underline"
                           >
                             {prayer.guidelinesSent ? '✓ Guidelines Sent' : '○ Send Guidelines'}
                           </button>
@@ -740,9 +969,22 @@ export default function PreWeekendOrchestratorPage() {
                         </button>
                       </td>
                       <td className="py-3 pr-3">
-                        <Badge variant={isComplete ? 'emerald' : isCritical ? 'crimson' : 'orange'}>
+                        <EntityTagButton
+                          variant={isComplete ? 'emerald' : isCritical ? 'crimson' : 'orange'}
+                          target={{
+                            kind: 'info',
+                            title: `${candLabel} — Palanca Bundle`,
+                            category: isComplete ? 'Complete' : isCritical ? 'Missing Family Letters' : 'In Progress',
+                            accentStrip: isComplete ? 'teal' : 'red',
+                            facts: [
+                              { label: 'Sponsor Letter', value: manifest.sponsorLetterReceived ? 'Received' : 'Pending' },
+                              { label: 'Family Letters', value: String(manifest.familyLettersCount) },
+                              { label: 'Prayer Couple Letter', value: manifest.prayerCoupleLetterReceived ? 'Received' : 'Pending' },
+                            ],
+                          }}
+                        >
                           {isComplete ? 'Complete' : isCritical ? 'CRITICAL (0 Family)' : 'Incomplete'}
-                        </Badge>
+                        </EntityTagButton>
                       </td>
                       <td className="py-3 text-right">
                         <Button

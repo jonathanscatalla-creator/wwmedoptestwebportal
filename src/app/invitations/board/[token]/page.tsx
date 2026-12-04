@@ -10,7 +10,8 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
-import { Badge, Button, Card } from '@/components/ui/primitives';
+import { Button, Card } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
 
@@ -75,9 +76,20 @@ export default function BoardInvitationAcceptancePage() {
           <h1 className="mt-1 font-heading text-2xl font-bold text-[#53565A]">
             A Calling to Servant Leadership
           </h1>
-          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-4 py-1.5 text-xs font-bold text-[#7A5800]">
-            <span>{portfolioMeta.icon}</span>
-            <span>{portfolioMeta.label}</span>
+          <div className="mt-3 flex justify-center">
+            <EntityTagButton
+              variant="gold"
+              size="sm"
+              target={{
+                kind: 'info',
+                category: 'zone board portfolio',
+                title: portfolioMeta.label,
+                subtitle: 'Diocese of Parañaque Zone Board',
+                summary: invitation.customMessage,
+              }}
+            >
+              {portfolioMeta.icon} {portfolioMeta.label}
+            </EntityTagButton>
           </div>
         </div>
 
@@ -86,7 +98,8 @@ export default function BoardInvitationAcceptancePage() {
             <span>
               Prepared for <strong>{invitation.coupleDisplayName}</strong>
             </span>
-            <Badge
+            <EntityTagButton
+              size="sm"
               variant={
                 invitation.status === 'accepted'
                   ? 'emerald'
@@ -96,6 +109,20 @@ export default function BoardInvitationAcceptancePage() {
                   ? 'slate'
                   : 'amber'
               }
+              target={{
+                kind: 'info',
+                category: 'board invitation status',
+                title:
+                  invitation.status === 'pending'
+                    ? 'Awaiting Your Response'
+                    : invitation.status === 'accepted'
+                    ? 'Accepted with Joy'
+                    : invitation.status === 'declined'
+                    ? 'Declined with Regrets'
+                    : 'Rescinded',
+                subtitle: `${portfolioMeta.label} • ${invitation.coupleDisplayName}`,
+                summary: `Invited by ${invitation.invitedBy} on ${new Date(invitation.createdAt).toLocaleDateString()}.`,
+              }}
             >
               {invitation.status === 'pending'
                 ? 'Awaiting Your Response'
@@ -104,7 +131,7 @@ export default function BoardInvitationAcceptancePage() {
                 : invitation.status === 'declined'
                 ? 'Declined with Regrets'
                 : 'Rescinded'}
-            </Badge>
+            </EntityTagButton>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-[#FAFAF8] p-5 leading-relaxed whitespace-pre-line text-xs sm:text-sm">

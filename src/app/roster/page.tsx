@@ -18,11 +18,11 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
@@ -95,6 +95,7 @@ function MemberRosterVerificationContent() {
   }, [selectedProfile]);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
+  const loveCircles = useCommunioStore((s) => s.loveCircles);
   const approvePendingProfile = useCommunioStore((s) => s.approvePendingProfile);
   const rejectPendingProfile = useCommunioStore((s) => s.rejectPendingProfile);
   const deleteCommunityProfile = useCommunioStore((s) => s.deleteCommunityProfile);
@@ -433,16 +434,37 @@ function MemberRosterVerificationContent() {
                         {p.entityType === 'couple' ? 'Conjugal Entry' : 'Clergy / Religious'} • {p.homeParish}
                       </p>
                     </div>
-                    <Badge variant="orange">Review: {reviewerPillar}</Badge>
+                    <EntityTagButton
+                      variant="orange"
+                      target={{
+                        kind: 'info',
+                        category: 'pending vetting',
+                        title: `Review: ${reviewerPillar}`,
+                        subtitle: p.displayName,
+                        summary: `This registration is queued for verification by ${reviewerPillar}.`,
+                      }}
+                    >
+                      Review: {reviewerPillar}
+                    </EntityTagButton>
                   </div>
 
-                  <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3 text-xs space-y-1 text-[#53565A]/85">
-                    <p>
-                      <strong>Status:</strong> {MEMBER_STATUS_LABELS[p.memberStatus]}
-                      {p.weekendDate
-                        ? ` • ${formatWeekendName(p.weekendDate)}`
-                        : ''}
-                    </p>
+                  <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3 text-xs space-y-1.5 text-[#53565A]/85">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <strong>{MEMBER_STATUS_LABELS[p.memberStatus]}</strong>
+                      {p.weekendDate && (
+                        <EntityTagButton
+                          variant="teal"
+                          target={{
+                            kind: 'weekend',
+                            weekendDate: p.weekendDate,
+                            batchNumber: p.batchNumber,
+                            label: formatWeekendName(p.weekendDate),
+                          }}
+                        >
+                          {formatWeekendName(p.weekendDate)}
+                        </EntityTagButton>
+                      )}
+                    </div>
                     <p>
                       <strong>Contact:</strong>{' '}
                       {p.entityType === 'couple'
@@ -450,9 +472,15 @@ function MemberRosterVerificationContent() {
                         : p.clergyPhone || '—'}
                     </p>
                     {p.sponsoringCouple && (
-                      <p>
-                        <strong>Sponsor:</strong> {p.sponsoringCouple}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <strong>Sponsor:</strong>
+                        <EntityTagButton
+                          variant="default"
+                          target={{ kind: 'profile', displayName: p.sponsoringCouple }}
+                        >
+                          {p.sponsoringCouple}
+                        </EntityTagButton>
+                      </div>
                     )}
                     <p className="text-[#00A3AD]">✓ RA 10173 Privacy Consent recorded</p>
                   </div>
@@ -501,6 +529,10 @@ function MemberRosterVerificationContent() {
             const canonicalName = formatProfileDirectoryName(p);
             const primaryMandate =
               mandates.find((m) => isMandateCurrentlyActive(m)) ?? mandates[0] ?? null;
+            const loveCircle = p.loveCircleId
+              ? loveCircles.find((lc) => lc.id === p.loveCircleId)
+              : undefined;
+            const hasPioneer = mandates.some((m) => m.isPioneer);
 
             return (
               <Card
@@ -515,9 +547,9 @@ function MemberRosterVerificationContent() {
                     setSelectedProfile(p);
                   }
                 }}
-                className="group cursor-pointer p-4 flex flex-col justify-between gap-2.5 transition-all hover:border-[#00A3AD]/60 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#00A3AD]/40"
+                className="group cursor-pointer p-4 flex flex-col justify-between gap-3 transition-all hover:border-[#00A3AD]/60 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#00A3AD]/40"
               >
-                <div className="space-y-1.5">
+                <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <ProfileAvatar
@@ -525,57 +557,112 @@ function MemberRosterVerificationContent() {
                         photoPath={p.photoPath}
                         size="sm"
                       />
-                      <h3 className="font-heading text-sm font-semibold text-[#53565A] group-hover:text-[#007a82] transition-colors leading-snug truncate">
-                        {canonicalName}
-                      </h3>
+                      <div className="min-w-0">
+                        <h3 className="font-heading text-sm font-semibold text-[#53565A] group-hover:text-[#007a82] transition-colors leading-snug truncate">
+                          {canonicalName}
+                        </h3>
+                        <p className="text-[11px] text-[#53565A]/75 truncate">
+                          {p.homeParish || 'Diocese of Parañaque'}
+                        </p>
+                      </div>
                     </div>
+
                     {p.maritalStatus === 'widowed' ? (
-                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#F3E8FF] px-2 py-0.5 text-[10px] font-semibold text-[#6B21A8]">
+                      <EntityTagButton
+                        variant="purple"
+                        target={{
+                          kind: 'info',
+                          category: 'memorial continuity',
+                          title: 'Solo Encountered / In Memoriam',
+                          subtitle: canonicalName,
+                          tags: [
+                            {
+                              label: 'Open Profile',
+                              variant: 'teal',
+                              target: { kind: 'profile', profileId: p.id },
+                            },
+                          ],
+                        }}
+                      >
                         🕊️ Solo
-                      </span>
+                      </EntityTagButton>
                     ) : (
-                      <Badge variant="emerald">Verified</Badge>
+                      <EntityTagButton
+                        variant="emerald"
+                        target={{
+                          kind: 'profile',
+                          profileId: p.id,
+                          displayName: canonicalName,
+                        }}
+                      >
+                        Verified
+                      </EntityTagButton>
                     )}
                   </div>
 
-                  <p className="text-xs text-[#53565A]/75 truncate">
-                    {p.entityType === 'couple' ? 'Couple' : 'Priest / Religious'} •{' '}
-                    {p.homeParish || 'Diocese of Parañaque'}
-                  </p>
+                  {/* Minimalist Clickable Tags Row */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(p.weekendDate || p.batchNumber) && (
+                      <EntityTagButton
+                        variant="teal"
+                        target={{
+                          kind: 'weekend',
+                          weekendDate: p.weekendDate,
+                          batchNumber: p.batchNumber,
+                          label: p.weekendDate
+                            ? formatWeekendName(p.weekendDate)
+                            : `Batch ${p.batchNumber}`,
+                        }}
+                      >
+                        {p.weekendDate
+                          ? formatWeekendName(p.weekendDate)
+                          : `Batch ${p.batchNumber}`}
+                      </EntityTagButton>
+                    )}
 
-                  <p className="text-[11px] font-medium text-[#00A3AD] truncate">
-                    {p.weekendDate
-                      ? formatWeekendName(p.weekendDate)
-                      : MEMBER_STATUS_LABELS[p.memberStatus]}
-                  </p>
+                    {loveCircle && (
+                      <EntityTagButton
+                        variant="red"
+                        target={{
+                          kind: 'love_circle',
+                          loveCircleId: loveCircle.id,
+                          name: loveCircle.name,
+                        }}
+                      >
+                        {loveCircle.name}
+                      </EntityTagButton>
+                    )}
 
-                  {primaryMandate && (
-                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                      {(() => {
-                        const meta = ECCLESIAL_POSITION_META[primaryMandate.position];
-                        const active = isMandateCurrentlyActive(primaryMandate);
-                        return (
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeBg} ${meta.badgeText}`}
-                          >
-                            {meta.icon} {active ? 'Active' : 'Past'} {meta.shortLabel}
-                          </span>
-                        );
-                      })()}
-                      {mandates.some((m) => m.isPioneer) && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-2 py-0.5 text-[10px] font-bold text-amber-950">
-                          🌟 Pioneer
-                        </span>
-                      )}
-                    </div>
-                  )}
+                    {primaryMandate && (() => {
+                      const meta = ECCLESIAL_POSITION_META[primaryMandate.position];
+                      const active = isMandateCurrentlyActive(primaryMandate);
+                      return (
+                        <EntityTagButton
+                          variant={active ? 'red' : 'slate'}
+                          target={{
+                            kind: 'dossier',
+                            profileId: p.id,
+                            mandateId: primaryMandate.id,
+                          }}
+                        >
+                          {meta.icon} {active ? 'Active' : 'Past'} {meta.shortLabel}
+                        </EntityTagButton>
+                      );
+                    })()}
+
+                    {hasPioneer && (
+                      <EntityTagButton
+                        variant="gold"
+                        target={{ kind: 'dossier', profileId: p.id }}
+                      >
+                        🌟 Pioneer
+                      </EntityTagButton>
+                    )}
+                  </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2">
-                  <span className="text-[11px] font-medium text-[#53565A]/60 group-hover:text-[#007a82] transition-colors">
-                    Click for full details →
-                  </span>
-                  {canEditRoster && (
+                {canEditRoster && (
+                  <div className="flex justify-end border-t border-gray-100 pt-2">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -583,13 +670,13 @@ function MemberRosterVerificationContent() {
                         setEditingProfile(p);
                         setMemberModalOpen(true);
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82] transition-colors"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82] transition-colors"
                     >
                       <Edit3 className="h-3 w-3" />
                       Edit
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </Card>
             );
           })}

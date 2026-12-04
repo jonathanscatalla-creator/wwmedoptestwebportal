@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { ArrowLeft, Printer, Search } from 'lucide-react';
-import { Badge, Button, Card, CardContent, Input } from '@/components/ui/primitives';
+import { Button, Card, CardContent, Input } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatNametagLines, formatWeekendTitleName, fuzzyMatch } from '@/lib/utils';
 
@@ -105,9 +106,13 @@ export default function WeekendNametagsPage() {
                     WWME DOP
                   </span>
                   {isWidowed && (
-                    <span className="rounded-full border border-[#D8B4FE] bg-[#F3E8FF] px-2 py-0.5 font-semibold text-[#6B21A8]">
+                    <EntityTagButton
+                      size="xs"
+                      variant="purple"
+                      target={{ kind: 'profile', profileId: p.id }}
+                    >
                       🕊️ In Memoriam
-                    </span>
+                    </EntityTagButton>
                   )}
                 </div>
                 <p className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[#53565A] pt-1">
@@ -119,7 +124,15 @@ export default function WeekendNametagsPage() {
                   </p>
                 )}
                 <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-[#53565A]/80">
-                  {p.batchNumber && <Badge variant="slate">Batch {p.batchNumber}</Badge>}
+                  {p.batchNumber && (
+                    <EntityTagButton
+                      size="xs"
+                      variant="slate"
+                      target={{ kind: 'profile', profileId: p.id }}
+                    >
+                      Batch {p.batchNumber}
+                    </EntityTagButton>
+                  )}
                   <span className="truncate max-w-[200px]">{p.homeParish}</span>
                 </div>
               </CardContent>

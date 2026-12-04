@@ -15,7 +15,6 @@ import {
   Video,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -24,6 +23,7 @@ import {
   CardTitle,
   Input,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   WEEKEND_MODE_META,
@@ -178,14 +178,27 @@ export default function NewMultiModeWeekendPage() {
             Dynamically provisions the AO2019 / 3RE / Virtual run-sheet, logistics guardrails, and closing Salubong program.
           </p>
         </div>
-        <span
-          className={cn(
-            'inline-flex items-center gap-1.5 self-start rounded-full border px-3 py-1 text-xs font-semibold',
-            meta.badgeClasses
-          )}
+        <EntityTagButton
+          variant={meta.isVirtual ? 'teal' : 'red'}
+          size="sm"
+          className="self-start"
+          target={{
+            kind: 'info',
+            title: meta.label,
+            category: 'Selected Conducted Mode',
+            accentStrip: 'red',
+            summary: meta.shortDescription,
+            facts: [
+              { label: 'Schedule', value: meta.scheduleSummary },
+              {
+                label: 'Lodging',
+                value: meta.requiresLodging ? 'Overnight Residential' : 'Non-Residential',
+              },
+            ],
+          }}
         >
           {meta.badgeLabel}
-        </span>
+        </EntityTagButton>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -205,10 +218,17 @@ export default function NewMultiModeWeekendPage() {
               const item = WEEKEND_MODE_META[m];
               const selected = mode === m;
               return (
-                <button
+                <div
                   key={m}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => handleModeChange(m)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleModeChange(m);
+                    }
+                  }}
                   className={cn(
                     'flex cursor-pointer flex-col items-start rounded-2xl border p-4 text-left transition-all',
                     selected
@@ -230,27 +250,41 @@ export default function NewMultiModeWeekendPage() {
                   <p className="mt-1 text-[11px] font-medium text-[#007a82]">
                     {item.scheduleSummary}
                   </p>
-                  <p className="mt-1.5 text-xs text-[#53565A]/75 leading-relaxed">
+                  <p className="mt-1.5 text-xs text-[#53565A]/75 leading-relaxed line-clamp-2">
                     {item.shortDescription}
                   </p>
-                  <div className="mt-3 flex flex-wrap gap-1">
-                    <span
-                      className={cn(
-                        'rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                        item.requiresLodging
-                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                          : 'bg-slate-100 text-slate-600 border border-slate-200'
-                      )}
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    <EntityTagButton
+                      variant={item.requiresLodging ? 'emerald' : 'slate'}
+                      target={{
+                        kind: 'info',
+                        title: `${item.label} — Lodging Policy`,
+                        category: 'Mode Logistics',
+                        accentStrip: 'teal',
+                        summary: item.requiresLodging
+                          ? 'Includes overnight rooming, hotel rooming list export, and room key issuance.'
+                          : 'Non-residential format — couples sleep at home; overnight rooming is disabled.',
+                      }}
                     >
                       {item.requiresLodging ? 'Overnight Lodging' : 'No Lodging'}
-                    </span>
+                    </EntityTagButton>
                     {item.supportsShortenedDialogue && (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900 border border-amber-200">
+                      <EntityTagButton
+                        variant="amber"
+                        target={{
+                          kind: 'info',
+                          title: 'Flexible Dialogue Duration (75 or 90 mins)',
+                          category: item.label,
+                          accentStrip: 'yellow',
+                          summary:
+                            'Supports both the canonical 90/90-minute dialogue and a 75/75-minute shortened schedule for evening curfews.',
+                        }}
+                      >
                         75/75 or 90/90 Dialogue
-                      </span>
+                      </EntityTagButton>
                     )}
                   </div>
-                </button>
+                </div>
               );
             })}
           </CardContent>
@@ -387,7 +421,19 @@ export default function NewMultiModeWeekendPage() {
                     <p className="text-xs font-semibold text-amber-950">
                       🚗 Live-Out Commuter Guardrails (No Overnight Rooming)
                     </p>
-                    <Badge variant="yellow">Couples Sleep at Home</Badge>
+                    <EntityTagButton
+                      variant="yellow"
+                      target={{
+                        kind: 'info',
+                        title: 'Couples Sleep at Home',
+                        category: 'Live-Out Guardrail',
+                        accentStrip: 'yellow',
+                        summary:
+                          'Live-Out Weekends run as daytime parish/hall sessions without overnight lodging; commuter parking and curfew timers apply.',
+                      }}
+                    >
+                      Couples Sleep at Home
+                    </EntityTagButton>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
@@ -521,7 +567,19 @@ export default function NewMultiModeWeekendPage() {
                     <p className="text-xs font-semibold text-blue-950">
                       💻 Virtual Experience Credentials &amp; Tech Host
                     </p>
-                    <Badge variant="teal">No Physical Venue / Lodging</Badge>
+                    <EntityTagButton
+                      variant="teal"
+                      target={{
+                        kind: 'info',
+                        title: 'Virtual Video Conference Mode',
+                        category: 'No Physical Venue / Lodging',
+                        accentStrip: 'teal',
+                        summary:
+                          'Virtual Weekends run online with off-camera 10/10 dialogue timers and a dedicated Tech Host Couple.',
+                      }}
+                    >
+                      No Physical Venue / Lodging
+                    </EntityTagButton>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="sm:col-span-2">
@@ -618,9 +676,18 @@ export default function NewMultiModeWeekendPage() {
                     <span className="font-mono font-semibold text-[#CB333B]">
                       {item.scheduledTime}
                     </span>
-                    <Badge variant="slate" className="text-[10px]">
+                    <EntityTagButton
+                      variant="slate"
+                      target={{
+                        kind: 'info',
+                        title: item.activityTitle,
+                        category: `${meta.label} • ${item.talkCode || `Day ${item.dayNumber}`}`,
+                        accentStrip: 'red',
+                        summary: `Scheduled at ${item.scheduledTime} (${item.dialogueMinutes > 0 ? `${item.dialogueMinutes} min dialogue` : 'Plenary / Liturgy'}).`,
+                      }}
+                    >
                       {item.talkCode || `Day ${item.dayNumber}`}
-                    </Badge>
+                    </EntityTagButton>
                   </div>
                   <p className="mt-1 font-semibold text-[#53565A]">{item.activityTitle}</p>
                   {item.dialogueMinutes > 0 && (

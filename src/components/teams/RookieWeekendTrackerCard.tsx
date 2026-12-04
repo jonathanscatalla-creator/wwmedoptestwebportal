@@ -12,7 +12,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -23,6 +22,7 @@ import {
   Select,
   Textarea,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatWeekendName } from '@/lib/utils';
 import type { RookiePresentationStatus } from '@/types/communio';
@@ -65,11 +65,11 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
   const [presentingPriestNote, setPresentingPriestNote] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [nowTs] = useState(() => Date.now());
 
   // Recency & Workshopping Governance Alerts
   // Unifies couple names ("Jay❤️Ana" & "Jay❤️Ana Mangussad" -> "jay ana") across ALL sources
   const recencyAlerts = useMemo(() => {
-    const now = Date.now();
     const coupleKey = (raw: string) => {
       const tokens = raw
         .replace(/[❤️♥❤&+]/g, ' ')
@@ -120,8 +120,8 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
     const alerts: { coupleName: string; monthsSince: number; level: 'warn_12' | 'redeeper_24'; lastDate: string }[] = [];
     for (const { date, name } of lastPresentedByCouple.values()) {
       const ts = new Date(date).getTime();
-      if (Number.isNaN(ts) || ts > now) continue;
-      const months = Math.floor((now - ts) / (1000 * 60 * 60 * 24 * 30.4375));
+      if (Number.isNaN(ts) || ts > nowTs) continue;
+      const months = Math.floor((nowTs - ts) / (1000 * 60 * 60 * 24 * 30.4375));
       if (months >= 24) {
         alerts.push({ coupleName: name, monthsSince: months, level: 'redeeper_24', lastDate: date });
       } else if (months >= 12) {
@@ -129,7 +129,7 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
       }
     }
     return alerts.sort((a, b) => b.monthsSince - a.monthsSince);
-  }, [rookieWeekendRecords, weekendTeams, weekendRosters, weekends]);
+  }, [rookieWeekendRecords, weekendTeams, weekendRosters, weekends, nowTs]);
 
   // Detect duplicate workshoppers across Sets 1-3 for the same couple
   const duplicateWorkshopperCouples = useMemo(() => {
@@ -241,12 +241,37 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
                       key={a.coupleName}
                       className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg bg-white/80 px-2.5 py-1.5 text-[11px]"
                     >
-                      <span className="font-semibold text-[#53565A]">{a.coupleName}</span>
-                      <Badge variant={a.level === 'redeeper_24' ? 'crimson' : 'yellow'}>
+                      <EntityTagButton
+                        variant="default"
+                        showChevron
+                        target={{ kind: 'profile', displayName: a.coupleName }}
+                      >
+                        {a.coupleName}
+                      </EntityTagButton>
+                      <EntityTagButton
+                        variant={a.level === 'redeeper_24' ? 'crimson' : 'yellow'}
+                        target={{
+                          kind: 'info',
+                          category: 'presenting team recency watch',
+                          title:
+                            a.level === 'redeeper_24'
+                              ? 'Re-Deepering Recommended (24+ Months)'
+                              : 'Recency Check (12+ Months)',
+                          subtitle: a.coupleName,
+                          summary: `Last recorded presentation date: ${a.lastDate} (${a.monthsSince} months ago).`,
+                          facts: [
+                            {
+                              label: 'Couple Profile',
+                              value: a.coupleName,
+                              target: { kind: 'profile', displayName: a.coupleName },
+                            },
+                          ],
+                        }}
+                      >
                         {a.level === 'redeeper_24'
-                          ? `Re-Deepering Recommended (${a.monthsSince}m)`
+                          ? `Re-Deepering (${a.monthsSince}m)`
                           : `Inactive ${a.monthsSince}m`}
-                      </Badge>
+                      </EntityTagButton>
                     </div>
                   ))}
                 </div>
@@ -413,49 +438,138 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
           </form>
         )}
 
-        {/* Rookie Records List */}
+        {/* Minimalist Rookie Records List */}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 fold-hinge-safe">
           {rookieWeekendRecords.map((rec) => {
             const meta = STATUS_BADGE[rec.evaluationStatus];
+            const setBadgeText = `${
+              rec.presentationOrder === 1 ? '🎖️ Rookie' : '🌟 2nd'
+            } ${SET_LABEL[rec.talkSet]}`;
             return (
               <div
                 key={rec.id}
                 className="rounded-2xl border border-gray-200/80 bg-[#FAFAF8] p-4 space-y-2.5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-heading text-sm font-semibold text-[#53565A]">
+                  <div className="space-y-0.5 min-w-0">
+                    <EntityTagButton
+                      variant="default"
+                      size="sm"
+                      showChevron
+                      target={{ kind: 'profile', displayName: rec.presentingCoupleName }}
+                    >
                       {rec.presentingCoupleName}
-                    </p>
-                    <p className="text-[11px] text-[#53565A]/75">
-                      {rec.weekendLabel} • {rec.venueName} ({rec.presentedAt})
+                    </EntityTagButton>
+                    <p className="text-[11px] text-[#53565A]/75 truncate pl-0.5">
+                      {rec.venueName} • {rec.presentedAt}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="gold">
-                      {rec.presentationOrder === 1 ? '🎖️ Rookie' : '🌟 2nd'} {SET_LABEL[rec.talkSet]}
-                    </Badge>
-                    <Badge variant={meta.variant}>{meta.label}</Badge>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <EntityTagButton
+                      variant="teal"
+                      showChevron
+                      target={{
+                        kind: 'weekend',
+                        weekendId: rec.weekendId,
+                        label: rec.weekendLabel,
+                      }}
+                    >
+                      {rec.weekendLabel}
+                    </EntityTagButton>
                   </div>
                 </div>
 
-                <Card className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-xl border border-gray-200/70 bg-white p-2.5 text-[11px]">
-                  <p>
-                    <span className="text-[#53565A]/65">Workshopper:</span>{' '}
-                    <strong className="text-[#53565A]">{rec.workshopperCouple}</strong>
-                  </p>
-                  <p>
-                    <span className="text-[#53565A]/65">Observing Admin:</span>{' '}
-                    <strong className="text-[#007a82]">{rec.observingAdminCouple}</strong>
-                  </p>
-                </Card>
-
-                {rec.affirmationNotes && (
-                  <p className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF7] px-3 py-2 text-xs italic text-[#53565A]/90">
-                    <Heart className="mr-1.5 inline h-3.5 w-3.5 text-[#CB333B]" />
-                    &ldquo;{rec.affirmationNotes}&rdquo;
-                  </p>
-                )}
+                {/* Minimalist Interactive Tag Strip (Evaluators & Status open popups) */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <EntityTagButton
+                    variant="gold"
+                    target={{
+                      kind: 'info',
+                      category: 'rookie presentation evaluation',
+                      title: `${rec.presentingCoupleName} — ${setBadgeText}`,
+                      subtitle: `${rec.weekendLabel} • ${meta.label}`,
+                      summary:
+                        rec.affirmationNotes ||
+                        rec.evaluatorFeedback ||
+                        `Mentored by ${rec.workshopperCouple} and observed by ${rec.observingAdminCouple}.`,
+                      notes: rec.evaluatorFeedback,
+                      facts: [
+                        {
+                          label: 'Workshopper Couple',
+                          value: rec.workshopperCouple,
+                          target: { kind: 'profile', displayName: rec.workshopperCouple },
+                        },
+                        {
+                          label: 'Observing Admin Couple',
+                          value: rec.observingAdminCouple,
+                          target: { kind: 'profile', displayName: rec.observingAdminCouple },
+                        },
+                        {
+                          label: 'Weekend Batch',
+                          value: rec.weekendLabel,
+                          target: {
+                            kind: 'weekend',
+                            weekendId: rec.weekendId,
+                            label: rec.weekendLabel,
+                          },
+                        },
+                      ],
+                    }}
+                  >
+                    {setBadgeText}
+                  </EntityTagButton>
+                  <EntityTagButton
+                    variant={meta.variant}
+                    target={{
+                      kind: 'info',
+                      category: 'evaluation status',
+                      title: meta.label,
+                      subtitle: `${rec.presentingCoupleName} • ${rec.weekendLabel}`,
+                      summary:
+                        rec.affirmationNotes ||
+                        rec.evaluatorFeedback ||
+                        'Verified under Observing Admin ≠ Workshopper governance.',
+                    }}
+                  >
+                    {meta.label}
+                  </EntityTagButton>
+                  {rec.workshopperCouple && (
+                    <EntityTagButton
+                      variant="slate"
+                      showChevron
+                      target={{ kind: 'profile', displayName: rec.workshopperCouple }}
+                    >
+                      Mentor: {rec.workshopperCouple}
+                    </EntityTagButton>
+                  )}
+                  {rec.observingAdminCouple && (
+                    <EntityTagButton
+                      variant="emerald"
+                      showChevron
+                      target={{ kind: 'profile', displayName: rec.observingAdminCouple }}
+                    >
+                      Admin: {rec.observingAdminCouple}
+                    </EntityTagButton>
+                  )}
+                  {rec.affirmationNotes && (
+                    <EntityTagButton
+                      variant="red"
+                      icon={<Heart className="h-2.5 w-2.5" />}
+                      target={{
+                        kind: 'info',
+                        category: 'presenting affirmation',
+                        title: `Affirmation — ${rec.presentingCoupleName}`,
+                        subtitle: `${rec.weekendLabel} (${setBadgeText})`,
+                        summary: `"${rec.affirmationNotes}"`,
+                        notes: rec.evaluatorFeedback
+                          ? `Evaluator Notes: ${rec.evaluatorFeedback}`
+                          : undefined,
+                      }}
+                    >
+                      Affirmation Note
+                    </EntityTagButton>
+                  )}
+                </div>
 
                 {canManage && rec.evaluationStatus !== 'completed_passed' && (
                   <div className="flex flex-wrap gap-2 pt-1">

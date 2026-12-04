@@ -19,7 +19,8 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui/primitives';
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import { formatWeekendName } from '@/lib/utils';
@@ -267,9 +268,22 @@ export function MissionCallToActionCard({
                             className="rounded-lg border border-amber-200/80 bg-white px-2.5 py-2 text-[11px]"
                           >
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <Badge variant="yellow" className="text-[10px]">
+                              <EntityTagButton
+                                variant="yellow"
+                                showChevron
+                                target={{
+                                  kind: 'info',
+                                  category: 'rookie weekend affirmation',
+                                  title: `${rec.weekendLabel} — ${rec.talkSet.replace('_', ' ').toUpperCase()}`,
+                                  subtitle: `Observing Admin: ${rec.observingAdminCouple}`,
+                                  summary:
+                                    rec.affirmationNotes ||
+                                    rec.zetNote ||
+                                    'Affirmation recorded for presenting team witness.',
+                                }}
+                              >
                                 🎖️ {rec.weekendLabel} — {rec.talkSet.replace('_', ' ').toUpperCase()}
-                              </Badge>
+                              </EntityTagButton>
                               <span className="text-slate-500">
                                 Admin: {rec.observingAdminCouple}
                               </span>
@@ -345,11 +359,12 @@ export function MissionCallToActionCard({
                               <span className="font-heading text-xs font-semibold text-[#53565A] group-hover:text-[#CB333B]">
                                 {formatWeekendName(w.startDate)} Weekend
                               </span>
-                              <span
-                                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClasses}`}
+                              <EntityTagButton
+                                variant="teal"
+                                target={{ kind: 'weekend', weekendId: w.id }}
                               >
                                 {meta.badgeLabel}
-                              </span>
+                              </EntityTagButton>
                             </div>
                             <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
                               <MapPin className="h-3 w-3 text-[#CB333B] shrink-0" />
@@ -360,9 +375,13 @@ export function MissionCallToActionCard({
                           </div>
 
                           {alreadyVolunteered ? (
-                            <Badge variant="emerald" className="text-[10px]">
+                            <EntityTagButton
+                              variant="emerald"
+                              showChevron
+                              target={{ kind: 'weekend', weekendId: w.id }}
+                            >
                               {copy.availabilitySentBadge}
-                            </Badge>
+                            </EntityTagButton>
                           ) : (
                             <button
                               type="button"
@@ -464,12 +483,20 @@ export function MissionCallToActionCard({
                   {upcomingWeekends.map((w) => {
                     const meta = WEEKEND_MODE_META[resolveWeekendMode(w)];
                     return (
-                      <button
+                      <div
                         key={w.id}
-                        type="button"
+                        role="button"
+                        tabIndex={0}
                         onClick={(e) => {
                           e.stopPropagation();
                           onOpenWeekendDetail(w.id);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onOpenWeekendDetail(w.id);
+                          }
                         }}
                         className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3 py-2.5 text-left transition-colors hover:border-[#CB333B]/40 hover:bg-white"
                       >
@@ -478,17 +505,18 @@ export function MissionCallToActionCard({
                             <span className="font-heading text-xs font-semibold text-[#53565A]">
                               {formatWeekendName(w.startDate)} Weekend
                             </span>
-                            <span
-                              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClasses}`}
+                            <EntityTagButton
+                              variant="teal"
+                              target={{ kind: 'weekend', weekendId: w.id }}
                             >
                               {meta.badgeLabel}
-                            </span>
+                            </EntityTagButton>
                           </div>
                           <p className="mt-0.5 text-[11px] text-slate-500 truncate">
                             {w.venueName} • {w.startDate}
                           </p>
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -512,13 +540,37 @@ export function MissionCallToActionCard({
                           className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                         >
                           <span className="font-semibold text-[#53565A] truncate">{label}</span>
-                          <Badge variant="teal" className="text-[10px] shrink-0">
+                          <EntityTagButton
+                            variant="teal"
+                            showChevron
+                            target={{
+                              kind: 'info',
+                              category: 'referral status',
+                              title: label,
+                              subtitle:
+                                ref.status === 'registered'
+                                  ? 'Registered'
+                                  : ref.status === 'contacted'
+                                  ? 'Contacted'
+                                  : 'Sent to Pillar 1',
+                              summary: `Referred by ${ref.referringName}.`,
+                              tags: ref.targetWeekendId
+                                ? [
+                                    {
+                                      label: 'Open Target Weekend',
+                                      variant: 'red',
+                                      target: { kind: 'weekend', weekendId: ref.targetWeekendId },
+                                    },
+                                  ]
+                                : undefined,
+                            }}
+                          >
                             {ref.status === 'registered'
                               ? 'Registered'
                               : ref.status === 'contacted'
                               ? 'Contacted'
                               : 'Sent to Pillar 1'}
-                          </Badge>
+                          </EntityTagButton>
                         </div>
                       );
                     })}
@@ -628,18 +680,25 @@ export function MissionCallToActionCard({
                                 <span className="font-heading text-sm font-semibold text-[#53565A]">
                                   {formatWeekendName(w.startDate)} Weekend
                                 </span>
-                                <span
-                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClasses}`}
+                                <EntityTagButton
+                                  variant="teal"
+                                  target={{ kind: 'weekend', weekendId: w.id }}
                                 >
                                   {meta.badgeLabel}
-                                </span>
+                                </EntityTagButton>
                               </div>
                               <p className="mt-0.5 text-xs text-slate-500">
                                 {w.venueName} • {w.startDate}
                               </p>
                             </div>
                             {alreadyVolunteered ? (
-                              <Badge variant="emerald">{copy.availabilitySentBadge}</Badge>
+                              <EntityTagButton
+                                variant="emerald"
+                                showChevron
+                                target={{ kind: 'weekend', weekendId: w.id }}
+                              >
+                                {copy.availabilitySentBadge}
+                              </EntityTagButton>
                             ) : (
                               <button
                                 type="button"
@@ -693,7 +752,7 @@ export function MissionCallToActionCard({
                         {copiedLink ? copy.inviteLinkCopiedCta : copy.copyInviteLinkCta}
                       </button>
                     </div>
-                    <Card className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
                       <img
                         src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(
                           referralUrl
@@ -707,7 +766,7 @@ export function MissionCallToActionCard({
                         </p>
                         <p className="break-all text-[11px] text-slate-400">{referralUrl}</p>
                       </div>
-                    </Card>
+                    </div>
                   </div>
 
                   <div className="space-y-2.5">
@@ -717,10 +776,17 @@ export function MissionCallToActionCard({
                     {upcomingWeekends.map((w) => {
                       const meta = WEEKEND_MODE_META[resolveWeekendMode(w)];
                       return (
-                        <button
+                        <div
                           key={w.id}
-                          type="button"
+                          role="button"
+                          tabIndex={0}
                           onClick={() => onOpenWeekendDetail(w.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onOpenWeekendDetail(w.id);
+                            }
+                          }}
                           className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-3 text-left transition-colors hover:border-[#CB333B]/45 hover:bg-white"
                         >
                           <div className="min-w-0">
@@ -728,17 +794,18 @@ export function MissionCallToActionCard({
                               <span className="font-heading text-sm font-semibold text-[#53565A]">
                                 {formatWeekendName(w.startDate)} Weekend
                               </span>
-                              <span
-                                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClasses}`}
+                              <EntityTagButton
+                                variant="teal"
+                                target={{ kind: 'weekend', weekendId: w.id }}
                               >
                                 {meta.badgeLabel}
-                              </span>
+                              </EntityTagButton>
                             </div>
                             <p className="mt-0.5 text-xs text-slate-500 truncate">
                               {w.venueName} • {w.startDate}
                             </p>
                           </div>
-                        </button>
+                        </div>
                       );
                     })}
                   </div>
@@ -760,13 +827,40 @@ export function MissionCallToActionCard({
                               className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs"
                             >
                               <span className="font-semibold text-[#53565A] truncate">{label}</span>
-                              <Badge variant="teal">
+                              <EntityTagButton
+                                variant="teal"
+                                showChevron
+                                target={{
+                                  kind: 'info',
+                                  category: 'referral status',
+                                  title: label,
+                                  subtitle:
+                                    ref.status === 'registered'
+                                      ? 'Registered'
+                                      : ref.status === 'contacted'
+                                      ? 'Contacted'
+                                      : 'Sent to Pillar 1',
+                                  summary: `Referred by ${ref.referringName}.`,
+                                  tags: ref.targetWeekendId
+                                    ? [
+                                        {
+                                          label: 'Open Target Weekend',
+                                          variant: 'red',
+                                          target: {
+                                            kind: 'weekend',
+                                            weekendId: ref.targetWeekendId,
+                                          },
+                                        },
+                                      ]
+                                    : undefined,
+                                }}
+                              >
                                 {ref.status === 'registered'
                                   ? 'Registered'
                                   : ref.status === 'contacted'
                                   ? 'Contacted'
                                   : 'Sent to Pillar 1'}
-                              </Badge>
+                              </EntityTagButton>
                             </div>
                           );
                         })}

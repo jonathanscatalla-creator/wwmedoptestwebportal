@@ -11,7 +11,6 @@ import {
   Users,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -21,6 +20,7 @@ import {
   StatCard,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
   UniversalCardModal,
   useUrlModalState,
@@ -64,15 +64,37 @@ export default function PillarCommunityPage() {
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="emerald">
-                <HeartHandshake className="h-3.5 w-3.5" />
+              <EntityTagButton
+                variant="emerald"
+                size="sm"
+                icon={<HeartHandshake className="h-3.5 w-3.5" />}
+                target={{
+                  kind: 'info',
+                  category: 'canonical pillar',
+                  title: 'Pillar 3: Community (Sunday Night Couples & Priests)',
+                  subtitle: 'Diocese of Parañaque • Post-Weekend & Love Circles',
+                  summary:
+                    'Nurtures encountered couples and priests through 4th-Night Reunions, Baby Dialogue Journeys, Love Circles, and diocesan celebrations.',
+                }}
+              >
                 Pillar 3: Community (Sunday Night Couples &amp; Priests)
-              </Badge>
+              </EntityTagButton>
               {!canManage && (
-                <Badge variant="yellow">
-                  <Eye className="h-3.5 w-3.5 text-[#CB333B]" />
-                  View-Only Mode: Managed by Pillar 3 (Community)
-                </Badge>
+                <EntityTagButton
+                  variant="yellow"
+                  size="sm"
+                  icon={<Eye className="h-3.5 w-3.5 text-[#CB333B]" />}
+                  target={{
+                    kind: 'info',
+                    category: 'access scope',
+                    title: 'View-Only Mode',
+                    subtitle: 'Managed by Pillar 3 (Community) & ZET',
+                    summary:
+                      'Community life summaries, Love Circles, and events are viewable by all verified members; editing requires Pillar 3 or ZET credentials.',
+                  }}
+                >
+                  View-Only Mode
+                </EntityTagButton>
               )}
             </div>
             <h1 className="mt-2 font-heading text-2xl font-montserrat-medium lowercase text-[#53565A] sm:text-3xl">
@@ -197,14 +219,15 @@ export default function PillarCommunityPage() {
           <CardContent className="space-y-3">
             <div className="flex flex-wrap gap-1.5" onClick={(e) => e.stopPropagation()}>
               {loveCircles.slice(0, 6).map((lc) => (
-                <button
+                <EntityTagButton
                   key={lc.id}
-                  type="button"
-                  onClick={() => setActiveLoveCircleId(lc.id)}
-                  className="inline-flex cursor-pointer items-center rounded-full border border-[#00A3AD]/35 bg-[#00A3AD]/10 px-2.5 py-1 text-xs font-semibold text-[#006b73] transition-colors hover:border-[#CB333B]/50 hover:bg-[#CB333B]/10 hover:text-[#CB333B]"
+                  variant="teal"
+                  size="sm"
+                  showChevron
+                  target={{ kind: 'love_circle', loveCircleId: lc.id, name: lc.name }}
                 >
                   {lc.name}
-                </button>
+                </EntityTagButton>
               ))}
             </div>
             <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
@@ -314,18 +337,32 @@ export default function PillarCommunityPage() {
         }
         headerBadges={
           selectedLoveCircle && (
-            <Badge variant="teal">{selectedLoveCircle.memberCount} Active Members</Badge>
+            <EntityTagButton
+              variant="teal"
+              target={{
+                kind: 'love_circle',
+                loveCircleId: selectedLoveCircle.id,
+                name: selectedLoveCircle.name,
+              }}
+            >
+              {selectedLoveCircle.memberCount} Active Members
+            </EntityTagButton>
           )
         }
       >
         {selectedLoveCircle && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-              <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+              <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-1">
                 <p className="text-slate-500">Group Coordinator / Host Couple</p>
-                <p className="mt-1 font-heading text-sm font-semibold text-[#53565A]">
+                <EntityTagButton
+                  variant="red"
+                  size="sm"
+                  showChevron
+                  target={{ kind: 'profile', displayName: selectedLoveCircle.leaderCouple }}
+                >
                   {selectedLoveCircle.leaderCouple}
-                </p>
+                </EntityTagButton>
               </div>
               <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
                 <p className="text-slate-500">Current LCDJ Topic</p>
@@ -342,9 +379,15 @@ export default function PillarCommunityPage() {
                 {communityProfiles
                   .filter((p) => p.loveCircleId === selectedLoveCircle.id)
                   .map((m) => (
-                    <Badge key={m.id} variant="slate">
+                    <EntityTagButton
+                      key={m.id}
+                      variant="slate"
+                      size="sm"
+                      showChevron
+                      target={{ kind: 'profile', profileId: m.id }}
+                    >
                       {m.displayName}
-                    </Badge>
+                    </EntityTagButton>
                   ))}
                 {communityProfiles.filter((p) => p.loveCircleId === selectedLoveCircle.id)
                   .length === 0 && (
@@ -378,12 +421,20 @@ export default function PillarCommunityPage() {
         {activeDomainModal === 'love_circles' && (
           <div className="space-y-2.5">
             {loveCircles.map((lc) => (
-              <button
+              <div
                 key={lc.id}
-                type="button"
                 onClick={() => {
                   setActiveDomainModal(null);
                   setActiveLoveCircleId(lc.id);
+                }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActiveDomainModal(null);
+                    setActiveLoveCircleId(lc.id);
+                  }
                 }}
                 className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-4 py-3 text-left transition-colors hover:border-[#00A3AD] hover:bg-white"
               >
@@ -393,8 +444,13 @@ export default function PillarCommunityPage() {
                     {lc.parishCluster} • Coordinator: {lc.leaderCouple}
                   </p>
                 </div>
-                <Badge variant="teal">{lc.meetingCadence}</Badge>
-              </button>
+                <EntityTagButton
+                  variant="teal"
+                  target={{ kind: 'love_circle', loveCircleId: lc.id, name: lc.name }}
+                >
+                  {lc.meetingCadence}
+                </EntityTagButton>
+              </div>
             ))}
           </div>
         )}

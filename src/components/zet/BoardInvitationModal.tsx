@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { CheckCircle2, Heart, LogOut, Sparkles, X, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { getZoneBoardPortfolioMeta } from '@/lib/zone-board';
 
@@ -59,9 +60,20 @@ export function BoardInvitationModal() {
             <h2 className="mt-3 font-heading text-xl font-bold text-[#53565A]">
               Welcome to the Zone Board!
             </h2>
-            <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-4 py-1 text-xs font-bold text-[#7A5800]">
-              <span>{acceptedMeta.icon}</span>
-              <span>{acceptedMeta.label}</span>
+            <div className="mt-2.5 flex justify-center">
+              <EntityTagButton
+                size="sm"
+                variant="gold"
+                target={{
+                  kind: 'info',
+                  category: 'zone board portfolio',
+                  title: acceptedMeta.label,
+                  subtitle: 'Diocese of Parañaque Zone Board',
+                  summary: `Your ${acceptedMeta.shortLabel} access has been activated.`,
+                }}
+              >
+                {acceptedMeta.icon} {acceptedMeta.label}
+              </EntityTagButton>
             </div>
           </div>
 
@@ -130,9 +142,20 @@ export function BoardInvitationModal() {
           <h2 className="mt-1 font-heading text-xl font-bold text-[#53565A] sm:text-2xl">
             A Calling to Servant Leadership
           </h2>
-          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-4 py-1.5 text-xs font-bold text-[#7A5800]">
-            <span>{portfolioMeta.icon}</span>
-            <span>{portfolioMeta.label}</span>
+          <div className="mt-3 flex justify-center">
+            <EntityTagButton
+              size="sm"
+              variant="gold"
+              target={{
+                kind: 'info',
+                category: 'zone board portfolio',
+                title: portfolioMeta.label,
+                subtitle: 'Diocese of Parañaque Zone Board',
+                summary: pendingInvitation.customMessage,
+              }}
+            >
+              {portfolioMeta.icon} {portfolioMeta.label}
+            </EntityTagButton>
           </div>
         </div>
 

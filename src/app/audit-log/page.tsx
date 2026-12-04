@@ -15,7 +15,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -27,6 +26,7 @@ import {
   StatCard,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { getDefaultRouteForRole } from '@/lib/rbac';
@@ -140,24 +140,55 @@ export default function AdminAuditLogPage() {
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="red">
-                <Lock className="h-3.5 w-3.5" />
+              <EntityTagButton
+                variant="red"
+                icon={<Lock className="h-3.5 w-3.5" />}
+                target={{
+                  kind: 'info',
+                  category: 'cryptographic audit ledger',
+                  title: 'Append-Only SHA-256 Hash Chain',
+                  subtitle: `${auditLogs.length} chained entries`,
+                  summary:
+                    'Every CREATE, UPDATE, and DELETE is cryptographically linked to the previous record hash from GENESIS onward.',
+                }}
+              >
                 Append-Only Cryptographic Ledger (SHA-256)
-              </Badge>
+              </EntityTagButton>
               {verification &&
                 (verification.isIntact ? (
-                  <Badge variant="emerald">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  <EntityTagButton
+                    variant="emerald"
+                    icon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                    target={{
+                      kind: 'info',
+                      category: 'integrity verification',
+                      title: 'Verified Intact',
+                      subtitle: `${verification.totalRecords} records checked`,
+                      summary: verification.reason,
+                    }}
+                  >
                     Verified Intact
-                  </Badge>
+                  </EntityTagButton>
                 ) : (
-                  <Badge variant="crimson">
-                    <AlertTriangle className="h-3.5 w-3.5" />
+                  <EntityTagButton
+                    variant="crimson"
+                    icon={<AlertTriangle className="h-3.5 w-3.5" />}
+                    target={{
+                      kind: 'info',
+                      category: 'integrity alert',
+                      title: 'Tampering Flagged',
+                      subtitle:
+                        verification.brokenSequenceNum !== null
+                          ? `Sequence #${verification.brokenSequenceNum}`
+                          : 'Chain mismatch',
+                      summary: verification.reason,
+                    }}
+                  >
                     Tampering Flagged
                     {verification.brokenSequenceNum !== null
                       ? ` at Seq #${verification.brokenSequenceNum}`
                       : ''}
-                  </Badge>
+                  </EntityTagButton>
                 ))}
             </div>
             <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
@@ -209,9 +240,18 @@ export default function AdminAuditLogPage() {
                 </p>
               </div>
             </div>
-            <Badge variant={verification.isIntact ? 'emerald' : 'crimson'}>
+            <EntityTagButton
+              variant={verification.isIntact ? 'emerald' : 'crimson'}
+              target={{
+                kind: 'info',
+                category: 'verification status',
+                title: verification.isIntact ? 'Verified Intact' : 'Tampered',
+                subtitle: new Date(verification.verifiedAt).toUTCString(),
+                summary: verification.reason,
+              }}
+            >
               {verification.isIntact ? 'Verified Intact' : 'Tampered'}
-            </Badge>
+            </EntityTagButton>
           </CardContent>
         </Card>
       )}
@@ -322,20 +362,76 @@ export default function AdminAuditLogPage() {
                       : 'border-gray-100 bg-[#FAFAF8]'
                   }`}
                 >
-                  <button
-                    type="button"
+                  <div
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setExpandedId(isExpanded ? null : log.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setExpandedId(isExpanded ? null : log.id);
+                      }
+                    }}
                     className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 p-4 text-left"
                   >
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <Badge variant="slate">#{log.sequence_num}</Badge>
-                      <Badge variant={ACTION_BADGE[log.action]}>{log.action}</Badge>
-                      <Badge variant="teal">{log.entity_type}</Badge>
+                      <EntityTagButton
+                        variant="slate"
+                        target={{
+                          kind: 'info',
+                          category: 'audit record',
+                          title: `Sequence #${log.sequence_num} • ${log.action}`,
+                          subtitle: `${log.entity_type} (${log.entry_id})`,
+                          summary: `Changed by ${log.changed_by} at ${new Date(log.changed_at).toUTCString()}`,
+                          facts: [
+                            { label: 'prev_hash', value: log.prev_hash },
+                            { label: 'record_hash', value: log.record_hash },
+                          ],
+                        }}
+                      >
+                        #{log.sequence_num}
+                      </EntityTagButton>
+                      <EntityTagButton
+                        variant={ACTION_BADGE[log.action]}
+                        target={{
+                          kind: 'info',
+                          category: 'audit action',
+                          title: `${log.action} • ${log.entity_type}`,
+                          subtitle: `Entry ${log.entry_id}`,
+                          summary: `${diffs.length} changed field(s) logged by ${log.changed_by}.`,
+                        }}
+                      >
+                        {log.action}
+                      </EntityTagButton>
+                      <EntityTagButton
+                        variant="teal"
+                        target={{
+                          kind: 'info',
+                          category: 'audited entity',
+                          title: log.entity_type,
+                          subtitle: `Record ${log.entry_id}`,
+                          summary: `Actor: ${log.changed_by}`,
+                        }}
+                      >
+                        {log.entity_type}
+                      </EntityTagButton>
                       <span className="font-mono text-xs font-semibold text-[#53565A]">
                         {log.entry_id}
                       </span>
                       {isTamperedRow && (
-                        <Badge variant="crimson">TAMPERED ROW</Badge>
+                        <EntityTagButton
+                          variant="crimson"
+                          target={{
+                            kind: 'info',
+                            category: 'tamper detection',
+                            title: `Integrity Mismatch at Seq #${log.sequence_num}`,
+                            summary:
+                              verification?.reason ||
+                              'Hash chain verification flagged this sequence record.',
+                          }}
+                        >
+                          TAMPERED ROW
+                        </EntityTagButton>
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-xs text-[#53565A]/75">
@@ -350,7 +446,7 @@ export default function AdminAuditLogPage() {
                         <ChevronDown className="h-4 w-4 text-[#53565A]" />
                       )}
                     </div>
-                  </button>
+                  </div>
 
                   {isExpanded && (
                     <div className="border-t border-gray-200/70 bg-white p-4 space-y-4 rounded-b-xl">

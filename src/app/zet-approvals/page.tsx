@@ -17,7 +17,6 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -30,6 +29,7 @@ import {
   Textarea,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { PillarInviteManager } from '@/components/zet/PillarInviteManager';
 import { TeamChangeCoApprovalQueue } from '@/components/teams/TeamChangeCoApprovalQueue';
@@ -87,7 +87,18 @@ export default function ZetApprovalsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <Badge variant="teal">Pillar 2: Teams Co-Approver Queue</Badge>
+            <EntityTagButton
+              variant="teal"
+              target={{
+                kind: 'info',
+                category: 'canonical governance',
+                title: 'Pillar 2: Teams Co-Approver Queue',
+                summary:
+                  'ZET and Pillar 2 (Teams) co-approve Presenting Team Weekend associations and profile revisions.',
+              }}
+            >
+              Pillar 2: Teams Co-Approver Queue
+            </EntityTagButton>
             <h1 className="mt-1 font-heading text-xl font-semibold text-[#53565A]">
               Presenting Team Verifications &amp; Set Mismatch Flags
             </h1>
@@ -395,25 +406,71 @@ export default function ZetApprovalsPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-heading text-base font-semibold text-[#53565A]">
+                        <EntityTagButton
+                          variant="default"
+                          size="sm"
+                          showChevron
+                          target={{
+                            kind: 'profile',
+                            displayName: claim.applicantName,
+                            fallbackParish: claim.homeParish,
+                          }}
+                        >
                           {claim.applicantName}
-                        </h3>
-                        <Badge variant="royal">{ROLE_METADATA[claim.claimedRole].label}</Badge>
-                        {claim.status === 'pending' && (
-                          <Badge variant="yellow">
-                            <Clock className="h-3 w-3" /> Pending ZET Approval
-                          </Badge>
-                        )}
-                        {claim.status === 'approved' && (
-                          <Badge variant="emerald">
-                            <CheckCircle2 className="h-3 w-3" /> Approved
-                          </Badge>
-                        )}
-                        {claim.status === 'rejected' && (
-                          <Badge variant="crimson">
-                            <XCircle className="h-3 w-3" /> Rejected
-                          </Badge>
-                        )}
+                        </EntityTagButton>
+                        <EntityTagButton
+                          variant="royal"
+                          target={{
+                            kind: 'info',
+                            category: 'claimed board role',
+                            title: ROLE_METADATA[claim.claimedRole].label,
+                            subtitle: claim.applicantName,
+                            summary: ROLE_METADATA[claim.claimedRole].description,
+                          }}
+                        >
+                          {ROLE_METADATA[claim.claimedRole].label}
+                        </EntityTagButton>
+                        <EntityTagButton
+                          variant={
+                            claim.status === 'pending'
+                              ? 'yellow'
+                              : claim.status === 'approved'
+                              ? 'emerald'
+                              : 'crimson'
+                          }
+                          icon={
+                            claim.status === 'pending' ? (
+                              <Clock className="h-3 w-3" />
+                            ) : claim.status === 'approved' ? (
+                              <CheckCircle2 className="h-3 w-3" />
+                            ) : (
+                              <XCircle className="h-3 w-3" />
+                            )
+                          }
+                          target={{
+                            kind: 'info',
+                            category: 'board account claim',
+                            title: `${claim.applicantName} — ${claim.status.toUpperCase()}`,
+                            subtitle: `${claim.email} • ${claim.homeParish}`,
+                            summary: claim.justification,
+                            facts: claim.reviewedBy
+                              ? [
+                                  {
+                                    label: 'Reviewed By',
+                                    value: claim.reviewNotes
+                                      ? `${claim.reviewedBy}: "${claim.reviewNotes}"`
+                                      : claim.reviewedBy,
+                                  },
+                                ]
+                              : undefined,
+                          }}
+                        >
+                          {claim.status === 'pending'
+                            ? 'Pending ZET Approval'
+                            : claim.status === 'approved'
+                            ? 'Approved'
+                            : 'Rejected'}
+                        </EntityTagButton>
                       </div>
                       <p className="mt-1 text-xs text-[#53565A]/75">
                         {claim.email} • {claim.homeParish}
@@ -507,23 +564,71 @@ export default function ZetApprovalsPage() {
               >
                 <CardContent className="p-5 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="red">{MODULE_LABELS[sub.module]}</Badge>
-                    <Badge variant="teal">{KIND_LABELS[sub.kind]}</Badge>
-                    {sub.status === 'pending' && (
-                      <Badge variant="yellow">
-                        <Clock className="h-3 w-3" /> Pending ZET Approval
-                      </Badge>
-                    )}
-                    {sub.status === 'approved' && (
-                      <Badge variant="emerald">
-                        <CheckCircle2 className="h-3 w-3" /> Approved by ZET
-                      </Badge>
-                    )}
-                    {sub.status === 'rejected' && (
-                      <Badge variant="crimson">
-                        <XCircle className="h-3 w-3" /> Rejected / Revision Requested
-                      </Badge>
-                    )}
+                    <EntityTagButton
+                      variant="red"
+                      target={{
+                        kind: 'info',
+                        category: 'pillar module',
+                        title: MODULE_LABELS[sub.module],
+                        subtitle: `${ROLE_METADATA[sub.pillarRole].label}`,
+                        summary: `Submission by ${sub.submittedByName}: ${sub.title}`,
+                      }}
+                    >
+                      {MODULE_LABELS[sub.module]}
+                    </EntityTagButton>
+                    <EntityTagButton
+                      variant="teal"
+                      target={{
+                        kind: 'info',
+                        category: 'submission kind',
+                        title: KIND_LABELS[sub.kind],
+                        subtitle: sub.title,
+                        summary: sub.details,
+                      }}
+                    >
+                      {KIND_LABELS[sub.kind]}
+                    </EntityTagButton>
+                    <EntityTagButton
+                      variant={
+                        sub.status === 'pending'
+                          ? 'yellow'
+                          : sub.status === 'approved'
+                          ? 'emerald'
+                          : 'crimson'
+                      }
+                      icon={
+                        sub.status === 'pending' ? (
+                          <Clock className="h-3 w-3" />
+                        ) : sub.status === 'approved' ? (
+                          <CheckCircle2 className="h-3 w-3" />
+                        ) : (
+                          <XCircle className="h-3 w-3" />
+                        )
+                      }
+                      target={{
+                        kind: 'info',
+                        category: 'pillar submission status',
+                        title: sub.title,
+                        subtitle: `${MODULE_LABELS[sub.module]} • ${sub.submittedByName}`,
+                        summary: sub.details,
+                        facts: sub.reviewedBy
+                          ? [
+                              {
+                                label: 'ZET Review',
+                                value: sub.reviewNotes
+                                  ? `${sub.reviewedBy}: "${sub.reviewNotes}"`
+                                  : sub.reviewedBy,
+                              },
+                            ]
+                          : undefined,
+                      }}
+                    >
+                      {sub.status === 'pending'
+                        ? 'Pending ZET Approval'
+                        : sub.status === 'approved'
+                        ? 'Approved by ZET'
+                        : 'Rejected'}
+                    </EntityTagButton>
                   </div>
                   <div>
                     <h3 className="font-heading text-base font-semibold text-[#53565A]">

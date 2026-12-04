@@ -13,7 +13,8 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { Badge, Button, Input } from '@/components/ui/primitives';
+import { Button, Input } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import {
@@ -228,9 +229,18 @@ export function AssignBoardModal({
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-white/95 backdrop-blur px-5 py-4">
           <div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="gold">
+              <EntityTagButton
+                variant="gold"
+                target={{
+                  kind: 'info',
+                  category: 'zone board portfolio',
+                  title: `${portfolioMeta.icon} ${portfolioMeta.label}`,
+                  subtitle: portfolioMeta.pillarGroup,
+                  summary: portfolioMeta.description,
+                }}
+              >
                 {portfolioMeta.icon} {portfolioMeta.pillarGroup}
-              </Badge>
+              </EntityTagButton>
             </div>
             <h2 className="mt-1 font-heading text-base font-semibold text-[#53565A] sm:text-lg">
               {isPriestRole
@@ -365,11 +375,24 @@ export function AssignBoardModal({
                   <ShieldCheck className="h-4 w-4 text-[#00A3AD]" />
                   2. Canonical Qualification Advisory (Philippine Secretariat &amp; Asian Outline)
                 </p>
-                <Badge variant={qualification.isFullyQualified ? 'emerald' : 'amber'}>
+                <EntityTagButton
+                  variant={qualification.isFullyQualified ? 'emerald' : 'amber'}
+                  target={{
+                    kind: 'info',
+                    category: 'canonical qualification advisory',
+                    title: qualification.isFullyQualified
+                      ? '🟢 Fully Qualified'
+                      : '🟡 Pastoral Prerogative',
+                    subtitle: formatProfileDirectoryName(selectedProfile),
+                    summary:
+                      qualification.advisoryMessage ||
+                      'Meets standard Philippine Secretariat & Asian Outline benchmarks.',
+                  }}
+                >
                   {qualification.isFullyQualified
                     ? '🟢 Fully Qualified'
                     : '🟡 Pastoral Prerogative'}
-                </Badge>
+                </EntityTagButton>
               </div>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

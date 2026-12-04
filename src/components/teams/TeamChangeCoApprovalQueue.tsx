@@ -9,7 +9,6 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -18,6 +17,7 @@ import {
   CardTitle,
   Input,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 
@@ -57,14 +57,32 @@ export function TeamChangeCoApprovalQueue() {
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {flaggedCount > 0 && (
-              <Badge variant="crimson">
-                <AlertTriangle className="h-3.5 w-3.5" />
+              <EntityTagButton
+                variant="crimson"
+                icon={<AlertTriangle className="h-3.5 w-3.5" />}
+                target={{
+                  kind: 'info',
+                  category: 'set mismatch governance',
+                  title: `${flaggedCount} Set Mismatch ${flaggedCount === 1 ? 'Flag' : 'Flags'}`,
+                  summary:
+                    'Couples or priests submitted a Weekend presentation Set that differs from the current archive and require ZET + Pillar 2 co-approval.',
+                }}
+              >
                 {flaggedCount} Set Mismatch {flaggedCount === 1 ? 'Flag' : 'Flags'}
-              </Badge>
+              </EntityTagButton>
             )}
-            <Badge variant={pendingTeamSubs.length > 0 ? 'yellow' : 'emerald'}>
+            <EntityTagButton
+              variant={pendingTeamSubs.length > 0 ? 'yellow' : 'emerald'}
+              target={{
+                kind: 'info',
+                category: 'presenting team co-approval queue',
+                title: `${pendingTeamSubs.length} Pending Request${pendingTeamSubs.length === 1 ? '' : 's'}`,
+                summary:
+                  'Both ZET and Pillar 2 (Teams) may verify Presenting Team updates and Weekend associations.',
+              }}
+            >
               {pendingTeamSubs.length} Pending
-            </Badge>
+            </EntityTagButton>
           </div>
         </div>
       </CardHeader>
@@ -89,24 +107,50 @@ export function TeamChangeCoApprovalQueue() {
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="space-y-0.5">
+                    <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {isMismatch && (
-                          <Badge variant="crimson">
-                            <AlertTriangle className="h-3 w-3" />
-                            SET MISMATCH FLAG
-                          </Badge>
+                          <EntityTagButton
+                            variant="crimson"
+                            icon={<AlertTriangle className="h-3 w-3" />}
+                            target={{
+                              kind: 'info',
+                              category: 'set mismatch flag',
+                              title: sub.title,
+                              subtitle: `Submitted by ${sub.submittedByName}`,
+                              summary: sub.details,
+                            }}
+                          >
+                            SET MISMATCH
+                          </EntityTagButton>
                         )}
                         <p className="font-heading text-sm font-semibold text-[#53565A]">
                           {sub.title}
                         </p>
                       </div>
-                      <p className="text-[11px] text-[#53565A]/75">
-                        Submitted by <strong>{sub.submittedByName}</strong> •{' '}
-                        {new Date(sub.submittedAt).toLocaleDateString()}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#53565A]/75">
+                        <EntityTagButton
+                          variant="slate"
+                          showChevron
+                          target={{ kind: 'profile', displayName: sub.submittedByName }}
+                        >
+                          {sub.submittedByName}
+                        </EntityTagButton>
+                        <span>• {new Date(sub.submittedAt).toLocaleDateString()}</span>
+                      </div>
                     </div>
-                    <Badge variant="yellow">Pending Co-Approval</Badge>
+                    <EntityTagButton
+                      variant="yellow"
+                      target={{
+                        kind: 'info',
+                        category: 'co-approval required',
+                        title: 'Pending Co-Approval',
+                        subtitle: sub.title,
+                        summary: sub.details,
+                      }}
+                    >
+                      Pending Co-Approval
+                    </EntityTagButton>
                   </div>
 
                   <p className="rounded-xl border border-gray-200/80 bg-white p-3 text-xs leading-relaxed text-[#53565A]">

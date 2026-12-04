@@ -11,7 +11,6 @@ import {
   Save,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -20,6 +19,7 @@ import {
   CardTitle,
   Input,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatCoupleName, formatWeekendName } from '@/lib/utils';
 
@@ -74,17 +74,47 @@ export function PrayerVigilAndOfferingCard({
                 Pair every candidate couple with a dedicated community Prayer Couple and track Palanca letters &amp; Salubong attendance.
               </CardDescription>
             </div>
-            {unmatchedCount > 0 ? (
-              <Badge variant="amber">
-                <AlertTriangle className="h-3.5 w-3.5" />
-                {unmatchedCount} Unmatched
-              </Badge>
-            ) : (
-              <Badge variant="emerald">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                All Matched
-              </Badge>
-            )}
+            <EntityTagButton
+              variant={unmatchedCount > 0 ? 'amber' : 'emerald'}
+              size="sm"
+              icon={
+                unmatchedCount > 0 ? (
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                )
+              }
+              target={{
+                kind: 'info',
+                title:
+                  unmatchedCount > 0
+                    ? `${unmatchedCount} Unmatched Candidate Couples`
+                    : 'All Candidate Couples Matched',
+                category: `1:1 Prayer Couple Coverage • ${formatWeekendName(weekend.startDate)}`,
+                accentStrip: 'teal',
+                summary:
+                  unmatchedCount > 0
+                    ? 'Every candidate couple attending the Weekend needs an assigned community Prayer Couple for Palanca and Sunday Salubong.'
+                    : 'All registered candidate couples have a paired Prayer Couple.',
+                tags: weekendCandidates.slice(0, 6).map((c) => {
+                  const m = candidatePrayerMatches.find((x) => x.candidateId === c.id);
+                  const lbl = formatCoupleName(c.husbandNickname, c.wifeNickname);
+                  return {
+                    label: m?.prayerCoupleDisplayName
+                      ? `${lbl} ✓`
+                      : `${lbl} (Needs Prayer Couple)`,
+                    variant: m?.prayerCoupleDisplayName ? 'emerald' : 'amber',
+                    target: {
+                      kind: 'profile',
+                      displayName: lbl,
+                      fallbackParish: c.homeParish,
+                    },
+                  };
+                }),
+              }}
+            >
+              {unmatchedCount > 0 ? `${unmatchedCount} Unmatched` : 'All Matched'}
+            </EntityTagButton>
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -110,16 +140,59 @@ export function PrayerVigilAndOfferingCard({
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="font-semibold text-[#53565A]">{candidateLabel}</p>
-                        <p className="text-[11px] text-[#53565A]/70">{cand.homeParish}</p>
+                      <div className="min-w-0 flex flex-wrap items-center gap-2">
+                        <EntityTagButton
+                          variant="default"
+                          size="sm"
+                          showChevron
+                          target={{
+                            kind: 'profile',
+                            displayName: candidateLabel,
+                            fallbackParish: cand.homeParish,
+                            fallbackSubtitle: `Candidate Couple • ${formatWeekendName(weekend.startDate)}`,
+                          }}
+                        >
+                          {candidateLabel}
+                        </EntityTagButton>
+                        <span className="text-[11px] text-[#53565A]/70 truncate">{cand.homeParish}</span>
                       </div>
                       {match?.prayerCoupleDisplayName ? (
-                        <Badge variant="emerald">
+                        <EntityTagButton
+                          variant="emerald"
+                          showChevron
+                          target={{
+                            kind: 'profile',
+                            profileId: match.prayerProfileId,
+                            displayName: match.prayerCoupleDisplayName,
+                            fallbackSubtitle: `Prayer Couple for ${candidateLabel}`,
+                          }}
+                        >
                           Prayer Couple: {match.prayerCoupleDisplayName}
-                        </Badge>
+                        </EntityTagButton>
                       ) : (
-                        <Badge variant="amber">⚠️ No Prayer Couple Assigned</Badge>
+                        <EntityTagButton
+                          variant="amber"
+                          target={{
+                            kind: 'info',
+                            title: `No Prayer Couple Assigned — ${candidateLabel}`,
+                            category: '1:1 Prayer Vigil Coverage',
+                            accentStrip: 'yellow',
+                            summary: `${candidateLabel} (${cand.homeParish}) still needs a dedicated Prayer Couple assigned for Palanca letters and Sunday Salubong.`,
+                            tags: [
+                              {
+                                label: candidateLabel,
+                                variant: 'red',
+                                target: {
+                                  kind: 'profile',
+                                  displayName: candidateLabel,
+                                  fallbackParish: cand.homeParish,
+                                },
+                              },
+                            ],
+                          }}
+                        >
+                          Needs Prayer Couple
+                        </EntityTagButton>
                       )}
                     </div>
 

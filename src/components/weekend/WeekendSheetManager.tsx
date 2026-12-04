@@ -18,6 +18,7 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { VenueSelect } from '@/components/weekend/VenueSelect';
 import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { formatWeekendName } from '@/lib/utils';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import type {
@@ -258,18 +259,45 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800">
-                <FileSpreadsheet className="h-3 w-3" />
-                Google Sheets Synced • Weekends &amp; Weekend_Rosters
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${conductedModeMeta.badgeClasses}`}
+              <EntityTagButton
+                variant="emerald"
+                icon={<FileSpreadsheet className="h-3 w-3" />}
+                target={{
+                  kind: 'info',
+                  title: 'Google Sheets Synced • Weekends & Weekend_Rosters',
+                  category: 'Cloud Sheet Bridge',
+                  accentStrip: 'teal',
+                  summary: `Roster changes for ${weekendCode} synchronize with the WWME DOP Weekends and Weekend_Rosters tabs and tamper-evident audit chain.`,
+                  facts: [
+                    { label: 'Weekend', value: weekendCode },
+                    { label: 'Roster Count', value: `${rosterForWeekend.length}` },
+                  ],
+                }}
+              >
+                Sheets Synced
+              </EntityTagButton>
+              <EntityTagButton
+                variant={conductedModeMeta.isVirtual ? 'teal' : 'red'}
+                target={{
+                  kind: 'weekend',
+                  weekendId: weekend.id,
+                  weekendDate: weekend.startDate,
+                  batchNumber: weekend.batchNumber,
+                }}
               >
                 {conductedModeMeta.badgeLabel}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#F0B323]/25 px-2.5 py-0.5 text-[10px] font-bold text-amber-950">
+              </EntityTagButton>
+              <EntityTagButton
+                variant="yellow"
+                target={{
+                  kind: 'weekend',
+                  weekendId: weekend.id,
+                  weekendDate: weekend.startDate,
+                  batchNumber: weekend.batchNumber,
+                }}
+              >
                 Status: {displayStatus}
-              </span>
+              </EntityTagButton>
             </div>
             <h2 className="mt-1.5 font-heading text-base font-semibold text-[#53565A]">
               {weekendCode} — Presenting Team &amp; Weekend Roster
@@ -362,13 +390,24 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                   {slot.label}
                 </p>
-                <p
-                  className={`mt-1 text-xs font-semibold ${
-                    slot.name ? 'text-[#53565A]' : 'italic text-slate-400'
-                  }`}
-                >
-                  {slot.name || 'Not yet assigned'}
-                </p>
+                <div className="mt-1.5">
+                  {slot.name ? (
+                    <EntityTagButton
+                      variant={slot.isPriest ? 'teal' : 'default'}
+                      size="sm"
+                      showChevron
+                      target={{
+                        kind: 'profile',
+                        displayName: slot.name,
+                        fallbackSubtitle: `${slot.label} • ${weekendCode}`,
+                      }}
+                    >
+                      {slot.name}
+                    </EntityTagButton>
+                  ) : (
+                    <span className="text-xs italic text-slate-400">Not yet assigned</span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -401,17 +440,47 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
                 <tbody className="divide-y divide-slate-100">
                   {rosterForWeekend.map((entry) => (
                     <tr key={entry.rosterId} className="hover:bg-slate-50/70">
-                      <td className="py-2 px-3 font-semibold text-slate-900">
-                        {entry.participantName}
+                      <td className="py-2 px-3">
+                        <EntityTagButton
+                          variant={entry.participantType === 'Priest' ? 'teal' : 'default'}
+                          showChevron
+                          target={{
+                            kind: 'profile',
+                            profileId: entry.participantId,
+                            displayName: entry.participantName,
+                            fallbackSubtitle: `${entry.role} • ${weekendCode}`,
+                          }}
+                        >
+                          {entry.participantName}
+                        </EntityTagButton>
                       </td>
                       <td className="py-2 px-3">
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                        <EntityTagButton
+                          variant={entry.participantType === 'Priest' ? 'teal' : 'slate'}
+                          target={{
+                            kind: 'profile',
+                            profileId: entry.participantId,
+                            displayName: entry.participantName,
+                            fallbackSubtitle: `${entry.participantType} • ${entry.role}`,
+                          }}
+                        >
                           {entry.participantType}
-                        </span>
+                        </EntityTagButton>
                       </td>
                       <td className="py-2 px-3 font-medium text-slate-700">{entry.role}</td>
-                      <td className="py-2 px-3 font-medium text-emerald-700">
-                        {entry.attendanceStatus}
+                      <td className="py-2 px-3">
+                        <EntityTagButton
+                          variant={entry.attendanceStatus === 'Cancelled' ? 'crimson' : 'emerald'}
+                          target={{
+                            kind: 'info',
+                            title: `${entry.participantName} — ${entry.attendanceStatus}`,
+                            category: 'Weekend Roster Status',
+                            accentStrip: 'teal',
+                            summary: `${entry.participantName} is recorded as ${entry.role} (${entry.attendanceStatus}) for ${weekendCode}.`,
+                          }}
+                        >
+                          {entry.attendanceStatus}
+                        </EntityTagButton>
                       </td>
                     </tr>
                   ))}

@@ -11,7 +11,6 @@ import {
   Smartphone,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -20,6 +19,7 @@ import {
   CardTitle,
   Input,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import type {
@@ -125,10 +125,19 @@ export function BoardNotificationSettingsCard() {
             </CardDescription>
           </div>
           {savedNotice && (
-            <Badge variant="emerald">
-              <CheckCircle2 className="h-3.5 w-3.5" />
+            <EntityTagButton
+              variant="emerald"
+              icon={<CheckCircle2 className="h-3.5 w-3.5" />}
+              target={{
+                kind: 'info',
+                category: 'notification settings',
+                title: 'Preferences Saved',
+                subtitle: pref.roleLabel,
+                summary: `Active channels updated for ${pref.roleLabel}.`,
+              }}
+            >
               Preferences Saved
-            </Badge>
+            </EntityTagButton>
           )}
         </div>
       </CardHeader>
@@ -178,9 +187,21 @@ export function BoardNotificationSettingsCard() {
                   : 'Tailor channels and event triggers below.'}
               </p>
             </div>
-            <Badge variant="teal">
+            <EntityTagButton
+              variant="teal"
+              target={{
+                kind: 'info',
+                category: 'active channels',
+                title: `${pref.roleLabel} — Channel Summary`,
+                summary: `Enabled means: ${
+                  CHANNEL_META.filter((c) => pref.channels[c.key])
+                    .map((c) => c.label)
+                    .join(', ') || 'None'
+                }.`,
+              }}
+            >
               {Object.values(pref.channels).filter(Boolean).length} Active Channels
-            </Badge>
+            </EntityTagButton>
           </div>
 
           {/* 5 Notification Means Toggles */}

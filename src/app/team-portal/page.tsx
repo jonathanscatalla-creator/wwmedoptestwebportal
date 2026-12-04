@@ -17,7 +17,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -26,6 +25,7 @@ import {
   CardTitle,
   Input,
 } from '@/components/ui/primitives';
+import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { CommunityHomeCore } from '@/components/portal/CommunityHomeCore';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { useCommunioStore } from '@/store/useCommunioStore';
@@ -345,50 +345,72 @@ export default function PresentingTeamPortalPage() {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <h3 className="font-heading text-sm font-semibold text-[#53565A]">
+                          <EntityTagButton
+                            variant="default"
+                            size="sm"
+                            showChevron
+                            target={{ kind: 'weekend', weekendId: w.id }}
+                          >
                             {wkLabel}
-                          </h3>
-                          <span
-                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${modeMeta.badgeClasses}`}
+                          </EntityTagButton>
+                          <EntityTagButton
+                            variant="teal"
+                            target={{
+                              kind: 'info',
+                              category: 'weekend delivery format',
+                              title: modeMeta.badgeLabel,
+                              subtitle: wkLabel,
+                              summary: `${w.venueName} (${w.startDate} to ${w.endDate})`,
+                            }}
                           >
                             {modeMeta.badgeLabel}
-                          </span>
+                          </EntityTagButton>
                         </div>
-                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#53565A]/80">
+                        <p className="mt-1 flex items-center gap-1 text-[11px] text-[#53565A]/80">
                           <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
                           <span className="truncate">
-                            {w.venueName} • {w.startDate} to {w.endDate}
+                            {w.venueName} • {w.startDate}
                           </span>
                         </p>
                       </div>
-                      <Badge variant="yellow" className="text-[10px]">
-                        <CalendarClock className="h-3 w-3 text-[#CB333B]" />
+                      <EntityTagButton
+                        variant="yellow"
+                        icon={<CalendarClock className="h-3 w-3 text-[#CB333B]" />}
+                        target={{ kind: 'weekend', weekendId: w.id }}
+                      >
                         {daysLeft}d away
-                      </Badge>
+                      </EntityTagButton>
                     </div>
 
-                    {/* Current Presenting Team on this Weekend */}
-                    <Card className="rounded-xl border border-gray-200/80 bg-white p-2.5 text-[11px] space-y-1">
-                      <p className="font-semibold text-[#53565A]">Current Presenting Team:</p>
-                      {wTeams.length === 0 ? (
-                        <p className="text-[#53565A]/60">No presenting team assigned yet — slots open!</p>
+                    {/* Minimalist Presenting Team Tag Strip */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {wTeams.filter((t) =>
+                        ['set_1', 'set_2', 'set_3_mentor', 'presenting_priest', 'coordinators'].includes(
+                          t.roleType
+                        )
+                      ).length === 0 ? (
+                        <span className="text-[11px] text-[#53565A]/60">
+                          Presenting team slots open — volunteer below
+                        </span>
                       ) : (
-                        <ul className="space-y-1 text-[#53565A]/85">
-                          {wTeams
-                            .filter((t) =>
-                              ['set_1', 'set_2', 'set_3_mentor', 'presenting_priest', 'coordinators'].includes(
-                                t.roleType
-                              )
+                        wTeams
+                          .filter((t) =>
+                            ['set_1', 'set_2', 'set_3_mentor', 'presenting_priest', 'coordinators'].includes(
+                              t.roleType
                             )
-                            .map((t) => (
-                              <li key={t.id} className="flex flex-wrap items-center justify-between gap-1">
-                                <span className="text-[#53565A]/65">{ROLE_LABELS[t.roleType]}:</span>
-                                <strong className="text-[#53565A]">{t.coupleOrPriestName}</strong>
-                              </li>
-                            ))}
-                        </ul>
+                          )
+                          .map((t) => (
+                            <EntityTagButton
+                              key={t.id}
+                              variant={t.roleType === 'presenting_priest' ? 'teal' : 'slate'}
+                              showChevron
+                              target={{ kind: 'profile', displayName: t.coupleOrPriestName }}
+                            >
+                              {ROLE_LABELS[t.roleType].split(' ')[0]}: {t.coupleOrPriestName}
+                            </EntityTagButton>
+                          ))
                       )}
-                    </Card>
+                    </div>
 
                     {/* Volunteer / Withdraw Controls */}
                     {myAssignment ? (
