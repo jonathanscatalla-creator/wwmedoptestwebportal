@@ -27,6 +27,10 @@ import {
   Select,
   Textarea,
 } from '@/components/ui/primitives';
+import {
+  UniversalCardModal,
+  useUrlModalState,
+} from '@/components/ui/UniversalCardModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 
@@ -54,7 +58,7 @@ export default function NationalDeeperHubPage() {
   const [hostZone, setHostZone] = useState('Diocese of Parañaque');
   const [notes, setNotes] = useState('');
 
-  const [expandedDeeperId, setExpandedDeeperId] = useState<string | null>(null);
+  const [expandedDeeperId, setExpandedDeeperId] = useUrlModalState('deeper');
   const [candidateNameInput, setCandidateNameInput] = useState('');
   const [candidateTypeInput, setCandidateTypeInput] = useState<'couple' | 'priest_religious'>('couple');
   const [workshopperDraftById, setWorkshopperDraftById] = useState<Record<string, string>>({});
@@ -290,7 +294,20 @@ export default function NationalDeeperHubPage() {
             const priestsCount = roster.filter((p) => p.participantType === 'priest_religious').length;
 
             return (
-              <Card key={dw.id} accentStrip="yellow">
+              <Card
+                key={dw.id}
+                accentStrip="yellow"
+                role="button"
+                tabIndex={0}
+                onClick={() => setExpandedDeeperId(dw.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setExpandedDeeperId(dw.id);
+                  }
+                }}
+                className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+              >
                 <CardContent className="p-4 sm:p-5 space-y-3.5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1.5">
@@ -325,18 +342,29 @@ export default function NationalDeeperHubPage() {
                         {couplesCount} {couplesCount === 1 ? 'Couple' : 'Couples'}, {priestsCount}{' '}
                         {priestsCount === 1 ? 'Priest' : 'Priests'}
                       </Badge>
-                      <Button
-                        size="sm"
-                        variant={isExpanded ? 'primary' : 'outline'}
-                        onClick={() => setExpandedDeeperId(isExpanded ? null : dw.id)}
-                      >
-                        {isExpanded ? 'Hide Roster' : 'View Roster & Endorsement Checklist'}
-                      </Button>
                     </div>
                   </div>
 
-                  {isExpanded && (
-                    <div className="border-t border-gray-100 pt-4 space-y-4">
+                  <UniversalCardModal
+                    open={isExpanded}
+                    onOpenChange={(open) => !open && setExpandedDeeperId(null)}
+                    modalType="deeper"
+                    entityId={dw.id}
+                    entityCategory="Pillar 2 • National Deeper Weekend"
+                    title={dw.batchLabel}
+                    subtitle={`${dw.venueName} • ${dw.startDate} to ${dw.endDate} • Presenters: ${dw.presentingCoupleName} & ${dw.presentingPriestName}`}
+                    maxWidthClass="max-w-3xl"
+                    headerBadges={
+                      <>
+                        <Badge variant="gold">National NET Event</Badge>
+                        <Badge variant="teal">
+                          {couplesCount} {couplesCount === 1 ? 'Couple' : 'Couples'}, {priestsCount}{' '}
+                          {priestsCount === 1 ? 'Priest' : 'Priests'}
+                        </Badge>
+                      </>
+                    }
+                  >
+                    <div className="space-y-4">
                       {canManage && (
                         <form
                           onSubmit={(e) => handleAddParticipant(dw.id, e)}
@@ -516,7 +544,7 @@ export default function NationalDeeperHubPage() {
                         </div>
                       )}
                     </div>
-                  )}
+                  </UniversalCardModal>
                 </CardContent>
               </Card>
             );

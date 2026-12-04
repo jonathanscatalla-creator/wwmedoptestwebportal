@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BookOpen,
   Building2,
+  CheckCircle2,
   Coins,
   Eye,
   FolderSync,
@@ -22,6 +23,11 @@ import {
   StatCard,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import {
+  UniversalCardModal,
+  useUrlModalState,
+} from '@/components/ui/UniversalCardModal';
+import { MASKED_VALUE, useEntityPermissions } from '@/hooks/useEntityPermissions';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { HistoricalMandatesCsvImportCard } from '@/components/leadership/HistoricalMandatesCsvImportCard';
@@ -30,6 +36,10 @@ import { GovernanceSatellitesAndReportCard } from '@/components/structure/Govern
 export default function PillarStructurePage() {
   const { canEditPillar, canAccessConfidentialVault } = usePermissions();
   const canManage = canEditPillar('pillar_structure');
+  const financePerms = useEntityPermissions('financial_transaction');
+  const docPerms = useEntityPermissions('board_document');
+
+  const [activeStructureModal, setActiveStructureModal] = useUrlModalState('structure');
 
   const boardMeetings = useCommunioStore((s) => s.boardMeetings);
   const actionItems = useCommunioStore((s) => s.actionItems);
@@ -63,11 +73,11 @@ export default function PillarStructurePage() {
                 </Badge>
               )}
             </div>
-            <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
-              Executive Administration, Finance &amp; Compliance
+            <h1 className="mt-2 font-heading text-2xl font-montserrat-medium lowercase text-[#53565A] sm:text-3xl">
+              executive administration, finance &amp; compliance
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-[#53565A]/80">
-              Consolidated command center for Zone Board governance &amp; potluck tables, financial stewardship &amp; P&amp;L ledgers, Secretariat &amp; Outline Library, and Safe Environment compliance.
+              Consolidated command center for Zone Board governance, financial stewardship &amp; P&amp;L ledgers, Secretariat &amp; Outline Library, and Safe Environment compliance. Tap any card to open its full dossier.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -102,8 +112,16 @@ export default function PillarStructurePage() {
         />
         <StatCard
           label="Stewardship Net Balance"
-          value={`₱${netBalance.toLocaleString('en-PH')}`}
-          subtext={`${ledgerEntries.length} ledger entries recorded`}
+          value={
+            financePerms.canViewSensitive
+              ? `₱${netBalance.toLocaleString('en-PH')}`
+              : MASKED_VALUE
+          }
+          subtext={
+            financePerms.canViewSensitive
+              ? `${ledgerEntries.length} ledger entries recorded`
+              : 'Restricted to Finance & ZET'
+          }
           accent="emerald"
           icon={<Coins className="h-5 w-5" />}
         />
@@ -123,13 +141,25 @@ export default function PillarStructurePage() {
         />
       </div>
 
-      {/* 4 Consolidated Structure Domains */}
+      {/* 4 Consolidated Structure Domains — All Clickable Pop-Up Dossiers */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <Card accentStrip="yellow">
+        <Card
+          accentStrip="yellow"
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveStructureModal('governance')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveStructureModal('governance');
+            }
+          }}
+          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+        >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <FolderSync className="h-4 w-4 text-[#9A7000]" />
-              1. Zone Board Governance &amp; Calendar
+              1. Zone Board Governance &amp; Minutes
             </CardTitle>
             <CardDescription>
               Board meeting schedules, agendas, minutes archives, and action item tracking.
@@ -139,7 +169,7 @@ export default function PillarStructurePage() {
             <span className="text-xs text-[#53565A]/80">
               {boardMeetings.length} meetings archived • {openActions} open action items.
             </span>
-            <Link href="/scheduler" className="shrink-0">
+            <Link href="/scheduler" onClick={(e) => e.stopPropagation()} className="shrink-0">
               <Button size="sm" variant="primary">
                 Master Calendar <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
               </Button>
@@ -147,11 +177,26 @@ export default function PillarStructurePage() {
           </CardContent>
         </Card>
 
-        <Card accentStrip="teal">
+        <Card
+          accentStrip="teal"
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveStructureModal('finance')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveStructureModal('finance');
+            }
+          }}
+          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+        >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Coins className="h-4 w-4 text-[#00A3AD]" />
-              2. Financial Stewardship &amp; Accountability
+              2. Financial Stewardship &amp; Ledger
+              {!financePerms.canViewSensitive && (
+                <Lock className="h-3.5 w-3.5 text-[#53565A]/50" />
+              )}
             </CardTitle>
             <CardDescription>
               Annual operating budget, Weekend P&amp;L closeouts, voluntary love offerings, and diocesan stewardship.
@@ -159,9 +204,15 @@ export default function PillarStructurePage() {
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[#53565A]/80">
-              Current recorded net balance: <strong>₱{netBalance.toLocaleString('en-PH')}</strong> ({ledgerEntries.length} entries).
+              Current recorded net balance:{' '}
+              <strong>
+                {financePerms.canViewSensitive
+                  ? `₱${netBalance.toLocaleString('en-PH')}`
+                  : MASKED_VALUE}
+              </strong>{' '}
+              ({ledgerEntries.length} entries).
             </span>
-            <Link href="/" className="shrink-0">
+            <Link href="/" onClick={(e) => e.stopPropagation()} className="shrink-0">
               <Button size="sm" variant="outline">
                 Overview <ArrowRight className="h-3.5 w-3.5" />
               </Button>
@@ -169,7 +220,19 @@ export default function PillarStructurePage() {
           </CardContent>
         </Card>
 
-        <Card accentStrip="orange">
+        <Card
+          accentStrip="orange"
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveStructureModal('secretariat')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveStructureModal('secretariat');
+            }
+          }}
+          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+        >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BookOpen className="h-4 w-4 text-[#D0690D]" />
@@ -183,7 +246,7 @@ export default function PillarStructurePage() {
             <span className="text-xs text-[#53565A]/80">
               {libraryDocuments.length} official documents &amp; outlines indexed.
             </span>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
               <Link href="/roster">
                 <Button size="sm" variant="outline">
                   Member Roster
@@ -198,7 +261,19 @@ export default function PillarStructurePage() {
           </CardContent>
         </Card>
 
-        <Card accentStrip="red">
+        <Card
+          accentStrip="red"
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveStructureModal('safeguarding')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveStructureModal('safeguarding');
+            }
+          }}
+          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+        >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#CB333B]" />
@@ -215,7 +290,7 @@ export default function PillarStructurePage() {
             <span className="text-xs text-[#53565A]/80">
               {passedAudits} of {safeguardingAudits.length} venue checklists verified.
             </span>
-            <Link href="/audit-log" className="shrink-0">
+            <Link href="/audit-log" onClick={(e) => e.stopPropagation()} className="shrink-0">
               <Button size="sm" variant="primary">
                 Open Audit Log <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
               </Button>
@@ -229,6 +304,195 @@ export default function PillarStructurePage() {
 
       {/* Retroactive NET, ZET & Pillar Leadership CSV Bulk Import */}
       <HistoricalMandatesCsvImportCard canManage={canManage} />
+
+      {/* UNIVERSAL POP-UP DOSSIERS */}
+      <UniversalCardModal
+        open={activeStructureModal === 'governance'}
+        onOpenChange={(open) => !open && setActiveStructureModal(null)}
+        modalType="structure"
+        entityId="governance"
+        entityCategory="Pillar 4 • Secretariat & Governance"
+        title="zone board governance & minutes"
+        subtitle={`${boardMeetings.length} archived meetings • ${openActions} open action items`}
+        headerBadges={<Badge variant="yellow">{docPerms.roleSummary}</Badge>}
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Archived Board Meetings
+            </p>
+            {boardMeetings.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
+                No Board meetings archived yet.
+              </p>
+            ) : (
+              boardMeetings.map((m) => (
+                <div
+                  key={m.id}
+                  className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-1"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-heading text-sm font-semibold text-[#53565A]">{m.title}</p>
+                    <Badge variant="yellow">{m.meetingDate}</Badge>
+                  </div>
+                  <p className="text-xs text-[#53565A]/80">
+                    {m.venue} • {m.agenda}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Board Action Items ({openActions} Open)
+            </p>
+            {actionItems.map((a) => (
+              <div
+                key={a.id}
+                className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs"
+              >
+                <div className="min-w-0">
+                  <p className={a.completed ? 'line-through text-slate-400' : 'font-semibold text-[#53565A]'}>
+                    {a.description}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Owner: {a.ownerPillar} • Due: {a.dueDate}
+                  </p>
+                </div>
+                <Badge variant={a.completed ? 'emerald' : 'amber'}>
+                  {a.completed ? 'Done' : 'Open'}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </div>
+      </UniversalCardModal>
+
+      <UniversalCardModal
+        open={activeStructureModal === 'finance'}
+        onOpenChange={(open) => !open && setActiveStructureModal(null)}
+        modalType="structure"
+        entityId="finance"
+        entityCategory="Pillar 4 • Finance Stewardship"
+        title="financial stewardship & ledger"
+        subtitle={
+          financePerms.canViewSensitive
+            ? `Net Recorded Balance: ₱${netBalance.toLocaleString('en-PH')} across ${ledgerEntries.length} entries`
+            : 'Field-level amounts are masked for non-Finance roles'
+        }
+        headerBadges={
+          <Badge variant={financePerms.canViewSensitive ? 'teal' : 'amber'}>
+            {financePerms.roleSummary}
+          </Badge>
+        }
+      >
+        <div className="space-y-4">
+          {!financePerms.canViewSensitive && (
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#CB333B]" />
+              <span>
+                Financial voucher amounts are protected under WWME Finance Stewardship rules. Authorized Finance / Structure officers and ZET see full figures.
+              </span>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            {ledgerEntries.map((entry) => (
+              <div
+                key={entry.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-3 text-xs"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-semibold text-[#53565A]">{entry.description}</p>
+                  <p className="text-[11px] text-slate-500">
+                    {entry.recordedAt} • {entry.category.replace(/_/g, ' ')}
+                  </p>
+                </div>
+                <span
+                  className={`font-mono text-sm font-bold tabular-nums ${
+                    !financePerms.canViewSensitive
+                      ? 'text-slate-400'
+                      : entry.entryType === 'income'
+                        ? 'text-emerald-700'
+                        : 'text-[#CB333B]'
+                  }`}
+                >
+                  {financePerms.canViewSensitive
+                    ? `${entry.entryType === 'income' ? '+' : '-'}₱${entry.amount.toLocaleString('en-PH')}`
+                    : MASKED_VALUE}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </UniversalCardModal>
+
+      <UniversalCardModal
+        open={activeStructureModal === 'secretariat'}
+        onOpenChange={(open) => !open && setActiveStructureModal(null)}
+        modalType="structure"
+        entityId="secretariat"
+        entityCategory="Pillar 4 • Secretariat & Archive"
+        title="secretariat & outline library"
+        subtitle={`${libraryDocuments.length} official WWME outlines, policies, and formation modules indexed`}
+      >
+        <div className="space-y-2.5">
+          {libraryDocuments.slice(0, 12).map((doc) => (
+            <div
+              key={doc.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-3 text-xs"
+            >
+              <div className="min-w-0">
+                <p className="font-semibold text-[#53565A]">{doc.title}</p>
+                <p className="text-[11px] text-slate-500">{doc.category.replace(/_/g, ' ')}</p>
+              </div>
+              <Link href="/library">
+                <Button size="sm" variant="outline">
+                  Open in Library
+                </Button>
+              </Link>
+            </div>
+          ))}
+        </div>
+      </UniversalCardModal>
+
+      <UniversalCardModal
+        open={activeStructureModal === 'safeguarding'}
+        onOpenChange={(open) => !open && setActiveStructureModal(null)}
+        modalType="structure"
+        entityId="safeguarding"
+        entityCategory="Pillar 4 • Safe Environment & RA 10173"
+        title="safe environment & venue audits"
+        subtitle={`${passedAudits} of ${safeguardingAudits.length} retreat venue checklists verified compliant`}
+      >
+        <div className="space-y-2.5">
+          {safeguardingAudits.map((audit) => (
+            <div
+              key={audit.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-3 text-xs"
+            >
+              <div className="min-w-0 space-y-0.5">
+                <p className="font-semibold text-[#53565A] flex items-center gap-1.5">
+                  <CheckCircle2
+                    className={`h-4 w-4 shrink-0 ${
+                      audit.isCompliant ? 'text-emerald-600' : 'text-amber-500'
+                    }`}
+                  />
+                  {audit.venueName} — {audit.checklistItem}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Standard: {audit.standardRef}
+                  {audit.verifiedBy ? ` • Verified by ${audit.verifiedBy}` : ''}
+                </p>
+              </div>
+              <Badge variant={audit.isCompliant ? 'emerald' : 'amber'}>
+                {audit.isCompliant ? 'Compliant' : 'Pending'}
+              </Badge>
+            </div>
+          ))}
+        </div>
+      </UniversalCardModal>
     </div>
   );
 }

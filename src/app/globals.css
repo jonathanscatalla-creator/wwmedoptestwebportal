@@ -293,6 +293,23 @@ html[data-device="tablet"][data-orientation="portrait"] div.fixed.inset-0.flex.j
   max-height: calc(100dvh - 1.5rem) !important;
 }
 
+/* Radix UI UniversalCardModal full-screen adaptation on phones, foldables, and portrait tablets */
+html[data-device="foldable-cover"] [data-universal-modal="true"],
+html[data-device="bar-phone"] [data-universal-modal="true"],
+html[data-device="bar-phone-landscape"] [data-universal-modal="true"],
+html[data-device="foldable-unfolded"] [data-universal-modal="true"] {
+  width: calc(100vw - 0.75rem) !important;
+  max-width: calc(100vw - 0.75rem) !important;
+  max-height: calc(100dvh - 0.75rem) !important;
+  border-radius: 1rem !important;
+}
+
+html[data-device="tablet"][data-orientation="portrait"] [data-universal-modal="true"] {
+  width: calc(100vw - 1.5rem) !important;
+  max-width: calc(100vw - 1.5rem) !important;
+  max-height: calc(100dvh - 1.5rem) !important;
+}
+
 /* Slide-over drawers (ProfileFormDrawer, DocFormDrawer, DocViewerModal, Scheduler Event Drawer, History) */
 html[data-device="foldable-cover"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer),
 html[data-device="bar-phone"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer),

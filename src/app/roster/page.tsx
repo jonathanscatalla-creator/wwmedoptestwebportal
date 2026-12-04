@@ -63,6 +63,36 @@ function MemberRosterVerificationContent() {
 
   const { isZET, canManageProfiles, role } = usePermissions();
   const activeRole = useCommunioStore((s) => s.activeRole);
+  const communityProfilesForUrl = useCommunioStore((s) => s.communityProfiles);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (searchParams.get('modal') === 'profile') {
+      const id = searchParams.get('id');
+      if (id) {
+        const match = communityProfilesForUrl.find((p) => p.id === id);
+        if (match) setSelectedProfile(match);
+      }
+    }
+  }, [searchParams, communityProfilesForUrl]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      if (selectedProfile) {
+        url.searchParams.set('modal', 'profile');
+        url.searchParams.set('id', selectedProfile.id);
+        window.history.replaceState(null, '', url.toString());
+      } else if (url.searchParams.get('modal') === 'profile') {
+        url.searchParams.delete('modal');
+        url.searchParams.delete('id');
+        window.history.replaceState(null, '', url.toString());
+      }
+    } catch {
+      // Ignore history errors
+    }
+  }, [selectedProfile]);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
   const approvePendingProfile = useCommunioStore((s) => s.approvePendingProfile);

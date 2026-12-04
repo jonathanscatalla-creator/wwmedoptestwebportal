@@ -21,6 +21,10 @@ import {
   StatCard,
   WwmeWatermark,
 } from '@/components/ui/primitives';
+import {
+  UniversalCardModal,
+  useUrlModalState,
+} from '@/components/ui/UniversalCardModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
@@ -32,6 +36,8 @@ import { getNextUpcomingWeekend } from '@/lib/utils';
 export default function PillarCommunityPage() {
   const { canEditPillar } = usePermissions();
   const canManage = canEditPillar('pillar_community');
+  const [activeLoveCircleId, setActiveLoveCircleId] = useUrlModalState('love_circle');
+  const [activeDomainModal, setActiveDomainModal] = useUrlModalState('community_domain');
 
   const loveCircles = useCommunioStore((s) => s.loveCircles);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
@@ -40,6 +46,8 @@ export default function PillarCommunityPage() {
   const weekends = useCommunioStore((s) => s.weekends);
 
   const upcomingWeekend = getNextUpcomingWeekend(weekends) ?? weekends[0];
+  const selectedLoveCircle =
+    loveCircles.find((lc) => lc.id === activeLoveCircleId) ?? null;
 
   const enrichmentDocs = libraryDocuments.filter(
     (d) => d.category === 'enrichment_module'
@@ -67,11 +75,11 @@ export default function PillarCommunityPage() {
                 </Badge>
               )}
             </div>
-            <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
-              Sunday Night Community &amp; Love Circles
+            <h1 className="mt-2 font-heading text-2xl font-montserrat-medium lowercase text-[#53565A] sm:text-3xl">
+              sunday night community &amp; love circles
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-[#53565A]/80">
-              Nurturing encountered couples, priests, and religious through 4th-Night / 1st Reunions, Love Circles (Living Cells), 90-Day Dialogue Journeys, LCDJ enrichments, and diocesan celebrations.
+              Nurturing encountered couples, priests, and religious through 4th-Night reunions, Love Circles (Living Cells), 90-Day Dialogue Journeys, LCDJ enrichments, and diocesan celebrations. Tap any card or Love Circle to open its full dossier.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -128,9 +136,21 @@ export default function PillarCommunityPage() {
       {/* Sunday Twin-Event Engine: Pillar 3 Pre-Salubong Enrichment Ownership */}
       {upcomingWeekend && <SundayProgramCard weekend={upcomingWeekend} compact />}
 
-      {/* 4 Core Domains of Pillar 3: Community */}
+      {/* 4 Core Domains of Pillar 3: Community — All Clickable Pop-Up Dossiers */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <Card accentStrip="red">
+        <Card
+          accentStrip="red"
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveDomainModal('accompaniment')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveDomainModal('accompaniment');
+            }
+          }}
+          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+        >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-[#CB333B]" />
@@ -144,7 +164,7 @@ export default function PillarCommunityPage() {
             <span className="text-xs text-[#53565A]/80">
               Manage reunion dates, dialogue follow-ups, and batch transition into parish Love Circles.
             </span>
-            <Link href="/scheduler" className="shrink-0">
+            <Link href="/scheduler" onClick={(e) => e.stopPropagation()} className="shrink-0">
               <Button size="sm" variant="outline">
                 Calendar <ArrowRight className="h-3.5 w-3.5" />
               </Button>
@@ -152,7 +172,19 @@ export default function PillarCommunityPage() {
           </CardContent>
         </Card>
 
-        <Card accentStrip="teal">
+        <Card
+          accentStrip="teal"
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveDomainModal('love_circles')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveDomainModal('love_circles');
+            }
+          }}
+          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+        >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <HeartHandshake className="h-4 w-4 text-[#00A3AD]" />
@@ -163,14 +195,19 @@ export default function PillarCommunityPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5" onClick={(e) => e.stopPropagation()}>
               {loveCircles.slice(0, 6).map((lc) => (
-                <Badge key={lc.id} variant="teal">
+                <button
+                  key={lc.id}
+                  type="button"
+                  onClick={() => setActiveLoveCircleId(lc.id)}
+                  className="inline-flex cursor-pointer items-center rounded-full border border-[#00A3AD]/35 bg-[#00A3AD]/10 px-2.5 py-1 text-xs font-semibold text-[#006b73] transition-colors hover:border-[#CB333B]/50 hover:bg-[#CB333B]/10 hover:text-[#CB333B]"
+                >
                   {lc.name}
-                </Badge>
+                </button>
               ))}
             </div>
-            <div className="flex justify-end">
+            <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
               <Link href="/roster">
                 <Button size="sm" variant="outline">
                   View Community Roster <ArrowRight className="h-3.5 w-3.5" />
@@ -180,7 +217,19 @@ export default function PillarCommunityPage() {
           </CardContent>
         </Card>
 
-        <Card accentStrip="yellow">
+        <Card
+          accentStrip="yellow"
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveDomainModal('enrichments')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveDomainModal('enrichments');
+            }
+          }}
+          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+        >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BookOpen className="h-4 w-4 text-[#9A7000]" />
@@ -194,7 +243,7 @@ export default function PillarCommunityPage() {
             <span className="text-xs text-[#53565A]/80">
               {enrichmentDocs.length} enrichment modules available in the Formation Library.
             </span>
-            <Link href="/library" className="shrink-0">
+            <Link href="/library" onClick={(e) => e.stopPropagation()} className="shrink-0">
               <Button size="sm" variant="outline">
                 Open Library <ArrowRight className="h-3.5 w-3.5" />
               </Button>
@@ -202,7 +251,19 @@ export default function PillarCommunityPage() {
           </CardContent>
         </Card>
 
-        <Card accentStrip="orange">
+        <Card
+          accentStrip="orange"
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveDomainModal('gatherings')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveDomainModal('gatherings');
+            }
+          }}
+          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+        >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CalendarHeart className="h-4 w-4 text-[#D0690D]" />
@@ -216,7 +277,7 @@ export default function PillarCommunityPage() {
             <span className="text-xs text-[#53565A]/80">
               Coordinate diocesan fellowship schedules and maintain encountered couple records.
             </span>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
               <Link href="/scheduler">
                 <Button size="sm" variant="outline">
                   Calendar
@@ -237,6 +298,160 @@ export default function PillarCommunityPage() {
 
       {/* 3-Stage Post-Weekend Bridging Funnel, Milestone Watcher & Baby DJ Cells */}
       <BridgingFunnelAndMilestones canManage={canManage} />
+
+      {/* LIVE LOVE CIRCLE POP-UP DOSSIER */}
+      <UniversalCardModal
+        open={Boolean(selectedLoveCircle)}
+        onOpenChange={(open) => !open && setActiveLoveCircleId(null)}
+        modalType="love_circle"
+        entityId={selectedLoveCircle?.id}
+        entityCategory="Pillar 3 • Love Circle / Living Cell"
+        title={selectedLoveCircle?.name ?? 'love circle'}
+        subtitle={
+          selectedLoveCircle
+            ? `${selectedLoveCircle.parishCluster} • ${selectedLoveCircle.meetingCadence}`
+            : undefined
+        }
+        headerBadges={
+          selectedLoveCircle && (
+            <Badge variant="teal">{selectedLoveCircle.memberCount} Active Members</Badge>
+          )
+        }
+      >
+        {selectedLoveCircle && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+              <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+                <p className="text-slate-500">Group Coordinator / Host Couple</p>
+                <p className="mt-1 font-heading text-sm font-semibold text-[#53565A]">
+                  {selectedLoveCircle.leaderCouple}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+                <p className="text-slate-500">Current LCDJ Topic</p>
+                <p className="mt-1 font-heading text-sm font-semibold text-[#007a82]">
+                  {selectedLoveCircle.currentLcdjTopic}
+                </p>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Couples &amp; Priests in this Love Circle
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {communityProfiles
+                  .filter((p) => p.loveCircleId === selectedLoveCircle.id)
+                  .map((m) => (
+                    <Badge key={m.id} variant="slate">
+                      {m.displayName}
+                    </Badge>
+                  ))}
+                {communityProfiles.filter((p) => p.loveCircleId === selectedLoveCircle.id)
+                  .length === 0 && (
+                  <p className="text-xs text-slate-500">
+                    {selectedLoveCircle.memberCount} members actively sharing in {selectedLoveCircle.parishCluster}.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </UniversalCardModal>
+
+      {/* COMMUNITY DOMAIN POP-UP DOSSIER */}
+      <UniversalCardModal
+        open={Boolean(activeDomainModal)}
+        onOpenChange={(open) => !open && setActiveDomainModal(null)}
+        modalType="community_domain"
+        entityId={activeDomainModal}
+        entityCategory="Pillar 3 • Community Life"
+        title={
+          activeDomainModal === 'accompaniment'
+            ? 'post-weekend accompaniment'
+            : activeDomainModal === 'love_circles'
+              ? 'parish love circles directory'
+              : activeDomainModal === 'enrichments'
+                ? 'continuing formation & lcdj modules'
+                : 'major community gatherings'
+        }
+      >
+        {activeDomainModal === 'love_circles' && (
+          <div className="space-y-2.5">
+            {loveCircles.map((lc) => (
+              <button
+                key={lc.id}
+                type="button"
+                onClick={() => {
+                  setActiveDomainModal(null);
+                  setActiveLoveCircleId(lc.id);
+                }}
+                className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-4 py-3 text-left transition-colors hover:border-[#00A3AD] hover:bg-white"
+              >
+                <div>
+                  <p className="font-heading text-sm font-semibold text-[#53565A]">{lc.name}</p>
+                  <p className="text-xs text-slate-500">
+                    {lc.parishCluster} • Coordinator: {lc.leaderCouple}
+                  </p>
+                </div>
+                <Badge variant="teal">{lc.meetingCadence}</Badge>
+              </button>
+            ))}
+          </div>
+        )}
+        {activeDomainModal === 'enrichments' && (
+          <div className="space-y-2.5">
+            {enrichmentDocs.map((doc) => (
+              <div
+                key={doc.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-4 py-3 text-xs"
+              >
+                <div>
+                  <p className="font-semibold text-[#53565A]">{doc.title}</p>
+                  <p className="text-[11px] text-slate-500">{doc.description}</p>
+                </div>
+                <Link href="/library">
+                  <Button size="sm" variant="outline">
+                    Open Module
+                  </Button>
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
+        {activeDomainModal === 'gatherings' && (
+          <div className="space-y-2.5">
+            {communityGatherings.map((ev) => (
+              <div
+                key={ev.id}
+                className="rounded-xl border border-slate-200 bg-[#FAFAF8] px-4 py-3 text-xs space-y-1"
+              >
+                <p className="font-heading text-sm font-semibold text-[#53565A]">{ev.title}</p>
+                <p className="text-slate-500">
+                  {ev.venueName} • {ev.startDatetime.slice(0, 10)}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+        {activeDomainModal === 'accompaniment' && (
+          <div className="space-y-3 text-sm text-[#53565A]">
+            <p className="leading-relaxed">
+              Every newly encountered couple and priest is warmly companioned through our 3-stage Post-Weekend Bridging Funnel:
+            </p>
+            <ol className="list-decimal space-y-2 pl-5 text-xs sm:text-sm">
+              <li>
+                <strong>4th-Night / 1st Reunion:</strong> Hosted within 2–3 weeks of the Weekend with the Presenting Team &amp; Priest to celebrate the 90-Day Guarantee Dialogue Journey.
+              </li>
+              <li>
+                <strong>Baby Dialogue Journey (Baby DJ) Cell:</strong> Weekly or bi-weekly sharing circles for the new batch during their first 90 days.
+              </li>
+              <li>
+                <strong>Parish Love Circle Integration:</strong> Joyful welcome into their home parish&apos;s ongoing Small Christian Community.
+              </li>
+            </ol>
+          </div>
+        )}
+      </UniversalCardModal>
     </div>
   );
 }
