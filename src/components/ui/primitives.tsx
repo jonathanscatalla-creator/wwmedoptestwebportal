@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type AccentStrip = 'none' | 'red' | 'yellow' | 'teal' | 'orange';
@@ -13,20 +15,115 @@ const STRIP_COLORS: Record<AccentStrip, string> = {
   orange: 'border-t-[3px] border-t-[#F68D2E]',
 };
 
+const InsideCardModalContext = React.createContext(false);
+
+const INTERACTIVE_SELECTOR =
+  'button, a, input, select, textarea, label, [role="button"], [role="tab"], [role="checkbox"], [role="switch"], [contenteditable="true"]';
+
 export function Card({
   className,
   accentStrip = 'none',
+  disablePopup = false,
+  popupTitle,
+  onClick,
+  onKeyDown,
+  children,
   ...props
-}: React.HTMLAttributes<HTMLDivElement> & { accentStrip?: AccentStrip }) {
+}: React.HTMLAttributes<HTMLDivElement> & {
+  accentStrip?: AccentStrip;
+  disablePopup?: boolean;
+  popupTitle?: string;
+}) {
+  const isInsideModal = React.useContext(InsideCardModalContext);
+  const [autoPopupOpen, setAutoPopupOpen] = React.useState(false);
+
+  const enableAutoPopup = !disablePopup && !isInsideModal && !onClick;
+
+  const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (onClick) {
+      onClick(e);
+      return;
+    }
+    if (!enableAutoPopup) return;
+    const target = e.target as HTMLElement | null;
+    if (target) {
+      const interactive = target.closest(INTERACTIVE_SELECTOR);
+      if (interactive && interactive !== e.currentTarget) return;
+    }
+    if (e.currentTarget.closest('form, [role="dialog"], [data-universal-modal="true"]')) {
+      return;
+    }
+    setAutoPopupOpen(true);
+  };
+
+  const handleCardKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (onKeyDown) {
+      onKeyDown(e);
+      return;
+    }
+    if (!enableAutoPopup) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      const target = e.target as HTMLElement | null;
+      if (target && target !== e.currentTarget && target.closest(INTERACTIVE_SELECTOR)) return;
+      if (e.currentTarget.closest('form, [role="dialog"], [data-universal-modal="true"]')) return;
+      e.preventDefault();
+      setAutoPopupOpen(true);
+    }
+  };
+
   return (
-    <div
-      className={cn(
-        'rounded-2xl border border-gray-100 bg-white shadow-sm transition-shadow hover:shadow-md',
-        STRIP_COLORS[accentStrip],
-        className
+    <>
+      <div
+        role={enableAutoPopup ? 'button' : props.role}
+        tabIndex={enableAutoPopup ? 0 : props.tabIndex}
+        onClick={handleCardClick}
+        onKeyDown={handleCardKeyDown}
+        className={cn(
+          'rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-200 hover:shadow-md',
+          enableAutoPopup && 'cursor-pointer hover:-translate-y-0.5 hover:border-gray-200',
+          STRIP_COLORS[accentStrip],
+          className
+        )}
+        {...props}
+      >
+        {children}
+      </div>
+
+      {enableAutoPopup && autoPopupOpen && (
+        <Dialog.Root open={autoPopupOpen} onOpenChange={setAutoPopupOpen}>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity" />
+            <Dialog.Content
+              data-universal-modal="true"
+              className={cn(
+                'fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2',
+                'flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
+                STRIP_COLORS[accentStrip]
+              )}
+            >
+              <Dialog.Title className="sr-only">
+                {popupTitle || 'Card Details'}
+              </Dialog.Title>
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  aria-label="Close modal"
+                  className="absolute right-3.5 top-3.5 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/90 text-gray-500 shadow-xs transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </Dialog.Close>
+
+              <div className="flex-1 overflow-y-auto overscroll-contain pt-2 safe-pb">
+                <InsideCardModalContext.Provider value={true}>
+                  {children}
+                </InsideCardModalContext.Provider>
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       )}
-      {...props}
-    />
+    </>
   );
 }
 
@@ -169,13 +266,20 @@ export function StatCard({
   subtext,
   icon,
   accent = 'red',
+  onClick,
+  popupContent,
 }: {
   label: string;
   value: string | number;
   subtext?: string;
   icon: React.ReactNode;
   accent?: 'red' | 'yellow' | 'teal' | 'orange' | 'royal' | 'gold' | 'emerald' | 'amber' | 'crimson';
+  onClick?: () => void;
+  popupContent?: React.ReactNode;
 }) {
+  const isInsideModal = React.useContext(InsideCardModalContext);
+  const [open, setOpen] = React.useState(false);
+
   const iconBg: Record<string, string> = {
     red: 'bg-[#CB333B]/10 text-[#CB333B]',
     royal: 'bg-[#CB333B]/10 text-[#CB333B]',
@@ -198,18 +302,109 @@ export function StatCard({
     orange: 'orange',
     amber: 'orange',
   };
+
+  const handleOpen = () => {
+    if (onClick) {
+      onClick();
+      return;
+    }
+    if (!isInsideModal) {
+      setOpen(true);
+    }
+  };
+
   return (
-    <Card accentStrip={stripMap[accent]} className="h-full p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wider text-[#53565A]/75 truncate">{label}</p>
-          <p className="mt-1.5 font-heading text-2xl font-semibold text-slate-800 tabular-nums">{value}</p>
-          {subtext && <p className="mt-1 text-xs font-light text-[#53565A]/80 sm:font-normal break-words">{subtext}</p>}
+    <>
+      <Card
+        disablePopup
+        accentStrip={stripMap[accent]}
+        role={isInsideModal ? undefined : 'button'}
+        tabIndex={isInsideModal ? undefined : 0}
+        onClick={isInsideModal ? undefined : handleOpen}
+        onKeyDown={
+          isInsideModal
+            ? undefined
+            : (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleOpen();
+                }
+              }
+        }
+        className={cn(
+          'h-full p-4 sm:p-5',
+          !isInsideModal && 'cursor-pointer hover:-translate-y-0.5 hover:border-gray-200 hover:shadow-md'
+        )}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-medium uppercase tracking-wider text-[#53565A]/75 truncate">{label}</p>
+            <p className="mt-1.5 font-heading text-2xl font-semibold text-slate-800 tabular-nums">{value}</p>
+            {subtext && <p className="mt-1 text-xs font-light text-[#53565A]/80 sm:font-normal break-words">{subtext}</p>}
+          </div>
+          <div className={cn('flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl', iconBg[accent])}>
+            {icon}
+          </div>
         </div>
-        <div className={cn('flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl', iconBg[accent])}>
-          {icon}
-        </div>
-      </div>
-    </Card>
+      </Card>
+
+      {!isInsideModal && open && (
+        <Dialog.Root open={open} onOpenChange={setOpen}>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity" />
+            <Dialog.Content
+              data-universal-modal="true"
+              className={cn(
+                'fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2',
+                'flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
+                STRIP_COLORS[stripMap[accent]]
+              )}
+            >
+              <div className="relative flex items-start justify-between gap-3 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white px-5 py-4 pr-14 sm:px-6 sm:py-5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', iconBg[accent])}>
+                    {icon}
+                  </div>
+                  <div className="min-w-0">
+                    <Dialog.Title className="font-heading text-lg sm:text-xl font-montserrat-medium lowercase text-[#53565A]">
+                      {label}
+                    </Dialog.Title>
+                    {subtext && (
+                      <Dialog.Description className="mt-0.5 text-xs sm:text-sm text-[#53565A]/80">
+                        {subtext}
+                      </Dialog.Description>
+                    )}
+                  </div>
+                </div>
+                <Dialog.Close asChild>
+                  <button
+                    type="button"
+                    aria-label="Close modal"
+                    className="absolute right-4 top-4 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                </Dialog.Close>
+              </div>
+
+              <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 space-y-4 safe-pb">
+                <InsideCardModalContext.Provider value={true}>
+                  <div className="rounded-2xl border border-gray-100 bg-[#FAFAF8] p-4">
+                    <p className="text-xs uppercase tracking-wider text-[#53565A]/70">{label}</p>
+                    <p className="mt-1 font-heading text-3xl font-bold text-slate-800 tabular-nums">
+                      {value}
+                    </p>
+                    {subtext && (
+                      <p className="mt-1.5 text-sm text-[#53565A]/85">{subtext}</p>
+                    )}
+                  </div>
+                  {popupContent}
+                </InsideCardModalContext.Provider>
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
+    </>
   );
 }
