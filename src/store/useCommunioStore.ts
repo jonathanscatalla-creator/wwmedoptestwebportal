@@ -355,6 +355,7 @@ interface CommunioState {
   // Community & Diocesan Annual Scheduler
   communityEvents: CommunityEvent[];
   addCommunityEvent: (event: Omit<CommunityEvent, 'id'>) => void;
+  updateCommunityEvent: (id: string, patch: Partial<Omit<CommunityEvent, 'id'>>) => void;
   deleteCommunityEvent: (id: string) => void;
   eventRsvps: EventRsvp[];
   upsertEventRsvp: (rsvp: Omit<EventRsvp, 'id'>) => void;
@@ -1386,6 +1387,12 @@ export const useCommunioStore = create<CommunioState>()(
       addCommunityEvent: (event) =>
         set((state) => ({
           communityEvents: [{ ...event, id: `evt-${Date.now()}` }, ...state.communityEvents],
+        })),
+      updateCommunityEvent: (id, patch) =>
+        set((state) => ({
+          communityEvents: state.communityEvents.map((e) =>
+            e.id === id ? { ...e, ...patch } : e
+          ),
         })),
       deleteCommunityEvent: (id) =>
         set((state) => ({

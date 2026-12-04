@@ -444,82 +444,91 @@ export function MemberEventsCalendarModal({
                   )}
                 </div>
 
-                {/* Quick Actions */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <AddToCalendarButton
-                    variant="default"
-                    event={{
-                      id: selectedEvent.id,
-                      title: selectedEvent.title,
-                      startDatetime: selectedEvent.startDatetime,
-                      endDatetime: selectedEvent.endDatetime,
-                      venueName: selectedEvent.venueName,
-                      description: selectedEvent.subtitle,
-                    }}
-                  />
-                  {selectedEvent.weekend && (
-                    <InviteCoupleReligiousButton
-                      weekend={selectedEvent.weekend}
-                      variant="gold"
-                    />
-                  )}
-                </div>
-
-                {/* Quick Sunday Twin-Event RSVP Box for Encountered Members */}
-                {(selectedEvent.isPreSalubongEnrichment || selectedEvent.isSundaySalubong) &&
-                  selectedEvent.linkedWeekendId && (
-                    <div className="rounded-xl border border-[#00A3AD]/30 bg-white p-3.5 space-y-2.5">
-                      <p className="text-xs font-semibold text-[#53565A] flex items-center gap-1.5">
-                        <UserCheck className="h-4 w-4 text-[#00A3AD]" />
-                        Quick Sunday RSVP ({myProfile?.displayName || 'Our Profile'})
-                      </p>
-
-                      {alreadyRsvpedForSelected || rsvpJustSaved ? (
-                        <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-800 flex items-center gap-2">
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                          <span>You&apos;re confirmed for Sunday Enrichment &amp; Salubong!</span>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="space-y-1.5 text-xs">
-                            <label className="flex items-center gap-2 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={rsvpEnrichment}
-                                onChange={(e) => setRsvpEnrichment(e.target.checked)}
-                                className="rounded border-slate-300 text-[#00A3AD]"
-                              />
-                              <span>1:30 PM Pre-Salubong Enrichment</span>
-                            </label>
-                            <label className="flex items-center gap-2 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={rsvpSalubong}
-                                onChange={(e) => setRsvpSalubong(e.target.checked)}
-                                className="rounded border-slate-300 text-[#CB333B]"
-                              />
-                              <span>3:30 PM Grand Salubong &amp; Closing Mass</span>
-                            </label>
-                          </div>
-                          <input
-                            type="text"
-                            value={rsvpCarPlate}
-                            onChange={(e) => setRsvpCarPlate(e.target.value)}
-                            placeholder="Optional: Car Plate # for Gate Pass"
-                            className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs uppercase"
-                          />
-                          <button
-                            type="button"
-                            onClick={handleQuickSundayRsvp}
-                            disabled={!rsvpEnrichment && !rsvpSalubong}
-                            className="w-full rounded-lg bg-[#CB333B] hover:bg-[#a82830] disabled:opacity-50 px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors"
-                          >
-                            Confirm Our Sunday Attendance
-                          </button>
-                        </>
+                {/* Quick Actions & RSVP — future events only (past events show info only) */}
+                {new Date(selectedEvent.endDatetime || selectedEvent.startDatetime).getTime() >=
+                Date.now() ? (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <AddToCalendarButton
+                        variant="default"
+                        event={{
+                          id: selectedEvent.id,
+                          title: selectedEvent.title,
+                          startDatetime: selectedEvent.startDatetime,
+                          endDatetime: selectedEvent.endDatetime,
+                          venueName: selectedEvent.venueName,
+                          description: selectedEvent.subtitle,
+                        }}
+                      />
+                      {selectedEvent.weekend && (
+                        <InviteCoupleReligiousButton
+                          weekend={selectedEvent.weekend}
+                          variant="gold"
+                        />
                       )}
                     </div>
-                  )}
+
+                    {/* Quick Sunday Twin-Event RSVP Box for Encountered Members */}
+                    {(selectedEvent.isPreSalubongEnrichment || selectedEvent.isSundaySalubong) &&
+                      selectedEvent.linkedWeekendId && (
+                        <div className="rounded-xl border border-[#00A3AD]/30 bg-white p-3.5 space-y-2.5">
+                          <p className="text-xs font-semibold text-[#53565A] flex items-center gap-1.5">
+                            <UserCheck className="h-4 w-4 text-[#00A3AD]" />
+                            Quick Sunday RSVP ({myProfile?.displayName || 'Our Profile'})
+                          </p>
+
+                          {alreadyRsvpedForSelected || rsvpJustSaved ? (
+                            <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-800 flex items-center gap-2">
+                              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                              <span>You&apos;re confirmed for Sunday Enrichment &amp; Salubong!</span>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="space-y-1.5 text-xs">
+                                <label className="flex items-center gap-2 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={rsvpEnrichment}
+                                    onChange={(e) => setRsvpEnrichment(e.target.checked)}
+                                    className="rounded border-slate-300 text-[#00A3AD]"
+                                  />
+                                  <span>1:30 PM Pre-Salubong Enrichment</span>
+                                </label>
+                                <label className="flex items-center gap-2 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={rsvpSalubong}
+                                    onChange={(e) => setRsvpSalubong(e.target.checked)}
+                                    className="rounded border-slate-300 text-[#CB333B]"
+                                  />
+                                  <span>3:30 PM Grand Salubong &amp; Closing Mass</span>
+                                </label>
+                              </div>
+                              <input
+                                type="text"
+                                value={rsvpCarPlate}
+                                onChange={(e) => setRsvpCarPlate(e.target.value)}
+                                placeholder="Optional: Car Plate # for Gate Pass"
+                                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs uppercase"
+                              />
+                              <button
+                                type="button"
+                                onClick={handleQuickSundayRsvp}
+                                disabled={!rsvpEnrichment && !rsvpSalubong}
+                                className="w-full rounded-lg bg-[#CB333B] hover:bg-[#a82830] disabled:opacity-50 px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors"
+                              >
+                                Confirm Our Sunday Attendance
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                  </>
+                ) : (
+                  <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-600">
+                    Past event — archived information only.
+                  </p>
+                )}
               </div>
             ) : (
               <div className="flex h-full flex-col items-center justify-center text-center text-xs text-slate-500 py-10">

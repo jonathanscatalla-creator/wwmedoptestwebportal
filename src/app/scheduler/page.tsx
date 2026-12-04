@@ -26,6 +26,7 @@ import {
   Clock,
   Copy,
   Download,
+  Edit3,
   ExternalLink,
   Flag,
   Heart,
@@ -37,11 +38,13 @@ import {
   Repeat,
   Sparkles,
   Sun,
+  Trash2,
   UserCheck,
   Users,
   Video,
   X,
 } from 'lucide-react';
+import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import {
   Badge,
   Button,
@@ -116,6 +119,8 @@ export default function SchedulerPage() {
 
   const events = useCommunioStore((s) => s.communityEvents);
   const addCommunityEvent = useCommunioStore((s) => s.addCommunityEvent);
+  const updateCommunityEvent = useCommunioStore((s) => s.updateCommunityEvent);
+  const deleteCommunityEvent = useCommunioStore((s) => s.deleteCommunityEvent);
   const rsvps = useCommunioStore((s) => s.eventRsvps);
   const upsertEventRsvp = useCommunioStore((s) => s.upsertEventRsvp);
   const roleAssignments = useCommunioStore((s) => s.eventRoleAssignments);
@@ -128,6 +133,8 @@ export default function SchedulerPage() {
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date('2026-12-01T00:00:00'));
 
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [isEditingEvent, setIsEditingEvent] = useState(false);
+  const [linkedWeekendModalId, setLinkedWeekendModalId] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [copiedBroadcast, setCopiedBroadcast] = useState(false);
 
@@ -157,6 +164,26 @@ export default function SchedulerPage() {
     linkedWeekendId: '',
   });
 
+  // Edit Event Form State (inside event pop-up for authorized editors)
+  const [editForm, setEditForm] = useState({
+    title: '',
+    eventType: 'enrichment_session' as EventType,
+    startDate: '',
+    startTime: '09:00',
+    endDate: '',
+    endTime: '17:00',
+    isAllDay: false,
+    venueName: '',
+    venueAddress: '',
+    mapsUrl: '',
+    virtualMeetingUrl: '',
+    targetAudience: 'community_wide' as TargetAudience,
+    topicOrModuleTitle: '',
+    speakerOrFacilitator: '',
+    description: '',
+    driveFolderUrl: '',
+  });
+
   const filteredEvents = useMemo(() => {
     return events
       .filter((e) => {
@@ -167,6 +194,61 @@ export default function SchedulerPage() {
   }, [events, filterChip]);
 
   const selectedEvent = events.find((e) => e.id === selectedEventId) ?? null;
+  const isSelectedEventPast = selectedEvent
+    ? parseISO(selectedEvent.endDatetime || selectedEvent.startDatetime).getTime() < Date.now()
+    : false;
+
+  const startEditingEvent = (ev: CommunityEvent) => {
+    const startDt = parseISO(ev.startDatetime);
+    const endDt = parseISO(ev.endDatetime || ev.startDatetime);
+    setEditForm({
+      title: ev.title,
+      eventType: ev.eventType,
+      startDate: format(startDt, 'yyyy-MM-dd'),
+      startTime: format(startDt, 'HH:mm'),
+      endDate: format(endDt, 'yyyy-MM-dd'),
+      endTime: format(endDt, 'HH:mm'),
+      isAllDay: ev.isAllDay,
+      venueName: ev.venueName,
+      venueAddress: ev.venueAddress ?? '',
+      mapsUrl: ev.mapsUrl ?? '',
+      virtualMeetingUrl: ev.virtualMeetingUrl ?? '',
+      targetAudience: ev.targetAudience,
+      topicOrModuleTitle: ev.topicOrModuleTitle ?? '',
+      speakerOrFacilitator: ev.speakerOrFacilitator ?? '',
+      description: ev.description ?? '',
+      driveFolderUrl: ev.driveFolderUrl ?? '',
+    });
+    setIsEditingEvent(true);
+  };
+
+  const handleSaveEditEvent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedEvent || !canEdit) return;
+    const startDatetime = editForm.isAllDay
+      ? `${editForm.startDate}T00:00:00`
+      : `${editForm.startDate}T${editForm.startTime || '09:00'}:00`;
+    const endDatetime = editForm.isAllDay
+      ? `${editForm.endDate || editForm.startDate}T23:59:00`
+      : `${editForm.endDate || editForm.startDate}T${editForm.endTime || '17:00'}:00`;
+    updateCommunityEvent(selectedEvent.id, {
+      title: editForm.title.trim() || selectedEvent.title,
+      eventType: editForm.eventType,
+      startDatetime,
+      endDatetime,
+      isAllDay: editForm.isAllDay,
+      venueName: editForm.venueName.trim(),
+      venueAddress: editForm.venueAddress.trim() || undefined,
+      mapsUrl: editForm.mapsUrl.trim() || undefined,
+      virtualMeetingUrl: editForm.virtualMeetingUrl.trim() || undefined,
+      targetAudience: editForm.targetAudience,
+      topicOrModuleTitle: editForm.topicOrModuleTitle.trim() || undefined,
+      speakerOrFacilitator: editForm.speakerOrFacilitator.trim() || undefined,
+      description: editForm.description.trim() || undefined,
+      driveFolderUrl: editForm.driveFolderUrl.trim() || undefined,
+    });
+    setIsEditingEvent(false);
+  };
 
   // Month Grid Days
   const monthDays = useMemo(() => {
@@ -664,263 +746,494 @@ export default function SchedulerPage() {
           aria-modal="true"
           aria-labelledby="event-drawer-title"
           className="fixed inset-0 z-50 flex items-end justify-end bg-slate-900/45 backdrop-blur-xs sm:items-stretch"
+          onClick={() => {
+            setSelectedEventId(null);
+            setIsEditingEvent(false);
+            setCopiedBroadcast(false);
+          }}
         >
-          <div className="flex max-h-[90dvh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl safe-pb sm:max-h-full sm:max-w-lg sm:rounded-none sm:rounded-l-3xl">
+          <div
+            className="flex max-h-[90dvh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl safe-pb sm:max-h-full sm:max-w-lg sm:rounded-none sm:rounded-l-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* Drawer Header */}
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-gray-100 bg-white px-4 py-4 sm:px-6 sm:py-5">
-              <div className="space-y-1.5">
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-white"
-                  style={{ backgroundColor: EVENT_TAXONOMY[selectedEvent.eventType].color }}
-                >
-                  <EventTypeIcon type={selectedEvent.eventType} className="h-3.5 w-3.5" />
-                  {EVENT_TAXONOMY[selectedEvent.eventType].label}
-                </span>
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-white"
+                    style={{ backgroundColor: EVENT_TAXONOMY[selectedEvent.eventType].color }}
+                  >
+                    <EventTypeIcon type={selectedEvent.eventType} className="h-3.5 w-3.5" />
+                    {EVENT_TAXONOMY[selectedEvent.eventType].label}
+                  </span>
+                  {isSelectedEventPast && (
+                    <Badge variant="slate">Past Event • Info Only</Badge>
+                  )}
+                </div>
                 <h2 id="event-drawer-title" className="font-heading text-lg font-semibold text-[#53565A]">
-                  {selectedEvent.title}
+                  {isEditingEvent ? `Edit: ${selectedEvent.title}` : selectedEvent.title}
                 </h2>
               </div>
-              <button
-                type="button"
-                aria-label="Close event drawer"
-                onClick={() => {
-                  setSelectedEventId(null);
-                  setCopiedBroadcast(false);
-                }}
-                className="cursor-pointer rounded-full p-2 text-[#53565A]/70 hover:bg-[#F5F5F3] hover:text-[#CB333B]"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {canEdit && !isEditingEvent && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => startEditingEvent(selectedEvent)}
+                      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40"
+                    >
+                      <Edit3 className="h-3.5 w-3.5 text-[#CB333B]" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`Delete "${selectedEvent.title}" from the Master Calendar?`)) {
+                          deleteCommunityEvent(selectedEvent.id);
+                          setSelectedEventId(null);
+                          setIsEditingEvent(false);
+                        }
+                      }}
+                      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B] hover:text-white"
+                      title="Delete event"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  aria-label="Close event drawer"
+                  onClick={() => {
+                    setSelectedEventId(null);
+                    setIsEditingEvent(false);
+                    setCopiedBroadcast(false);
+                  }}
+                  className="cursor-pointer rounded-full p-2 text-[#53565A]/70 hover:bg-[#F5F5F3] hover:text-[#CB333B]"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             {/* Drawer Body */}
-            <div className="space-y-5 p-6">
-              {/* Date, Venue & Links */}
-              <div className="space-y-2.5 rounded-2xl border border-gray-100 bg-[#FAFAF8] p-4 text-xs text-[#53565A]">
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 shrink-0 text-[#CB333B]" />
-                  <span className="font-semibold">
-                    {format(parseISO(selectedEvent.startDatetime), 'EEEE, MMMM d, yyyy')}
-                  </span>
-                  {!selectedEvent.isAllDay && (
-                    <span>• {format(parseISO(selectedEvent.startDatetime), 'h:mm a')}</span>
-                  )}
-                  {selectedEvent.isAllDay && <Badge variant="yellow">Multi-Day / All-Day</Badge>}
+            {isEditingEvent && canEdit ? (
+              <form onSubmit={handleSaveEditEvent} className="space-y-3.5 p-6 text-xs">
+                <div>
+                  <label className="block font-semibold text-[#53565A] mb-1">Event Title *</label>
+                  <Input
+                    value={editForm.title}
+                    onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                    required
+                  />
                 </div>
-                <div className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#CB333B]" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <p className="font-semibold">{selectedEvent.venueName}</p>
-                    {selectedEvent.venueAddress && <p className="text-[#53565A]/75">{selectedEvent.venueAddress}</p>}
+                    <label className="block font-semibold text-[#53565A] mb-1">Event Type</label>
+                    <Select
+                      value={editForm.eventType}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, eventType: e.target.value as EventType })
+                      }
+                    >
+                      {(Object.keys(EVENT_TAXONOMY) as EventType[]).map((t) => (
+                        <option key={t} value={t}>
+                          {EVENT_TAXONOMY[t].label}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#53565A] mb-1">Audience</label>
+                    <Select
+                      value={editForm.targetAudience}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          targetAudience: e.target.value as TargetAudience,
+                        })
+                      }
+                    >
+                      {(Object.keys(AUDIENCE_LABELS) as TargetAudience[]).map((a) => (
+                        <option key={a} value={a}>
+                          {AUDIENCE_LABELS[a]}
+                        </option>
+                      ))}
+                    </Select>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <Badge variant="slate">{AUDIENCE_LABELS[selectedEvent.targetAudience]}</Badge>
-                  {selectedEvent.recurrence !== 'none' && (
-                    <Badge variant="teal">Repeats {selectedEvent.recurrence}</Badge>
-                  )}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-[#53565A] mb-1">Start Date *</label>
+                    <Input
+                      type="date"
+                      value={editForm.startDate}
+                      onChange={(e) => setEditForm({ ...editForm, startDate: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#53565A] mb-1">End Date</label>
+                    <Input
+                      type="date"
+                      value={editForm.endDate}
+                      onChange={(e) => setEditForm({ ...editForm, endDate: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <label className="flex items-center gap-2 text-xs text-[#53565A]">
+                  <input
+                    type="checkbox"
+                    checked={editForm.isAllDay}
+                    onChange={(e) => setEditForm({ ...editForm, isAllDay: e.target.checked })}
+                  />
+                  Multi-Day / All-Day Event
+                </label>
+                {!editForm.isAllDay && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold text-[#53565A] mb-1">Start Time</label>
+                      <Input
+                        type="time"
+                        value={editForm.startTime}
+                        onChange={(e) => setEditForm({ ...editForm, startTime: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-[#53565A] mb-1">End Time</label>
+                      <Input
+                        type="time"
+                        value={editForm.endTime}
+                        onChange={(e) => setEditForm({ ...editForm, endTime: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <label className="block font-semibold text-[#53565A] mb-1">Venue Name *</label>
+                  <Input
+                    value={editForm.venueName}
+                    onChange={(e) => setEditForm({ ...editForm, venueName: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#53565A] mb-1">Venue Address</label>
+                  <Input
+                    value={editForm.venueAddress}
+                    onChange={(e) => setEditForm({ ...editForm, venueAddress: e.target.value })}
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-[#53565A] mb-1">Topic / Module</label>
+                    <Input
+                      value={editForm.topicOrModuleTitle}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, topicOrModuleTitle: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#53565A] mb-1">
+                      Speaker / Facilitator
+                    </label>
+                    <Input
+                      value={editForm.speakerOrFacilitator}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, speakerOrFacilitator: e.target.value })
+                      }
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#53565A] mb-1">Description</label>
+                  <textarea
+                    rows={3}
+                    value={editForm.description}
+                    onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-[#53565A]"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsEditingEvent(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" variant="primary" size="sm">
+                    Save Changes
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <div className="space-y-5 p-6">
+                {/* Date, Venue & Links */}
+                <div className="space-y-2.5 rounded-2xl border border-gray-100 bg-[#FAFAF8] p-4 text-xs text-[#53565A]">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4 shrink-0 text-[#CB333B]" />
+                    <span className="font-semibold">
+                      {format(parseISO(selectedEvent.startDatetime), 'EEEE, MMMM d, yyyy')}
+                    </span>
+                    {!selectedEvent.isAllDay && (
+                      <span>• {format(parseISO(selectedEvent.startDatetime), 'h:mm a')}</span>
+                    )}
+                    {selectedEvent.isAllDay && <Badge variant="yellow">Multi-Day / All-Day</Badge>}
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#CB333B]" />
+                    <div>
+                      <p className="font-semibold">{selectedEvent.venueName}</p>
+                      {selectedEvent.venueAddress && (
+                        <p className="text-[#53565A]/75">{selectedEvent.venueAddress}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Badge variant="slate">{AUDIENCE_LABELS[selectedEvent.targetAudience]}</Badge>
+                    {selectedEvent.recurrence !== 'none' && (
+                      <Badge variant="teal">Repeats {selectedEvent.recurrence}</Badge>
+                    )}
+                  </div>
+
+                  {/* External Links */}
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    {selectedEvent.mapsUrl && (
+                      <a
+                        href={selectedEvent.mapsUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-[#CB333B] hover:underline"
+                      >
+                        Google Maps <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                    {selectedEvent.virtualMeetingUrl && !isSelectedEventPast && (
+                      <a
+                        href={selectedEvent.virtualMeetingUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-[#00A3AD] hover:underline"
+                      >
+                        <Video className="h-3.5 w-3.5" /> Join Virtual Link
+                      </a>
+                    )}
+                    {selectedEvent.driveFolderUrl && (
+                      <a
+                        href={selectedEvent.driveFolderUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-[#53565A] hover:underline"
+                      >
+                        Drive Materials <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
                 </div>
 
-                {/* External Links */}
-                <div className="flex flex-wrap gap-3 pt-2">
-                  {selectedEvent.mapsUrl && (
-                    <a
-                      href={selectedEvent.mapsUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-[#CB333B] hover:underline"
-                    >
-                      Google Maps <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                  {selectedEvent.virtualMeetingUrl && (
-                    <a
-                      href={selectedEvent.virtualMeetingUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-[#00A3AD] hover:underline"
-                    >
-                      <Video className="h-3.5 w-3.5" /> Join Virtual Link
-                    </a>
-                  )}
-                  {selectedEvent.driveFolderUrl && (
-                    <a
-                      href={selectedEvent.driveFolderUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-[#53565A] hover:underline"
-                    >
-                      Drive Materials <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                </div>
-              </div>
+                {/* Enrichment Module / Speaker Details */}
+                {(selectedEvent.topicOrModuleTitle || selectedEvent.speakerOrFacilitator) && (
+                  <div className="rounded-2xl border border-violet-100 bg-violet-50/50 p-4 text-xs">
+                    {selectedEvent.topicOrModuleTitle && (
+                      <p className="font-semibold text-violet-900">
+                        Module / Topic: {selectedEvent.topicOrModuleTitle}
+                      </p>
+                    )}
+                    {selectedEvent.speakerOrFacilitator && (
+                      <p className="mt-1 text-violet-800">
+                        Facilitator / Speaker: <strong>{selectedEvent.speakerOrFacilitator}</strong>
+                      </p>
+                    )}
+                  </div>
+                )}
 
-              {/* Enrichment Module / Speaker Details */}
-              {(selectedEvent.topicOrModuleTitle || selectedEvent.speakerOrFacilitator) && (
-                <div className="rounded-2xl border border-violet-100 bg-violet-50/50 p-4 text-xs">
-                  {selectedEvent.topicOrModuleTitle && (
-                    <p className="font-semibold text-violet-900">
-                      Module / Topic: {selectedEvent.topicOrModuleTitle}
-                    </p>
-                  )}
-                  {selectedEvent.speakerOrFacilitator && (
-                    <p className="mt-1 text-violet-800">
-                      Facilitator / Speaker: <strong>{selectedEvent.speakerOrFacilitator}</strong>
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {selectedEvent.description && (
-                <p className="text-sm leading-relaxed text-[#53565A]/90">{selectedEvent.description}</p>
-              )}
-
-              {/* Direct Link to Weekend Lifecycle if Original Weekend */}
-              {selectedEvent.linkedWeekendId && (
-                <Link
-                  href="/weekend"
-                  className="flex items-center justify-between rounded-2xl border border-[#CB333B]/30 bg-[#CB333B]/5 px-4 py-3 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B]/10"
-                >
-                  <span>Linked to Weekend Journey Guide</span>
-                  <span>Open Weekend Journey →</span>
-                </Link>
-              )}
-
-              {/* RSVP Section */}
-              <div className="space-y-2.5 rounded-2xl border border-gray-100 p-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
-                    Your RSVP ({activeProfile.coupleNickname})
+                {selectedEvent.description && (
+                  <p className="text-sm leading-relaxed text-[#53565A]/90">
+                    {selectedEvent.description}
                   </p>
-                  <Badge variant="teal">
-                    {rsvps.filter((r) => r.eventId === selectedEvent.id && r.status === 'attending').length} Attending
-                  </Badge>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['attending', 'tentative', 'declined'] as const).map((st) => {
-                    const myRsvp = rsvps.find(
-                      (r) => r.eventId === selectedEvent.id && r.profileId === activeProfile.id
-                    );
-                    const active = myRsvp?.status === st;
-                    return (
-                      <button
-                        key={st}
-                        type="button"
-                        onClick={() =>
-                          upsertEventRsvp({
-                            eventId: selectedEvent.id,
-                            profileId: activeProfile.id,
-                            coupleOrPriestName: activeProfile.coupleNickname,
-                            status: st,
-                            headcount: activeProfile.priestTitle ? 1 : 2,
-                          })
-                        }
-                        className={cn(
-                          'min-h-[38px] cursor-pointer rounded-full border text-xs font-medium capitalize transition-colors',
-                          active
-                            ? st === 'attending'
-                              ? 'border-[#00A3AD] bg-[#00A3AD] text-white'
-                              : st === 'tentative'
-                              ? 'border-[#F0B323] bg-[#F0B323] text-slate-900'
-                              : 'border-[#CB333B] bg-[#CB333B] text-white'
-                            : 'border-gray-200 bg-white text-[#53565A] hover:bg-[#FAFAF8]'
-                        )}
-                      >
-                        {st === 'declined' ? 'Regrets' : st}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                )}
 
-              {/* Service Role Delegation */}
-              <div className="space-y-2.5 rounded-2xl border border-gray-100 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
-                  Service Role Assignments
-                </p>
-                <div className="space-y-2">
-                  {roleAssignments
-                    .filter((r) => r.eventId === selectedEvent.id)
-                    .map((r) => (
-                      <div
-                        key={r.id}
-                        className="flex items-center justify-between rounded-xl bg-[#FAFAF8] px-3 py-2 text-xs"
+                {/* Linked Weekend Pop-up (never changes view) */}
+                {selectedEvent.linkedWeekendId && (
+                  <button
+                    type="button"
+                    onClick={() => setLinkedWeekendModalId(selectedEvent.linkedWeekendId!)}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-[#CB333B]/30 bg-[#CB333B]/5 px-4 py-3 text-xs font-semibold text-[#CB333B] hover:bg-[#CB333B]/10"
+                  >
+                    <span>Linked Weekend Details, Team &amp; Roster</span>
+                    <span>View Weekend Pop-up →</span>
+                  </button>
+                )}
+
+                {/* RSVP Section — strictly ONLY for future events */}
+                {!isSelectedEventPast && (
+                  <div className="space-y-2.5 rounded-2xl border border-gray-100 p-4">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
+                        Your RSVP ({activeProfile.coupleNickname})
+                      </p>
+                      <Badge variant="teal">
+                        {
+                          rsvps.filter(
+                            (r) => r.eventId === selectedEvent.id && r.status === 'attending'
+                          ).length
+                        }{' '}
+                        Attending
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(['attending', 'tentative', 'declined'] as const).map((st) => {
+                        const myRsvp = rsvps.find(
+                          (r) =>
+                            r.eventId === selectedEvent.id && r.profileId === activeProfile.id
+                        );
+                        const active = myRsvp?.status === st;
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() =>
+                              upsertEventRsvp({
+                                eventId: selectedEvent.id,
+                                profileId: activeProfile.id,
+                                coupleOrPriestName: activeProfile.coupleNickname,
+                                status: st,
+                                headcount: activeProfile.priestTitle ? 1 : 2,
+                              })
+                            }
+                            className={cn(
+                              'min-h-[38px] cursor-pointer rounded-full border text-xs font-medium capitalize transition-colors',
+                              active
+                                ? st === 'attending'
+                                  ? 'border-[#00A3AD] bg-[#00A3AD] text-white'
+                                  : st === 'tentative'
+                                  ? 'border-[#F0B323] bg-[#F0B323] text-slate-900'
+                                  : 'border-[#CB333B] bg-[#CB333B] text-white'
+                                : 'border-gray-200 bg-white text-[#53565A] hover:bg-[#FAFAF8]'
+                            )}
+                          >
+                            {st === 'declined' ? 'Regrets' : st}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Service Role Assignments (shown for future events, or read-only for past events if any exist) */}
+                {(!isSelectedEventPast ||
+                  roleAssignments.some((r) => r.eventId === selectedEvent.id)) && (
+                  <div className="space-y-2.5 rounded-2xl border border-gray-100 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
+                      Service Role Assignments
+                    </p>
+                    <div className="space-y-2">
+                      {roleAssignments
+                        .filter((r) => r.eventId === selectedEvent.id)
+                        .map((r) => (
+                          <div
+                            key={r.id}
+                            className="flex items-center justify-between rounded-xl bg-[#FAFAF8] px-3 py-2 text-xs"
+                          >
+                            <div>
+                              <p className="font-semibold text-[#53565A]">{r.roleName}</p>
+                              <p className="text-[#53565A]/75">{r.assignedName}</p>
+                            </div>
+                            <Badge variant="emerald">{r.status}</Badge>
+                          </div>
+                        ))}
+                    </div>
+                    {canEdit && !isSelectedEventPast && (
+                      <form
+                        onSubmit={handleAddRole}
+                        className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-3"
                       >
-                        <div>
-                          <p className="font-semibold text-[#53565A]">{r.roleName}</p>
-                          <p className="text-[#53565A]/75">{r.assignedName}</p>
-                        </div>
-                        <Badge variant="emerald">{r.status}</Badge>
-                      </div>
-                    ))}
-                </div>
-                {canEdit && (
-                  <form onSubmit={handleAddRole} className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-3">
-                    <Input
-                      placeholder="Role (e.g. Emcee)"
-                      value={newRoleName}
-                      onChange={(e) => setNewRoleName(e.target.value)}
+                        <Input
+                          placeholder="Role (e.g. Emcee)"
+                          value={newRoleName}
+                          onChange={(e) => setNewRoleName(e.target.value)}
+                        />
+                        <Input
+                          placeholder="Assigned Couple / Priest"
+                          value={newRoleAssignee}
+                          onChange={(e) => setNewRoleAssignee(e.target.value)}
+                        />
+                        <Button type="submit" size="sm" variant="outline">
+                          Assign Role
+                        </Button>
+                      </form>
+                    )}
+                  </div>
+                )}
+
+                {/* Calendar Sync & Messenger Announcement Bridge — future events only */}
+                {!isSelectedEventPast && (
+                  <div className="space-y-2.5 pt-1">
+                    <AddToCalendarButton
+                      variant="default"
+                      className="w-full"
+                      event={{
+                        id: selectedEvent.id,
+                        title: selectedEvent.title,
+                        startDatetime: selectedEvent.startDatetime,
+                        endDatetime: selectedEvent.endDatetime,
+                        isAllDay: selectedEvent.isAllDay,
+                        venueName: selectedEvent.venueName,
+                        venueAddress: selectedEvent.venueAddress,
+                        description: selectedEvent.description,
+                      }}
                     />
-                    <Input
-                      placeholder="Assigned Couple / Priest"
-                      value={newRoleAssignee}
-                      onChange={(e) => setNewRoleAssignee(e.target.value)}
-                    />
-                    <Button type="submit" size="sm" variant="outline">
-                      Assign Role
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => downloadEventICS(selectedEvent)}
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Export .ICS
+                      </Button>
+                      <a
+                        href={getGoogleCalendarUrl(selectedEvent)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-gray-200 bg-[#FAFAF8] px-3.5 text-xs font-medium text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
+                      >
+                        <CalendarPlus className="h-3.5 w-3.5" />
+                        Google Calendar
+                      </a>
+                    </div>
+                    <Button
+                      variant="gold"
+                      size="lg"
+                      className="w-full"
+                      onClick={() => handleCopyAnnouncement(selectedEvent)}
+                    >
+                      {copiedBroadcast ? (
+                        <Check className="h-4 w-4" />
+                      ) : (
+                        <MessageSquareShare className="h-4 w-4" />
+                      )}
+                      {copiedBroadcast
+                        ? 'Copied Formatted Announcement for Messenger!'
+                        : 'Draft Messenger Announcement (Copy)'}
                     </Button>
-                  </form>
+                  </div>
                 )}
               </div>
-
-              {/* Calendar Sync & Messenger Announcement Bridge */}
-              <div className="space-y-2.5 pt-1">
-                <AddToCalendarButton
-                  variant="default"
-                  className="w-full"
-                  event={{
-                    id: selectedEvent.id,
-                    title: selectedEvent.title,
-                    startDatetime: selectedEvent.startDatetime,
-                    endDatetime: selectedEvent.endDatetime,
-                    isAllDay: selectedEvent.isAllDay,
-                    venueName: selectedEvent.venueName,
-                    venueAddress: selectedEvent.venueAddress,
-                    description: selectedEvent.description,
-                  }}
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <Button variant="outline" size="sm" onClick={() => downloadEventICS(selectedEvent)}>
-                    <Download className="h-3.5 w-3.5" />
-                    Export .ICS
-                  </Button>
-                  <a
-                    href={getGoogleCalendarUrl(selectedEvent)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-gray-200 bg-[#FAFAF8] px-3.5 text-xs font-medium text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
-                  >
-                    <CalendarPlus className="h-3.5 w-3.5" />
-                    Google Calendar
-                  </a>
-                </div>
-                <Button
-                  variant="gold"
-                  size="lg"
-                  className="w-full"
-                  onClick={() => handleCopyAnnouncement(selectedEvent)}
-                >
-                  {copiedBroadcast ? <Check className="h-4 w-4" /> : <MessageSquareShare className="h-4 w-4" />}
-                  {copiedBroadcast
-                    ? 'Copied Formatted Announcement for Messenger!'
-                    : 'Draft Messenger Announcement (Copy)'}
-                </Button>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       )}
+
+      <WeekendDetailModal
+        weekendId={linkedWeekendModalId}
+        canEdit={checkEdit('weekend')}
+        onClose={() => setLinkedWeekendModalId(null)}
+      />
 
       {/* ==================================================================== */}
       {/* SCHEDULE NEW EVENT MODAL                                             */}
