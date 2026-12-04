@@ -23,9 +23,16 @@ import {
   Textarea,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import {
+  CLICKABLE_CARD_CLASS,
+  CardViewDetailsCue,
+  UniversalCardModal,
+  useUrlModalState,
+} from '@/components/ui/UniversalCardModal';
+import { MASKED_VALUE, useEntityPermissions } from '@/hooks/useEntityPermissions';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatWeekendName } from '@/lib/utils';
-import type { RookiePresentationStatus } from '@/types/communio';
+import type { RookiePresentationStatus, RookieWeekendRecord } from '@/types/communio';
 
 const STATUS_BADGE: Record<
   RookiePresentationStatus,
@@ -66,6 +73,36 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
   const [formError, setFormError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [nowTs] = useState(() => Date.now());
+
+  // Clickable Rookie Evaluation Modal state
+  const [activeRookieId, setActiveRookieId] = useUrlModalState('rookie_record');
+  const [editingRookie, setEditingRookie] = useState(false);
+  const [rookieDraft, setRookieDraft] = useState({
+    evaluationStatus: 'assigned' as RookiePresentationStatus,
+    observingAdminCouple: '',
+    workshopperCouple: '',
+    evaluatorFeedback: '',
+    affirmationNotes: '',
+  });
+  const selectedRookie =
+    rookieWeekendRecords.find((r) => r.id === activeRookieId) ?? null;
+  const rookiePerms = useEntityPermissions(
+    'rookie_record',
+    selectedRookie ? { observingAdminCouple: selectedRookie.observingAdminCouple } : null
+  );
+  const canEditSelectedRookie = canManage || rookiePerms.canEdit;
+
+  const openRookieModal = (rec: RookieWeekendRecord) => {
+    setEditingRookie(false);
+    setRookieDraft({
+      evaluationStatus: rec.evaluationStatus,
+      observingAdminCouple: rec.observingAdminCouple,
+      workshopperCouple: rec.workshopperCouple,
+      evaluatorFeedback: rec.evaluatorFeedback ?? '',
+      affirmationNotes: rec.affirmationNotes ?? '',
+    });
+    setActiveRookieId(rec.id);
+  };
 
   // Recency & Workshopping Governance Alerts
   // Unifies couple names ("Jay❤️Ana" & "Jay❤️Ana Mangussad" -> "jay ana") across ALL sources
@@ -448,7 +485,16 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
             return (
               <div
                 key={rec.id}
-                className="rounded-2xl border border-gray-200/80 bg-[#FAFAF8] p-4 space-y-2.5"
+                role="button"
+                tabIndex={0}
+                onClick={() => openRookieModal(rec)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openRookieModal(rec);
+                  }
+                }}
+                className={`group rounded-2xl border border-gray-200/80 bg-[#FAFAF8] p-4 space-y-2.5 hover:border-[#F0B323] hover:bg-white ${CLICKABLE_CARD_CLASS}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-0.5 min-w-0">
@@ -571,27 +617,217 @@ export function RookieWeekendTrackerCard({ canManage }: { canManage: boolean }) 
                   )}
                 </div>
 
-                {canManage && rec.evaluationStatus !== 'completed_passed' && (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Button
-                      size="sm"
-                      variant="teal"
-                      onClick={() =>
-                        updateRookieWeekendRecord(rec.id, {
-                          evaluationStatus: 'completed_passed',
-                        })
-                      }
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Mark Passed
-                    </Button>
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  {canManage && rec.evaluationStatus !== 'completed_passed' ? (
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        size="sm"
+                        variant="teal"
+                        onClick={() =>
+                          updateRookieWeekendRecord(rec.id, {
+                            evaluationStatus: 'completed_passed',
+                          })
+                        }
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Mark Passed
+                      </Button>
+                    </div>
+                  ) : (
+                    <span />
+                  )}
+                  <CardViewDetailsCue label="Evaluation & Affirmation" />
+                </div>
               </div>
             );
           })}
         </div>
       </CardContent>
+
+      {/* Rookie Weekend Evaluation & Affirmation Pop-Up Modal */}
+      <UniversalCardModal
+        open={Boolean(selectedRookie)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingRookie(false);
+            setActiveRookieId(null);
+          }
+        }}
+        modalType="rookie_record"
+        entityId={selectedRookie?.id}
+        entityCategory="Pillar 2 • Rookie Presentation & Affirmation"
+        title={
+          selectedRookie
+            ? `${selectedRookie.presentingCoupleName} — ${SET_LABEL[selectedRookie.talkSet]}`
+            : 'rookie presentation'
+        }
+        subtitle={
+          selectedRookie
+            ? `${selectedRookie.weekendLabel} • ${selectedRookie.venueName} • ${rookiePerms.roleSummary}`
+            : undefined
+        }
+        canEdit={canEditSelectedRookie}
+        isEditing={editingRookie}
+        onStartEdit={() => {
+          if (!selectedRookie) return;
+          setRookieDraft({
+            evaluationStatus: selectedRookie.evaluationStatus,
+            observingAdminCouple: selectedRookie.observingAdminCouple,
+            workshopperCouple: selectedRookie.workshopperCouple,
+            evaluatorFeedback: selectedRookie.evaluatorFeedback ?? '',
+            affirmationNotes: selectedRookie.affirmationNotes ?? '',
+          });
+          setEditingRookie(true);
+        }}
+        editLabel="Edit Evaluation"
+      >
+        {selectedRookie && (
+          <div className="space-y-4 text-xs">
+            {!editingRookie ? (
+              <>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                    <p className="text-[11px] text-slate-500">Status</p>
+                    <p className="mt-1 font-semibold text-emerald-700">
+                      {STATUS_BADGE[selectedRookie.evaluationStatus].label}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                    <p className="text-[11px] text-slate-500">Workshopper Mentor</p>
+                    <p className="mt-1 font-semibold text-[#53565A]">
+                      {selectedRookie.workshopperCouple || '—'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                    <p className="text-[11px] text-slate-500">Observing Admin Couple</p>
+                    <p className="mt-1 font-semibold text-[#007a82]">
+                      {selectedRookie.observingAdminCouple || '—'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[#F0B323]/50 bg-[#FFFDF7] p-4 space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9A7000]">
+                    Celebratory Affirmation Letter
+                  </p>
+                  <p className="text-sm italic text-[#53565A] leading-relaxed">
+                    {selectedRookie.affirmationNotes
+                      ? `"${selectedRookie.affirmationNotes}"`
+                      : 'Joyful witness affirmed by the Diocese of Parañaque community!'}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Observing Admin / Evaluator Pastoral Notes
+                  </p>
+                  <p className="text-[#53565A]/90 leading-relaxed">
+                    {canEditSelectedRookie
+                      ? selectedRookie.evaluatorFeedback || 'No evaluator feedback recorded yet.'
+                      : MASKED_VALUE}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  updateRookieWeekendRecord(selectedRookie.id, {
+                    evaluationStatus: rookieDraft.evaluationStatus,
+                    observingAdminCouple: rookieDraft.observingAdminCouple.trim(),
+                    workshopperCouple: rookieDraft.workshopperCouple.trim(),
+                    evaluatorFeedback: rookieDraft.evaluatorFeedback.trim() || undefined,
+                    affirmationNotes: rookieDraft.affirmationNotes.trim() || undefined,
+                  });
+                  setEditingRookie(false);
+                }}
+                className="space-y-3"
+              >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Evaluation Status
+                    </label>
+                    <Select
+                      value={rookieDraft.evaluationStatus}
+                      onChange={(e) =>
+                        setRookieDraft((d) => ({
+                          ...d,
+                          evaluationStatus: e.target.value as RookiePresentationStatus,
+                        }))
+                      }
+                    >
+                      <option value="assigned">Assigned</option>
+                      <option value="in_progress">In Progress</option>
+                      <option value="completed_passed">Completed &amp; Passed</option>
+                      <option value="needs_re_evaluation">Needs Re-Evaluation</option>
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Workshopper Couple
+                    </label>
+                    <Input
+                      value={rookieDraft.workshopperCouple}
+                      onChange={(e) =>
+                        setRookieDraft((d) => ({ ...d, workshopperCouple: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Observing Admin Couple
+                    </label>
+                    <Input
+                      value={rookieDraft.observingAdminCouple}
+                      onChange={(e) =>
+                        setRookieDraft((d) => ({ ...d, observingAdminCouple: e.target.value }))
+                      }
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Public Affirmation Letter (Shown on Couple&apos;s Profile)
+                  </label>
+                  <Textarea
+                    rows={2}
+                    value={rookieDraft.affirmationNotes}
+                    onChange={(e) =>
+                      setRookieDraft((d) => ({ ...d, affirmationNotes: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Evaluator Pastoral Feedback (Restricted to Evaluators &amp; ZET)
+                  </label>
+                  <Textarea
+                    rows={3}
+                    value={rookieDraft.evaluatorFeedback}
+                    onChange={(e) =>
+                      setRookieDraft((d) => ({ ...d, evaluatorFeedback: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setEditingRookie(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" size="sm" variant="primary">
+                    Save Evaluation
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+      </UniversalCardModal>
     </Card>
   );
 }

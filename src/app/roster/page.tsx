@@ -23,6 +23,11 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import {
+  CLICKABLE_CARD_CLASS,
+  CardViewDetailsCue,
+  useUrlModalState,
+} from '@/components/ui/UniversalCardModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
@@ -50,7 +55,7 @@ function MemberRosterVerificationContent() {
   const [leadershipFilter, setLeadershipFilter] = useState<LeadershipFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const [selectedProfile, setSelectedProfile] = useState<CommunityProfile | null>(null);
+  const [selectedProfileId, setSelectedProfileId] = useUrlModalState('profile');
   const [dossierProfile, setDossierProfile] = useState<CommunityProfile | null>(null);
   const [historicalModalOpen, setHistoricalModalOpen] = useState(false);
   const [memberModalOpen, setMemberModalOpen] = useState(false);
@@ -63,44 +68,19 @@ function MemberRosterVerificationContent() {
 
   const { isZET, canManageProfiles, role } = usePermissions();
   const activeRole = useCommunioStore((s) => s.activeRole);
-  const communityProfilesForUrl = useCommunioStore((s) => s.communityProfiles);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (searchParams.get('modal') === 'profile') {
-      const id = searchParams.get('id');
-      if (id) {
-        const match = communityProfilesForUrl.find((p) => p.id === id);
-        if (match) setSelectedProfile(match);
-      }
-    }
-  }, [searchParams, communityProfilesForUrl]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const url = new URL(window.location.href);
-      if (selectedProfile) {
-        url.searchParams.set('modal', 'profile');
-        url.searchParams.set('id', selectedProfile.id);
-        window.history.replaceState(null, '', url.toString());
-      } else if (url.searchParams.get('modal') === 'profile') {
-        url.searchParams.delete('modal');
-        url.searchParams.delete('id');
-        window.history.replaceState(null, '', url.toString());
-      }
-    } catch {
-      // Ignore history errors
-    }
-  }, [selectedProfile]);
+  const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const selectedProfile = useMemo(
+    () => communityProfiles.find((p) => p.id === selectedProfileId) ?? null,
+    [communityProfiles, selectedProfileId]
+  );
   const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
   const loveCircles = useCommunioStore((s) => s.loveCircles);
   const approvePendingProfile = useCommunioStore((s) => s.approvePendingProfile);
   const rejectPendingProfile = useCommunioStore((s) => s.rejectPendingProfile);
   const deleteCommunityProfile = useCommunioStore((s) => s.deleteCommunityProfile);
 
-  // Strictly ONLY ZET and Continuity Pillar (Pillar 3: Community) can see the Edit button & edit roster profiles
+  // Strictly ONLY ZET and Continuity Pillar (Pillar 3: Community) can edit any roster profile; owners can edit their own
   const canEditRoster = isZET || activeRole === 'pillar_community';
 
   const canManageLeadership =
@@ -540,14 +520,14 @@ function MemberRosterVerificationContent() {
                 accentStrip="teal"
                 role="button"
                 tabIndex={0}
-                onClick={() => setSelectedProfile(p)}
+                onClick={() => setSelectedProfileId(p.id)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setSelectedProfile(p);
+                    setSelectedProfileId(p.id);
                   }
                 }}
-                className="group cursor-pointer p-4 flex flex-col justify-between gap-3 transition-all hover:border-[#00A3AD]/60 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#00A3AD]/40"
+                className={`group p-4 flex flex-col justify-between gap-3 hover:border-[#00A3AD]/60 ${CLICKABLE_CARD_CLASS}`}
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
@@ -567,41 +547,46 @@ function MemberRosterVerificationContent() {
                       </div>
                     </div>
 
-                    {p.maritalStatus === 'widowed' ? (
-                      <EntityTagButton
-                        variant="purple"
-                        target={{
-                          kind: 'info',
-                          category: 'memorial continuity',
-                          title: 'Solo Encountered / In Memoriam',
-                          subtitle: canonicalName,
-                          tags: [
-                            {
-                              label: 'Open Profile',
-                              variant: 'teal',
-                              target: { kind: 'profile', profileId: p.id },
-                            },
-                          ],
-                        }}
-                      >
-                        🕊️ Solo
-                      </EntityTagButton>
-                    ) : (
-                      <EntityTagButton
-                        variant="emerald"
-                        target={{
-                          kind: 'profile',
-                          profileId: p.id,
-                          displayName: canonicalName,
-                        }}
-                      >
-                        Verified
-                      </EntityTagButton>
-                    )}
+                    <div onClick={(e) => e.stopPropagation()}>
+                      {p.maritalStatus === 'widowed' ? (
+                        <EntityTagButton
+                          variant="purple"
+                          target={{
+                            kind: 'info',
+                            category: 'memorial continuity',
+                            title: 'Solo Encountered / In Memoriam',
+                            subtitle: canonicalName,
+                            tags: [
+                              {
+                                label: 'Open Profile',
+                                variant: 'teal',
+                                target: { kind: 'profile', profileId: p.id },
+                              },
+                            ],
+                          }}
+                        >
+                          🕊️ Solo
+                        </EntityTagButton>
+                      ) : (
+                        <EntityTagButton
+                          variant="emerald"
+                          target={{
+                            kind: 'profile',
+                            profileId: p.id,
+                            displayName: canonicalName,
+                          }}
+                        >
+                          Verified
+                        </EntityTagButton>
+                      )}
+                    </div>
                   </div>
 
                   {/* Minimalist Clickable Tags Row */}
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div
+                    className="flex flex-wrap items-center gap-1.5"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     {(p.weekendDate || p.batchNumber) && (
                       <EntityTagButton
                         variant="teal"
@@ -661,8 +646,9 @@ function MemberRosterVerificationContent() {
                   </div>
                 </div>
 
-                {canEditRoster && (
-                  <div className="flex justify-end border-t border-gray-100 pt-2">
+                <div className="flex items-center justify-between border-t border-gray-100 pt-2">
+                  <CardViewDetailsCue label="View profile" />
+                  {(canEditRoster || claimedProfileId === p.id) && (
                     <button
                       type="button"
                       onClick={(e) => {
@@ -675,8 +661,8 @@ function MemberRosterVerificationContent() {
                       <Edit3 className="h-3 w-3" />
                       Edit
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </Card>
             );
           })}
@@ -686,7 +672,7 @@ function MemberRosterVerificationContent() {
       {/* Full Profile Details Modal (Opened by clicking any couple or priest card) */}
       <RosterProfileDetailModal
         open={Boolean(selectedProfile)}
-        onClose={() => setSelectedProfile(null)}
+        onClose={() => setSelectedProfileId(null)}
         profile={selectedProfile}
         mandates={selectedProfile ? getMandatesForProfile(selectedProfile) : []}
         onEdit={(p) => {

@@ -6,7 +6,9 @@ import {
   Baby,
   CheckCircle2,
   Heart,
+  MessageSquareHeart,
   Plus,
+  Send,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -19,9 +21,17 @@ import {
   CardTitle,
   Input,
   Select,
+  Textarea,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import {
+  CLICKABLE_CARD_CLASS,
+  CardViewDetailsCue,
+  UniversalCardModal,
+  useUrlModalState,
+} from '@/components/ui/UniversalCardModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { usePermissions } from '@/hooks/usePermissions';
 import { formatWeekendName } from '@/lib/utils';
 import type { OnboardingStage } from '@/types/communio';
 
@@ -58,6 +68,7 @@ const STAGE_META: Record<
 };
 
 export function BridgingFunnelAndMilestones({ canManage }: { canManage: boolean }) {
+  const { profile: currentUser } = usePermissions();
   const postWeekendBridging = useCommunioStore((s) => s.postWeekendBridging);
   const upsertPostWeekendBridging = useCommunioStore((s) => s.upsertPostWeekendBridging);
   const advanceBridgingStage = useCommunioStore((s) => s.advanceBridgingStage);
@@ -65,6 +76,12 @@ export function BridgingFunnelAndMilestones({ canManage }: { canManage: boolean 
   const toggleLoveCircleBabyDj = useCommunioStore((s) => s.toggleLoveCircleBabyDj);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekends = useCommunioStore((s) => s.weekends);
+  const milestonePalancaNotes = useCommunioStore((s) => s.milestonePalancaNotes ?? []);
+  const addMilestonePalancaNote = useCommunioStore((s) => s.addMilestonePalancaNote);
+
+  const [activeMilestoneId, setActiveMilestoneId] = useUrlModalState('milestone');
+  const [, setActiveLoveCircleId] = useUrlModalState('love_circle');
+  const [palancaMessage, setPalancaMessage] = useState('');
 
   const [showAdd, setShowAdd] = useState(false);
   const [coupleName, setCoupleName] = useState('');
@@ -393,7 +410,7 @@ export function BridgingFunnelAndMilestones({ canManage }: { canManage: boolean 
               Sacramental Milestone Watcher (25th / 40th / 50th)
             </CardTitle>
             <CardDescription>
-              Automatically scans wedding &amp; ordination dates to alert the community for Silver, Ruby, and Golden Jubilees.
+              Automatically celebrates Silver, Ruby, and Golden Jubilees. Tap any celebrant card to send a congratulatory Palanca note.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -402,46 +419,47 @@ export function BridgingFunnelAndMilestones({ canManage }: { canManage: boolean 
                 No 25th, 40th, or 50th Jubilees recorded for the current calendar year yet. Update wedding or ordination dates in the Community Roster to activate alerts.
               </p>
             ) : (
-              upcomingMilestones.slice(0, 8).map((m) => (
-                <div
-                  key={m.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F0B323]/35 bg-[#FFFDF7] px-3 py-2 text-xs"
-                >
-                  <div className="space-y-0.5">
-                    <EntityTagButton
-                      variant="red"
-                      showChevron
-                      icon={<Heart className="h-3 w-3" />}
-                      target={{ kind: 'profile', profileId: m.id, displayName: m.name }}
-                    >
-                      {m.name}
-                    </EntityTagButton>
-                    <p className="text-[11px] text-[#53565A]/70 pl-0.5">
-                      {m.kind} • {m.dateStr}
-                    </p>
-                  </div>
-                  <EntityTagButton
-                    variant="gold"
-                    target={{
-                      kind: 'info',
-                      category: 'sacramental jubilee milestone',
-                      title: `${m.jubileeLabel} — ${m.name}`,
-                      subtitle: `${m.kind} Anniversary (${m.dateStr})`,
-                      summary:
-                        'Recognize and celebrate this milestone with a WWME community blessing and anniversary tribute.',
-                      facts: [
-                        {
-                          label: 'Open Profile',
-                          value: m.name,
-                          target: { kind: 'profile', profileId: m.id, displayName: m.name },
-                        },
-                      ],
+              upcomingMilestones.slice(0, 8).map((m) => {
+                const noteCount = milestonePalancaNotes.filter((n) => n.profileId === m.id).length;
+                return (
+                  <div
+                    key={m.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setActiveMilestoneId(m.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveMilestoneId(m.id);
+                      }
                     }}
+                    className={`group flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF7] px-3.5 py-2.5 text-xs ${CLICKABLE_CARD_CLASS}`}
                   >
-                    {m.jubileeLabel}
-                  </EntityTagButton>
-                </div>
-              ))
+                    <div className="space-y-0.5">
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <EntityTagButton
+                          variant="red"
+                          showChevron
+                          icon={<Heart className="h-3 w-3" />}
+                          target={{ kind: 'profile', profileId: m.id, displayName: m.name }}
+                        >
+                          {m.name}
+                        </EntityTagButton>
+                      </div>
+                      <p className="text-[11px] text-[#53565A]/70 pl-0.5">
+                        {m.kind} • {m.dateStr}
+                        {noteCount > 0 ? ` • ${noteCount} Palanca note${noteCount === 1 ? '' : 's'}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-end gap-1">
+                      <span className="inline-flex items-center rounded-full border border-[#F0B323]/60 bg-[#F0B323]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#7A5800]">
+                        {m.jubileeLabel}
+                      </span>
+                      <CardViewDetailsCue label="Send Palanca" />
+                    </div>
+                  </div>
+                );
+              })
             )}
           </CardContent>
         </Card>
@@ -453,29 +471,43 @@ export function BridgingFunnelAndMilestones({ canManage }: { canManage: boolean 
               Baby Dialogue Journey (90-Day) Cells
             </CardTitle>
             <CardDescription>
-              Tag Love Circles formed by newly encountered couples embarking on their first 90-day post-weekend journey.
+              Tap any Love Circle to open its full group details, LCDJ topic, and schedule, or tag Baby DJ cohorts.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {loveCircles.map((lc) => (
               <div
                 key={lc.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200/80 bg-[#FAFAF8] px-3 py-2.5 text-xs"
+                role="button"
+                tabIndex={0}
+                onClick={() => setActiveLoveCircleId(lc.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActiveLoveCircleId(lc.id);
+                  }
+                }}
+                className={`group flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200/80 bg-[#FAFAF8] px-3.5 py-2.5 text-xs ${CLICKABLE_CARD_CLASS}`}
               >
                 <div className="space-y-1">
-                  <EntityTagButton
-                    variant="teal"
-                    showChevron
-                    icon={<Users className="h-3 w-3" />}
-                    target={{ kind: 'love_circle', loveCircleId: lc.id, name: lc.name }}
-                  >
-                    {lc.name}
-                  </EntityTagButton>
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <EntityTagButton
+                      variant="teal"
+                      showChevron
+                      icon={<Users className="h-3 w-3" />}
+                      target={{ kind: 'love_circle', loveCircleId: lc.id, name: lc.name }}
+                    >
+                      {lc.name}
+                    </EntityTagButton>
+                  </div>
                   <p className="text-[11px] text-[#53565A]/70 pl-0.5">
                     {lc.parishCluster} • {lc.leaderCouple}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div
+                  className="flex items-center gap-1.5"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   {lc.isBabyDialogueJourney && (
                     <EntityTagButton
                       variant="orange"
@@ -503,6 +535,128 @@ export function BridgingFunnelAndMilestones({ canManage }: { canManage: boolean 
           </CardContent>
         </Card>
       </div>
+
+      {/* Sacramental Milestone Celebration & Community Palanca Pop-Up */}
+      {(() => {
+        const selectedMilestone =
+          upcomingMilestones.find((m) => m.id === activeMilestoneId) ?? null;
+        const notes = selectedMilestone
+          ? milestonePalancaNotes.filter((n) => n.profileId === selectedMilestone.id)
+          : [];
+
+        const handleSendPalanca = (e: FormEvent) => {
+          e.preventDefault();
+          if (!selectedMilestone || !palancaMessage.trim()) return;
+          addMilestonePalancaNote({
+            profileId: selectedMilestone.id,
+            authorName: currentUser.coupleNickname,
+            message: palancaMessage.trim(),
+          });
+          setPalancaMessage('');
+        };
+
+        return (
+          <UniversalCardModal
+            open={Boolean(selectedMilestone)}
+            onOpenChange={(open) => {
+              if (!open) {
+                setActiveMilestoneId(null);
+                setPalancaMessage('');
+              }
+            }}
+            modalType="milestone"
+            entityId={selectedMilestone?.id}
+            entityCategory="Pillar 3 • Sacramental Jubilee Celebration"
+            title={selectedMilestone ? `${selectedMilestone.jubileeLabel} — ${selectedMilestone.name}` : 'sacramental milestone'}
+            subtitle={
+              selectedMilestone
+                ? `${selectedMilestone.kind} Anniversary (${selectedMilestone.dateStr})`
+                : undefined
+            }
+            headerBadges={
+              selectedMilestone && (
+                <EntityTagButton
+                  variant="red"
+                  showChevron
+                  target={{
+                    kind: 'profile',
+                    profileId: selectedMilestone.id,
+                    displayName: selectedMilestone.name,
+                  }}
+                >
+                  Open Profile: {selectedMilestone.name}
+                </EntityTagButton>
+              )
+            }
+          >
+            {selectedMilestone && (
+              <div className="space-y-4 text-xs">
+                <div className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF7] p-4 text-[#53565A]">
+                  <p className="flex items-center gap-1.5 font-heading text-sm font-semibold text-[#7A5800]">
+                    <MessageSquareHeart className="h-4 w-4 text-[#CB333B]" />
+                    Celebrate This Sacramental Witness
+                  </p>
+                  <p className="mt-1 leading-relaxed text-[#53565A]/80">
+                    Share a heartfelt congratulatory Palanca note, prayer intention, or thanksgiving message to bless{' '}
+                    <strong>{selectedMilestone.name}</strong> on their{' '}
+                    <strong>{selectedMilestone.jubileeLabel}</strong>.
+                  </p>
+                </div>
+
+                {/* Congratulatory Palanca Composer (Open to All Community Members) */}
+                <form onSubmit={handleSendPalanca} className="space-y-2.5">
+                  <Textarea
+                    rows={3}
+                    value={palancaMessage}
+                    onChange={(e) => setPalancaMessage(e.target.value)}
+                    placeholder={`Write a warm congratulatory Palanca note for ${selectedMilestone.name}...`}
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-[#53565A]/70">
+                      Posting as <strong>{currentUser.coupleNickname}</strong>
+                    </span>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      variant="primary"
+                      disabled={!palancaMessage.trim()}
+                    >
+                      <Send className="h-3.5 w-3.5 text-[#F0B323]" />
+                      Post Palanca Note
+                    </Button>
+                  </div>
+                </form>
+
+                {/* Community Palanca Wall */}
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Community Palanca Wall ({notes.length})
+                  </p>
+                  {notes.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-slate-200 bg-[#FAFAF8] p-4 text-center text-xs text-slate-500">
+                      Be the first in our Parañaque WWME family to post a joyful Palanca greeting!
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {notes.map((n) => (
+                        <div
+                          key={n.id}
+                          className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3 space-y-1"
+                        >
+                          <p className="text-xs leading-relaxed text-[#53565A]">{n.message}</p>
+                          <p className="text-[10px] font-medium text-[#007a82]">
+                            — {n.authorName} • {n.createdAt.slice(0, 10)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </UniversalCardModal>
+        );
+      })()}
     </div>
   );
 }

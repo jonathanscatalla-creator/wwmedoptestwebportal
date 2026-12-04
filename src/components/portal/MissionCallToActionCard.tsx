@@ -21,11 +21,23 @@ import {
 } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import {
+  CLICKABLE_CARD_CLASS,
+  CardViewDetailsCue,
+  UniversalCardModal,
+  useUrlModalState,
+} from '@/components/ui/UniversalCardModal';
+import { useEntityPermissions } from '@/hooks/useEntityPermissions';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import { formatWeekendName } from '@/lib/utils';
 import { getDialectCopy } from '@/lib/i18n/dialects';
-import type { CommunityProfile, PresenterPreferredRole, WeekendBatch } from '@/types/communio';
+import type {
+  CandidateReferral,
+  CommunityProfile,
+  PresenterPreferredRole,
+  WeekendBatch,
+} from '@/types/communio';
 
 interface MissionCallToActionCardProps {
   mode?: 'member' | 'team';
@@ -49,6 +61,24 @@ export function MissionCallToActionCard({
   const submitPresenterAvailability = useCommunioStore((s) => s.submitPresenterAvailability);
   const candidateReferrals = useCommunioStore((s) => s.candidateReferrals ?? []);
   const submitCandidateReferral = useCommunioStore((s) => s.submitCandidateReferral);
+  const updateCandidateReferral = useCommunioStore((s) => s.updateCandidateReferral);
+  const activeRole = useCommunioStore((s) => s.activeRole);
+  const isPillar1OrZet =
+    activeRole === 'zet_couple' ||
+    activeRole === 'zet_priest' ||
+    activeRole === 'pillar_weekend';
+
+  // Deep-linkable UniversalCardModal states
+  const [opportunityWeekendId, setOpportunityWeekendId] = useUrlModalState('weekend_opportunity');
+  const [activeReferralId, setActiveReferralId] = useUrlModalState('referral');
+  const [editingReferral, setEditingReferral] = useState(false);
+  const [refDraft, setRefDraft] = useState({
+    contactNumber: '',
+    email: '',
+    targetWeekendId: '',
+    status: 'submitted_to_pillar_1' as CandidateReferral['status'],
+    notes: '',
+  });
 
   const isClergy = myProfile?.entityType === 'clergy_religious';
   const myName = myProfile?.displayName || 'Our Family';
@@ -130,6 +160,52 @@ export function MissionCallToActionCard({
     () => candidateReferrals.filter((r) => r.referringProfileId === myProfileId),
     [candidateReferrals, myProfileId]
   );
+
+  const selectedOpportunityWeekend = useMemo(
+    () => weekends.find((w) => w.id === opportunityWeekendId) ?? null,
+    [weekends, opportunityWeekendId]
+  );
+
+  const selectedReferral = useMemo(
+    () => candidateReferrals.find((r) => r.id === activeReferralId) ?? null,
+    [candidateReferrals, activeReferralId]
+  );
+
+  const referralPerms = useEntityPermissions(
+    'referral',
+    selectedReferral
+      ? {
+          id: selectedReferral.id,
+          ownerProfileId: selectedReferral.referringProfileId,
+          status: selectedReferral.status,
+        }
+      : null
+  );
+
+  const openReferralModal = (ref: CandidateReferral) => {
+    setEditingReferral(false);
+    setRefDraft({
+      contactNumber: ref.contactNumber ?? '',
+      email: ref.email ?? '',
+      targetWeekendId: ref.targetWeekendId ?? '',
+      status: ref.status,
+      notes: ref.notes ?? '',
+    });
+    setActiveReferralId(ref.id);
+  };
+
+  const handleSaveReferralEdit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedReferral) return;
+    updateCandidateReferral(selectedReferral.id, {
+      contactNumber: refDraft.contactNumber.trim() || undefined,
+      email: refDraft.email.trim() || undefined,
+      targetWeekendId: refDraft.targetWeekendId || undefined,
+      status: isPillar1OrZet ? refDraft.status : selectedReferral.status,
+      notes: refDraft.notes.trim() || undefined,
+    });
+    setEditingReferral(false);
+  };
 
   const referralUrl = useMemo(() => {
     const base =
@@ -342,16 +418,16 @@ export function MissionCallToActionCard({
                         tabIndex={0}
                         onClick={(e) => {
                           e.stopPropagation();
-                          onOpenWeekendDetail(w.id);
+                          setOpportunityWeekendId(w.id);
                         }}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
                             e.stopPropagation();
-                            onOpenWeekendDetail(w.id);
+                            setOpportunityWeekendId(w.id);
                           }
                         }}
-                        className="group cursor-pointer rounded-xl border border-slate-200 bg-[#FAFAF8] p-3 transition-colors hover:border-[#F0B323]"
+                        className={`group rounded-xl border border-slate-200 bg-[#FAFAF8] p-3 hover:border-[#F0B323] hover:bg-white ${CLICKABLE_CARD_CLASS}`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0 text-left">
@@ -537,40 +613,34 @@ export function MissionCallToActionCard({
                       return (
                         <div
                           key={ref.id}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openReferralModal(ref);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              openReferralModal(ref);
+                            }
+                          }}
+                          className={`group flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs hover:border-[#00A3AD]/60 ${CLICKABLE_CARD_CLASS}`}
                         >
-                          <span className="font-semibold text-[#53565A] truncate">{label}</span>
-                          <EntityTagButton
-                            variant="teal"
-                            showChevron
-                            target={{
-                              kind: 'info',
-                              category: 'referral status',
-                              title: label,
-                              subtitle:
-                                ref.status === 'registered'
-                                  ? 'Registered'
-                                  : ref.status === 'contacted'
-                                  ? 'Contacted'
-                                  : 'Sent to Pillar 1',
-                              summary: `Referred by ${ref.referringName}.`,
-                              tags: ref.targetWeekendId
-                                ? [
-                                    {
-                                      label: 'Open Target Weekend',
-                                      variant: 'red',
-                                      target: { kind: 'weekend', weekendId: ref.targetWeekendId },
-                                    },
-                                  ]
-                                : undefined,
-                            }}
-                          >
+                          <div className="min-w-0 flex items-center gap-2">
+                            <span className="font-semibold text-[#53565A] truncate group-hover:text-[#CB333B]">
+                              {label}
+                            </span>
+                            <CardViewDetailsCue label="Details" />
+                          </div>
+                          <span className="shrink-0 rounded-full border border-[#00A3AD]/35 bg-[#00A3AD]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#007a82]">
                             {ref.status === 'registered'
                               ? 'Registered'
                               : ref.status === 'contacted'
                               ? 'Contacted'
                               : 'Sent to Pillar 1'}
-                          </EntityTagButton>
+                          </span>
                         </div>
                       );
                     })}
@@ -1137,6 +1207,344 @@ export function MissionCallToActionCard({
           </div>
         </div>
       )}
+      {/* Weekend Presenting Opportunity Pop-Up (Card-to-Modal) */}
+      <UniversalCardModal
+        open={Boolean(selectedOpportunityWeekend)}
+        onOpenChange={(open) => {
+          if (!open) setOpportunityWeekendId(null);
+        }}
+        modalType="weekend_opportunity"
+        entityId={selectedOpportunityWeekend?.id}
+        entityCategory="Give a Weekend • Presenting Opportunity"
+        title={
+          selectedOpportunityWeekend
+            ? `${formatWeekendName(selectedOpportunityWeekend.startDate)} Weekend`
+            : 'weekend opportunity'
+        }
+        subtitle={
+          selectedOpportunityWeekend
+            ? `${selectedOpportunityWeekend.venueName} • ${selectedOpportunityWeekend.startDate} to ${selectedOpportunityWeekend.endDate}`
+            : undefined
+        }
+      >
+        {selectedOpportunityWeekend && (() => {
+          const meta = WEEKEND_MODE_META[resolveWeekendMode(selectedOpportunityWeekend)];
+          const assignedSlots = weekendTeams.filter(
+            (t) =>
+              t.weekendId === selectedOpportunityWeekend.id &&
+              (t.roleType === 'set_1' ||
+                t.roleType === 'set_2' ||
+                t.roleType === 'set_3_mentor' ||
+                t.roleType === 'presenting_priest') &&
+              t.coupleOrPriestName.trim().length > 0
+          );
+          const openSlots = Math.max(0, 4 - assignedSlots.length);
+          const alreadyVolunteered = myAvailabilities.some(
+            (a) => a.weekendId === selectedOpportunityWeekend.id
+          );
+
+          return (
+            <div className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                  <p className="text-[11px] text-slate-500">Conducted Format</p>
+                  <p className="mt-1 font-semibold text-[#53565A]">{meta.label}</p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                  <p className="text-[11px] text-slate-500">Open Presenting Slots</p>
+                  <p className="mt-1 font-heading text-base font-bold text-[#CB333B] tabular-nums">
+                    {openSlots} of 4 open
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                  <p className="text-[11px] text-slate-500">Venue</p>
+                  <p className="mt-1 font-semibold text-[#53565A]">
+                    {selectedOpportunityWeekend.venueName}
+                  </p>
+                </div>
+              </div>
+
+              {assignedSlots.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Current Presenting Team Roster
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {assignedSlots.map((slot) => (
+                      <EntityTagButton
+                        key={slot.id}
+                        variant={slot.roleType === 'presenting_priest' ? 'teal' : 'slate'}
+                        size="sm"
+                        showChevron
+                        target={{ kind: 'profile', displayName: slot.coupleOrPriestName }}
+                      >
+                        {slot.coupleOrPriestName}
+                      </EntityTagButton>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {alreadyVolunteered ? (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-900 flex items-center gap-2 font-medium">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>
+                    Thank you! Your joyful availability for {formatWeekendName(selectedOpportunityWeekend.startDate)} is recorded with Pillar 2 &amp; ZET.
+                  </span>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-[#F0B323]/50 bg-[#FFFDF7] p-4 space-y-3">
+                  <p className="font-semibold text-[#53565A]">
+                    Offer Your Witness on This Weekend
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => {
+                        const wk = selectedOpportunityWeekend;
+                        setOpportunityWeekendId(null);
+                        setAvailRole(isClergy ? 'presenting_priest' : 'presenting_couple');
+                        setAvailTalkSet('any');
+                        setAvailNotes('');
+                        setAvailModalWeekend(wk);
+                      }}
+                    >
+                      <Hand className="h-3.5 w-3.5 text-[#F0B323]" />
+                      Express Availability to Present
+                    </Button>
+                    {!isClergy && (
+                      <Button
+                        size="sm"
+                        variant="teal"
+                        onClick={() => {
+                          const wk = selectedOpportunityWeekend;
+                          setOpportunityWeekendId(null);
+                          setAvailRole('admin_couple');
+                          setAvailTalkSet('any');
+                          setAvailNotes('');
+                          setAvailModalWeekend(wk);
+                        }}
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        Volunteer as Admin Couple
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-end border-t border-slate-100 pt-3">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const id = selectedOpportunityWeekend.id;
+                    setOpportunityWeekendId(null);
+                    onOpenWeekendDetail(id);
+                  }}
+                >
+                  Open Full Weekend Details
+                </Button>
+              </div>
+            </div>
+          );
+        })()}
+      </UniversalCardModal>
+
+      {/* Candidate Referral Tracking & Edit Modal (Card-to-Modal) */}
+      <UniversalCardModal
+        open={Boolean(selectedReferral)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingReferral(false);
+            setActiveReferralId(null);
+          }
+        }}
+        modalType="referral"
+        entityId={selectedReferral?.id}
+        entityCategory="Invite a Couple or Priest • Referral"
+        title={
+          selectedReferral
+            ? selectedReferral.prospectType === 'clergy_religious'
+              ? selectedReferral.clergyName || 'Priest / Religious Referral'
+              : [selectedReferral.husbandName, selectedReferral.wifeName].filter(Boolean).join(' ❤️ ')
+            : 'candidate referral'
+        }
+        subtitle={
+          selectedReferral
+            ? `Invited by ${selectedReferral.referringName} • ${referralPerms.roleSummary}`
+            : undefined
+        }
+        canEdit={referralPerms.canEdit}
+        isEditing={editingReferral}
+        onStartEdit={() => {
+          if (!selectedReferral) return;
+          setRefDraft({
+            contactNumber: selectedReferral.contactNumber ?? '',
+            email: selectedReferral.email ?? '',
+            targetWeekendId: selectedReferral.targetWeekendId ?? '',
+            status: selectedReferral.status,
+            notes: selectedReferral.notes ?? '',
+          });
+          setEditingReferral(true);
+        }}
+        editLabel="Edit Referral"
+      >
+        {selectedReferral && (
+          <div className="space-y-4 text-xs">
+            {!editingReferral ? (
+              <>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                    <p className="text-[11px] text-slate-500">Invitation Journey Status</p>
+                    <p className="mt-1 font-semibold text-[#007a82]">
+                      {selectedReferral.status === 'registered'
+                        ? 'Registered for Weekend'
+                        : selectedReferral.status === 'contacted'
+                        ? 'Contacted by Pillar 1'
+                        : 'Sent to Pillar 1 (Awaiting Contact)'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                    <p className="text-[11px] text-slate-500">Contact Number</p>
+                    <p className="mt-1 font-semibold text-[#53565A]">
+                      {selectedReferral.contactNumber || 'Not provided yet'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                    <p className="text-[11px] text-slate-500">Email Address</p>
+                    <p className="mt-1 font-semibold text-[#53565A] truncate">
+                      {selectedReferral.email || 'Not provided yet'}
+                    </p>
+                  </div>
+                </div>
+
+                {selectedReferral.targetWeekendId && (() => {
+                  const targetWk = weekends.find((w) => w.id === selectedReferral.targetWeekendId);
+                  return targetWk ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3">
+                      <div>
+                        <p className="text-[11px] text-slate-500">Target Weekend Batch</p>
+                        <p className="font-semibold text-[#53565A]">
+                          {formatWeekendName(targetWk.startDate)} — {targetWk.venueName}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setActiveReferralId(null);
+                          onOpenWeekendDetail(targetWk.id);
+                        }}
+                      >
+                        View Weekend
+                      </Button>
+                    </div>
+                  ) : null;
+                })()}
+
+                <div className="rounded-xl border border-slate-200 bg-[#FFFDF7] p-3.5 space-y-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Pastoral &amp; Follow-Up Notes
+                  </p>
+                  <p className="text-[#53565A]/90 leading-relaxed">
+                    {selectedReferral.notes || 'No pastoral notes added yet.'}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <form onSubmit={handleSaveReferralEdit} className="space-y-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Mobile Number</label>
+                    <input
+                      type="tel"
+                      value={refDraft.contactNumber}
+                      onChange={(e) => setRefDraft((d) => ({ ...d, contactNumber: e.target.value }))}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Email Address</label>
+                    <input
+                      type="email"
+                      value={refDraft.email}
+                      onChange={(e) => setRefDraft((d) => ({ ...d, email: e.target.value }))}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Target Weekend</label>
+                    <select
+                      value={refDraft.targetWeekendId}
+                      onChange={(e) => setRefDraft((d) => ({ ...d, targetWeekendId: e.target.value }))}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    >
+                      <option value="">Next Available Weekend</option>
+                      {upcomingWeekends.map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {formatWeekendName(w.startDate)} — {w.venueName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {isPillar1OrZet && (
+                    <div>
+                      <label className="mb-1 block font-semibold text-slate-700">
+                        Pillar 1 Follow-Up Status
+                      </label>
+                      <select
+                        value={refDraft.status}
+                        onChange={(e) =>
+                          setRefDraft((d) => ({
+                            ...d,
+                            status: e.target.value as CandidateReferral['status'],
+                          }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                      >
+                        <option value="submitted_to_pillar_1">Sent to Pillar 1</option>
+                        <option value="contacted">Contacted</option>
+                        <option value="registered">Registered</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Pastoral &amp; Interview Notes
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={refDraft.notes}
+                    onChange={(e) => setRefDraft((d) => ({ ...d, notes: e.target.value }))}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setEditingReferral(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" size="sm" variant="primary">
+                    Save Changes
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+      </UniversalCardModal>
     </>
   );
 }

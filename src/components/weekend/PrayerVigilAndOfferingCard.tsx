@@ -20,6 +20,13 @@ import {
   Input,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import {
+  CLICKABLE_CARD_CLASS,
+  CardViewDetailsCue,
+  UniversalCardModal,
+  useUrlModalState,
+} from '@/components/ui/UniversalCardModal';
+import { MASKED_VALUE, useEntityPermissions } from '@/hooks/useEntityPermissions';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatCoupleName, formatWeekendName } from '@/lib/utils';
 
@@ -38,14 +45,30 @@ export function PrayerVigilAndOfferingCard({
   const toggleCandidatePrayerMatchFlag = useCommunioStore((s) => s.toggleCandidatePrayerMatchFlag);
   const updateWeekendAnonymousOffering = useCommunioStore((s) => s.updateWeekendAnonymousOffering);
 
+  const financePerms = useEntityPermissions('financial_transaction');
+  const canViewOffering = canManage || financePerms.canViewSensitive;
+
   const weekend = weekends.find((w) => w.id === weekendId);
   const weekendCandidates = candidates.filter((c) => c.weekendId === weekendId);
 
+  const [activeMatchCandidateId, setActiveMatchCandidateId] = useUrlModalState('prayer_match');
   const [draftPrayerByCandidate, setDraftPrayerByCandidate] = useState<Record<string, string>>({});
   const [offeringInput, setOfferingInput] = useState<string>(
     String(weekend?.anonymousOfferingCollected ?? 0)
   );
   const [offeringSaved, setOfferingSaved] = useState(false);
+
+  const selectedCandidate =
+    weekendCandidates.find((c) => c.id === activeMatchCandidateId) ?? null;
+  const selectedMatch = selectedCandidate
+    ? candidatePrayerMatches.find((m) => m.candidateId === selectedCandidate.id) ?? null
+    : null;
+
+  const prayerPerms = useEntityPermissions(
+    'prayer_match',
+    selectedMatch ? { ownerProfileId: selectedMatch.prayerProfileId } : null
+  );
+  const canToggleMatch = canManage || prayerPerms.canEdit;
 
   if (!weekend) return null;
 
@@ -71,7 +94,7 @@ export function PrayerVigilAndOfferingCard({
                 1:1 Candidate–Prayer Couple Matcher ({formatWeekendName(weekend.startDate)})
               </CardTitle>
               <CardDescription>
-                Pair every candidate couple with a dedicated community Prayer Couple and track Palanca letters &amp; Salubong attendance.
+                Pair every candidate couple with a dedicated community Prayer Couple. Click any match card to open its full Palanca &amp; Salubong checklist.
               </CardDescription>
             </div>
             <EntityTagButton
@@ -123,24 +146,34 @@ export function PrayerVigilAndOfferingCard({
               No candidate couples registered for {formatWeekendName(weekend.startDate)} yet.
             </p>
           ) : (
-            <div className="space-y-2.5 max-h-80 overflow-y-auto">
+            <div className="space-y-2.5 max-h-80 overflow-y-auto pr-0.5">
               {weekendCandidates.map((cand) => {
                 const match = candidatePrayerMatches.find((m) => m.candidateId === cand.id);
                 const candidateLabel = formatCoupleName(cand.husbandNickname, cand.wifeNickname);
-                const draftName =
-                  draftPrayerByCandidate[cand.id] ?? match?.prayerCoupleDisplayName ?? '';
 
                 return (
                   <div
                     key={cand.id}
-                    className={`rounded-xl border p-3 text-xs space-y-2 ${
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setActiveMatchCandidateId(cand.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveMatchCandidateId(cand.id);
+                      }
+                    }}
+                    className={`group rounded-xl border p-3 text-xs space-y-2 ${CLICKABLE_CARD_CLASS} ${
                       match?.prayerCoupleDisplayName
-                        ? 'border-emerald-200/80 bg-white'
-                        : 'border-amber-300 bg-amber-50/40'
+                        ? 'border-emerald-200/80 bg-white hover:border-[#00A3AD]'
+                        : 'border-amber-300 bg-amber-50/40 hover:border-[#CB333B]'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="min-w-0 flex flex-wrap items-center gap-2">
+                      <div
+                        className="min-w-0 flex flex-wrap items-center gap-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <EntityTagButton
                           variant="default"
                           size="sm"
@@ -156,110 +189,39 @@ export function PrayerVigilAndOfferingCard({
                         </EntityTagButton>
                         <span className="text-[11px] text-[#53565A]/70 truncate">{cand.homeParish}</span>
                       </div>
-                      {match?.prayerCoupleDisplayName ? (
-                        <EntityTagButton
-                          variant="emerald"
-                          showChevron
-                          target={{
-                            kind: 'profile',
-                            profileId: match.prayerProfileId,
-                            displayName: match.prayerCoupleDisplayName,
-                            fallbackSubtitle: `Prayer Couple for ${candidateLabel}`,
-                          }}
-                        >
-                          Prayer Couple: {match.prayerCoupleDisplayName}
-                        </EntityTagButton>
-                      ) : (
-                        <EntityTagButton
-                          variant="amber"
-                          target={{
-                            kind: 'info',
-                            title: `No Prayer Couple Assigned — ${candidateLabel}`,
-                            category: '1:1 Prayer Vigil Coverage',
-                            accentStrip: 'yellow',
-                            summary: `${candidateLabel} (${cand.homeParish}) still needs a dedicated Prayer Couple assigned for Palanca letters and Sunday Salubong.`,
-                            tags: [
-                              {
-                                label: candidateLabel,
-                                variant: 'red',
-                                target: {
-                                  kind: 'profile',
-                                  displayName: candidateLabel,
-                                  fallbackParish: cand.homeParish,
-                                },
-                              },
-                            ],
-                          }}
-                        >
-                          Needs Prayer Couple
-                        </EntityTagButton>
-                      )}
+                      <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                        {match?.prayerCoupleDisplayName ? (
+                          <EntityTagButton
+                            variant="emerald"
+                            showChevron
+                            target={{
+                              kind: 'profile',
+                              profileId: match.prayerProfileId,
+                              displayName: match.prayerCoupleDisplayName,
+                              fallbackSubtitle: `Prayer Couple for ${candidateLabel}`,
+                            }}
+                          >
+                            Prayer Couple: {match.prayerCoupleDisplayName}
+                          </EntityTagButton>
+                        ) : (
+                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                            Needs Prayer Couple
+                          </span>
+                        )}
+                      </div>
                     </div>
 
-                    {canManage && (
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                        <Input
-                          list="dop-prayer-couples-list"
-                          value={draftName}
-                          onChange={(e) =>
-                            setDraftPrayerByCandidate((prev) => ({
-                              ...prev,
-                              [cand.id]: e.target.value,
-                            }))
-                          }
-                          placeholder="Assign community prayer couple..."
-                          className="min-h-[38px] flex-1"
-                        />
-                        <Button
-                          size="sm"
-                          variant="teal"
-                          onClick={() => {
-                            if (!draftName.trim()) return;
-                            const profile = communityProfiles.find(
-                              (p) => p.displayName.toLowerCase() === draftName.trim().toLowerCase()
-                            );
-                            upsertCandidatePrayerMatch({
-                              weekendId: weekend.id,
-                              candidateId: cand.id,
-                              prayerProfileId: profile?.id,
-                              prayerCoupleDisplayName: draftName.trim(),
-                            });
-                          }}
-                        >
-                          Assign
-                        </Button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-[#53565A]/80">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className={match?.palancaLetterReceived ? 'font-semibold text-[#007a82]' : ''}>
+                          {match?.palancaLetterReceived ? '✓ Palanca Written' : '○ Palanca Pending'}
+                        </span>
+                        <span className={match?.confirmedAttendingSalubong ? 'font-semibold text-emerald-700' : ''}>
+                          {match?.confirmedAttendingSalubong ? '✓ Attending Salubong' : '○ Salubong Unconfirmed'}
+                        </span>
                       </div>
-                    )}
-
-                    {match?.prayerCoupleDisplayName && (
-                      <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
-                        <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            disabled={!canManage}
-                            checked={match.palancaLetterReceived}
-                            onChange={() =>
-                              toggleCandidatePrayerMatchFlag(cand.id, 'palancaLetterReceived')
-                            }
-                            className="rounded border-gray-300 text-[#00A3AD]"
-                          />
-                          <Mail className="h-3 w-3 text-[#00A3AD]" />
-                          Palanca Letter Received
-                        </label>
-                        <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            disabled={!canManage}
-                            checked={match.confirmedAttendingSalubong}
-                            onChange={() =>
-                              toggleCandidatePrayerMatchFlag(cand.id, 'confirmedAttendingSalubong')
-                            }
-                            className="rounded border-gray-300 text-[#CB333B]"
-                          />
-                          Confirmed Attending Salubong
-                        </label>
-                      </div>
-                    )}
+                      <CardViewDetailsCue label="Open Match" />
+                    </div>
                   </div>
                 );
               })}
@@ -297,8 +259,17 @@ export function PrayerVigilAndOfferingCard({
               Aggregate Offering Recorded
             </p>
             <p className="mt-1 font-heading text-2xl font-bold text-[#53565A] tabular-nums">
-              ₱{(weekend.anonymousOfferingCollected ?? 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+              {canViewOffering
+                ? `₱${(weekend.anonymousOfferingCollected ?? 0).toLocaleString('en-PH', {
+                    minimumFractionDigits: 2,
+                  })}`
+                : MASKED_VALUE}
             </p>
+            {!canViewOffering && (
+              <p className="mt-1 text-[10px] text-slate-500">
+                Restricted to Finance Couple, Pillar 1 &amp; ZET
+              </p>
+            )}
           </div>
 
           {canManage && (
@@ -326,6 +297,146 @@ export function PrayerVigilAndOfferingCard({
           )}
         </CardContent>
       </Card>
+
+      {/* 1:1 Prayer Vigil Match Pop-Up Modal */}
+      <UniversalCardModal
+        open={Boolean(selectedCandidate)}
+        onOpenChange={(open) => {
+          if (!open) setActiveMatchCandidateId(null);
+        }}
+        modalType="prayer_match"
+        entityId={selectedCandidate?.id}
+        entityCategory="Pillar 1 • 1:1 Prayer Vigil & Palanca Match"
+        title={
+          selectedCandidate
+            ? formatCoupleName(selectedCandidate.husbandNickname, selectedCandidate.wifeNickname)
+            : 'prayer vigil match'
+        }
+        subtitle={
+          selectedCandidate
+            ? `${selectedCandidate.homeParish} • ${formatWeekendName(weekend.startDate)} • ${prayerPerms.roleSummary}`
+            : undefined
+        }
+      >
+        {selectedCandidate && (() => {
+          const draftName =
+            draftPrayerByCandidate[selectedCandidate.id] ??
+            selectedMatch?.prayerCoupleDisplayName ??
+            '';
+          return (
+            <div className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+                  <p className="text-[11px] text-slate-500">Candidate Couple</p>
+                  <p className="mt-1 font-heading text-sm font-semibold text-[#53565A]">
+                    {selectedCandidate.husbandName} ❤️ {selectedCandidate.wifeName}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    Sponsor: {selectedCandidate.sponsorCouple}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+                  <p className="text-[11px] text-slate-500">Assigned Prayer Couple</p>
+                  <p className="mt-1 font-heading text-sm font-semibold text-[#007a82]">
+                    {selectedMatch?.prayerCoupleDisplayName || 'Not yet assigned'}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    Lifts this couple in prayer &amp; Palanca letters
+                  </p>
+                </div>
+              </div>
+
+              {canManage && (
+                <div className="rounded-xl border border-[#00A3AD]/30 bg-[#00A3AD]/[0.04] p-3.5 space-y-2">
+                  <label className="block font-semibold text-[#53565A]">
+                    Assign or Reassign Prayer Couple
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <Input
+                      list="dop-prayer-couples-list"
+                      value={draftName}
+                      onChange={(e) =>
+                        setDraftPrayerByCandidate((prev) => ({
+                          ...prev,
+                          [selectedCandidate.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="Select community couple from roster..."
+                      className="flex-1"
+                    />
+                    <Button
+                      size="sm"
+                      variant="teal"
+                      onClick={() => {
+                        if (!draftName.trim()) return;
+                        const profile = communityProfiles.find(
+                          (p) => p.displayName.toLowerCase() === draftName.trim().toLowerCase()
+                        );
+                        upsertCandidatePrayerMatch({
+                          weekendId: weekend.id,
+                          candidateId: selectedCandidate.id,
+                          prayerProfileId: profile?.id,
+                          prayerCoupleDisplayName: draftName.trim(),
+                        });
+                      }}
+                    >
+                      Save Assignment
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {selectedMatch?.prayerCoupleDisplayName ? (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+                  <p className="font-semibold text-[#53565A]">
+                    Palanca &amp; Sunday Salubong Checklist
+                  </p>
+                  <label className="flex items-center gap-2.5 cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                    <input
+                      type="checkbox"
+                      disabled={!canToggleMatch}
+                      checked={selectedMatch.palancaLetterReceived}
+                      onChange={() =>
+                        toggleCandidatePrayerMatchFlag(
+                          selectedCandidate.id,
+                          'palancaLetterReceived'
+                        )
+                      }
+                      className="h-4 w-4 rounded border-gray-300 text-[#00A3AD]"
+                    />
+                    <Mail className="h-4 w-4 text-[#00A3AD]" />
+                    <span className="font-medium text-[#53565A]">
+                      Palanca Letter Written &amp; Received
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2.5 cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                    <input
+                      type="checkbox"
+                      disabled={!canToggleMatch}
+                      checked={selectedMatch.confirmedAttendingSalubong}
+                      onChange={() =>
+                        toggleCandidatePrayerMatchFlag(
+                          selectedCandidate.id,
+                          'confirmedAttendingSalubong'
+                        )
+                      }
+                      className="h-4 w-4 rounded border-gray-300 text-[#CB333B]"
+                    />
+                    <HeartHandshake className="h-4 w-4 text-[#CB333B]" />
+                    <span className="font-medium text-[#53565A]">
+                      Confirmed Attending Sunday Salubong
+                    </span>
+                  </label>
+                </div>
+              ) : (
+                <p className="rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-3.5 text-center text-amber-900">
+                  Assign a Prayer Couple above to activate Palanca &amp; Salubong check-offs.
+                </p>
+              )}
+            </div>
+          );
+        })()}
+      </UniversalCardModal>
     </div>
   );
 }

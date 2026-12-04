@@ -35,6 +35,11 @@ import {
   Select,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import {
+  UniversalCardModal,
+  useUrlModalState,
+} from '@/components/ui/UniversalCardModal';
+import { MASKED_VALUE, useEntityPermissions } from '@/hooks/useEntityPermissions';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PermissionGate, ReadOnlyBadge } from '@/components/auth/PermissionGate';
@@ -106,6 +111,9 @@ export default function WeekendLifecyclePage() {
   const toggleCandidatePalanca = useCommunioStore((s) => s.toggleCandidatePalanca);
   const updateCandidateRoom = useCommunioStore((s) => s.updateCandidateRoom);
   const updateCandidatePipelineStage = useCommunioStore((s) => s.updateCandidatePipelineStage);
+  const updateCandidateMinorDetails = useCommunioStore((s) => s.updateCandidateMinorDetails);
+  const candidatePrayerMatches = useCommunioStore((s) => s.candidatePrayerMatches);
+  const upsertCandidatePrayerMatch = useCommunioStore((s) => s.upsertCandidatePrayerMatch);
   const toggleCandidateCheckIn = useCommunioStore((s) => s.toggleCandidateCheckIn);
   const graduateCandidateToDirectory = useCommunioStore((s) => s.graduateCandidateToDirectory);
 
@@ -153,8 +161,20 @@ export default function WeekendLifecyclePage() {
   const [weekendModeFilter, setWeekendModeFilter] = useState<'all' | WeekendMode>('all');
   const [weekendYearFilter, setWeekendYearFilter] = useState<string>('all');
   const [visibleWeekendCount, setVisibleWeekendCount] = useState(6);
-  const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
+  const [detailWeekendId, setDetailWeekendId] = useUrlModalState('weekend');
+  const [activeCandidateId, setActiveCandidateId] = useUrlModalState('candidate');
+  const [editingCandidate, setEditingCandidate] = useState(false);
+  const [candDraft, setCandDraft] = useState({
+    contactNumber: '',
+    dietaryRestrictions: '',
+    medicalMobilityNotes: '',
+    roomNumber: '',
+    sponsorCouple: '',
+    prayerCouple: '',
+    pipelineStage: 'inquired' as CandidatePipelineStage,
+  });
   const [tasksModalOpen, setTasksModalOpen] = useState(false);
+  const candidatePerms = useEntityPermissions('candidate');
 
   useEffect(() => {
     setVisibleWeekendCount(6);
@@ -1708,9 +1728,26 @@ export default function WeekendLifecyclePage() {
                       </thead>
                       <tbody className="divide-y divide-gray-100">
                         {filteredCandidates.map((c) => (
-                          <tr key={c.id} className="hover:bg-[#FAFAF8]">
+                          <tr
+                            key={c.id}
+                            onClick={() => {
+                              const match = candidatePrayerMatches.find((m) => m.candidateId === c.id);
+                              setEditingCandidate(false);
+                              setCandDraft({
+                                contactNumber: c.contactNumber ?? '',
+                                dietaryRestrictions: c.dietaryRestrictions ?? 'None',
+                                medicalMobilityNotes: c.medicalMobilityNotes ?? 'None',
+                                roomNumber: c.roomNumber ?? '',
+                                sponsorCouple: c.sponsorCouple ?? '',
+                                prayerCouple: match?.prayerCoupleDisplayName ?? '',
+                                pipelineStage: c.pipelineStage,
+                              });
+                              setActiveCandidateId(c.id);
+                            }}
+                            className="cursor-pointer transition-colors hover:bg-[#FFFDF7]"
+                          >
                             {modeMeta.requiresLodging && (
-                              <td className="py-3 pr-3">
+                              <td className="py-3 pr-3" onClick={(e) => e.stopPropagation()}>
                                 <input
                                   aria-label={`Room for ${c.husbandNickname}❤️${c.wifeNickname}`}
                                   disabled={!canEdit}
@@ -1746,7 +1783,7 @@ export default function WeekendLifecyclePage() {
                                 </EntityTagButton>
                               </div>
                             </td>
-                            <td className="py-3 pr-3">
+                            <td className="py-3 pr-3" onClick={(e) => e.stopPropagation()}>
                               <Select
                                 aria-label={`Pipeline stage for ${c.husbandNickname}❤️${c.wifeNickname}`}
                                 disabled={!canEdit}
@@ -1797,7 +1834,7 @@ export default function WeekendLifecyclePage() {
                                 </>
                               )}
                             </td>
-                            <td className="py-3 pr-3">
+                            <td className="py-3 pr-3" onClick={(e) => e.stopPropagation()}>
                               <Select
                                 aria-label={`Fee status for ${c.husbandNickname}❤️${c.wifeNickname}`}
                                 disabled={!canEdit}
@@ -1822,7 +1859,7 @@ export default function WeekendLifecyclePage() {
                                 {formatPHP(c.amountPaid)}
                               </p>
                             </td>
-                            <td className="py-3 text-right">
+                            <td className="py-3 text-right" onClick={(e) => e.stopPropagation()}>
                               <button
                                 type="button"
                                 disabled={!canEdit}
@@ -2755,6 +2792,231 @@ export default function WeekendLifecyclePage() {
       {activeWeekend && (
         <PrayerVigilAndOfferingCard weekendId={activeWeekend.id} canManage={canEdit} />
       )}
+
+      {/* Candidate Care & Hospitality Pop-Up Modal (Card-to-Modal with RBAC Masking) */}
+      {(() => {
+        const selectedCandidate =
+          candidates.find((c) => c.id === activeCandidateId) ?? null;
+        const selectedPrayerMatch = selectedCandidate
+          ? candidatePrayerMatches.find((m) => m.candidateId === selectedCandidate.id)
+          : null;
+
+        return (
+          <UniversalCardModal
+            open={Boolean(selectedCandidate)}
+            onOpenChange={(open) => {
+              if (!open) {
+                setEditingCandidate(false);
+                setActiveCandidateId(null);
+              }
+            }}
+            modalType="candidate"
+            entityId={selectedCandidate?.id}
+            entityCategory="Pillar 1 • Candidate Care & Hospitality"
+            title={
+              selectedCandidate
+                ? `${selectedCandidate.husbandNickname} ❤️ ${selectedCandidate.wifeNickname}`
+                : 'candidate couple'
+            }
+            subtitle={
+              selectedCandidate
+                ? `${selectedCandidate.husbandName} & ${selectedCandidate.wifeName} • ${selectedCandidate.homeParish}`
+                : undefined
+            }
+            canEdit={candidatePerms.canEdit}
+            isEditing={editingCandidate}
+            onStartEdit={() => {
+              if (!selectedCandidate) return;
+              setCandDraft({
+                contactNumber: selectedCandidate.contactNumber ?? '',
+                dietaryRestrictions: selectedCandidate.dietaryRestrictions ?? 'None',
+                medicalMobilityNotes: selectedCandidate.medicalMobilityNotes ?? 'None',
+                roomNumber: selectedCandidate.roomNumber ?? '',
+                sponsorCouple: selectedCandidate.sponsorCouple ?? '',
+                prayerCouple: selectedPrayerMatch?.prayerCoupleDisplayName ?? '',
+                pipelineStage: selectedCandidate.pipelineStage,
+              });
+              setEditingCandidate(true);
+            }}
+            editLabel="Edit Candidate Care"
+          >
+            {selectedCandidate && (
+              <div className="space-y-4 text-xs">
+                {!editingCandidate ? (
+                  <>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                        <p className="text-[11px] text-slate-500">Sponsoring Couple</p>
+                        <p className="mt-1 font-semibold text-[#53565A]">
+                          {selectedCandidate.sponsorCouple}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                        <p className="text-[11px] text-slate-500">Room Assignment</p>
+                        <p className="mt-1 font-mono font-bold text-[#CB333B]">
+                          {selectedCandidate.roomNumber || 'TBA'}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                        <p className="text-[11px] text-slate-500">1:1 Prayer Couple</p>
+                        <p className="mt-1 font-semibold text-[#007a82]">
+                          {selectedPrayerMatch?.prayerCoupleDisplayName || 'Not yet matched'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="rounded-xl border border-slate-200 bg-white p-3">
+                        <p className="text-[11px] text-slate-500">Dietary Needs</p>
+                        <p className="mt-1 font-semibold text-[#53565A]">
+                          {candidatePerms.canViewSensitive
+                            ? selectedCandidate.dietaryRestrictions || 'None'
+                            : MASKED_VALUE}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-white p-3">
+                        <p className="text-[11px] text-slate-500">Mobility / Medical Care</p>
+                        <p className="mt-1 font-semibold text-[#53565A]">
+                          {candidatePerms.canViewSensitive
+                            ? selectedCandidate.medicalMobilityNotes || 'None'
+                            : MASKED_VALUE}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-white p-3">
+                        <p className="text-[11px] text-slate-500">Emergency Contact</p>
+                        <p className="mt-1 font-mono font-semibold text-[#53565A]">
+                          {candidatePerms.canViewSensitive
+                            ? selectedCandidate.contactNumber || '—'
+                            : MASKED_VALUE}
+                        </p>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      updateCandidateMinorDetails(selectedCandidate.id, {
+                        contactNumber: candDraft.contactNumber.trim(),
+                        dietaryRestrictions: candDraft.dietaryRestrictions.trim() || 'None',
+                        medicalMobilityNotes: candDraft.medicalMobilityNotes.trim() || 'None',
+                        roomNumber: candDraft.roomNumber.trim(),
+                        sponsorCouple: candDraft.sponsorCouple.trim(),
+                      });
+                      updateCandidatePipelineStage(selectedCandidate.id, candDraft.pipelineStage);
+                      if (candDraft.prayerCouple.trim()) {
+                        const prof = communityProfiles.find(
+                          (p) =>
+                            p.displayName.toLowerCase() ===
+                            candDraft.prayerCouple.trim().toLowerCase()
+                        );
+                        upsertCandidatePrayerMatch({
+                          weekendId: selectedCandidate.weekendId,
+                          candidateId: selectedCandidate.id,
+                          prayerProfileId: prof?.id,
+                          prayerCoupleDisplayName: candDraft.prayerCouple.trim(),
+                        });
+                      }
+                      setEditingCandidate(false);
+                    }}
+                    className="space-y-3"
+                  >
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block font-semibold text-slate-700">Room #</label>
+                        <Input
+                          value={candDraft.roomNumber}
+                          onChange={(e) =>
+                            setCandDraft((d) => ({ ...d, roomNumber: e.target.value }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block font-semibold text-slate-700">
+                          Journey Step
+                        </label>
+                        <Select
+                          value={candDraft.pipelineStage}
+                          onChange={(e) =>
+                            setCandDraft((d) => ({
+                              ...d,
+                              pipelineStage: e.target.value as CandidatePipelineStage,
+                            }))
+                          }
+                        >
+                          {PIPELINE_STAGES.map((st) => (
+                            <option key={st.key} value={st.key}>
+                              {st.label}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block font-semibold text-slate-700">
+                          Dietary Restrictions
+                        </label>
+                        <Input
+                          value={candDraft.dietaryRestrictions}
+                          onChange={(e) =>
+                            setCandDraft((d) => ({ ...d, dietaryRestrictions: e.target.value }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block font-semibold text-slate-700">
+                          Medical / Mobility Care Notes
+                        </label>
+                        <Input
+                          value={candDraft.medicalMobilityNotes}
+                          onChange={(e) =>
+                            setCandDraft((d) => ({ ...d, medicalMobilityNotes: e.target.value }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block font-semibold text-slate-700">
+                          Emergency Contact Phone
+                        </label>
+                        <Input
+                          value={candDraft.contactNumber}
+                          onChange={(e) =>
+                            setCandDraft((d) => ({ ...d, contactNumber: e.target.value }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block font-semibold text-slate-700">
+                          1:1 Prayer Couple Match
+                        </label>
+                        <Input
+                          value={candDraft.prayerCouple}
+                          onChange={(e) =>
+                            setCandDraft((d) => ({ ...d, prayerCouple: e.target.value }))
+                          }
+                          placeholder="e.g., Dado❤️Cory Hipolito"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2 pt-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setEditingCandidate(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button type="submit" size="sm" variant="primary">
+                        Save Candidate Care
+                      </Button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
+          </UniversalCardModal>
+        );
+      })()}
     </div>
   );
 }

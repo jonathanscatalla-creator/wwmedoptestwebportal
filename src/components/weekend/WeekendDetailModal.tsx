@@ -35,6 +35,7 @@ import type {
   TeamRoleType,
   WeekendBatch,
   WeekendFormat,
+  WeekendMode,
   WeekendRosterAttendance,
   WeekendRosterRole,
   WeekendSheetStatus,
@@ -98,6 +99,7 @@ export function WeekendDetailModal({
   const weekendRosters = useCommunioStore((s) => s.weekendRosters);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
   const updateManagedWeekend = useCommunioStore((s) => s.updateManagedWeekend);
+  const updateWeekendModeConfig = useCommunioStore((s) => s.updateWeekendModeConfig);
   const deleteManagedWeekend = useCommunioStore((s) => s.deleteManagedWeekend);
   const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
   const reassignTeamAssignment = useCommunioStore((s) => s.reassignTeamAssignment);
@@ -152,6 +154,9 @@ export function WeekendDetailModal({
   const [formState, setFormState] = useState({
     title: '',
     format: 'Compressed 2-Day' as WeekendFormat,
+    conductedMode: 'live_in_2day' as WeekendMode,
+    dialogueDuration: '90/90 (Standard)' as '90/90 (Standard)' | '75/75 (Compressed)',
+    eveningCurfew: '9:30 PM',
     sheetStatus: 'Planned' as WeekendSheetStatus,
     startDate: '',
     endDate: '',
@@ -220,9 +225,15 @@ export function WeekendDetailModal({
     const t2 = getTeam('set_2');
     const t3 = getTeam('set_3_mentor');
     const tp = getTeam('presenting_priest');
+    const resolvedMode = resolveWeekendMode(w);
+    const notesStr = w.notes ?? '';
+    const is75 = notesStr.includes('75/75');
     setFormState({
       title: w.title || `${code} Weekend`,
       format: (w.format ?? 'Compressed 2-Day') as WeekendFormat,
+      conductedMode: resolvedMode,
+      dialogueDuration: is75 ? '75/75 (Compressed)' : '90/90 (Standard)',
+      eveningCurfew: resolvedMode === 'live_out' ? '7:30 PM' : '9:30 PM',
       sheetStatus: (w.sheetStatus ??
         (w.status === 'completed'
           ? 'Completed'
@@ -233,7 +244,7 @@ export function WeekendDetailModal({
       endDate: w.endDate,
       venueName: w.venueName,
       venueAddress: w.venueAddress,
-      notes: w.notes ?? '',
+      notes: notesStr,
       set1: t1?.coupleOrPriestName ?? '',
       set1Phone: t1?.contactPhone ?? '',
       set2: t2?.coupleOrPriestName ?? '',
@@ -244,6 +255,15 @@ export function WeekendDetailModal({
       presentingPriestPhone: tp?.contactPhone ?? '',
     });
   };
+
+  useEffect(() => {
+    if (!weekendId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [weekendId, onClose]);
 
   useEffect(() => {
     if (weekend) {
@@ -270,6 +290,11 @@ export function WeekendDetailModal({
   const handleSave = (e: FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
+    const scheduleTag = `[Dialogue: ${formState.dialogueDuration} • Curfew: ${formState.eveningCurfew}]`;
+    const cleanedNotes = formState.notes
+      .replace(/\[Dialogue:[^\]]*\]/g, '')
+      .trim();
+    const nextNotes = cleanedNotes ? `${cleanedNotes} ${scheduleTag}` : scheduleTag;
     updateManagedWeekend(weekend.id, {
       title: formState.title,
       format: formState.format,
@@ -278,8 +303,9 @@ export function WeekendDetailModal({
       endDate: formState.endDate,
       venueName: formState.venueName,
       venueAddress: formState.venueAddress,
-      notes: formState.notes,
+      notes: nextNotes,
     });
+    updateWeekendModeConfig(weekend.id, { mode: formState.conductedMode });
     updateTeamAssignment(weekend.id, 'set_1', formState.set1, formState.set1Phone);
     updateTeamAssignment(weekend.id, 'set_2', formState.set2, formState.set2Phone);
     updateTeamAssignment(weekend.id, 'set_3_mentor', formState.set3, formState.set3Phone);
@@ -1104,6 +1130,65 @@ export function WeekendDetailModal({
                     </option>
                   ))}
                 </select>
+              </div>
+            </div>
+
+            {/* Canonical Weekend Mode, Dialogue Duration & Curfew */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Weekend Mode (Live-In / Live-Out / Virtual)
+                </label>
+                <select
+                  value={formState.conductedMode}
+                  onChange={(e) =>
+                    setFormState({
+                      ...formState,
+                      conductedMode: e.target.value as WeekendMode,
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                >
+                  {(Object.keys(WEEKEND_MODE_META) as WeekendMode[]).map((m) => (
+                    <option key={m} value={m}>
+                      {WEEKEND_MODE_META[m].badgeLabel}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Dialogue Duration
+                </label>
+                <select
+                  value={formState.dialogueDuration}
+                  onChange={(e) =>
+                    setFormState({
+                      ...formState,
+                      dialogueDuration: e.target.value as
+                        | '90/90 (Standard)'
+                        | '75/75 (Compressed)',
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                >
+                  <option value="90/90 (Standard)">90/90 (Standard AO2019)</option>
+                  <option value="75/75 (Compressed)">75/75 (Compressed Schedule)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Evening Curfew / Send-Off
+                </label>
+                <input
+                  type="text"
+                  value={formState.eveningCurfew}
+                  onChange={(e) =>
+                    setFormState({ ...formState, eveningCurfew: e.target.value })
+                  }
+                  placeholder="e.g., 9:30 PM"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                />
               </div>
             </div>
 

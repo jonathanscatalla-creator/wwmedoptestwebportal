@@ -1,9 +1,72 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Pencil, X } from 'lucide-react';
+import { ArrowRight, Pencil, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+export const CLICKABLE_CARD_CLASS =
+  'cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#CB333B]/30';
+
+export function CardViewDetailsCue({ label = 'View details' }: { label?: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#53565A]/65 transition-colors group-hover:text-[#CB333B]">
+      {label}
+      <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+    </span>
+  );
+}
+
+const URL_MODAL_EVENT = 'wwme-url-modal-sync';
+const fallbackModalState = new Map<string, string | null>();
+
+function readModalIdFromUrl(modalType: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('modal') === modalType) {
+      return params.get('id');
+    }
+    return fallbackModalState.get(modalType) ?? null;
+  } catch {
+    return fallbackModalState.get(modalType) ?? null;
+  }
+}
+
+function writeModalIdToUrl(modalType: string, id: string | null) {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    const prevModal = url.searchParams.get('modal');
+    const prevId = url.searchParams.get('id');
+
+    if (id) {
+      if (prevModal === modalType && prevId === id) {
+        fallbackModalState.set(modalType, id);
+        return;
+      }
+      url.searchParams.set('modal', modalType);
+      url.searchParams.set('id', id);
+      fallbackModalState.set(modalType, id);
+      if (!prevModal) {
+        window.history.pushState({ modal: modalType, id }, '', url.toString());
+      } else {
+        window.history.replaceState({ modal: modalType, id }, '', url.toString());
+      }
+    } else {
+      fallbackModalState.delete(modalType);
+      if (prevModal === modalType) {
+        url.searchParams.delete('modal');
+        url.searchParams.delete('id');
+        window.history.replaceState(null, '', url.toString());
+      }
+    }
+  } catch {
+    if (id) fallbackModalState.set(modalType, id);
+    else fallbackModalState.delete(modalType);
+  }
+  window.dispatchEvent(new Event(URL_MODAL_EVENT));
+}
 
 export interface UniversalCardModalProps {
   open: boolean;
@@ -26,8 +89,8 @@ export interface UniversalCardModalProps {
 }
 
 /**
- * Standardized Pop-Up-First Modal Dossier built on Radix UI Dialog.
- * - Fixed accessible top-right close (✕) button (`top-4 right-4` / `top-5 right-5`)
+ * Standardized Pop-Up-First Modal built on Radix UI Dialog.
+ * - Fixed accessible top-right close (✕) button (`top-4 right-4` / `sm:top-5 sm:right-5`, 24px icon)
  * - Keyboard Esc + backdrop-click dismissal
  * - Deep-linkable URL query synchronization (`?modal=<type>&id=<id>`)
  * - Dynamic Read-Only vs. Role-Authorized `[ ✏️ Edit ]` header toggle
@@ -43,7 +106,7 @@ export function UniversalCardModal({
   canEdit = false,
   isEditing = false,
   onStartEdit,
-  editLabel = 'Edit',
+  editLabel = 'Edit Details',
   headerBadges,
   maxWidthClass = 'max-w-2xl',
   children,
@@ -51,28 +114,27 @@ export function UniversalCardModal({
   // Synchronize URL query parameters (?modal=<modalType>&id=<entityId>) without triggering a page reload
   useEffect(() => {
     if (typeof window === 'undefined' || !modalType) return;
-    try {
-      const url = new URL(window.location.href);
-      if (open && entityId) {
-        url.searchParams.set('modal', modalType);
-        url.searchParams.set('id', entityId);
-        window.history.replaceState(null, '', url.toString());
-      } else if (!open && url.searchParams.get('modal') === modalType) {
-        url.searchParams.delete('modal');
-        url.searchParams.delete('id');
-        window.history.replaceState(null, '', url.toString());
+    if (open && entityId) {
+      writeModalIdToUrl(modalType, entityId);
+    } else if (!open) {
+      const current = readModalIdFromUrl(modalType);
+      if (current !== null) {
+        writeModalIdToUrl(modalType, null);
       }
-    } catch {
-      // Ignore history errors in sandboxed iframes
     }
   }, [open, modalType, entityId]);
 
   return (
     <Dialog.Root modal={false} open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <div data-modal-overlay="true" aria-hidden="true" onClick={() => onOpenChange(false)} className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity" />
+        <div
+          data-modal-overlay="true"
+          aria-hidden="true"
+          onClick={() => onOpenChange(false)}
+          className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity"
+        />
         <Dialog.Content
- onInteractOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}
           data-universal-modal="true"
           className={cn(
             'fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2',
@@ -80,13 +142,13 @@ export function UniversalCardModal({
             maxWidthClass
           )}
         >
-          {/* Standardized Sticky Header with Top-Right Close (✕) Button */}
+          {/* Standardized Sticky Header with Fixed Top-Right Close (✕) Button */}
           <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white pl-5 pr-16 py-4 sm:pl-6 sm:pr-16 sm:py-5">
             <Dialog.Close asChild>
               <button
                 type="button"
                 aria-label="Close modal"
-                className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
+                className="absolute right-4 top-4 sm:right-5 sm:top-5 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
               >
                 <X className="h-6 w-6" />
               </button>
@@ -136,27 +198,45 @@ export function UniversalCardModal({
 }
 
 /**
- * Helper hook to hydrate a deep-linked modal from the URL query string (?modal=<modalType>&id=<id>).
+ * Deep-linkable URL modal state hook (?modal=<modalType>&id=<id>).
+ * Synchronizes cleanly with browser Back/Forward, refreshes, and shareable links
+ * without calling setState inside useEffect.
  */
 export function useUrlModalState(modalType: string): [string | null, (id: string | null) => void] {
-  const [activeId, setActiveId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const syncFromUrl = () => {
+  const subscribe = useCallback((listener: () => void) => {
+    if (typeof window === 'undefined') return () => {};
+    const handlePop = () => {
+      // On browser back/forward, sync fallback map with actual URL
       try {
         const params = new URLSearchParams(window.location.search);
-        if (params.get('modal') === modalType) {
-          setActiveId(params.get('id'));
+        if (params.get('modal') !== modalType) {
+          fallbackModalState.delete(modalType);
         }
       } catch {
         // Ignore URL parsing errors
       }
+      listener();
     };
-    syncFromUrl();
-    window.addEventListener('popstate', syncFromUrl);
-    return () => window.removeEventListener('popstate', syncFromUrl);
+    window.addEventListener('popstate', handlePop);
+    window.addEventListener(URL_MODAL_EVENT, listener);
+    return () => {
+      window.removeEventListener('popstate', handlePop);
+      window.removeEventListener(URL_MODAL_EVENT, listener);
+    };
   }, [modalType]);
+
+  const activeId = useSyncExternalStore(
+    subscribe,
+    () => readModalIdFromUrl(modalType),
+    () => null
+  );
+
+  const setActiveId = useCallback(
+    (id: string | null) => {
+      writeModalIdToUrl(modalType, id);
+    },
+    [modalType]
+  );
 
   return [activeId, setActiveId];
 }

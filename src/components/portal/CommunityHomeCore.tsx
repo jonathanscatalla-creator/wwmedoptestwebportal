@@ -25,6 +25,7 @@ import {
   CardTitle,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import { CLICKABLE_CARD_CLASS, useUrlModalState } from '@/components/ui/UniversalCardModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   COUPLE_ASPECT_LABELS,
@@ -109,7 +110,7 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
   const [nowMs] = useState(() => Date.now());
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarFocusEventId, setCalendarFocusEventId] = useState<string | null>(null);
-  const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
+  const [detailWeekendId, setDetailWeekendId] = useUrlModalState('weekend');
 
   const openCalendarPopup = (eventId?: string) => {
     setCalendarFocusEventId(eventId ?? null);
@@ -392,7 +393,7 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                 openCalendarPopup();
               }
             }}
-            className="flex cursor-pointer flex-col md:max-h-[340px] transition-shadow hover:shadow-md"
+            className={`flex flex-col md:max-h-[340px] ${CLICKABLE_CARD_CLASS}`}
           >
           <CardHeader className="py-3 sm:py-3.5 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -556,7 +557,7 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                 setDqModalOpen(true);
               }
             }}
-            className="flex cursor-pointer flex-col transition-shadow hover:shadow-md"
+            className={`flex flex-col ${CLICKABLE_CARD_CLASS}`}
           >
             <CardHeader className="py-3 sm:py-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -351,6 +351,7 @@ interface CommunioState {
   // Finance
   ledgerEntries: WeekendLedgerEntry[];
   addLedgerEntry: (entry: Omit<WeekendLedgerEntry, 'id'>) => void;
+  updateLedgerEntry: (id: string, patch: Partial<Omit<WeekendLedgerEntry, 'id'>>) => void;
   ticketCampaigns: TicketCampaign[];
   ticketAssignments: TicketAssignment[];
   addTicketAssignment: (assignment: Omit<TicketAssignment, 'id' | 'updatedAt'>) => void;
@@ -367,6 +368,7 @@ interface CommunioState {
 
   // Secretariat
   boardMeetings: BoardMeeting[];
+  updateBoardMeeting: (id: string, patch: Partial<Omit<BoardMeeting, 'id'>>) => void;
   actionItems: BoardActionItem[];
   toggleActionItem: (id: string) => void;
   addActionItem: (item: Omit<BoardActionItem, 'id'>) => void;
@@ -677,6 +679,22 @@ interface CommunioState {
     extra?: { assignedLoveCircleId?: string; reunionDate?: string; isBabyDj?: boolean }
   ) => void;
   toggleLoveCircleBabyDj: (loveCircleId: string) => void;
+  updateLoveCircle: (
+    loveCircleId: string,
+    patch: Partial<Pick<LoveCircle, 'name' | 'parishCluster' | 'leaderCouple' | 'meetingCadence' | 'currentLcdjTopic'>>
+  ) => void;
+  milestonePalancaNotes: Array<{
+    id: string;
+    profileId: string;
+    authorName: string;
+    message: string;
+    createdAt: string;
+  }>;
+  addMilestonePalancaNote: (payload: {
+    profileId: string;
+    authorName: string;
+    message: string;
+  }) => void;
 
   satelliteUnits: SatelliteUnit[];
   addSatelliteUnit: (
@@ -780,6 +798,10 @@ interface CommunioState {
   submitCandidateReferral: (
     entry: Omit<CandidateReferral, 'id' | 'status' | 'createdAt'>
   ) => string;
+  updateCandidateReferral: (
+    id: string,
+    patch: Partial<Omit<CandidateReferral, 'id' | 'createdAt'>>
+  ) => void;
   activeDialect: SupportedDialect;
   setActiveDialect: (dialect: SupportedDialect) => void;
   claimedProfileId: string | null;
@@ -925,6 +947,7 @@ interface CommunioState {
         | 'dietaryRestrictions'
         | 'medicalMobilityNotes'
         | 'roomNumber'
+        | 'sponsorCouple'
         | 'checkedIn'
         | 'nametagIssued'
         | 'roomKeyIssued'
@@ -1720,6 +1743,12 @@ export const useCommunioStore = create<CommunioState>()(
         set((state) => ({
           ledgerEntries: [{ ...entry, id: `led-${Date.now()}` }, ...state.ledgerEntries],
         })),
+      updateLedgerEntry: (id, patch) =>
+        set((state) => ({
+          ledgerEntries: state.ledgerEntries.map((e) =>
+            e.id === id ? { ...e, ...patch } : e
+          ),
+        })),
 
       ticketCampaigns: SEED_TICKET_CAMPAIGNS,
       ticketAssignments: SEED_TICKET_ASSIGNMENTS,
@@ -1752,6 +1781,12 @@ export const useCommunioStore = create<CommunioState>()(
         })),
 
       boardMeetings: SEED_BOARD_MEETINGS,
+      updateBoardMeeting: (id, patch) =>
+        set((state) => ({
+          boardMeetings: state.boardMeetings.map((m) =>
+            m.id === id ? { ...m, ...patch } : m
+          ),
+        })),
       actionItems: SEED_ACTION_ITEMS,
       toggleActionItem: (id) =>
         set((state) => ({
@@ -4266,6 +4301,12 @@ export const useCommunioStore = create<CommunioState>()(
         }));
         return id;
       },
+      updateCandidateReferral: (id, patch) =>
+        set((state) => ({
+          candidateReferrals: (state.candidateReferrals ?? []).map((r) =>
+            r.id === id ? { ...r, ...patch } : r
+          ),
+        })),
       activeDialect: 'english',
       setActiveDialect: (dialect) =>
         set((state) => ({
@@ -5815,6 +5856,26 @@ export const useCommunioStore = create<CommunioState>()(
               ? { ...lc, isBabyDialogueJourney: !lc.isBabyDialogueJourney }
               : lc
           ),
+        })),
+      updateLoveCircle: (loveCircleId, patch) =>
+        set((state) => ({
+          loveCircles: state.loveCircles.map((lc) =>
+            lc.id === loveCircleId ? { ...lc, ...patch } : lc
+          ),
+        })),
+      milestonePalancaNotes: [],
+      addMilestonePalancaNote: ({ profileId, authorName, message }) =>
+        set((state) => ({
+          milestonePalancaNotes: [
+            {
+              id: `mpn-${Date.now()}`,
+              profileId,
+              authorName: authorName.trim() || 'WWME DOP Community',
+              message: message.trim(),
+              createdAt: new Date().toISOString(),
+            },
+            ...(state.milestonePalancaNotes ?? []),
+          ],
         })),
 
       satelliteUnits: SEED_SATELLITE_UNITS,

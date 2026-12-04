@@ -23,6 +23,10 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import {
+  CLICKABLE_CARD_CLASS,
+  useUrlModalState,
+} from '@/components/ui/UniversalCardModal';
 import { DocViewerModal } from '@/components/library/DocViewerModal';
 import { DocFormDrawer } from '@/components/library/DocFormDrawer';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
@@ -65,7 +69,11 @@ export default function DocumentLibraryPage() {
   const [enrichmentFilter, setEnrichmentFilter] = useState<'All' | EnrichmentSubCategory>('All');
   const [weekendSetFilter, setWeekendSetFilter] = useState<'all_sets' | WeekendTalkSet>('all_sets');
 
-  const [viewingDoc, setViewingDoc] = useState<LibraryDocument | null>(null);
+  const [viewingDocId, setViewingDocId] = useUrlModalState('document');
+  const viewingDoc = useMemo(
+    () => libraryDocuments.find((d) => d.id === viewingDocId) ?? null,
+    [libraryDocuments, viewingDocId]
+  );
   const [formOpen, setFormOpen] = useState(false);
   const [editingDoc, setEditingDoc] = useState<LibraryDocument | null>(null);
 
@@ -365,11 +373,23 @@ export default function DocumentLibraryPage() {
                   <Card
                     key={doc.id}
                     accentStrip={isWeekend ? 'red' : 'teal'}
-                    className="flex flex-col justify-between p-5"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setViewingDocId(doc.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setViewingDocId(doc.id);
+                      }
+                    }}
+                    className={`group flex flex-col justify-between p-5 ${CLICKABLE_CARD_CLASS}`}
                   >
                     <div className="space-y-3">
                       {/* Top Row: Category & Version Tags */}
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div
+                        className="flex flex-wrap items-center justify-between gap-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         {isWeekend ? (
                           <EntityTagButton
                             variant="red"
@@ -421,7 +441,7 @@ export default function DocumentLibraryPage() {
 
                       {/* Minimalist Title & Concise Summary */}
                       <div>
-                        <h3 className="font-heading text-lg font-semibold leading-snug text-[#53565A]">
+                        <h3 className="font-heading text-lg font-semibold leading-snug text-[#53565A] group-hover:text-[#CB333B] transition-colors">
                           {doc.title}
                         </h3>
                       </div>
@@ -438,11 +458,14 @@ export default function DocumentLibraryPage() {
                         <span>{TARGET_SET_LABELS[doc.targetSet]}</span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div
+                        className="flex flex-wrap items-center gap-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <Button
                           size="sm"
                           variant="primary"
-                          onClick={() => setViewingDoc(doc)}
+                          onClick={() => setViewingDocId(doc.id)}
                           className="flex-1"
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -503,7 +526,7 @@ export default function DocumentLibraryPage() {
       )}
 
       {/* Embedded Google Doc Viewer Modal */}
-      <DocViewerModal document={viewingDoc} onClose={() => setViewingDoc(null)} />
+      <DocViewerModal document={viewingDoc} onClose={() => setViewingDocId(null)} />
 
       {/* Add / Edit Document Drawer */}
       <DocFormDrawer

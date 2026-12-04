@@ -38,6 +38,7 @@ export function useEntityPermissions(
     ownerProfileId?: string;
     profileId?: string;
     observingAdminCouple?: string;
+    leaderCouple?: string;
     status?: string;
   } | null
 ): EntityPermissionResult {
@@ -146,14 +147,27 @@ export function useEntityPermissions(
             : 'Community Directory',
       };
 
-    case 'love_circle':
+    case 'love_circle': {
+      const isCircleHead = Boolean(
+        myProfile &&
+          entityData?.leaderCouple &&
+          entityData.leaderCouple
+            .toLowerCase()
+            .includes(myProfile.displayName.split(' ')[0]?.toLowerCase() || '___')
+      );
       return {
-        canEdit: isZET || isCommunityPillar || isOwner,
+        canEdit: isZET || isCommunityPillar || isOwner || isCircleHead,
         canDelete: isZET || isCommunityPillar,
-        canViewSensitive: isZET || isCommunityPillar,
+        canViewSensitive: isZET || isCommunityPillar || isCircleHead,
         maskedFields: [],
-        roleSummary: isZET || isCommunityPillar ? 'Pillar 3 Steward' : 'Community Member',
+        roleSummary:
+          isZET || isCommunityPillar
+            ? 'Pillar 3 Steward'
+            : isCircleHead
+              ? 'Love Circle Coordinator'
+              : 'Community Member',
       };
+    }
 
     case 'milestone':
       return {
@@ -196,10 +210,14 @@ export function useEntityPermissions(
     }
 
     case 'referral': {
+      const isStillEditableBySponsor =
+        !entityData?.status ||
+        entityData.status === 'referred' ||
+        entityData.status === 'submitted_to_pillar_1';
       const canEditReferral =
         isZET ||
         isWeekendPillar ||
-        (isOwner && entityData?.status === 'referred');
+        (isOwner && isStillEditableBySponsor);
       return {
         canEdit: canEditReferral,
         canDelete: isZET || isWeekendPillar,

@@ -27,13 +27,20 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import {
+  CLICKABLE_CARD_CLASS,
+  CardViewDetailsCue,
+  UniversalCardModal,
+  useUrlModalState,
+} from '@/components/ui/UniversalCardModal';
+import { MASKED_VALUE, useEntityPermissions } from '@/hooks/useEntityPermissions';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { RookieWeekendTrackerCard } from '@/components/teams/RookieWeekendTrackerCard';
 import { TeamChangeCoApprovalQueue } from '@/components/teams/TeamChangeCoApprovalQueue';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { DOP_PARISHES } from '@/lib/parishes';
-import type { PreTeamStatus, TalkSetWriting } from '@/types/communio';
+import type { PreTeamStatus, PresentingTeamManifest, TalkSetWriting } from '@/types/communio';
 
 const STATUS_META: Record<
   PreTeamStatus,
@@ -67,12 +74,47 @@ export default function PillarTeamsPage() {
   const presentingTeamsManifest = useCommunioStore((s) => s.presentingTeamsManifest);
   const addPresentingTeamManifest = useCommunioStore((s) => s.addPresentingTeamManifest);
   const updatePresentingTeamStatus = useCommunioStore((s) => s.updatePresentingTeamStatus);
+  const updatePresentingTeamManifest = useCommunioStore((s) => s.updatePresentingTeamManifest);
   const teamWorkshoppingLogs = useCommunioStore((s) => s.teamWorkshoppingLogs);
   const addTeamWorkshoppingLog = useCommunioStore((s) => s.addTeamWorkshoppingLog);
   const toggleWorkshoppingApproval = useCommunioStore((s) => s.toggleWorkshoppingApproval);
 
   const [activeTab, setActiveTab] = useState<'pipeline' | 'deeper' | 'workshopping' | 'rookie'>('pipeline');
   const [showAddTeam, setShowAddTeam] = useState(false);
+
+  // Presenting Team Pop-Up Modal state (URL deep-linked)
+  const [activeTeamId, setActiveTeamId] = useUrlModalState('presenting_team');
+  const [editingTeam, setEditingTeam] = useState(false);
+  const [teamDraft, setTeamDraft] = useState({
+    status: 'active_presenter' as PreTeamStatus,
+    currentSetWriting: 'set_1' as TalkSetWriting,
+    assignedWorkshopperCouple: '',
+    talksCompletedCount: 0,
+    deeperWeekendDate: '',
+    deeperWeekendVenue: '',
+    rookieWeekendDate: '',
+    evaluatingAdminCouple: '',
+    notes: '',
+  });
+  const selectedTeam =
+    presentingTeamsManifest.find((m) => m.id === activeTeamId) ?? null;
+  const teamPerms = useEntityPermissions('presenting_team', selectedTeam);
+
+  const openTeamModal = (team: PresentingTeamManifest) => {
+    setEditingTeam(false);
+    setTeamDraft({
+      status: team.status,
+      currentSetWriting: team.currentSetWriting ?? 'none',
+      assignedWorkshopperCouple: team.assignedWorkshopperCouple ?? '',
+      talksCompletedCount: team.talksCompletedCount ?? 0,
+      deeperWeekendDate: team.deeperWeekendDate ?? '',
+      deeperWeekendVenue: team.deeperWeekendVenue ?? '',
+      rookieWeekendDate: team.rookieWeekendDate ?? '',
+      evaluatingAdminCouple: team.evaluatingAdminCouple ?? '',
+      notes: team.notes ?? '',
+    });
+    setActiveTeamId(team.id);
+  };
 
   // Add Pre-Team / Presenting Team form state
   const [displayName, setDisplayName] = useState('');
@@ -427,7 +469,16 @@ export default function PillarTeamsPage() {
                     items.map((team) => (
                       <div
                         key={team.id}
-                        className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3 space-y-2"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => openTeamModal(team)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openTeamModal(team);
+                          }
+                        }}
+                        className={`group rounded-xl border border-gray-100 bg-[#FAFAF8] p-3 space-y-2 hover:border-[#00A3AD]/50 hover:bg-white ${CLICKABLE_CARD_CLASS}`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="space-y-0.5 min-w-0">
@@ -500,20 +551,25 @@ export default function PillarTeamsPage() {
                           </div>
                         )}
                         {canManage && (
-                          <Select
-                            value={team.status}
-                            onChange={(e) =>
-                              updatePresentingTeamStatus(team.id, e.target.value as PreTeamStatus)
-                            }
-                            className="min-h-[34px] py-1 text-xs"
-                          >
-                            {(Object.keys(STATUS_META) as PreTeamStatus[]).map((s) => (
-                              <option key={s} value={s}>
-                                Stage: {STATUS_META[s].label}
-                              </option>
-                            ))}
-                          </Select>
+                          <div onClick={(e) => e.stopPropagation()}>
+                            <Select
+                              value={team.status}
+                              onChange={(e) =>
+                                updatePresentingTeamStatus(team.id, e.target.value as PreTeamStatus)
+                              }
+                              className="min-h-[34px] py-1 text-xs"
+                            >
+                              {(Object.keys(STATUS_META) as PreTeamStatus[]).map((s) => (
+                                <option key={s} value={s}>
+                                  Stage: {STATUS_META[s].label}
+                                </option>
+                              ))}
+                            </Select>
+                          </div>
                         )}
+                        <div className="flex justify-end pt-0.5">
+                          <CardViewDetailsCue label="Formation details" />
+                        </div>
                       </div>
                     ))
                   )}
@@ -545,7 +601,16 @@ export default function PillarTeamsPage() {
               deeperTracked.map((team) => (
                 <div
                   key={team.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openTeamModal(team)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openTeamModal(team);
+                    }
+                  }}
+                  className={`group flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4 hover:border-[#F0B323] hover:bg-white ${CLICKABLE_CARD_CLASS}`}
                 >
                   <div className="space-y-0.5">
                     <EntityTagButton
@@ -785,7 +850,16 @@ export default function PillarTeamsPage() {
               rookieTracked.map((team) => (
                 <div
                   key={team.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openTeamModal(team)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openTeamModal(team);
+                    }
+                  }}
+                  className={`group flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4 hover:border-[#CB333B]/45 hover:bg-white ${CLICKABLE_CARD_CLASS}`}
                 >
                   <div className="space-y-1">
                     <EntityTagButton
@@ -841,6 +915,240 @@ export default function PillarTeamsPage() {
 
       {/* Rookie Weekend Tracking & Affirmation Engine */}
       <RookieWeekendTrackerCard canManage={canManage} />
+
+      {/* Presenting Team Profile Pop-Up Modal (Card-to-Modal with RBAC Editing) */}
+      <UniversalCardModal
+        open={Boolean(selectedTeam)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingTeam(false);
+            setActiveTeamId(null);
+          }
+        }}
+        modalType="presenting_team"
+        entityId={selectedTeam?.id}
+        entityCategory="Pillar 2 • Presenting Team Profile"
+        title={selectedTeam?.displayName ?? 'presenting team'}
+        subtitle={
+          selectedTeam
+            ? `${selectedTeam.homeParish} • ${STATUS_META[selectedTeam.status].label} • ${teamPerms.roleSummary}`
+            : undefined
+        }
+        canEdit={teamPerms.canEdit}
+        isEditing={editingTeam}
+        onStartEdit={() => {
+          if (!selectedTeam) return;
+          setTeamDraft({
+            status: selectedTeam.status,
+            currentSetWriting: selectedTeam.currentSetWriting ?? 'none',
+            assignedWorkshopperCouple: selectedTeam.assignedWorkshopperCouple ?? '',
+            talksCompletedCount: selectedTeam.talksCompletedCount ?? 0,
+            deeperWeekendDate: selectedTeam.deeperWeekendDate ?? '',
+            deeperWeekendVenue: selectedTeam.deeperWeekendVenue ?? '',
+            rookieWeekendDate: selectedTeam.rookieWeekendDate ?? '',
+            evaluatingAdminCouple: selectedTeam.evaluatingAdminCouple ?? '',
+            notes: selectedTeam.notes ?? '',
+          });
+          setEditingTeam(true);
+        }}
+        editLabel="Edit Formation Details"
+      >
+        {selectedTeam && (
+          <div className="space-y-4 text-xs">
+            {!editingTeam ? (
+              <>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                    <p className="text-[11px] text-slate-500">Formation Status</p>
+                    <p className="mt-1 font-semibold text-[#CB333B]">
+                      {STATUS_META[selectedTeam.status].label}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                    <p className="text-[11px] text-slate-500">Current Talk Set</p>
+                    <p className="mt-1 font-semibold text-[#53565A]">
+                      {selectedTeam.currentSetWriting && selectedTeam.currentSetWriting !== 'none'
+                        ? selectedTeam.currentSetWriting.replace('_', ' ').toUpperCase()
+                        : 'Not yet writing'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
+                    <p className="text-[11px] text-slate-500">Talks Completed</p>
+                    <p className="mt-1 font-heading text-base font-bold text-[#007a82] tabular-nums">
+                      {selectedTeam.talksCompletedCount ?? 0}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-1">
+                    <p className="text-[11px] text-slate-500">Assigned Workshopper Mentor</p>
+                    <p className="font-semibold text-[#53565A]">
+                      {selectedTeam.assignedWorkshopperCouple || 'Not assigned yet'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-1">
+                    <p className="text-[11px] text-slate-500">Deeper Weekend &amp; Rookie Date</p>
+                    <p className="font-semibold text-[#53565A]">
+                      Deeper: {selectedTeam.deeperWeekendDate || 'TBD'} • Rookie:{' '}
+                      {selectedTeam.rookieWeekendDate || 'TBD'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-[#FFFDF7] p-3.5 space-y-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Discernment &amp; Accompaniment Notes
+                  </p>
+                  <p className="text-[#53565A]/90 leading-relaxed">
+                    {teamPerms.canViewSensitive
+                      ? selectedTeam.notes || 'No discernment notes recorded yet.'
+                      : MASKED_VALUE}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  updatePresentingTeamManifest(selectedTeam.id, {
+                    status: teamDraft.status,
+                    currentSetWriting: teamDraft.currentSetWriting,
+                    assignedWorkshopperCouple:
+                      teamDraft.assignedWorkshopperCouple.trim() || undefined,
+                    talksCompletedCount: Number(teamDraft.talksCompletedCount) || 0,
+                    deeperWeekendDate: teamDraft.deeperWeekendDate || undefined,
+                    deeperWeekendVenue: teamDraft.deeperWeekendVenue.trim() || undefined,
+                    rookieWeekendDate: teamDraft.rookieWeekendDate || undefined,
+                    evaluatingAdminCouple: teamDraft.evaluatingAdminCouple.trim() || undefined,
+                    notes: teamDraft.notes.trim() || undefined,
+                  });
+                  setEditingTeam(false);
+                }}
+                className="space-y-3"
+              >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Active / Formation Status
+                    </label>
+                    <Select
+                      value={teamDraft.status}
+                      onChange={(e) =>
+                        setTeamDraft((d) => ({ ...d, status: e.target.value as PreTeamStatus }))
+                      }
+                    >
+                      {(Object.keys(STATUS_META) as PreTeamStatus[]).map((s) => (
+                        <option key={s} value={s}>
+                          {STATUS_META[s].label}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Current Talk Set Writing
+                    </label>
+                    <Select
+                      value={teamDraft.currentSetWriting}
+                      onChange={(e) =>
+                        setTeamDraft((d) => ({
+                          ...d,
+                          currentSetWriting: e.target.value as TalkSetWriting,
+                        }))
+                      }
+                    >
+                      <option value="none">Not Yet Writing</option>
+                      <option value="set_1">Set 1</option>
+                      <option value="set_2">Set 2</option>
+                      <option value="set_3">Set 3</option>
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Assigned Workshopper Couple
+                    </label>
+                    <Input
+                      value={teamDraft.assignedWorkshopperCouple}
+                      onChange={(e) =>
+                        setTeamDraft((d) => ({
+                          ...d,
+                          assignedWorkshopperCouple: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g., Dado❤️Cory Hipolito"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Talks Completed Count
+                    </label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={20}
+                      value={teamDraft.talksCompletedCount}
+                      onChange={(e) =>
+                        setTeamDraft((d) => ({
+                          ...d,
+                          talksCompletedCount: Number(e.target.value) || 0,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Deeper Weekend Date
+                    </label>
+                    <Input
+                      type="date"
+                      value={teamDraft.deeperWeekendDate}
+                      onChange={(e) =>
+                        setTeamDraft((d) => ({ ...d, deeperWeekendDate: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Rookie Weekend Date
+                    </label>
+                    <Input
+                      type="date"
+                      value={teamDraft.rookieWeekendDate}
+                      onChange={(e) =>
+                        setTeamDraft((d) => ({ ...d, rookieWeekendDate: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Discernment &amp; Accompaniment Notes
+                    </label>
+                    <Textarea
+                      rows={3}
+                      value={teamDraft.notes}
+                      onChange={(e) => setTeamDraft((d) => ({ ...d, notes: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setEditingTeam(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" size="sm" variant="primary">
+                    Save Changes
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+      </UniversalCardModal>
     </div>
   );
 }

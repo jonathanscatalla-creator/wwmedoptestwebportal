@@ -1,14 +1,19 @@
 'use client';
 
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
   BookOpen,
   CalendarHeart,
+  Check,
   Eye,
   HeartHandshake,
+  Plus,
   Sparkles,
+  UserMinus,
   Users,
+  X,
 } from 'lucide-react';
 import {
   Button,
@@ -17,14 +22,19 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Input,
+  Select,
   StatCard,
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
+  CLICKABLE_CARD_CLASS,
+  CardViewDetailsCue,
   UniversalCardModal,
   useUrlModalState,
 } from '@/components/ui/UniversalCardModal';
+import { useEntityPermissions } from '@/hooks/useEntityPermissions';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
@@ -40,7 +50,9 @@ export default function PillarCommunityPage() {
   const [activeDomainModal, setActiveDomainModal] = useUrlModalState('community_domain');
 
   const loveCircles = useCommunioStore((s) => s.loveCircles);
+  const updateLoveCircle = useCommunioStore((s) => s.updateLoveCircle);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const updateCommunityProfile = useCommunioStore((s) => s.updateCommunityProfile);
   const communityEvents = useCommunioStore((s) => s.communityEvents);
   const libraryDocuments = useCommunioStore((s) => s.libraryDocuments);
   const weekends = useCommunioStore((s) => s.weekends);
@@ -48,6 +60,45 @@ export default function PillarCommunityPage() {
   const upcomingWeekend = getNextUpcomingWeekend(weekends) ?? weekends[0];
   const selectedLoveCircle =
     loveCircles.find((lc) => lc.id === activeLoveCircleId) ?? null;
+
+  const loveCirclePerms = useEntityPermissions(
+    'love_circle',
+    selectedLoveCircle
+      ? { id: selectedLoveCircle.id, leaderCouple: selectedLoveCircle.leaderCouple }
+      : null
+  );
+
+  const [editingCircle, setEditingCircle] = useState(false);
+  const [lcName, setLcName] = useState('');
+  const [lcParish, setLcParish] = useState('');
+  const [lcLeader, setLcLeader] = useState('');
+  const [lcCadence, setLcCadence] = useState('');
+  const [lcTopic, setLcTopic] = useState('');
+  const [memberToAddId, setMemberToAddId] = useState('');
+
+  const startEditingLoveCircle = () => {
+    if (!selectedLoveCircle) return;
+    setLcName(selectedLoveCircle.name);
+    setLcParish(selectedLoveCircle.parishCluster);
+    setLcLeader(selectedLoveCircle.leaderCouple);
+    setLcCadence(selectedLoveCircle.meetingCadence);
+    setLcTopic(selectedLoveCircle.currentLcdjTopic);
+    setMemberToAddId('');
+    setEditingCircle(true);
+  };
+
+  const handleSaveLoveCircle = (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedLoveCircle) return;
+    updateLoveCircle(selectedLoveCircle.id, {
+      name: lcName.trim() || selectedLoveCircle.name,
+      parishCluster: lcParish.trim() || selectedLoveCircle.parishCluster,
+      leaderCouple: lcLeader.trim() || selectedLoveCircle.leaderCouple,
+      meetingCadence: lcCadence.trim() || selectedLoveCircle.meetingCadence,
+      currentLcdjTopic: lcTopic.trim() || selectedLoveCircle.currentLcdjTopic,
+    });
+    setEditingCircle(false);
+  };
 
   const enrichmentDocs = libraryDocuments.filter(
     (d) => d.category === 'enrichment_module'
@@ -158,7 +209,7 @@ export default function PillarCommunityPage() {
       {/* Sunday Twin-Event Engine: Pillar 3 Pre-Salubong Enrichment Ownership */}
       {upcomingWeekend && <SundayProgramCard weekend={upcomingWeekend} compact />}
 
-      {/* 4 Core Domains of Pillar 3: Community — All Clickable Pop-Up Dossiers */}
+      {/* 4 Core Domains of Pillar 3: Community — All Clickable Pop-Up Views */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Card
           accentStrip="red"
@@ -171,7 +222,7 @@ export default function PillarCommunityPage() {
               setActiveDomainModal('accompaniment');
             }
           }}
-          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+          className={`group ${CLICKABLE_CARD_CLASS}`}
         >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -183,9 +234,12 @@ export default function PillarCommunityPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-[#53565A]/80">
-              Manage reunion dates, dialogue follow-ups, and batch transition into parish Love Circles.
-            </span>
+            <div className="space-y-1">
+              <span className="block text-xs text-[#53565A]/80">
+                Manage reunion dates, dialogue follow-ups, and batch transition into parish Love Circles.
+              </span>
+              <CardViewDetailsCue label="Open journey overview" />
+            </div>
             <Link href="/scheduler" onClick={(e) => e.stopPropagation()} className="shrink-0">
               <Button size="sm" variant="outline">
                 Calendar <ArrowRight className="h-3.5 w-3.5" />
@@ -205,7 +259,7 @@ export default function PillarCommunityPage() {
               setActiveDomainModal('love_circles');
             }
           }}
-          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+          className={`group ${CLICKABLE_CARD_CLASS}`}
         >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -230,8 +284,9 @@ export default function PillarCommunityPage() {
                 </EntityTagButton>
               ))}
             </div>
-            <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
-              <Link href="/roster">
+            <div className="flex items-center justify-between gap-2">
+              <CardViewDetailsCue label="Browse all Love Circles" />
+              <Link href="/roster" onClick={(e) => e.stopPropagation()}>
                 <Button size="sm" variant="outline">
                   View Community Roster <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
@@ -251,7 +306,7 @@ export default function PillarCommunityPage() {
               setActiveDomainModal('enrichments');
             }
           }}
-          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+          className={`group ${CLICKABLE_CARD_CLASS}`}
         >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -263,9 +318,12 @@ export default function PillarCommunityPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-[#53565A]/80">
-              {enrichmentDocs.length} enrichment guides available in the Formation Library.
-            </span>
+            <div className="space-y-1">
+              <span className="block text-xs text-[#53565A]/80">
+                {enrichmentDocs.length} enrichment guides available in the Formation Library.
+              </span>
+              <CardViewDetailsCue label="Explore enrichment guides" />
+            </div>
             <Link href="/library" onClick={(e) => e.stopPropagation()} className="shrink-0">
               <Button size="sm" variant="outline">
                 Open Library <ArrowRight className="h-3.5 w-3.5" />
@@ -285,7 +343,7 @@ export default function PillarCommunityPage() {
               setActiveDomainModal('gatherings');
             }
           }}
-          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+          className={`group ${CLICKABLE_CARD_CLASS}`}
         >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -297,9 +355,12 @@ export default function PillarCommunityPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-[#53565A]/80">
-              Coordinate diocesan fellowship schedules and maintain encountered couple records.
-            </span>
+            <div className="space-y-1">
+              <span className="block text-xs text-[#53565A]/80">
+                Coordinate diocesan fellowship schedules and maintain encountered couple records.
+              </span>
+              <CardViewDetailsCue label="View gatherings schedule" />
+            </div>
             <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
               <Link href="/scheduler">
                 <Button size="sm" variant="outline">
@@ -322,10 +383,15 @@ export default function PillarCommunityPage() {
       {/* 3-Stage Post-Weekend Bridging Funnel, Milestone Watcher & Baby DJ Cells */}
       <BridgingFunnelAndMilestones canManage={canManage} />
 
-      {/* LIVE LOVE CIRCLE POP-UP DOSSIER */}
+      {/* LIVE LOVE CIRCLE POP-UP */}
       <UniversalCardModal
         open={Boolean(selectedLoveCircle)}
-        onOpenChange={(open) => !open && setActiveLoveCircleId(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingCircle(false);
+            setActiveLoveCircleId(null);
+          }
+        }}
         modalType="love_circle"
         entityId={selectedLoveCircle?.id}
         entityCategory="Pillar 3 • Love Circle / Living Cell"
@@ -335,70 +401,222 @@ export default function PillarCommunityPage() {
             ? `${selectedLoveCircle.parishCluster} • ${selectedLoveCircle.meetingCadence}`
             : undefined
         }
+        canEdit={loveCirclePerms.canEdit}
+        isEditing={editingCircle}
+        onStartEdit={startEditingLoveCircle}
+        editLabel="Edit Love Circle"
         headerBadges={
           selectedLoveCircle && (
-            <EntityTagButton
-              variant="teal"
-              target={{
-                kind: 'love_circle',
-                loveCircleId: selectedLoveCircle.id,
-                name: selectedLoveCircle.name,
-              }}
-            >
-              {selectedLoveCircle.memberCount} Active Members
-            </EntityTagButton>
+            <>
+              <EntityTagButton
+                variant="teal"
+                target={{
+                  kind: 'love_circle',
+                  loveCircleId: selectedLoveCircle.id,
+                  name: selectedLoveCircle.name,
+                }}
+              >
+                {selectedLoveCircle.memberCount} Active Members
+              </EntityTagButton>
+              <EntityTagButton
+                variant="slate"
+                target={{
+                  kind: 'info',
+                  category: 'stewardship access',
+                  title: loveCirclePerms.roleSummary,
+                  summary: loveCirclePerms.canEdit
+                    ? 'You can update the meeting schedule, current LCDJ topic, coordinator couple, and member roster.'
+                    : 'View-only community access. Love Circle Coordinators, Pillar 3, and ZET can update details.',
+                }}
+              >
+                {loveCirclePerms.roleSummary}
+              </EntityTagButton>
+            </>
           )
         }
       >
-        {selectedLoveCircle && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-              <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-1">
-                <p className="text-slate-500">Group Coordinator / Host Couple</p>
-                <EntityTagButton
-                  variant="red"
-                  size="sm"
-                  showChevron
-                  target={{ kind: 'profile', displayName: selectedLoveCircle.leaderCouple }}
-                >
-                  {selectedLoveCircle.leaderCouple}
-                </EntityTagButton>
+        {selectedLoveCircle &&
+          (editingCircle && loveCirclePerms.canEdit ? (
+            <form onSubmit={handleSaveLoveCircle} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label htmlFor="lc-name" className="block text-[11px] font-semibold text-[#53565A]">Love Circle Name</label>
+                  <Input
+                    id="lc-name"
+                    required
+                    value={lcName}
+                    onChange={(e) => setLcName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="lc-parish" className="block text-[11px] font-semibold text-[#53565A]">Parish Cluster</label>
+                  <Input
+                    id="lc-parish"
+                    required
+                    value={lcParish}
+                    onChange={(e) => setLcParish(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="lc-leader" className="block text-[11px] font-semibold text-[#53565A]">Coordinator / Host Couple</label>
+                  <Input
+                    id="lc-leader"
+                    required
+                    value={lcLeader}
+                    onChange={(e) => setLcLeader(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="lc-cadence" className="block text-[11px] font-semibold text-[#53565A]">Meeting Schedule / Next Reunion</label>
+                  <Input
+                    id="lc-cadence"
+                    required
+                    value={lcCadence}
+                    onChange={(e) => setLcCadence(e.target.value)}
+                    placeholder="e.g., Every 2nd Saturday • 7:00 PM"
+                  />
+                </div>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
-                <p className="text-slate-500">Current LCDJ Topic</p>
-                <p className="mt-1 font-heading text-sm font-semibold text-[#007a82]">
-                  {selectedLoveCircle.currentLcdjTopic}
+
+              <div className="space-y-1">
+                <label htmlFor="lc-topic" className="block text-[11px] font-semibold text-[#53565A]">Current LCDJ / Dialogue Topic</label>
+                <Input
+                  id="lc-topic"
+                  value={lcTopic}
+                  onChange={(e) => setLcTopic(e.target.value)}
+                  placeholder="e.g., Gifted to Give — Loving Beyond Our Comfort Zone"
+                />
+              </div>
+
+              {/* Member Roster Management */}
+              <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-2.5">
+                <p className="font-heading text-xs font-semibold text-[#53565A]">
+                  Couples &amp; Priests Assigned to This Love Circle
                 </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {communityProfiles
+                    .filter((p) => p.loveCircleId === selectedLoveCircle.id)
+                    .map((m) => (
+                      <span
+                        key={m.id}
+                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#53565A]"
+                      >
+                        {m.displayName}
+                        <button
+                          type="button"
+                          onClick={() => updateCommunityProfile(m.id, { loveCircleId: undefined })}
+                          title={`Remove ${m.displayName} from this Love Circle`}
+                          className="ml-0.5 cursor-pointer text-slate-400 hover:text-[#CB333B]"
+                        >
+                          <UserMinus className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Select
+                    value={memberToAddId}
+                    onChange={(e) => setMemberToAddId(e.target.value)}
+                    className="flex-1 min-h-[36px] text-xs"
+                  >
+                    <option value="">Add a couple or priest to this Love Circle...</option>
+                    {communityProfiles
+                      .filter(
+                        (p) =>
+                          p.loveCircleId !== selectedLoveCircle.id &&
+                          p.approvalStatus !== 'rejected'
+                      )
+                      .slice(0, 60)
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.displayName} ({p.homeParish || 'Diocese of Parañaque'})
+                        </option>
+                      ))}
+                  </Select>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!memberToAddId}
+                    onClick={() => {
+                      if (!memberToAddId) return;
+                      updateCommunityProfile(memberToAddId, {
+                        loveCircleId: selectedLoveCircle.id,
+                      });
+                      setMemberToAddId('');
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Member
+                  </Button>
+                </div>
               </div>
-            </div>
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Couples &amp; Priests in this Love Circle
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {communityProfiles
-                  .filter((p) => p.loveCircleId === selectedLoveCircle.id)
-                  .map((m) => (
-                    <EntityTagButton
-                      key={m.id}
-                      variant="slate"
-                      size="sm"
-                      showChevron
-                      target={{ kind: 'profile', profileId: m.id }}
-                    >
-                      {m.displayName}
-                    </EntityTagButton>
-                  ))}
-                {communityProfiles.filter((p) => p.loveCircleId === selectedLoveCircle.id)
-                  .length === 0 && (
-                  <p className="text-xs text-slate-500">
-                    {selectedLoveCircle.memberCount} members actively sharing in {selectedLoveCircle.parishCluster}.
+
+              <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-3">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditingCircle(false)}
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Cancel
+                </Button>
+                <Button type="submit" size="sm" variant="teal">
+                  <Check className="h-3.5 w-3.5" />
+                  Save Changes
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+                <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-1">
+                  <p className="text-slate-500">Group Coordinator / Host Couple</p>
+                  <EntityTagButton
+                    variant="red"
+                    size="sm"
+                    showChevron
+                    target={{ kind: 'profile', displayName: selectedLoveCircle.leaderCouple }}
+                  >
+                    {selectedLoveCircle.leaderCouple}
+                  </EntityTagButton>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+                  <p className="text-slate-500">Current LCDJ Topic</p>
+                  <p className="mt-1 font-heading text-sm font-semibold text-[#007a82]">
+                    {selectedLoveCircle.currentLcdjTopic}
                   </p>
-                )}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Couples &amp; Priests in this Love Circle
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {communityProfiles
+                    .filter((p) => p.loveCircleId === selectedLoveCircle.id)
+                    .map((m) => (
+                      <EntityTagButton
+                        key={m.id}
+                        variant="slate"
+                        size="sm"
+                        showChevron
+                        target={{ kind: 'profile', profileId: m.id }}
+                      >
+                        {m.displayName}
+                      </EntityTagButton>
+                    ))}
+                  {communityProfiles.filter((p) => p.loveCircleId === selectedLoveCircle.id)
+                    .length === 0 && (
+                    <p className="text-xs text-slate-500">
+                      {selectedLoveCircle.memberCount} members actively sharing in {selectedLoveCircle.parishCluster}.
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          ))}
       </UniversalCardModal>
 
       {/* COMMUNITY DOMAIN POP-UP DOSSIER */}

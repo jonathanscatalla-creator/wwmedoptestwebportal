@@ -28,6 +28,13 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import {
+  CLICKABLE_CARD_CLASS,
+  CardViewDetailsCue,
+  UniversalCardModal,
+  useUrlModalState,
+} from '@/components/ui/UniversalCardModal';
+import { useEntityPermissions } from '@/hooks/useEntityPermissions';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { AssignBoardModal } from '@/components/zet/AssignBoardModal';
@@ -43,6 +50,8 @@ import type { BoardInvitation, ZoneBoardRole } from '@/types/communio';
 
 export function ZoneBoardDashboardView() {
   const { isZET } = usePermissions();
+  const boardPerms = useEntityPermissions('board_portfolio');
+  const [activePortfolioRole, setActivePortfolioRole] = useUrlModalState('board_portfolio');
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
   const boardInvitations = useCommunioStore((s) => s.boardInvitations);
@@ -64,6 +73,9 @@ export function ZoneBoardDashboardView() {
     acceptUrl?: string;
   } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const selectedPortfolio =
+    ZONE_BOARD_PORTFOLIOS.find((pf) => pf.role === activePortfolioRole) ?? null;
 
   const findPortfolioHolder = (role: ZoneBoardRole) => {
     const direct = communityProfiles.find((p) => p.activeBoardRole === role);
@@ -328,7 +340,16 @@ export function ZoneBoardDashboardView() {
             <Card
               key={portfolio.role}
               accentStrip={portfolio.accentStrip}
-              className={`flex flex-col justify-between p-5 ${
+              role="button"
+              tabIndex={0}
+              onClick={() => setActivePortfolioRole(portfolio.role)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActivePortfolioRole(portfolio.role);
+                }
+              }}
+              className={`group flex flex-col justify-between p-5 ${CLICKABLE_CARD_CLASS} ${
                 !isOccupied && !isPending
                   ? 'border-dashed border-2 border-slate-300 bg-[#FAFAF8]/70 shadow-none'
                   : ''
@@ -341,45 +362,50 @@ export function ZoneBoardDashboardView() {
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#53565A]/65">
                       {portfolio.pillarGroup}
                     </p>
-                    <h2 className="mt-0.5 font-heading text-base font-semibold text-[#53565A] flex items-center gap-1.5">
+                    <h2 className="mt-0.5 font-heading text-base font-semibold text-[#53565A] flex items-center gap-1.5 group-hover:text-[#CB333B] transition-colors">
                       <span>{portfolio.icon}</span>
                       <span>{portfolio.label}</span>
                     </h2>
                   </div>
-                  <EntityTagButton
-                    variant={isOccupied ? 'emerald' : isPending ? 'amber' : 'slate'}
-                    target={{
-                      kind: 'info',
-                      category: 'zone board role',
-                      title: `${portfolio.icon} ${portfolio.label}`,
-                      subtitle: portfolio.pillarGroup,
-                      summary: portfolio.description,
-                      facts: [
-                        {
-                          label: 'Seat Status',
-                          value: isOccupied
-                            ? `Active: ${formatProfileDirectoryName(holder!)}`
-                            : isPending && pendingInvite
-                            ? `Pending: ${pendingInvite.coupleDisplayName}`
-                            : 'Vacant — Open for ZET nomination',
-                          target: holder
-                            ? { kind: 'profile', profileId: holder.id }
-                            : undefined,
-                        },
-                      ],
-                    }}
-                  >
-                    {isOccupied ? 'Active' : isPending ? '⏳ Pending' : 'Vacant'}
-                  </EntityTagButton>
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <EntityTagButton
+                      variant={isOccupied ? 'emerald' : isPending ? 'amber' : 'slate'}
+                      target={{
+                        kind: 'info',
+                        category: 'zone board role',
+                        title: `${portfolio.icon} ${portfolio.label}`,
+                        subtitle: portfolio.pillarGroup,
+                        summary: portfolio.description,
+                        facts: [
+                          {
+                            label: 'Seat Status',
+                            value: isOccupied
+                              ? `Active: ${formatProfileDirectoryName(holder!)}`
+                              : isPending && pendingInvite
+                              ? `Pending: ${pendingInvite.coupleDisplayName}`
+                              : 'Vacant — Open for ZET nomination',
+                            target: holder
+                              ? { kind: 'profile', profileId: holder.id }
+                              : undefined,
+                          },
+                        ],
+                      }}
+                    >
+                      {isOccupied ? 'Active' : isPending ? '⏳ Pending' : 'Vacant'}
+                    </EntityTagButton>
+                  </div>
                 </div>
 
                 <p className="text-xs text-[#53565A]/75 leading-relaxed line-clamp-2">
                   {portfolio.description}
                 </p>
 
-                {/* Minimalist State 1: Occupied (Click name/tags for contact & profile details) */}
+                {/* Minimalist State 1: Occupied */}
                 {holder && (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <div
+                    className="flex flex-wrap items-center gap-1.5 pt-0.5"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <EntityTagButton
                       variant="emerald"
                       size="sm"
@@ -399,7 +425,10 @@ export function ZoneBoardDashboardView() {
 
                 {/* Minimalist State 2: Pending Invitation */}
                 {isPending && pendingInvite && (
-                  <div className="space-y-2 pt-0.5 text-xs">
+                  <div
+                    className="space-y-2 pt-0.5 text-xs"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <div className="flex flex-wrap items-center gap-1.5">
                       <EntityTagButton
                         variant="amber"
@@ -458,7 +487,10 @@ export function ZoneBoardDashboardView() {
               </div>
 
               {/* Card Action Footer */}
-              <div className="mt-4 border-t border-gray-100 pt-3 flex flex-wrap items-center justify-between gap-2">
+              <div
+                className="mt-4 border-t border-gray-100 pt-3 flex flex-wrap items-center justify-between gap-2"
+                onClick={(e) => e.stopPropagation()}
+              >
                 {holder ? (
                   isZET ? (
                     <div className="flex flex-wrap items-center gap-2 w-full">
@@ -490,9 +522,12 @@ export function ZoneBoardDashboardView() {
                       </Button>
                     </div>
                   ) : (
-                    <span className="text-[11px] text-[#53565A]/60">
-                      Managed by Zone Ecclesial Team
-                    </span>
+                    <div className="flex items-center justify-between w-full">
+                      <span className="text-[11px] text-[#53565A]/60">
+                        Managed by Zone Ecclesial Team
+                      </span>
+                      <CardViewDetailsCue label="View portfolio" />
+                    </div>
                   )
                 ) : isPending && pendingInvite ? (
                   isZET ? (
@@ -517,11 +552,14 @@ export function ZoneBoardDashboardView() {
                       </Button>
                     </div>
                   ) : (
-                    <span className="text-[11px] text-[#7A5800]">
-                      {isPriestSeat
-                        ? 'Awaiting priest acceptance'
-                        : 'Awaiting couple acceptance'}
-                    </span>
+                    <div className="flex items-center justify-between w-full">
+                      <span className="text-[11px] text-[#7A5800]">
+                        {isPriestSeat
+                          ? 'Awaiting priest acceptance'
+                          : 'Awaiting couple acceptance'}
+                      </span>
+                      <CardViewDetailsCue label="View details" />
+                    </div>
                   )
                 ) : isZET ? (
                   <Button
@@ -536,9 +574,12 @@ export function ZoneBoardDashboardView() {
                       : 'Nominate Couple to Board'}
                   </Button>
                 ) : (
-                  <span className="text-[11px] text-[#53565A]/60">
-                    Vacant — ZET nomination required
-                  </span>
+                  <div className="flex items-center justify-between w-full">
+                    <span className="text-[11px] text-[#53565A]/60">
+                      Vacant — ZET nomination required
+                    </span>
+                    <CardViewDetailsCue label="View portfolio" />
+                  </div>
                 )}
               </div>
             </Card>
@@ -608,6 +649,192 @@ export function ZoneBoardDashboardView() {
 
       {/* Tailorable Multi-Channel Notification Preferences for All ZET Board Members */}
       <BoardNotificationSettingsCard />
+
+      {/* Universal Pop-Up for Zone Board Portfolio Details */}
+      {(() => {
+        const holder = selectedPortfolio ? findPortfolioHolder(selectedPortfolio.role) : undefined;
+        const pendingInvite = selectedPortfolio
+          ? boardInvitations.find(
+              (inv) => inv.role === selectedPortfolio.role && inv.status === 'pending'
+            )
+          : undefined;
+        const isPriestSeat = selectedPortfolio?.role === 'zet_priest';
+
+        return (
+          <UniversalCardModal
+            open={Boolean(selectedPortfolio)}
+            onOpenChange={(open) => !open && setActivePortfolioRole(null)}
+            modalType="board_portfolio"
+            entityId={selectedPortfolio?.role}
+            entityCategory={`Zone Board • ${selectedPortfolio?.pillarGroup ?? 'Diocese of Parañaque'}`}
+            title={selectedPortfolio ? `${selectedPortfolio.icon} ${selectedPortfolio.label}` : 'board portfolio'}
+            subtitle={selectedPortfolio?.description}
+            canEdit={boardPerms.canEdit}
+            onStartEdit={
+              selectedPortfolio
+                ? () => {
+                    const targetRole = selectedPortfolio.role;
+                    setActivePortfolioRole(null);
+                    setAssignRole(targetRole);
+                  }
+                : undefined
+            }
+            editLabel={holder ? 'Modify / Reassign' : isPriestSeat ? 'Invite Priest' : 'Nominate Couple'}
+            headerBadges={
+              selectedPortfolio && (
+                <>
+                  <EntityTagButton
+                    variant={holder ? 'emerald' : pendingInvite ? 'amber' : 'slate'}
+                    target={{
+                      kind: 'info',
+                      category: 'seat status',
+                      title: holder ? 'Active Portfolio' : pendingInvite ? 'Pending Acceptance' : 'Vacant Seat',
+                      summary: boardPerms.roleSummary,
+                    }}
+                  >
+                    {holder ? 'Active Seat' : pendingInvite ? 'Pending Discernment' : 'Vacant Seat'}
+                  </EntityTagButton>
+                  <EntityTagButton
+                    variant="slate"
+                    target={{
+                      kind: 'info',
+                      category: 'stewardship access',
+                      title: boardPerms.roleSummary,
+                      summary: boardPerms.canEdit
+                        ? 'ZET can nominate, invite, reassign, or relieve servant leaders for this portfolio.'
+                        : 'Read-only directory view. Board nominations are stewarded by the Zone Ecclesial Team.',
+                    }}
+                  >
+                    {boardPerms.roleSummary}
+                  </EntityTagButton>
+                </>
+              )
+            }
+          >
+            {selectedPortfolio && (
+              <div className="space-y-4 text-xs">
+                {holder ? (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-2.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+                      Current Servant Leader
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <EntityTagButton
+                        variant="emerald"
+                        size="sm"
+                        showChevron
+                        target={{ kind: 'profile', profileId: holder.id }}
+                      >
+                        {formatProfileDirectoryName(holder)}
+                      </EntityTagButton>
+                      <span className="text-[#53565A]/80">
+                        {holder.homeParish || 'Diocese of Parañaque'}
+                      </span>
+                    </div>
+                    {boardPerms.canEdit && (
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-emerald-200/70">
+                        <Button
+                          size="sm"
+                          variant="teal"
+                          onClick={() => {
+                            const roleToAssign = selectedPortfolio.role;
+                            setActivePortfolioRole(null);
+                            setAssignRole(roleToAssign);
+                          }}
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" />
+                          Reassign Servant Leader
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `Relieve ${formatProfileDirectoryName(holder)} from ${selectedPortfolio.label}?`
+                              )
+                            ) {
+                              relieveBoardMember(holder.id, undefined, selectedPortfolio.role);
+                            }
+                          }}
+                          className="border-red-200 text-[#CB333B] hover:bg-red-50"
+                        >
+                          <UserMinus className="h-3.5 w-3.5" />
+                          Relieve Seat
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ) : pendingInvite ? (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-900">
+                      Pending Discernment Invitation
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <EntityTagButton
+                        variant="amber"
+                        size="sm"
+                        showChevron
+                        target={{
+                          kind: 'profile',
+                          profileId: pendingInvite.profileId,
+                          displayName: pendingInvite.coupleDisplayName,
+                        }}
+                      >
+                        {pendingInvite.coupleDisplayName}
+                      </EntityTagButton>
+                      <span className="text-[11px] text-[#53565A]/80">
+                        Sent {new Date(pendingInvite.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    {boardPerms.canEdit && (
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-amber-200/70">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleResendEmail(pendingInvite)}
+                        >
+                          <Mail className="h-3.5 w-3.5 text-[#00A3AD]" />
+                          Resend Email
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => rescindBoardInvitation(pendingInvite.id)}
+                          className="border-red-200 text-[#CB333B] hover:bg-red-50"
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                          Rescind Invite
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-[#FAFAF8] p-4 space-y-3">
+                    <p className="text-xs text-[#53565A]/80">
+                      This Zone Board portfolio is currently open for prayerful discernment and nomination by the Zone Ecclesial Team.
+                    </p>
+                    {boardPerms.canEdit && (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => {
+                          const roleToAssign = selectedPortfolio.role;
+                          setActivePortfolioRole(null);
+                          setAssignRole(roleToAssign);
+                        }}
+                      >
+                        <Plus className="h-3.5 w-3.5 text-[#F0B323]" />
+                        {isPriestSeat ? 'Invite Priest to ZET Board' : 'Nominate Couple to Board'}
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </UniversalCardModal>
+        );
+      })()}
 
       {/* Board Assignment & Advisory Qualification Modal */}
       <AssignBoardModal

@@ -1,16 +1,20 @@
 'use client';
 
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
   BookOpen,
   Building2,
+  Check,
   CheckCircle2,
   Coins,
   Eye,
   FolderSync,
   Lock,
+  Pencil,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import {
   Button,
@@ -19,11 +23,16 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Input,
+  Select,
   StatCard,
+  Textarea,
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
+  CLICKABLE_CARD_CLASS,
+  CardViewDetailsCue,
   UniversalCardModal,
   useUrlModalState,
 } from '@/components/ui/UniversalCardModal';
@@ -32,6 +41,7 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { HistoricalMandatesCsvImportCard } from '@/components/leadership/HistoricalMandatesCsvImportCard';
 import { GovernanceSatellitesAndReportCard } from '@/components/structure/GovernanceSatellitesAndReportCard';
+import type { BoardMeeting, WeekendLedgerEntry } from '@/types/communio';
 
 export default function PillarStructurePage() {
   const { canEditPillar, canAccessConfidentialVault } = usePermissions();
@@ -42,11 +52,71 @@ export default function PillarStructurePage() {
   const [activeStructureModal, setActiveStructureModal] = useUrlModalState('structure');
 
   const boardMeetings = useCommunioStore((s) => s.boardMeetings);
+  const updateBoardMeeting = useCommunioStore((s) => s.updateBoardMeeting);
   const actionItems = useCommunioStore((s) => s.actionItems);
   const ledgerEntries = useCommunioStore((s) => s.ledgerEntries);
+  const updateLedgerEntry = useCommunioStore((s) => s.updateLedgerEntry);
   const weekendFinancialReports = useCommunioStore((s) => s.weekendFinancialReports);
   const libraryDocuments = useCommunioStore((s) => s.libraryDocuments);
   const safeguardingAudits = useCommunioStore((s) => s.safeguardingAudits);
+
+  // Inline editing state for Board Meetings (Secretariat / ZET)
+  const [editingMeetingId, setEditingMeetingId] = useState<string | null>(null);
+  const [meetTitle, setMeetTitle] = useState('');
+  const [meetDate, setMeetDate] = useState('');
+  const [meetVenue, setMeetVenue] = useState('');
+  const [meetAgenda, setMeetAgenda] = useState('');
+
+  // Inline editing state for Financial Ledger Entries (Finance / ZET)
+  const [editingLedgerId, setEditingLedgerId] = useState<string | null>(null);
+  const [ledDesc, setLedDesc] = useState('');
+  const [ledAmount, setLedAmount] = useState('');
+  const [ledType, setLedType] = useState<'income' | 'expense'>('income');
+  const [ledCategory, setLedCategory] = useState<WeekendLedgerEntry['category']>('love_offering');
+  const [ledDate, setLedDate] = useState('');
+
+  const startEditMeeting = (m: BoardMeeting) => {
+    setEditingMeetingId(m.id);
+    setMeetTitle(m.title);
+    setMeetDate(m.meetingDate);
+    setMeetVenue(m.venue);
+    setMeetAgenda(m.agenda);
+  };
+
+  const handleSaveMeeting = (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingMeetingId) return;
+    updateBoardMeeting(editingMeetingId, {
+      title: meetTitle.trim(),
+      meetingDate: meetDate,
+      venue: meetVenue.trim(),
+      agenda: meetAgenda.trim(),
+    });
+    setEditingMeetingId(null);
+  };
+
+  const startEditLedger = (entry: WeekendLedgerEntry) => {
+    setEditingLedgerId(entry.id);
+    setLedDesc(entry.description);
+    setLedAmount(String(entry.amount));
+    setLedType(entry.entryType);
+    setLedCategory(entry.category);
+    setLedDate(entry.recordedAt);
+  };
+
+  const handleSaveLedger = (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingLedgerId) return;
+    const parsed = Number(ledAmount);
+    updateLedgerEntry(editingLedgerId, {
+      description: ledDesc.trim(),
+      amount: Number.isFinite(parsed) && parsed >= 0 ? parsed : 0,
+      entryType: ledType,
+      category: ledCategory,
+      recordedAt: ledDate,
+    });
+    setEditingLedgerId(null);
+  };
 
   const openActions = actionItems.filter((a) => !a.completed).length;
   const pendingFinanceAudits = weekendFinancialReports.filter(
@@ -180,7 +250,7 @@ export default function PillarStructurePage() {
         />
       </div>
 
-      {/* 4 Consolidated Structure Domains — All Clickable Pop-Up Dossiers */}
+      {/* 4 Consolidated Structure Domains — All Clickable Pop-Up Views */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Card
           accentStrip="yellow"
@@ -193,7 +263,7 @@ export default function PillarStructurePage() {
               setActiveStructureModal('governance');
             }
           }}
-          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+          className={`group ${CLICKABLE_CARD_CLASS}`}
         >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -205,9 +275,12 @@ export default function PillarStructurePage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-[#53565A]/80">
-              {boardMeetings.length} meetings archived • {openActions} open action items.
-            </span>
+            <div className="space-y-1">
+              <span className="block text-xs text-[#53565A]/80">
+                {boardMeetings.length} meetings archived • {openActions} open action items.
+              </span>
+              <CardViewDetailsCue label="Open minutes & actions" />
+            </div>
             <Link href="/scheduler" onClick={(e) => e.stopPropagation()} className="shrink-0">
               <Button size="sm" variant="primary">
                 Master Calendar <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
@@ -227,7 +300,7 @@ export default function PillarStructurePage() {
               setActiveStructureModal('finance');
             }
           }}
-          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+          className={`group ${CLICKABLE_CARD_CLASS}`}
         >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -238,31 +311,34 @@ export default function PillarStructurePage() {
               )}
             </CardTitle>
             <CardDescription>
-              Annual operating budget, Weekend P&amp;L closeouts, voluntary love offerings, and diocesan stewardship.
+              Annual operating budget, Weekend financial reports, voluntary love offerings, and diocesan stewardship.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-[#53565A]/80">
-              {financePerms.canViewSensitive ? (
-                <>
-                  <strong>{weekendFinancialReports.length}</strong> Weekend reports collated
-                  {pendingFinanceAudits > 0 ? ` • ${pendingFinanceAudits} pending audit` : ''} • Net
-                  ledger: <strong>₱{netBalance.toLocaleString('en-PH')}</strong>
-                </>
-              ) : (
-                <>
-                  Current recorded net balance: <strong>{MASKED_VALUE}</strong> (Restricted to
-                  Finance &amp; ZET).
-                </>
-              )}
-            </span>
+            <div className="space-y-1">
+              <span className="block text-xs text-[#53565A]/80">
+                {financePerms.canViewSensitive ? (
+                  <>
+                    <strong>{weekendFinancialReports.length}</strong> Weekend reports recorded
+                    {pendingFinanceAudits > 0 ? ` • ${pendingFinanceAudits} awaiting review` : ''} • Net
+                    ledger: <strong>₱{netBalance.toLocaleString('en-PH')}</strong>
+                  </>
+                ) : (
+                  <>
+                    Current recorded net balance: <strong>{MASKED_VALUE}</strong> (Restricted to
+                    Finance &amp; ZET).
+                  </>
+                )}
+              </span>
+              <CardViewDetailsCue label="Open stewardship ledger" />
+            </div>
             <Link
               href="/structure/finance/weekends"
               onClick={(e) => e.stopPropagation()}
               className="shrink-0"
             >
               <Button size="sm" variant="teal">
-                Weekend Collation <ArrowRight className="h-3.5 w-3.5" />
+                Weekend Finance <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
           </CardContent>
@@ -279,7 +355,7 @@ export default function PillarStructurePage() {
               setActiveStructureModal('secretariat');
             }
           }}
-          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+          className={`group ${CLICKABLE_CARD_CLASS}`}
         >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -291,9 +367,12 @@ export default function PillarStructurePage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-[#53565A]/80">
-              {libraryDocuments.length} official documents &amp; outlines indexed.
-            </span>
+            <div className="space-y-1">
+              <span className="block text-xs text-[#53565A]/80">
+                {libraryDocuments.length} official documents &amp; outlines indexed.
+              </span>
+              <CardViewDetailsCue label="Browse archive index" />
+            </div>
             <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
               <Link href="/roster">
                 <Button size="sm" variant="outline">
@@ -320,7 +399,7 @@ export default function PillarStructurePage() {
               setActiveStructureModal('safeguarding');
             }
           }}
-          className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+          className={`group ${CLICKABLE_CARD_CLASS}`}
         >
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -335,9 +414,12 @@ export default function PillarStructurePage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-[#53565A]/80">
-              {passedAudits} of {safeguardingAudits.length} venue checklists verified.
-            </span>
+            <div className="space-y-1">
+              <span className="block text-xs text-[#53565A]/80">
+                {passedAudits} of {safeguardingAudits.length} venue checklists verified.
+              </span>
+              <CardViewDetailsCue label="Review venue care" />
+            </div>
             <Link href="/audit-log" onClick={(e) => e.stopPropagation()} className="shrink-0">
               <Button size="sm" variant="primary">
                 Open Change History <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
@@ -353,10 +435,15 @@ export default function PillarStructurePage() {
       {/* Retroactive NET, ZET & Pillar Leadership CSV Bulk Import */}
       <HistoricalMandatesCsvImportCard canManage={canManage} />
 
-      {/* UNIVERSAL POP-UP DOSSIERS */}
+      {/* UNIVERSAL POP-UP MODALS */}
       <UniversalCardModal
         open={activeStructureModal === 'governance'}
-        onOpenChange={(open) => !open && setActiveStructureModal(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingMeetingId(null);
+            setActiveStructureModal(null);
+          }
+        }}
         modalType="structure"
         entityId="governance"
         entityCategory="Pillar 4 • Secretariat & Stewardship"
@@ -386,31 +473,106 @@ export default function PillarStructurePage() {
                 No Board meetings archived yet.
               </p>
             ) : (
-              boardMeetings.map((m) => (
-                <div
-                  key={m.id}
-                  className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-1"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-heading text-sm font-semibold text-[#53565A]">{m.title}</p>
-                    <EntityTagButton
-                      variant="yellow"
-                      target={{
-                        kind: 'info',
-                        category: 'board meeting minutes',
-                        title: m.title,
-                        subtitle: `${m.meetingDate} • ${m.venue}`,
-                        summary: m.agenda,
-                      }}
-                    >
-                      {m.meetingDate}
-                    </EntityTagButton>
+              boardMeetings.map((m) =>
+                editingMeetingId === m.id && docPerms.canEdit ? (
+                  <form
+                    key={m.id}
+                    onSubmit={handleSaveMeeting}
+                    className="rounded-xl border border-[#00A3AD]/50 bg-white p-3.5 space-y-2.5 text-xs shadow-xs"
+                  >
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <label htmlFor="meet-title" className="block text-[11px] font-semibold text-[#53565A]">Meeting Title</label>
+                        <Input
+                          id="meet-title"
+                          required
+                          value={meetTitle}
+                          onChange={(e) => setMeetTitle(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label htmlFor="meet-date" className="block text-[11px] font-semibold text-[#53565A]">Meeting Date</label>
+                        <Input
+                          id="meet-date"
+                          type="date"
+                          required
+                          value={meetDate}
+                          onChange={(e) => setMeetDate(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="meet-venue" className="block text-[11px] font-semibold text-[#53565A]">Venue / Parish</label>
+                      <Input
+                        id="meet-venue"
+                        required
+                        value={meetVenue}
+                        onChange={(e) => setMeetVenue(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="meet-agenda" className="block text-[11px] font-semibold text-[#53565A]">Agenda &amp; Approved Minutes Summary</label>
+                      <Textarea
+                        id="meet-agenda"
+                        rows={2}
+                        value={meetAgenda}
+                        onChange={(e) => setMeetAgenda(e.target.value)}
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setEditingMeetingId(null)}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Cancel
+                      </Button>
+                      <Button type="submit" size="sm" variant="teal">
+                        <Check className="h-3.5 w-3.5" />
+                        Save Minutes
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <div
+                    key={m.id}
+                    className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-1"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-heading text-sm font-semibold text-[#53565A]">{m.title}</p>
+                      <div className="flex items-center gap-1.5">
+                        <EntityTagButton
+                          variant="yellow"
+                          target={{
+                            kind: 'info',
+                            category: 'board meeting minutes',
+                            title: m.title,
+                            subtitle: `${m.meetingDate} • ${m.venue}`,
+                            summary: m.agenda,
+                          }}
+                        >
+                          {m.meetingDate}
+                        </EntityTagButton>
+                        {docPerms.canEdit && (
+                          <button
+                            type="button"
+                            onClick={() => startEditMeeting(m)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82]"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            Edit
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-xs text-[#53565A]/80">
+                      {m.venue} • {m.agenda}
+                    </p>
                   </div>
-                  <p className="text-xs text-[#53565A]/80">
-                    {m.venue} • {m.agenda}
-                  </p>
-                </div>
-              ))
+                )
+              )
             )}
           </div>
 
@@ -453,7 +615,12 @@ export default function PillarStructurePage() {
 
       <UniversalCardModal
         open={activeStructureModal === 'finance'}
-        onOpenChange={(open) => !open && setActiveStructureModal(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingLedgerId(null);
+            setActiveStructureModal(null);
+          }
+        }}
         modalType="structure"
         entityId="finance"
         entityCategory="Pillar 4 • Finance Stewardship"
@@ -488,32 +655,128 @@ export default function PillarStructurePage() {
           )}
 
           <div className="space-y-2">
-            {ledgerEntries.map((entry) => (
-              <div
-                key={entry.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-3 text-xs"
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <p className="font-semibold text-[#53565A]">{entry.description}</p>
-                  <p className="text-[11px] text-slate-500">
-                    {entry.recordedAt} • {entry.category.replace(/_/g, ' ')}
-                  </p>
-                </div>
-                <span
-                  className={`font-mono text-sm font-bold tabular-nums ${
-                    !financePerms.canViewSensitive
-                      ? 'text-slate-400'
-                      : entry.entryType === 'income'
-                        ? 'text-emerald-700'
-                        : 'text-[#CB333B]'
-                  }`}
+            {ledgerEntries.map((entry) =>
+              editingLedgerId === entry.id && financePerms.canEdit ? (
+                <form
+                  key={entry.id}
+                  onSubmit={handleSaveLedger}
+                  className="rounded-xl border border-[#00A3AD]/50 bg-white p-3.5 space-y-2.5 text-xs shadow-xs"
                 >
-                  {financePerms.canViewSensitive
-                    ? `${entry.entryType === 'income' ? '+' : '-'}₱${entry.amount.toLocaleString('en-PH')}`
-                    : MASKED_VALUE}
-                </span>
-              </div>
-            ))}
+                  <div className="space-y-1">
+                    <label htmlFor="led-desc" className="block text-[11px] font-semibold text-[#53565A]">Voucher Description</label>
+                    <Input
+                      id="led-desc"
+                      required
+                      value={ledDesc}
+                      onChange={(e) => setLedDesc(e.target.value)}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                    <div className="space-y-1">
+                      <label htmlFor="led-type" className="block text-[11px] font-semibold text-[#53565A]">Type</label>
+                      <Select
+                        id="led-type"
+                        value={ledType}
+                        onChange={(e) => setLedType(e.target.value as 'income' | 'expense')}
+                      >
+                        <option value="income">Income (+)</option>
+                        <option value="expense">Expense (-)</option>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="led-amt" className="block text-[11px] font-semibold text-[#53565A]">Amount (₱)</label>
+                      <Input
+                        id="led-amt"
+                        type="number"
+                        min={0}
+                        required
+                        value={ledAmount}
+                        onChange={(e) => setLedAmount(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="led-cat" className="block text-[11px] font-semibold text-[#53565A]">Category</label>
+                      <Select
+                        id="led-cat"
+                        value={ledCategory}
+                        onChange={(e) =>
+                          setLedCategory(e.target.value as WeekendLedgerEntry['category'])
+                        }
+                      >
+                        <option value="registration_fee">Registration Fee</option>
+                        <option value="love_offering">Love Offering</option>
+                        <option value="venue">Venue</option>
+                        <option value="materials">Materials</option>
+                        <option value="stipend">Stipend</option>
+                        <option value="fundraising">Fundraising</option>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="led-date" className="block text-[11px] font-semibold text-[#53565A]">Date</label>
+                      <Input
+                        id="led-date"
+                        type="date"
+                        required
+                        value={ledDate}
+                        onChange={(e) => setLedDate(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setEditingLedgerId(null)}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Cancel
+                    </Button>
+                    <Button type="submit" size="sm" variant="teal">
+                      <Check className="h-3.5 w-3.5" />
+                      Save Entry
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <div
+                  key={entry.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-3 text-xs"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-semibold text-[#53565A]">{entry.description}</p>
+                    <p className="text-[11px] text-slate-500">
+                      {entry.recordedAt} • {entry.category.replace(/_/g, ' ')}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`font-mono text-sm font-bold tabular-nums ${
+                        !financePerms.canViewSensitive
+                          ? 'text-slate-400'
+                          : entry.entryType === 'income'
+                            ? 'text-emerald-700'
+                            : 'text-[#CB333B]'
+                      }`}
+                    >
+                      {financePerms.canViewSensitive
+                        ? `${entry.entryType === 'income' ? '+' : '-'}₱${entry.amount.toLocaleString('en-PH')}`
+                        : MASKED_VALUE}
+                    </span>
+                    {financePerms.canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => startEditLedger(entry)}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82]"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        Edit
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            )}
           </div>
         </div>
       </UniversalCardModal>
