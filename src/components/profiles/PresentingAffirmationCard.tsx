@@ -3,13 +3,17 @@
 import { useMemo, useState } from 'react';
 import {
   Award,
+  Calendar,
   ChevronLeft,
   ChevronRight,
   Heart,
   Sparkles,
   Users,
+  X,
 } from 'lucide-react';
 import { Badge, Card, CardContent } from '@/components/ui/primitives';
+import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useCommunioStore } from '@/store/useCommunioStore';
 
 const SET_LABEL: Record<'set_1' | 'set_2' | 'set_3', string> = {
@@ -19,6 +23,9 @@ const SET_LABEL: Record<'set_1' | 'set_2' | 'set_3', string> = {
 };
 
 export function PresentingAffirmationCard() {
+  const { isZET, role } = usePermissions();
+  const canEditWeekends =
+    isZET || role === 'pillar_1_weekend' || role === 'pillar_2_teams';
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const rookieWeekendRecords = useCommunioStore((s) => s.rookieWeekendRecords);
@@ -28,6 +35,8 @@ export function PresentingAffirmationCard() {
 
   const [carouselIdx, setCarouselIdx] = useState(0);
   const [expandedRecordId, setExpandedRecordId] = useState<string | null>(null);
+  const [popupOpen, setPopupOpen] = useState(false);
+  const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
 
   const myProfile =
     communityProfiles.find((p) => p.id === claimedProfileId) ?? communityProfiles[0];
@@ -135,9 +144,19 @@ export function PresentingAffirmationCard() {
     affirmations[carouselIdx % Math.max(1, affirmations.length)] ?? null;
 
   return (
+    <>
     <Card
       accentStrip="yellow"
-      className="overflow-hidden border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] via-white to-[#FFF7E0]/50"
+      role="button"
+      tabIndex={0}
+      onClick={() => setPopupOpen(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setPopupOpen(true);
+        }
+      }}
+      className="cursor-pointer overflow-hidden border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] via-white to-[#FFF7E0]/50 transition-shadow hover:shadow-md"
     >
       <CardContent className="p-4 sm:p-6 space-y-5">
         {/* Hero Header */}
@@ -170,9 +189,9 @@ export function PresentingAffirmationCard() {
             <p className="flex items-start gap-2 leading-relaxed">
               <Heart className="mt-0.5 h-4 w-4 shrink-0 text-[#CB333B]" />
               <span>
-                Dearest <strong>{displayName}</strong>, you have gifted your sacrament across{' '}
+                Dearest <strong>{displayName}</strong>, your love has blessed{' '}
                 <strong className="text-[#CB333B]">{witnessStats.weekendCount} Weekends</strong>,
-                companioning{' '}
+                inspiring{' '}
                 <strong className="text-[#007a82]">{witnessStats.companionedCouples} couples</strong>{' '}
                 and{' '}
                 <strong className="text-[#7A5800]">{witnessStats.companionedPriests} priests</strong>!
@@ -181,59 +200,35 @@ export function PresentingAffirmationCard() {
           </div>
         </div>
 
-        {/* Rookie Presentation Milestone Badges + Expandable Affirmation Drawer */}
-        <div className="space-y-2">
+        {/* Rookie Presentation Milestone Badges — Live Clickable Weekends */}
+        <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/70">
             Rookie &amp; Presentation Milestones
           </p>
           <div className="flex flex-wrap gap-2">
-            {myRecords.map((rec) => {
-              const isOpen = expandedRecordId === rec.id;
-              return (
-                <button
-                  key={rec.id}
-                  type="button"
-                  onClick={() => setExpandedRecordId(isOpen ? null : rec.id)}
-                  className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-all text-left ${
-                    isOpen
-                      ? 'border-[#CB333B] bg-[#CB333B] text-white shadow-xs'
-                      : 'border-[#F0B323]/60 bg-white text-[#53565A] hover:border-[#CB333B]/50'
-                  }`}
-                >
+            {myRecords.map((rec) => (
+              <button
+                key={rec.id}
+                type="button"
+                onClick={() => setDetailWeekendId(rec.weekendId)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#F0B323]/60 bg-white px-3 py-1.5 text-xs font-semibold text-[#53565A] transition-all text-left hover:border-[#CB333B]/60 hover:bg-[#CB333B]/5 hover:text-[#CB333B]"
+              >
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
+                <span>
                   {rec.presentationOrder === 1 ? '🎖️ Rookie Weekend:' : '🌟 Full Presenting Team:'}{' '}
                   {rec.weekendLabel} – {SET_LABEL[rec.talkSet]} ({rec.venueName})
-                </button>
-              );
-            })}
+                </span>
+              </button>
+            ))}
           </div>
-
-          {expandedRecordId && (() => {
-            const picked = myRecords.find((r) => r.id === expandedRecordId);
-            if (!picked) return null;
-            return (
-              <div className="rounded-xl border border-[#CB333B]/25 bg-white p-3.5 text-xs space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-[#53565A]">
-                    Evaluator: {picked.observingAdminCouple} • Workshopper: {picked.workshopperCouple}
-                  </span>
-                  <Badge variant="emerald">{picked.presentedAt}</Badge>
-                </div>
-                {picked.affirmationNotes && (
-                  <p className="italic text-[#53565A]/90">&ldquo;{picked.affirmationNotes}&rdquo;</p>
-                )}
-                {picked.evaluatorFeedback && (
-                  <p className="text-[11px] text-[#53565A]/75">
-                    <strong>Evaluator Notes:</strong> {picked.evaluatorFeedback}
-                  </p>
-                )}
-              </div>
-            );
-          })()}
         </div>
 
         {/* Affirmation Carousel */}
         {activeAffirmation && (
-          <div className="rounded-2xl border border-[#F0B323]/40 bg-white p-4 space-y-2">
+          <div
+            className="rounded-2xl border border-[#F0B323]/40 bg-white p-4 space-y-2"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#007a82]">
                 <Users className="h-3.5 w-3.5" />
@@ -247,7 +242,7 @@ export function PresentingAffirmationCard() {
                     onClick={() =>
                       setCarouselIdx((i) => (i - 1 + affirmations.length) % affirmations.length)
                     }
-                    className="rounded-full border border-gray-200 p-1 text-[#53565A] hover:bg-gray-100"
+                    className="cursor-pointer rounded-full border border-gray-200 p-1 text-[#53565A] hover:bg-gray-100"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </button>
@@ -258,7 +253,7 @@ export function PresentingAffirmationCard() {
                     type="button"
                     aria-label="Next affirmation"
                     onClick={() => setCarouselIdx((i) => (i + 1) % affirmations.length)}
-                    className="rounded-full border border-gray-200 p-1 text-[#53565A] hover:bg-gray-100"
+                    className="cursor-pointer rounded-full border border-gray-200 p-1 text-[#53565A] hover:bg-gray-100"
                   >
                     <ChevronRight className="h-3.5 w-3.5" />
                   </button>
@@ -275,5 +270,124 @@ export function PresentingAffirmationCard() {
         )}
       </CardContent>
     </Card>
+
+    {/* Full-Screen Sacramental Witness & Affirmations Pop-Up */}
+    {popupOpen && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Sacramental Witness & Affirmations"
+        onClick={() => setPopupOpen(false)}
+      >
+        <div
+          className="relative w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#F0B323]/60 bg-white shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[#F0B323]/35 bg-gradient-to-r from-[#FFFDF7] to-[#FFF7E0]/60 px-5 py-4">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#CB333B]">
+                Sacramental Witness &amp; Words of Affirmation
+              </p>
+              <h3 className="font-heading text-lg font-semibold text-[#53565A] sm:text-xl">
+                {displayName}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPopupOpen(false)}
+              aria-label="Close"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-200/70 hover:text-[#CB333B]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="space-y-5 p-5">
+            <div className="rounded-2xl border border-[#F0B323]/50 bg-[#FFFDF7] p-4 text-sm text-[#53565A] leading-relaxed">
+              Dearest <strong>{displayName}</strong>, thank you for sharing the joy of your sacrament across{' '}
+              <strong className="text-[#CB333B]">{witnessStats.weekendCount} Weekends</strong>, companioning{' '}
+              <strong className="text-[#007a82]">{witnessStats.companionedCouples} couples</strong> and{' '}
+              <strong className="text-[#7A5800]">{witnessStats.companionedPriests} priests</strong>!
+            </div>
+
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]/75">
+                Weekends Presented (Tap any Weekend for full details)
+              </p>
+              <div className="space-y-2">
+                {myRecords.map((rec) => (
+                  <div
+                    key={rec.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setDetailWeekendId(rec.weekendId)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setDetailWeekendId(rec.weekendId);
+                      }
+                    }}
+                    className="cursor-pointer rounded-xl border border-[#F0B323]/45 bg-[#FAFAF8] p-3.5 space-y-1.5 transition-colors hover:border-[#CB333B]/50 hover:bg-white"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-heading text-sm font-semibold text-[#53565A]">
+                        <Calendar className="h-4 w-4 text-[#00A3AD]" />
+                        {rec.presentationOrder === 1 ? '🎖️ Rookie Weekend:' : '🌟 Full Presenting Team:'}{' '}
+                        {rec.weekendLabel} – {SET_LABEL[rec.talkSet]}
+                      </span>
+                      <Badge variant="emerald">{rec.presentedAt}</Badge>
+                    </div>
+                    <p className="text-xs text-[#53565A]/80">
+                      Venue: {rec.venueName} • Evaluator: {rec.observingAdminCouple} • Workshopper: {rec.workshopperCouple}
+                    </p>
+                    {rec.affirmationNotes && (
+                      <p className="italic text-xs text-[#53565A]/90">
+                        &ldquo;{rec.affirmationNotes}&rdquo;
+                      </p>
+                    )}
+                    {rec.evaluatorFeedback && (
+                      <p className="text-xs text-[#53565A]/75">
+                        <strong>Evaluator Notes:</strong> {rec.evaluatorFeedback}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {affirmations.length > 0 && (
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#007a82]">
+                  All Words of Affirmation ({affirmations.length})
+                </p>
+                <div className="space-y-2">
+                  {affirmations.map((a, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1"
+                    >
+                      <blockquote className="text-sm italic leading-relaxed text-[#53565A]">
+                        &ldquo;{a.message}&rdquo;
+                      </blockquote>
+                      <p className="text-xs font-semibold text-[#53565A]/70">
+                        — {a.source} ({a.context})
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    )}
+
+    <WeekendDetailModal
+      weekendId={detailWeekendId}
+      canEdit={canEditWeekends}
+      onClose={() => setDetailWeekendId(null)}
+    />
+    </>
   );
 }

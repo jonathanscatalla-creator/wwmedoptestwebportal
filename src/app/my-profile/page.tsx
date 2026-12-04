@@ -43,17 +43,22 @@ import {
 } from '@/lib/utils';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
 import { getDialectCopy, SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
+import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import type { PersonalCalendarProvider, SupportedDialect } from '@/types/communio';
 
 export default function MyProfileSelfServicePage() {
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const { isZET, isPillar, role } = usePermissions();
   const isBoardOrZet = isZET || isPillar;
+  const canEditWeekends =
+    isZET || role === 'pillar_1_weekend' || role === 'pillar_2_teams';
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const weekends = useCommunioStore((s) => s.weekends);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const setClaimedProfileId = useCommunioStore((s) => s.setClaimedProfileId);
   const updateCommunityProfile = useCommunioStore((s) => s.updateCommunityProfile);
   const submitPillarProposal = useCommunioStore((s) => s.submitPillarProposal);
+  const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
 
   const claimedProfiles = communityProfiles.filter((p) => p.isClaimed);
   const activeProfile =
@@ -426,14 +431,40 @@ export default function MyProfileSelfServicePage() {
           </div>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
-          <div className="rounded-xl border border-gray-200/70 bg-white p-3">
-            <span className="text-[#53565A]/70">Original Weekend</span>
-            <p className="mt-0.5 text-sm font-semibold text-[#53565A]">
-              {activeProfile.weekendDate
-                ? formatWeekendName(activeProfile.weekendDate)
-                : 'Recorded by Secretariat'}
-            </p>
-          </div>
+          {(() => {
+            const matchedOriginalWeekend = activeProfile.weekendDate
+              ? weekends.find(
+                  (w) =>
+                    w.startDate === activeProfile.weekendDate ||
+                    (activeProfile.weekendDate &&
+                      w.startDate.slice(0, 7) === activeProfile.weekendDate.slice(0, 7)) ||
+                    formatWeekendName(w.startDate).toLowerCase() ===
+                      formatWeekendName(activeProfile.weekendDate!).toLowerCase()
+                )
+              : undefined;
+
+            return matchedOriginalWeekend ? (
+              <button
+                type="button"
+                onClick={() => setDetailWeekendId(matchedOriginalWeekend.id)}
+                className="cursor-pointer rounded-xl border border-[#00A3AD]/35 bg-white p-3 text-left transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFFDF7]"
+              >
+                <span className="text-[#53565A]/70">Original Weekend</span>
+                <p className="mt-0.5 text-sm font-semibold text-[#007a82] hover:text-[#CB333B]">
+                  {formatWeekendName(activeProfile.weekendDate!)}
+                </p>
+              </button>
+            ) : (
+              <div className="rounded-xl border border-gray-200/70 bg-white p-3">
+                <span className="text-[#53565A]/70">Original Weekend</span>
+                <p className="mt-0.5 text-sm font-semibold text-[#53565A]">
+                  {activeProfile.weekendDate
+                    ? formatWeekendName(activeProfile.weekendDate)
+                    : 'Recorded by Secretariat'}
+                </p>
+              </div>
+            );
+          })()}
           <div className="rounded-xl border border-gray-200/70 bg-white p-3">
             <span className="text-[#53565A]/70">Weekend Date</span>
             <p className="mt-0.5 text-sm font-semibold text-[#53565A]">
@@ -1087,6 +1118,13 @@ export default function MyProfileSelfServicePage() {
         open={bereavementModalOpen}
         onClose={() => setBereavementModalOpen(false)}
         profile={activeProfile}
+      />
+
+      {/* Live Weekend Pop-Up (Original Weekend) */}
+      <WeekendDetailModal
+        weekendId={detailWeekendId}
+        canEdit={canEditWeekends}
+        onClose={() => setDetailWeekendId(null)}
       />
     </div>
   );

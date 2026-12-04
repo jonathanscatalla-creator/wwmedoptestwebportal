@@ -371,12 +371,24 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
             onOpenWeekendDetail={(id) => setDetailWeekendId(id)}
             onOpenCalendar={() => openCalendarPopup()}
           />
-          <Card accentStrip="yellow" className="flex flex-col md:max-h-[340px]">
+          <Card
+            accentStrip="yellow"
+            role="button"
+            tabIndex={0}
+            onClick={() => openCalendarPopup()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openCalendarPopup();
+              }
+            }}
+            className="flex cursor-pointer flex-col md:max-h-[340px] transition-shadow hover:shadow-md"
+          >
           <CardHeader className="py-3 sm:py-3.5 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="flex items-center gap-2 text-base">
+              <CardTitle className="flex items-center gap-2 text-base font-montserrat-medium lowercase">
                 <CalendarDays className="h-4 w-4 text-[#CB333B] shrink-0" />
-                Upcoming WWME DOP Events
+                upcoming wwme dop events
               </CardTitle>
               <div className="flex flex-wrap items-center gap-1.5">
                 {nextUpcoming && daysToNext !== null && (
@@ -385,14 +397,6 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                     {daysToNext}d to {formatWeekendName(nextUpcoming.startDate)}
                   </Badge>
                 )}
-                <button
-                  type="button"
-                  onClick={() => openCalendarPopup()}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#00A3AD]/40 bg-[#00A3AD]/10 px-2.5 py-1 text-[11px] font-semibold text-[#007a82] hover:bg-[#00A3AD]/20 transition-colors"
-                >
-                  <CalendarDays className="h-3.5 w-3.5" />
-                  Month Calendar
-                </button>
               </div>
             </div>
           </CardHeader>
@@ -419,17 +423,29 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                 return (
                   <div
                     key={ev.id}
-                    className={`rounded-xl border p-3 transition-colors ${cardClass}`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openCalendarPopup(ev.id);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openCalendarPopup(ev.id);
+                      }
+                    }}
+                    className={`cursor-pointer rounded-xl border p-3 transition-colors ${cardClass}`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openCalendarPopup(ev.id)}
-                        className="text-left font-heading text-xs font-semibold text-[#53565A] hover:text-[#CB333B] sm:text-sm cursor-pointer"
-                      >
+                      <span className="text-left font-heading text-xs font-semibold text-[#53565A] hover:text-[#CB333B] sm:text-sm">
                         {ev.title}
-                      </button>
-                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      </span>
+                      <div
+                        className="flex flex-wrap items-center gap-1.5 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <Badge variant={badgeMeta.variant} className="text-[10px]">
                           {badgeMeta.label}
                         </Badge>

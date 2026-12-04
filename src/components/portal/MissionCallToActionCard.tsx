@@ -76,6 +76,7 @@ export function MissionCallToActionCard({
   // Presenting Team Portal (mode='team') focuses on "Give a Weekend".
   const missionTab: 'give' | 'invite' = mode === 'team' ? 'give' : 'invite';
   const [showAffirmations, setShowAffirmations] = useState(false);
+  const [missionPopupOpen, setMissionPopupOpen] = useState(false);
 
   // Express Availability Modal state
   const [availModalWeekend, setAvailModalWeekend] = useState<WeekendBatch | null>(null);
@@ -191,7 +192,16 @@ export function MissionCallToActionCard({
     <>
       <Card
         accentStrip={missionTab === 'give' ? 'yellow' : 'red'}
-        className="overflow-hidden border-2 border-slate-200/80"
+        role="button"
+        tabIndex={0}
+        onClick={() => setMissionPopupOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setMissionPopupOpen(true);
+          }
+        }}
+        className="cursor-pointer overflow-hidden border-2 border-slate-200/80 transition-shadow hover:shadow-md"
       >
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -316,10 +326,14 @@ export function MissionCallToActionCard({
                         key={w.id}
                         role="button"
                         tabIndex={0}
-                        onClick={() => onOpenWeekendDetail(w.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenWeekendDetail(w.id);
+                        }}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
+                            e.stopPropagation();
                             onOpenWeekendDetail(w.id);
                           }
                         }}
@@ -381,7 +395,10 @@ export function MissionCallToActionCard({
             <>
               {/* Quick Share Link & Referral CTA */}
               <div className="rounded-xl border border-[#CB333B]/25 bg-gradient-to-r from-[#CB333B]/6 via-[#FAFAF8] to-white p-3.5 space-y-2.5">
-                <div className="flex flex-wrap items-center gap-2">
+                <div
+                  className="flex flex-wrap items-center gap-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <button
                     type="button"
                     onClick={() => setReferModalOpen(true)}
@@ -450,7 +467,10 @@ export function MissionCallToActionCard({
                       <button
                         key={w.id}
                         type="button"
-                        onClick={() => onOpenWeekendDetail(w.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenWeekendDetail(w.id);
+                        }}
                         className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3 py-2.5 text-left transition-colors hover:border-[#CB333B]/40 hover:bg-white"
                       >
                         <div className="min-w-0">
@@ -468,9 +488,6 @@ export function MissionCallToActionCard({
                             {w.venueName} • {w.startDate}
                           </p>
                         </div>
-                        <span className="shrink-0 text-[11px] font-semibold text-[#007a82]">
-                          Details →
-                        </span>
                       </button>
                     );
                   })}
@@ -512,7 +529,10 @@ export function MissionCallToActionCard({
           )}
 
           {/* Calendar Modal Shortcut */}
-          <div className="border-t border-slate-100 pt-2.5 flex justify-end">
+          <div
+            className="border-t border-slate-100 pt-2.5 flex justify-end"
+            onClick={(e) => e.stopPropagation()}
+          >
             <Button type="button" variant="outline" size="sm" onClick={onOpenCalendar}>
               <CalendarDays className="h-3.5 w-3.5 text-[#00A3AD]" />
               {copy.openCommunityCalendarCta}
@@ -520,6 +540,245 @@ export function MissionCallToActionCard({
           </div>
         </CardContent>
       </Card>
+
+      {/* Full-Screen Mission Pop-Up Modal ("Share the Gift of Love" / "Share Your Love on a Weekend") */}
+      {missionPopupOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5"
+          role="dialog"
+          aria-modal="true"
+          aria-label={missionTab === 'give' ? copy.giveWeekendTitle : copy.inviteTitle}
+          onClick={() => setMissionPopupOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-2xl max-h-[92dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-[#FFFDF7] to-white px-5 py-4">
+              <div className="flex items-center gap-2.5 min-w-0">
+                {missionTab === 'give' ? (
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F0B323]/25 text-amber-900">
+                    <Mic className="h-5 w-5 text-[#CB333B]" />
+                  </span>
+                ) : (
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CB333B]/10 text-[#CB333B]">
+                    <Heart className="h-5 w-5" />
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <h2 className="font-heading text-lg sm:text-xl font-montserrat-medium lowercase text-[#53565A]">
+                    {missionTab === 'give' ? copy.giveWeekendTitle : copy.inviteTitle}
+                  </h2>
+                  <p className="text-xs sm:text-sm font-montserrat-light text-[#53565A]/80">
+                    {missionTab === 'give' ? copy.giveWeekendSubtitle : copy.inviteSubtitle}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMissionPopupOpen(false)}
+                aria-label="Close"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-[#CB333B]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-5 p-5">
+              {missionTab === 'give' ? (
+                <>
+                  <div className="rounded-2xl border border-[#F0B323]/45 bg-gradient-to-r from-[#F0B323]/15 via-[#FFFDF7] to-white p-4 space-y-1.5">
+                    <p className="text-sm font-montserrat-medium text-[#53565A] flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-[#CB333B] shrink-0" />
+                      {copy.giveWeekendBannerLead(myName)}
+                    </p>
+                    <p className="text-xs text-[#53565A]/80">
+                      {presentedWeekendsCount > 0
+                        ? `You have shared your joyful witness across ${presentedWeekendsCount} ${
+                            presentedWeekendsCount === 1 ? 'Weekend' : 'Weekends'
+                          } in the Diocese of Parañaque.`
+                        : copy.giveWeekendSubtitle}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      {copy.upcomingZoneWeekendsLabel}
+                    </p>
+                    {upcomingWeekends.map((w) => {
+                      const meta = WEEKEND_MODE_META[resolveWeekendMode(w)];
+                      const alreadyVolunteered = myAvailabilities.some((a) => a.weekendId === w.id);
+                      return (
+                        <div
+                          key={w.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => onOpenWeekendDetail(w.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onOpenWeekendDetail(w.id);
+                            }
+                          }}
+                          className="cursor-pointer rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 transition-colors hover:border-[#F0B323] hover:bg-white"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-heading text-sm font-semibold text-[#53565A]">
+                                  {formatWeekendName(w.startDate)} Weekend
+                                </span>
+                                <span
+                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClasses}`}
+                                >
+                                  {meta.badgeLabel}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-xs text-slate-500">
+                                {w.venueName} • {w.startDate}
+                              </p>
+                            </div>
+                            {alreadyVolunteered ? (
+                              <Badge variant="emerald">{copy.availabilitySentBadge}</Badge>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setAvailRole(isClergy ? 'presenting_priest' : 'presenting_couple');
+                                  setAvailTalkSet('any');
+                                  setAvailNotes('');
+                                  setAvailModalWeekend(w);
+                                }}
+                                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#CB333B] hover:bg-[#a82830] px-3.5 py-2 text-xs font-montserrat-medium text-white shadow-xs"
+                              >
+                                <Hand className="h-4 w-4 text-[#F0B323]" />
+                                {copy.expressAvailabilityCta}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="rounded-2xl border border-[#CB333B]/25 bg-gradient-to-br from-[#FFFDF7] to-red-50/40 p-4 space-y-3">
+                    <p className="text-sm font-montserrat-medium text-[#53565A]">
+                      {copy.inviteSubtitle}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMissionPopupOpen(false);
+                          setReferModalOpen(true);
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#CB333B] hover:bg-[#a82830] px-4 py-2.5 text-xs font-montserrat-medium text-white shadow-xs"
+                      >
+                        <UserPlus className="h-4 w-4 text-[#F0B323]" />
+                        {copy.referToPillar1Cta}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCopyReferralLink}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-montserrat-medium text-[#53565A] hover:border-[#00A3AD]"
+                      >
+                        {copiedLink ? (
+                          <Check className="h-4 w-4 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-4 w-4 text-[#00A3AD]" />
+                        )}
+                        {copiedLink ? copy.inviteLinkCopiedCta : copy.copyInviteLinkCta}
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                      <img
+                        src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(
+                          referralUrl
+                        )}`}
+                        alt="WWME Weekend Invitation QR Code"
+                        className="h-24 w-24 shrink-0 rounded-lg border border-slate-100"
+                      />
+                      <div className="min-w-0 space-y-1 text-xs text-slate-600">
+                        <p className="font-semibold text-[#53565A]">
+                          Share this QR code with a couple or priest you love
+                        </p>
+                        <p className="break-all text-[11px] text-slate-400">{referralUrl}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      {copy.upcomingInviteWeekendsLabel}
+                    </p>
+                    {upcomingWeekends.map((w) => {
+                      const meta = WEEKEND_MODE_META[resolveWeekendMode(w)];
+                      return (
+                        <button
+                          key={w.id}
+                          type="button"
+                          onClick={() => onOpenWeekendDetail(w.id)}
+                          className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-3 text-left transition-colors hover:border-[#CB333B]/45 hover:bg-white"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-heading text-sm font-semibold text-[#53565A]">
+                                {formatWeekendName(w.startDate)} Weekend
+                              </span>
+                              <span
+                                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClasses}`}
+                              >
+                                {meta.badgeLabel}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-xs text-slate-500 truncate">
+                              {w.venueName} • {w.startDate}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {myReferrals.length > 0 && (
+                    <div className="space-y-2 border-t border-slate-100 pt-3">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        {copy.myInvitedCandidatesLabel} ({myReferrals.length})
+                      </p>
+                      <div className="space-y-1.5">
+                        {myReferrals.map((ref) => {
+                          const label =
+                            ref.prospectType === 'clergy_religious'
+                              ? ref.clergyName || 'Priest / Religious'
+                              : [ref.husbandName, ref.wifeName].filter(Boolean).join(' ❤️ ');
+                          return (
+                            <div
+                              key={ref.id}
+                              className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs"
+                            >
+                              <span className="font-semibold text-[#53565A] truncate">{label}</span>
+                              <Badge variant="teal">
+                                {ref.status === 'registered'
+                                  ? 'Registered'
+                                  : ref.status === 'contacted'
+                                  ? 'Contacted'
+                                  : 'Sent to Pillar 1'}
+                              </Badge>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Express Availability Modal */}
       {availModalWeekend && (

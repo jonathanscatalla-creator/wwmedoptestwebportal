@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   Calendar,
   Church,
@@ -19,6 +20,7 @@ import {
 import { Badge, Button } from '@/components/ui/primitives';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { ProfilePhotoControl } from '@/components/photos/ProfilePhotoControl';
+import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
@@ -56,8 +58,22 @@ export function RosterProfileDetailModal({
   const weekends = useCommunioStore((s) => s.weekends);
   const loveCircles = useCommunioStore((s) => s.loveCircles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
+  const [nestedWeekendId, setNestedWeekendId] = useState<string | null>(null);
 
   if (!open || !profile) return null;
+
+  const canEditWeekends =
+    isZET || role === 'pillar_1_weekend' || role === 'pillar_2_teams';
+
+  const originalWeekendMatch = profile.weekendDate
+    ? weekends.find(
+        (w) =>
+          w.startDate === profile.weekendDate ||
+          (profile.weekendDate && w.startDate.slice(0, 7) === profile.weekendDate.slice(0, 7)) ||
+          formatWeekendName(w.startDate).toLowerCase() ===
+            formatWeekendName(profile.weekendDate!).toLowerCase()
+      )
+    : undefined;
 
   // Strictly ONLY ZET and Continuity Pillar (Pillar 3: Community) can see the Edit button
   const canEditRoster = isZET || role === 'pillar_community';
@@ -93,6 +109,7 @@ export function RosterProfileDetailModal({
   };
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4"
       onClick={onClose}
@@ -118,9 +135,25 @@ export function RosterProfileDetailModal({
             <h2 className="font-heading text-lg font-semibold text-[#53565A] sm:text-xl">
               {canonicalName}
             </h2>
-            <p className="text-xs text-[#00A3AD] font-medium">
-              {MEMBER_STATUS_LABELS[profile.memberStatus]}
-              {profile.weekendDate ? ` • Original Weekend: ${formatWeekendName(profile.weekendDate)}` : ''}
+            <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#00A3AD] font-medium">
+              <span>{MEMBER_STATUS_LABELS[profile.memberStatus]}</span>
+              {profile.weekendDate && (
+                <>
+                  <span>•</span>
+                  {originalWeekendMatch ? (
+                    <button
+                      type="button"
+                      onClick={() => setNestedWeekendId(originalWeekendMatch.id)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#00A3AD]/35 bg-[#00A3AD]/8 px-2.5 py-0.5 text-[11px] font-semibold text-[#006b73] transition-colors hover:border-[#CB333B]/50 hover:bg-[#CB333B]/10 hover:text-[#CB333B]"
+                    >
+                      <Calendar className="h-3 w-3 shrink-0" />
+                      {formatWeekendName(profile.weekendDate)}
+                    </button>
+                  ) : (
+                    <span>Original Weekend: {formatWeekendName(profile.weekendDate)}</span>
+                  )}
+                </>
+              )}
             </p>
           </div>
           <button
@@ -391,12 +424,15 @@ export function RosterProfileDetailModal({
                       const wk = weekends.find((w) => w.id === t.weekendId);
                       const wkLabel = wk ? formatWeekendName(wk.startDate) : t.weekendId;
                       return (
-                        <span
+                        <button
                           key={t.id}
-                          className="inline-flex items-center gap-1 rounded-full border border-[#00A3AD]/35 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#006b73]"
+                          type="button"
+                          onClick={() => setNestedWeekendId(t.weekendId)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#00A3AD]/35 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#006b73] transition-colors hover:border-[#CB333B]/50 hover:bg-[#CB333B]/10 hover:text-[#CB333B]"
                         >
+                          <Calendar className="h-3 w-3 shrink-0" />
                           {wkLabel} • {formatTeamRole(t.roleType)}
-                        </span>
+                        </button>
                       );
                     })}
                   </div>
@@ -535,5 +571,12 @@ export function RosterProfileDetailModal({
         </div>
       </div>
     </div>
+
+    <WeekendDetailModal
+      weekendId={nestedWeekendId}
+      canEdit={canEditWeekends}
+      onClose={() => setNestedWeekendId(null)}
+    />
+    </>
   );
 }
