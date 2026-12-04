@@ -37,7 +37,10 @@ import {
   type DialogueVocation,
   type ReligiousDialogueAspect,
 } from '@/lib/dialogue-questions';
-import { NINETY_DAY_GUARANTEE_QUESTIONS } from '@/lib/ninety-day-guarantee';
+import {
+  NINETY_DAY_GUARANTEE_QUESTIONS,
+  NINETY_DAY_PRAYER_INTRO,
+} from '@/lib/ninety-day-guarantee';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { MissionCallToActionCard } from '@/components/portal/MissionCallToActionCard';
@@ -692,6 +695,9 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
                     <>&ldquo;{localizedRandomQuestion}&rdquo;</>
                   )}
                 </blockquote>
+                <p className="text-[11px] font-montserrat-light leading-relaxed text-[#53565A]/80 border-t border-[#F0B323]/25 pt-2">
+                  {NINETY_DAY_PRAYER_INTRO}
+                </p>
                 <p className="text-[11px] font-montserrat-light text-[#53565A]/70">
                   {dialectCopy.dqPrivacyNote}
                 </p>
