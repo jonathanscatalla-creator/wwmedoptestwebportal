@@ -29,6 +29,7 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { getDefaultRouteForRole } from '@/lib/rbac';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import { cn, formatWeekendName, formatWeekendTitleName } from '@/lib/utils';
+import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import type { WeekendBatch, WeekendMode } from '@/types/communio';
 
 const ORDERED_MODES: WeekendMode[] = [
@@ -55,6 +56,7 @@ export default function WeekendSchedulerPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | WeekendBatch['status']>('all');
   const [modeFilter, setModeFilter] = useState<'all' | WeekendMode>('all');
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
+  const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
 
   const sortedWeekends = useMemo(() => {
     return [...weekends]
@@ -219,7 +221,18 @@ export default function WeekendSchedulerPage() {
                   key={w.id}
                   className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between hover:bg-[#FAFAF8]/70 transition-colors"
                 >
-                  <div className="min-w-0 space-y-1">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setDetailWeekendId(w.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setDetailWeekendId(w.id);
+                      }
+                    }}
+                    className="min-w-0 flex-1 cursor-pointer space-y-1"
+                  >
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-heading text-base font-semibold text-[#53565A]">
                         {formatWeekendName(w.startDate)}
@@ -287,14 +300,14 @@ export default function WeekendSchedulerPage() {
                       <option value="completed">Completed</option>
                     </Select>
 
-                    <Link
-                      href="/weekend"
-                      onClick={() => setActiveWeekendId(w.id)}
-                      className="inline-flex h-9 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
+                    <button
+                      type="button"
+                      onClick={() => setDetailWeekendId(w.id)}
+                      className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
                     >
-                      Pillar 1
+                      View Pop-up
                       <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
+                    </button>
 
                     {isZet && (
                       <Link
@@ -311,6 +324,12 @@ export default function WeekendSchedulerPage() {
           )}
         </CardContent>
       </Card>
+
+      <WeekendDetailModal
+        weekendId={detailWeekendId}
+        canEdit={isSuperAdmin}
+        onClose={() => setDetailWeekendId(null)}
+      />
     </div>
   );
 }

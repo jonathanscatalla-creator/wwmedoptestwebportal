@@ -37,6 +37,7 @@ import {
   type ReligiousDialogueAspect,
 } from '@/lib/dialogue-questions';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
+import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import {
   MemberEventsCalendarModal,
@@ -87,12 +88,18 @@ export function CommunityHomeCore() {
   const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
+  const activeRole = useCommunioStore((s) => s.activeRole);
   const ensureSundayTwinEventsForWeekend = useCommunioStore(
     (s) => s.ensureSundayTwinEventsForWeekend
   );
+  const canEditWeekend =
+    activeRole === 'zet_couple' ||
+    activeRole === 'zet_priest' ||
+    activeRole === 'pillar_weekend';
 
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarFocusEventId, setCalendarFocusEventId] = useState<string | null>(null);
+  const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
 
   const openCalendarPopup = (eventId?: string) => {
     setCalendarFocusEventId(eventId ?? null);
@@ -285,12 +292,12 @@ export function CommunityHomeCore() {
 
   return (
     <div className="space-y-4">
-      {/* 1. Original Weekend Banner */}
+      {/* 1. Original Weekend Banner — opens full-featured pop-up without leaving current view */}
       {myOriginalWeekend && (
-        <Link
-          href={`/weekends/${myOriginalWeekend.id}`}
-          onClick={() => setActiveWeekendId(myOriginalWeekend.id)}
-          className="group relative block min-h-[124px] sm:h-32 w-full overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 shadow-sm transition-all hover:border-[#CB333B]/50 hover:shadow-md"
+        <button
+          type="button"
+          onClick={() => setDetailWeekendId(myOriginalWeekend.id)}
+          className="group relative block min-h-[124px] sm:h-32 w-full cursor-pointer text-left overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 shadow-sm transition-all hover:border-[#CB333B]/50 hover:shadow-md"
         >
           <img
             src={myOriginalWeekend.classPhotoUrl || '/images/wwme-aug26-class-photo.jpg'}
@@ -316,14 +323,18 @@ export function CommunityHomeCore() {
               </h1>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#CB333B] px-3 py-1.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-white shadow-sm transition-colors group-hover:bg-[#B02A31]">
-              {myProfile?.entityType === 'clergy_religious'
-                ? 'My Weekend Page'
-                : 'Our Weekend Page'}
+              View Weekend Details
               <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
             </span>
           </div>
-        </Link>
+        </button>
       )}
+
+      <WeekendDetailModal
+        weekendId={detailWeekendId}
+        canEdit={canEditWeekend}
+        onClose={() => setDetailWeekendId(null)}
+      />
 
       {/* 2 & 3. 50/50 Split: Upcoming WWME DOP Events Calendar & 10/10 Dialogue Generator */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 fold-hinge-safe items-start">

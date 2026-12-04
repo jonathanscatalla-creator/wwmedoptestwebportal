@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -45,6 +45,7 @@ import {
 } from '@/components/weekend/AddPastWeekendModal';
 import { SundayProgramCard } from '@/components/weekend/SundayProgramCard';
 import { WeekendSheetManager } from '@/components/weekend/WeekendSheetManager';
+import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { EventPhotoGallery } from '@/components/photos/EventPhotoGallery';
 import { VirtualTechConsole } from '@/components/weekend/VirtualTechConsole';
 import { PrayerVigilAndOfferingCard } from '@/components/weekend/PrayerVigilAndOfferingCard';
@@ -161,6 +162,20 @@ export default function WeekendLifecyclePage() {
   const [weekendVenueFilter, setWeekendVenueFilter] = useState<string>('all');
   const [weekendModeFilter, setWeekendModeFilter] = useState<'all' | WeekendMode>('all');
   const [weekendYearFilter, setWeekendYearFilter] = useState<string>('all');
+  const [visibleWeekendCount, setVisibleWeekendCount] = useState(6);
+  const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setVisibleWeekendCount(6);
+  }, [
+    weekendSearch,
+    weekendStatusFilter,
+    weekendTeamFilter,
+    weekendPriestFilter,
+    weekendVenueFilter,
+    weekendModeFilter,
+    weekendYearFilter,
+  ]);
 
   const presentingTeamOptions = useMemo(() => {
     const names = new Set<string>();
@@ -906,10 +921,14 @@ export default function WeekendLifecyclePage() {
         <div className="border-t border-gray-100 pt-3">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#53565A]/75">
             <span>
-              Showing <strong className="text-[#53565A]">{matchedWeekends.length}</strong>{' '}
-              {weekendStatusFilter === 'completed' ? 'past' : 'matching'}{' '}
+              Showing{' '}
+              <strong className="text-[#53565A]">
+                {Math.min(visibleWeekendCount, matchedWeekends.length)}
+              </strong>{' '}
+              of <strong className="text-[#53565A]">{matchedWeekends.length}</strong>{' '}
+              {weekendStatusFilter === 'completed' ? 'most recent past' : 'matching'}{' '}
               {matchedWeekends.length === 1 ? 'Weekend' : 'Weekends'}
-              {weekendSearch.trim() ? ` for “${weekendSearch.trim()}”` : ''} — click any card to load in Pillar 1 desk
+              {weekendSearch.trim() ? ` for “${weekendSearch.trim()}”` : ''} — click any card to view details
             </span>
           </div>
           {matchedWeekends.length === 0 ? (
@@ -917,98 +936,118 @@ export default function WeekendLifecyclePage() {
               No Weekends matched your search or filter criteria. Try a shorter partial name or click <strong>Reset</strong>.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {matchedWeekends.map(
-                ({ weekend: w, modeMeta: wModeMeta, priestName, presentingCouples, participantsCount, matchReasons }) => {
-                  const isSelected = w.id === activeWeekend.id;
-                  return (
-                    <div
-                      key={w.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setActiveWeekendId(w.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setActiveWeekendId(w.id);
-                        }
-                      }}
-                      className={cn(
-                        'flex cursor-pointer flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-all',
-                        isSelected
-                          ? 'border-[#CB333B] bg-[#CB333B]/6 shadow-xs'
-                          : 'border-gray-200/80 bg-[#FAFAF8] hover:border-[#CB333B]/40 hover:bg-white'
-                      )}
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="font-heading text-sm font-semibold text-[#53565A]">
-                          {formatWeekendName(w.startDate)}
-                        </span>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <span
-                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${wModeMeta.badgeClasses}`}
-                          >
-                            {wModeMeta.badgeLabel}
-                          </span>
-                          <Badge
-                            variant={
-                              w.status === 'completed'
-                                ? 'teal'
-                                : w.status === 'active'
-                                  ? 'yellow'
-                                  : 'slate'
+            <>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {matchedWeekends
+                  .slice(0, visibleWeekendCount)
+                  .map(
+                    ({ weekend: w, modeMeta: wModeMeta, priestName, presentingCouples, participantsCount, matchReasons }) => {
+                      const isSelected = w.id === activeWeekend.id;
+                      return (
+                        <div
+                          key={w.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setDetailWeekendId(w.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setDetailWeekendId(w.id);
                             }
-                          >
-                            {w.status === 'active' ? 'Upcoming' : w.status}
-                          </Badge>
-                        </div>
-                      </div>
-                      <p className="text-[11px] text-[#53565A]/80 truncate w-full">
-                        <strong className="text-[#53565A]">{w.venueName}</strong> • {w.startDate}
-                      </p>
-                      <p className="text-[11px] text-[#53565A]/75">
-                        Team Priest: <strong className="text-[#53565A]">{priestName}</strong>
-                      </p>
-                      {presentingCouples.length > 0 && (
-                        <p className="line-clamp-1 text-[11px] text-[#53565A]/80">
-                          Presenting Team: {presentingCouples.join(' • ')}
-                        </p>
-                      )}
-                      <div className="flex w-full items-center justify-between gap-2 pt-1">
-                        <div className="flex flex-wrap items-center gap-1 min-w-0">
-                          {matchReasons.slice(0, 2).map((reason) => (
-                            <span
-                              key={reason}
-                              className="rounded-full bg-[#F0B323]/25 px-2 py-0.5 text-[10px] font-semibold text-[#7A5800] truncate max-w-[180px]"
-                            >
-                              {reason}
-                            </span>
-                          ))}
-                          {matchReasons.length === 0 && (
-                            <span className="text-[10px] text-[#53565A]/65">
-                              {participantsCount} {participantsCount === 1 ? 'participant' : 'participants'}
-                            </span>
+                          }}
+                          className={cn(
+                            'flex cursor-pointer flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-all',
+                            isSelected
+                              ? 'border-[#CB333B] bg-[#CB333B]/6 shadow-xs'
+                              : 'border-gray-200/80 bg-[#FAFAF8] hover:border-[#CB333B]/40 hover:bg-white'
                           )}
+                        >
+                          <div className="flex w-full items-center justify-between gap-2">
+                            <span className="font-heading text-sm font-semibold text-[#53565A]">
+                              {formatWeekendName(w.startDate)}
+                            </span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span
+                                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${wModeMeta.badgeClasses}`}
+                              >
+                                {wModeMeta.badgeLabel}
+                              </span>
+                              <Badge
+                                variant={
+                                  w.status === 'completed'
+                                    ? 'teal'
+                                    : w.status === 'active'
+                                      ? 'yellow'
+                                      : 'slate'
+                                }
+                              >
+                                {w.status === 'active' ? 'Upcoming' : w.status}
+                              </Badge>
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-[#53565A]/80 truncate w-full">
+                            <strong className="text-[#53565A]">{w.venueName}</strong> • {w.startDate}
+                          </p>
+                          <p className="text-[11px] text-[#53565A]/75">
+                            Team Priest: <strong className="text-[#53565A]">{priestName}</strong>
+                          </p>
+                          {presentingCouples.length > 0 && (
+                            <p className="line-clamp-1 text-[11px] text-[#53565A]/80">
+                              Presenting Team: {presentingCouples.join(' • ')}
+                            </p>
+                          )}
+                          <div className="flex w-full items-center justify-between gap-2 pt-1">
+                            <div className="flex flex-wrap items-center gap-1 min-w-0">
+                              {matchReasons.slice(0, 2).map((reason) => (
+                                <span
+                                  key={reason}
+                                  className="rounded-full bg-[#F0B323]/25 px-2 py-0.5 text-[10px] font-semibold text-[#7A5800] truncate max-w-[180px]"
+                                >
+                                  {reason}
+                                </span>
+                              ))}
+                              {matchReasons.length === 0 && (
+                                <span className="text-[10px] text-[#53565A]/65">
+                                  {participantsCount} {participantsCount === 1 ? 'participant' : 'participants'}
+                                </span>
+                              )}
+                            </div>
+                            <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-[#007a82]">
+                              View Pop-up
+                              <ArrowRight className="h-3 w-3" />
+                            </span>
+                          </div>
                         </div>
-                        {w.status === 'completed' && (
-                          <Link
-                            href={`/weekends/${w.id}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-[#007a82] hover:underline"
-                          >
-                            Open Page
-                            <ArrowRight className="h-3 w-3" />
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-                  );
-                }
+                      );
+                    }
+                  )}
+              </div>
+
+              {matchedWeekends.length > visibleWeekendCount && (
+                <div className="mt-3 flex justify-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setVisibleWeekendCount((prev) => prev + 6)}
+                    className="cursor-pointer"
+                  >
+                    More (Next {Math.min(6, matchedWeekends.length - visibleWeekendCount)} of{' '}
+                    {matchedWeekends.length - visibleWeekendCount} remaining)
+                  </Button>
+                </div>
               )}
-            </div>
+            </>
           )}
         </div>
       </Card>
+
+      {/* Full-Featured Weekend Pop-up Modal (never changes view) */}
+      <WeekendDetailModal
+        weekendId={detailWeekendId}
+        canEdit={canEdit}
+        onClose={() => setDetailWeekendId(null)}
+      />
 
       {/* Connected Google Sheet Weekends & Weekend_Rosters Manager + Change History */}
       <WeekendSheetManager weekend={activeWeekend} canEdit={canEdit} />
