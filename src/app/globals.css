@@ -172,14 +172,25 @@ html[data-text-scale="xl"] {
   --text-scale-boost: 6px;
 }
 
-/* Force senior-friendly minimum legibility on micro-labels (10px / 11px / text-xs / text-sm)
-   across ALL phones, foldables, and portrait tablets */
+/* ============================================================================
+   Universal Senior-Friendly Readability Across ALL Views & Pop-Ups
+   Applies to all phones, foldables, tablets, AND desktop when A+ / A++ is active
+   ============================================================================ */
+html[data-device="foldable-cover"] [class*="text-[9px]"],
+html[data-device="bar-phone"] [class*="text-[9px]"],
+html[data-device="bar-phone-landscape"] [class*="text-[9px]"],
+html[data-device="foldable-unfolded"] [class*="text-[9px]"],
+html[data-device="tablet"] [class*="text-[9px]"],
+html[data-text-scale="lg"] [class*="text-[9px]"],
+html[data-text-scale="xl"] [class*="text-[9px]"],
 html[data-device="foldable-cover"] [class*="text-[10px]"],
 html[data-device="bar-phone"] [class*="text-[10px]"],
 html[data-device="bar-phone-landscape"] [class*="text-[10px]"],
 html[data-device="foldable-unfolded"] [class*="text-[10px]"],
-html[data-device="tablet"] [class*="text-[10px]"] {
-  font-size: 0.82rem !important;
+html[data-device="tablet"] [class*="text-[10px]"],
+html[data-text-scale="lg"] [class*="text-[10px]"],
+html[data-text-scale="xl"] [class*="text-[10px]"] {
+  font-size: 0.84rem !important;
   line-height: 1.4 !important;
 }
 
@@ -187,8 +198,10 @@ html[data-device="foldable-cover"] [class*="text-[11px]"],
 html[data-device="bar-phone"] [class*="text-[11px]"],
 html[data-device="bar-phone-landscape"] [class*="text-[11px]"],
 html[data-device="foldable-unfolded"] [class*="text-[11px]"],
-html[data-device="tablet"] [class*="text-[11px]"] {
-  font-size: 0.88rem !important;
+html[data-device="tablet"] [class*="text-[11px]"],
+html[data-text-scale="lg"] [class*="text-[11px]"],
+html[data-text-scale="xl"] [class*="text-[11px]"] {
+  font-size: 0.9rem !important;
   line-height: 1.45 !important;
 }
 
@@ -196,25 +209,134 @@ html[data-device="foldable-cover"] .text-xs,
 html[data-device="bar-phone"] .text-xs,
 html[data-device="bar-phone-landscape"] .text-xs,
 html[data-device="foldable-unfolded"] .text-xs,
-html[data-device="tablet"] .text-xs {
-  font-size: 0.92rem !important;
+html[data-device="tablet"] .text-xs,
+html[data-text-scale="lg"] .text-xs,
+html[data-text-scale="xl"] .text-xs {
+  font-size: 0.94rem !important;
   line-height: 1.5 !important;
 }
 
-/* Portrait Tablet & Unfolded Foldable Layout Optimization:
-   Stack two-column split grids to single-column for generous reading width */
+html[data-device="foldable-cover"] .text-sm,
+html[data-device="bar-phone"] .text-sm,
+html[data-device="bar-phone-landscape"] .text-sm,
+html[data-device="foldable-unfolded"] .text-sm,
+html[data-device="tablet"] .text-sm,
+html[data-text-scale="lg"] .text-sm,
+html[data-text-scale="xl"] .text-sm {
+  font-size: 1rem !important;
+  line-height: 1.55 !important;
+}
+
+/* ============================================================================
+   Full-Width Page Layouts on Phones, Unfolded Foldables (Z Fold6), & Portrait Tablets
+   Moves the docked 256px sidebar into the slide-over hamburger drawer so EVERY
+   view gets 100% of the screen width instead of losing a third to the sidebar.
+   ============================================================================ */
+html[data-device="foldable-cover"] .app-desktop-sidebar,
+html[data-device="bar-phone"] .app-desktop-sidebar,
+html[data-device="bar-phone-landscape"] .app-desktop-sidebar,
+html[data-device="foldable-unfolded"] .app-desktop-sidebar,
+html[data-device="tablet"][data-orientation="portrait"] .app-desktop-sidebar,
+html[data-device="foldable-cover"] .app-desktop-collapsed-logo,
+html[data-device="bar-phone"] .app-desktop-collapsed-logo,
+html[data-device="bar-phone-landscape"] .app-desktop-collapsed-logo,
+html[data-device="foldable-unfolded"] .app-desktop-collapsed-logo,
+html[data-device="tablet"][data-orientation="portrait"] .app-desktop-collapsed-logo {
+  display: none !important;
+}
+
+html[data-device="foldable-cover"] .app-mobile-menu-btn,
+html[data-device="bar-phone"] .app-mobile-menu-btn,
+html[data-device="bar-phone-landscape"] .app-mobile-menu-btn,
+html[data-device="foldable-unfolded"] .app-mobile-menu-btn,
+html[data-device="tablet"][data-orientation="portrait"] .app-mobile-menu-btn {
+  display: inline-flex !important;
+}
+
+html[data-device="foldable-cover"] .app-mobile-drawer,
+html[data-device="bar-phone"] .app-mobile-drawer,
+html[data-device="bar-phone-landscape"] .app-mobile-drawer,
+html[data-device="foldable-unfolded"] .app-mobile-drawer,
+html[data-device="tablet"][data-orientation="portrait"] .app-mobile-drawer {
+  display: flex !important;
+}
+
+/* ============================================================================
+   Universal Full-Screen / Spacious Pop-Ups & Drawers Across ALL 26+ Modals
+   Eliminates tiny centered floating boxes with dark margins on phones,
+   unfolded foldables (Galaxy Z Fold6), and portrait tablets.
+   ============================================================================ */
+html[data-device="foldable-cover"] div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer),
+html[data-device="bar-phone"] div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer),
+html[data-device="bar-phone-landscape"] div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer),
+html[data-device="foldable-unfolded"] div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) {
+  padding: 0.375rem !important;
+}
+
+html[data-device="foldable-cover"] div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) > div:not(.fixed),
+html[data-device="bar-phone"] div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) > div:not(.fixed),
+html[data-device="bar-phone-landscape"] div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) > div:not(.fixed),
+html[data-device="foldable-unfolded"] div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) > div:not(.fixed) {
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: calc(100dvh - 0.75rem) !important;
+  border-radius: 1rem !important;
+}
+
+html[data-device="tablet"][data-orientation="portrait"] div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) {
+  padding: 0.75rem !important;
+}
+
+html[data-device="tablet"][data-orientation="portrait"] div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) > div:not(.fixed) {
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: calc(100dvh - 1.5rem) !important;
+}
+
+/* Slide-over drawers (ProfileFormDrawer, DocFormDrawer, DocViewerModal, Scheduler Event Drawer, History) */
+html[data-device="foldable-cover"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer),
+html[data-device="bar-phone"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer),
+html[data-device="bar-phone-landscape"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer),
+html[data-device="foldable-unfolded"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer),
+html[data-device="tablet"][data-orientation="portrait"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer) {
+  padding: 0 !important;
+}
+
+html[data-device="foldable-cover"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer) > div:not(.fixed),
+html[data-device="bar-phone"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer) > div:not(.fixed),
+html[data-device="bar-phone-landscape"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer) > div:not(.fixed),
+html[data-device="foldable-unfolded"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer) > div:not(.fixed),
+html[data-device="tablet"][data-orientation="portrait"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer) > div:not(.fixed) {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  border-radius: 0 !important;
+}
+
+/* Portrait Tablet & Unfolded Foldable Grid Optimization:
+   Stack two-column split grids & prevent cramped 3-4 column desktop card grids */
 html[data-device="tablet"][data-orientation="portrait"] .fold-hinge-safe,
-html[data-device="foldable-unfolded"][data-orientation="portrait"] .fold-hinge-safe {
-  grid-template-columns: minmax(0, 1fr);
+html[data-device="foldable-unfolded"][data-orientation="portrait"] .fold-hinge-safe,
+html[data-device="bar-phone"] .fold-hinge-safe,
+html[data-device="foldable-cover"] .fold-hinge-safe {
+  grid-template-columns: minmax(0, 1fr) !important;
   gap: 1.25rem;
 }
 
+html[data-device="tablet"][data-orientation="portrait"] .grid[class*="grid-cols-3"]:not([class*="grid-cols-7"]),
+html[data-device="tablet"][data-orientation="portrait"] .grid[class*="grid-cols-4"]:not([class*="grid-cols-7"]),
+html[data-device="foldable-unfolded"] .grid[class*="grid-cols-3"]:not([class*="grid-cols-7"]),
+html[data-device="foldable-unfolded"] .grid[class*="grid-cols-4"]:not([class*="grid-cols-7"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 /* Comfortable touch spacing & prevent iOS/mobile Safari auto-zoom on form controls */
-@media (pointer: coarse) and (max-width: 1200px) {
+@media (pointer: coarse) and (max-width: 1400px) {
   input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea {
-    font-size: 16px;
+    font-size: max(1rem, 16px);
   }
 }
 

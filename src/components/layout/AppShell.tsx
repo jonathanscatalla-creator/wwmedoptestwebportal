@@ -753,7 +753,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Desktop Gemini-Style Collapsible Left Sidebar */}
       <aside
         className={cn(
-          'hidden md:flex shrink-0 flex-col sticky top-0 h-dvh border-r border-gray-200/80 bg-[#F4F5F7] transition-all duration-200',
+          'app-desktop-sidebar hidden md:flex shrink-0 flex-col sticky top-0 h-dvh border-r border-gray-200/80 bg-[#F4F5F7] transition-all duration-200',
           sidebarOpen ? 'w-64' : 'w-[68px]'
         )}
       >
@@ -763,12 +763,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile Slide-Over Gemini-Style Left Drawer */}
       {mobileDrawerOpen && (
         <div
-          className="fixed inset-0 z-50 flex md:hidden"
+          className="app-mobile-drawer fixed inset-0 z-50 flex md:hidden"
           onClick={() => setMobileDrawerOpen(false)}
         >
           <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]" />
           <aside
-            className="relative z-10 flex h-dvh w-[min(18rem,86vw)] flex-col overflow-y-auto bg-[#F4F5F7] shadow-2xl safe-pt safe-pb"
+            className="relative z-10 flex h-dvh w-[min(19rem,88vw)] flex-col overflow-y-auto bg-[#F4F5F7] shadow-2xl safe-pt safe-pb"
             onClick={(e) => e.stopPropagation()}
           >
             {renderSidebarContent(true)}
@@ -780,20 +780,20 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Minimalist Top Bar (no cluttered tabs) */}
         <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/95 backdrop-blur-md">
-          <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
+          <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-5 lg:px-6">
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
                 aria-label="Open navigation menu"
-                className="inline-flex md:hidden h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#53565A] hover:bg-gray-100"
+                className="app-mobile-menu-btn inline-flex md:hidden h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#53565A] hover:bg-gray-100"
               >
                 <Menu className="h-5 w-5" />
               </button>
               {!sidebarOpen && (
                 <Link
                   href={getDefaultRouteForRole(activeRole)}
-                  className="hidden md:flex items-center shrink-0"
+                  className="app-desktop-collapsed-logo hidden md:flex items-center shrink-0"
                 >
                   <img
                     src="/logos/WWME_Horizontal_Logo_RGB_1.png"
