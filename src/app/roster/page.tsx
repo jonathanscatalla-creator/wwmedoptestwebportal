@@ -83,12 +83,18 @@ function MemberRosterVerificationContent() {
   const rejectPendingProfile = useCommunioStore((s) => s.rejectPendingProfile);
   const deleteCommunityProfile = useCommunioStore((s) => s.deleteCommunityProfile);
 
-  // Strictly ONLY ZET and Continuity Pillar (Pillar 3: Community) can edit any roster profile; owners can edit their own
-  const canEditRoster = isZET || activeRole === 'pillar_community';
+  // ZET, Pillar 3 (Community), and Pillar 4 (Secretariat) can steward roster profiles; owners can edit their own
+  const canEditRoster =
+    isZET ||
+    activeRole === 'pillar_community' ||
+    activeRole === 'pillar_structure_secretariat' ||
+    activeRole === 'pillar_structure';
 
   const canManageLeadership =
     activeRole === 'zet_couple' ||
     activeRole === 'zet_priest' ||
+    activeRole === 'pillar_structure_secretariat' ||
+    activeRole === 'pillar_structure_governance' ||
     activeRole === 'pillar_structure';
 
   const getMandatesForProfile = (p: CommunityProfile): EcclesialMandate[] =>

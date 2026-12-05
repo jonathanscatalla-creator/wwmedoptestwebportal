@@ -33,6 +33,7 @@ import {
   Textarea,
 } from '@/components/ui/primitives';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { CommunityProfileApprovalsQueue } from '@/components/roster/CommunityProfileApprovalsQueue';
 import { GraduateWelcomeModal } from '@/components/community/GraduateWelcomeModal';
 import { LoveCircleModal } from '@/components/community/LoveCircleModal';
@@ -1783,6 +1784,11 @@ export default function PillarCommunityHomePage() {
           </div>
         </div>
       </section>
+
+      {/* ================================================================= */}
+      {/* CROSS-PILLAR INTERCONNECTION (READ-ONLY)                           */}
+      {/* ================================================================= */}
+      <CrossPillarHandoffs currentPillar="community" />
 
       {/* ================================================================= */}
       {/* MODALS (Mounted with key props for clean state initialization)    */}

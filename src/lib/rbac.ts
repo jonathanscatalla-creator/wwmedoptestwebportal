@@ -1,4 +1,10 @@
-import type { BoardProfile, CanonicalPillar, ModuleKey, UserRole } from '@/types/communio';
+import type {
+  BoardProfile,
+  CanonicalPillar,
+  ModuleKey,
+  StructurePortfolio,
+  UserRole,
+} from '@/types/communio';
 
 export interface RoleMeta {
   role: UserRole;
@@ -7,6 +13,27 @@ export interface RoleMeta {
   pillar: string;
   description: string;
   accentClass: string;
+}
+
+export function isStructureRole(role: UserRole): boolean {
+  return (
+    role === 'pillar_structure' ||
+    role === 'pillar_structure_secretariat' ||
+    role === 'pillar_structure_finance' ||
+    role === 'pillar_structure_governance'
+  );
+}
+
+export function getStructurePortfolioForRole(
+  role: UserRole
+): StructurePortfolio | 'all' | null {
+  if (role === 'pillar_structure_secretariat') return 'secretariat';
+  if (role === 'pillar_structure_finance') return 'finance';
+  if (role === 'pillar_structure_governance') return 'governance';
+  if (role === 'pillar_structure' || role === 'zet_couple' || role === 'zet_priest') {
+    return 'all';
+  }
+  return null;
 }
 
 export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
@@ -57,12 +84,39 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
   },
   pillar_structure: {
     role: 'pillar_structure',
-    label: 'Pillar 4: Structure',
-    shortLabel: 'Pillar 4 (Structure)',
+    label: 'Pillar 4: Structure (All Portfolios)',
+    shortLabel: 'Pillar 4 (All)',
     pillar: 'Pillar 4: Structure ("Organize Our Love")',
     description:
-      'Zone Board stewardship & potluck table, Financial stewardship & ledgers, Secretariat & Outline Library, and Safe Environment care.',
+      'Combined Pillar 4 stewardship across Secretariat, Finance, and Governance & Care.',
     accentClass: 'bg-amber-700 text-white',
+  },
+  pillar_structure_secretariat: {
+    role: 'pillar_structure_secretariat',
+    label: 'Pillar 4: Secretariat Couple',
+    shortLabel: 'Pillar 4 (Secretariat)',
+    pillar: 'Pillar 4: Structure — Secretariat',
+    description:
+      'Stewards Zone Board agendas & minutes, Semiannual Zone Reports to NET, Master Roster & 7-day Claim Links, and Outlines/Archives.',
+    accentClass: 'bg-amber-700 text-white',
+  },
+  pillar_structure_finance: {
+    role: 'pillar_structure_finance',
+    label: 'Pillar 4: Finance Couple',
+    shortLabel: 'Pillar 4 (Finance)',
+    pillar: 'Pillar 4: Structure — Finance',
+    description:
+      'Stewards the Diocesan Treasury Ledger, Annual Budget, Weekend Financial Report audits & collation, and civil/canonical filings.',
+    accentClass: 'bg-emerald-800 text-white',
+  },
+  pillar_structure_governance: {
+    role: 'pillar_structure_governance',
+    label: 'Pillar 4: Governance & Care Couple',
+    shortLabel: 'Pillar 4 (Governance)',
+    pillar: 'Pillar 4: Structure — Governance & Care',
+    description:
+      'Stewards Board & Ad Hoc Committees, Safeguarding / Good Treatment & Care vault, RA 10173 Data Privacy checks, Bishop liaison, and Leadership Transmission.',
+    accentClass: 'bg-[#53565A] text-white',
   },
   presenting_team: {
     role: 'presenting_team',
@@ -145,6 +199,36 @@ export const DEMO_BOARD_PROFILES: BoardProfile[] = [
     homeParish: 'Diocese of Parañaque',
   },
   {
+    id: 'prof-pillar-structure-secretariat',
+    husbandName: 'Enjie Vargas',
+    wifeName: 'Edna Vargas',
+    coupleNickname: 'Enjie❤️Edna',
+    role: 'pillar_structure_secretariat',
+    phone: '',
+    email: 'secretariat@wwmedop.org',
+    homeParish: 'Diocese of Parañaque',
+  },
+  {
+    id: 'prof-pillar-structure-finance',
+    husbandName: 'Rico Mendoza',
+    wifeName: 'Tess Mendoza',
+    coupleNickname: 'Rico❤️Tess',
+    role: 'pillar_structure_finance',
+    phone: '',
+    email: 'finance@wwmedop.org',
+    homeParish: 'Diocese of Parañaque',
+  },
+  {
+    id: 'prof-pillar-structure-governance',
+    husbandName: 'Allan Santos',
+    wifeName: 'Bettina Santos',
+    coupleNickname: 'Allan❤️Bettina',
+    role: 'pillar_structure_governance',
+    phone: '',
+    email: 'governance@wwmedop.org',
+    homeParish: 'Diocese of Parañaque',
+  },
+  {
     id: 'prof-presenting-team',
     husbandName: 'Dado Hipolito',
     wifeName: 'Cory Hipolito',
@@ -179,7 +263,7 @@ export function getDefaultRouteForRole(role: UserRole): string {
   switch (role) {
     case 'zet_couple':
     case 'zet_priest':
-      return '/';
+      return '/zet';
     case 'pillar_weekend':
       return '/weekend';
     case 'pillar_teams':
@@ -187,6 +271,9 @@ export function getDefaultRouteForRole(role: UserRole): string {
     case 'pillar_community':
       return '/community';
     case 'pillar_structure':
+    case 'pillar_structure_secretariat':
+    case 'pillar_structure_finance':
+    case 'pillar_structure_governance':
       return '/structure';
     case 'presenting_team':
       return '/team-portal';
@@ -205,6 +292,12 @@ export function getCanonicalPillarLabel(pillarRole?: string): string {
       return 'Pillar 3: Community';
     case 'pillar_structure':
       return 'Pillar 4: Structure';
+    case 'pillar_structure_secretariat':
+      return 'Pillar 4: Secretariat';
+    case 'pillar_structure_finance':
+      return 'Pillar 4: Finance';
+    case 'pillar_structure_governance':
+      return 'Pillar 4: Governance & Care';
     case 'zet_couple':
       return 'Zone Ecclesial Team (Couple)';
     case 'zet_priest':
@@ -225,7 +318,7 @@ export const CANONICAL_PILLARS: CanonicalPillar[] = [
 
 /**
  * Returns the list of user-interface views an authenticated user is permitted to switch into:
- * - ZET: All user interfaces (ZET, the Four Pillars, Presenting Team, Encountered Member).
+ * - ZET: All user interfaces (ZET, the Four Pillars including the 3 Pillar 4 couples, Presenting Team, Encountered Member).
  * - Pillars: All non-ZET interfaces (Four Pillars, Presenting Team, Encountered Member) — never ZET.
  * - Presenting Team / Encountered Member: Only their own interface.
  */
@@ -238,6 +331,9 @@ export function getSwitchableRolesForAuthenticatedRole(authenticatedRole: UserRo
       'pillar_weekend',
       'pillar_teams',
       'pillar_community',
+      'pillar_structure_secretariat',
+      'pillar_structure_finance',
+      'pillar_structure_governance',
       'pillar_structure',
       'presenting_team',
       'encountered_member',
@@ -248,6 +344,9 @@ export function getSwitchableRolesForAuthenticatedRole(authenticatedRole: UserRo
       'pillar_weekend',
       'pillar_teams',
       'pillar_community',
+      'pillar_structure_secretariat',
+      'pillar_structure_finance',
+      'pillar_structure_governance',
       'pillar_structure',
       'presenting_team',
       'encountered_member',
@@ -257,12 +356,17 @@ export function getSwitchableRolesForAuthenticatedRole(authenticatedRole: UserRo
 }
 
 export function canAccessConfidentialVault(role: UserRole): boolean {
-  return role === 'zet_priest' || role === 'pillar_structure';
+  return (
+    role === 'zet_priest' ||
+    role === 'zet_couple' ||
+    role === 'pillar_structure_governance' ||
+    role === 'pillar_structure'
+  );
 }
 
 export function canEditModule(role: UserRole, module: ModuleKey): boolean {
   if (module === 'safeguarding') {
-    return role === 'zet_priest' || role === 'pillar_structure';
+    return canAccessConfidentialVault(role);
   }
   if (module === 'zet_approvals') {
     return role === 'zet_couple' || role === 'zet_priest';
@@ -271,7 +375,13 @@ export function canEditModule(role: UserRole, module: ModuleKey): boolean {
     return true;
   }
   if (module === 'team_portal') {
-    return role === 'zet_couple' || role === 'zet_priest' || role === 'pillar_weekend' || role === 'pillar_teams' || role === 'presenting_team';
+    return (
+      role === 'zet_couple' ||
+      role === 'zet_priest' ||
+      role === 'pillar_weekend' ||
+      role === 'pillar_teams' ||
+      role === 'presenting_team'
+    );
   }
   if (module === 'pillar_workspace') {
     return getAccessTier(role) === 'zet' || getAccessTier(role) === 'pillar';
@@ -286,13 +396,25 @@ export function canEditModule(role: UserRole, module: ModuleKey): boolean {
     case 'continuity':
       return role === 'pillar_community';
     case 'structure':
+      return isStructureRole(role);
     case 'finance':
+      return role === 'pillar_structure_finance' || role === 'pillar_structure';
     case 'secretariat':
-      return role === 'pillar_structure';
+      return role === 'pillar_structure_secretariat' || role === 'pillar_structure';
     case 'scheduler':
-      return role === 'pillar_structure' || role === 'pillar_weekend' || role === 'pillar_teams' || role === 'pillar_community';
+      return (
+        isStructureRole(role) ||
+        role === 'pillar_weekend' ||
+        role === 'pillar_teams' ||
+        role === 'pillar_community'
+      );
     case 'profiles':
-      return role === 'pillar_weekend' || role === 'pillar_community' || role === 'pillar_structure';
+      return (
+        role === 'pillar_weekend' ||
+        role === 'pillar_community' ||
+        role === 'pillar_structure_secretariat' ||
+        role === 'pillar_structure'
+      );
     case 'messenger':
     case 'library':
     case 'overview':

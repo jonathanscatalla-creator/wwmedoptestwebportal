@@ -4,10 +4,18 @@ export type CanonicalPillar =
   | 'pillar_community'
   | 'pillar_structure';
 
+export type StructurePortfolio = 'secretariat' | 'finance' | 'governance';
+
+export type StructurePortfolioRole =
+  | 'pillar_structure_secretariat'
+  | 'pillar_structure_finance'
+  | 'pillar_structure_governance';
+
 export type UserRole =
   | 'zet_couple'
   | 'zet_priest'
   | CanonicalPillar
+  | StructurePortfolioRole
   | 'presenting_team'
   | 'encountered_member';
 

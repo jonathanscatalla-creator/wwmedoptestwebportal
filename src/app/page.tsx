@@ -37,6 +37,7 @@ import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleRe
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { WwmeSplashPage } from '@/components/landing/WwmeSplashPage';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { ZoneBoardDashboardView } from '@/components/zet/ZoneBoardDashboardView';
 
 export default function BoardOverviewPage() {
   const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
@@ -55,6 +56,10 @@ export default function BoardOverviewPage() {
 
   if (!isAuthenticated) {
     return <WwmeSplashPage />;
+  }
+
+  if (activeRole === 'zet_couple' || activeRole === 'zet_priest') {
+    return <ZoneBoardDashboardView />;
   }
 
   const activeWeekend = weekends.find((w) => w.id === activeWeekendId) ?? weekends[0];
@@ -138,24 +143,13 @@ export default function BoardOverviewPage() {
                 <CalendarClock className="h-3.5 w-3.5" />
                 Weekend Program
               </Link>
-              {(activeRole === 'zet_couple' ||
-                activeRole === 'zet_priest' ||
-                activeRole === 'pillar_weekend') && (
+              {activeRole === 'pillar_weekend' && (
                 <Link
                   href="/weekend-scheduler"
                   className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#00A3AD] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#00868F]"
                 >
                   <CalendarClock className="h-3.5 w-3.5" />
                   Weekend Scheduler
-                </Link>
-              )}
-              {(activeRole === 'zet_couple' || activeRole === 'zet_priest') && (
-                <Link
-                  href="/weekend-admin-report"
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#F0B323] bg-[#F0B323]/25 px-4 py-2 text-xs font-semibold text-amber-950 transition-colors hover:bg-[#F0B323]/40"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-amber-700" />
-                  Admin Reports (ZET)
                 </Link>
               )}
             </div>
@@ -703,11 +697,7 @@ export default function BoardOverviewPage() {
       </div>
       <WeekendDetailModal
         weekendId={detailWeekendId}
-        canEdit={
-          activeRole === 'zet_couple' ||
-          activeRole === 'zet_priest' ||
-          activeRole === 'pillar_weekend'
-        }
+        canEdit={activeRole === 'pillar_weekend'}
         onClose={() => setDetailWeekendId(null)}
       />
     </div>

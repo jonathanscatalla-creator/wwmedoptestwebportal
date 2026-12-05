@@ -94,7 +94,8 @@ export function WeekendFinancialReportModal({
 
   const perms = useMemo(() => {
     const isZet = activeRole === 'zet_couple' || activeRole === 'zet_priest';
-    const isFinanceStructure = activeRole === 'pillar_structure';
+    const isFinanceStructure =
+      activeRole === 'pillar_structure' || activeRole === 'pillar_structure_finance';
     const isWeekendAdmin =
       activeRole === 'pillar_weekend' || activeRole === 'presenting_team';
     return {

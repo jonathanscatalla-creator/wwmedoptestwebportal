@@ -45,6 +45,8 @@
             "pillar_community",
             "pillar_structure",
             "pillar_structure_secretariat",
+            "pillar_structure_finance",
+            "pillar_structure_governance",
             "zet_couple",
             "zet_priest"
           ],
@@ -847,6 +849,22 @@
         "id", "profileId", "memberDisplayName", "category", "summary", "caregiverAssigned", "isResolved",
         "createdByUid", "authorizedUids", "createdAt", "updatedAt"
       ]
+    },
+    "StructurePortfolioSummary": {
+      "title": "StructurePortfolioSummary",
+      "description": "Non-sensitive aggregate status summary published by each Pillar 4 portfolio (Secretariat, Finance, Governance & Care) for sibling portfolios and cross-pillar handoffs. Never contains donor names, PII, or safeguarding incident details.",
+      "type": "object",
+      "properties": {
+        "portfolio": { "type": "string", "enum": ["secretariat", "finance", "governance"] },
+        "visibility": { "type": "string", "enum": ["pillar_shared"] },
+        "headlineStatus": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "healthLevel": { "type": "string", "enum": ["healthy", "attention", "pending"] },
+        "metrics": { "type": "object" },
+        "notes": { "type": "string", "maxLength": 600 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["portfolio", "visibility", "headlineStatus", "healthLevel", "updatedByUid", "updatedAt"]
     }
   },
   "firestore": {
@@ -949,6 +967,10 @@
     "/pastoralCareNotes/{noteId}": {
       "schema": { "$ref": "#/entities/PastoralCareNote" },
       "description": "Strictly private illness, bereavement, and pastoral care notes restricted to Pillar 3 and ZET."
+    },
+    "/structureSummary/{portfolio}": {
+      "schema": { "$ref": "#/entities/StructurePortfolioSummary" },
+      "description": "Non-sensitive aggregate Pillar 4 portfolio status summaries (secretariat, finance, governance) for read-only sibling and cross-pillar visibility."
     }
   }
 }

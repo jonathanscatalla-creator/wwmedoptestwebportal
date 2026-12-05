@@ -214,21 +214,46 @@ function getNavGroupsForRole(
     ];
   }
 
-  if (role === 'pillar_structure') {
+  if (
+    role === 'pillar_structure' ||
+    role === 'pillar_structure_secretariat' ||
+    role === 'pillar_structure_finance' ||
+    role === 'pillar_structure_governance'
+  ) {
+    const canSeeFinanceRoute =
+      role === 'pillar_structure' || role === 'pillar_structure_finance';
+    const structureNavItems: NavItem[] = [
+      { key: 'structure', href: '/structure', label: 'Pillar 4 Home', shortLabel: 'Structure', icon: Building2 },
+      ...(canSeeFinanceRoute
+        ? [
+            {
+              key: 'finance_collation',
+              href: '/structure/finance/weekends',
+              label: 'Finance Collation',
+              shortLabel: 'Finance',
+              icon: Landmark,
+            },
+          ]
+        : []),
+      { key: 'hall_of_servants', href: '/leadership/hall-of-servants', label: 'Hall of Servants', shortLabel: 'Servants', icon: Award },
+      { key: 'library', href: '/library', label: 'Outlines & Archives', shortLabel: 'Archives', icon: BookOpen },
+      { key: 'audit_log', href: '/audit-log', label: 'Change History', shortLabel: 'History', icon: History },
+      { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
+      { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
+      { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Ministry', shortLabel: 'Ministry', icon: Briefcase },
+    ];
     return [
       {
         id: 'pillar-structure-ops',
-        heading: 'Pillar 4: Structure',
-        items: [
-          { key: 'structure', href: '/structure', label: 'Structure & Finance', shortLabel: 'Structure', icon: Building2 },
-          { key: 'finance_collation', href: '/structure/finance/weekends', label: 'Finance Stewardship', shortLabel: 'Finance', icon: Landmark },
-          { key: 'hall_of_servants', href: '/leadership/hall-of-servants', label: 'Hall of Servants', shortLabel: 'Servants', icon: Award },
-          { key: 'library', href: '/library', label: 'Secretariat Library', shortLabel: 'Library', icon: BookOpen },
-          { key: 'audit_log', href: '/audit-log', label: 'Change History', shortLabel: 'History', icon: History },
-          { key: 'roster', href: '/roster', label: 'Community Roster', shortLabel: 'Roster', icon: Users },
-          { key: 'scheduler', href: '/scheduler', label: 'Master Calendar', shortLabel: 'Calendar', icon: CalendarDays },
-          { key: 'pillar_workspace', href: '/pillar-workspace', label: 'Pillar Ministry', shortLabel: 'Ministry', icon: Briefcase },
-        ],
+        heading:
+          role === 'pillar_structure_secretariat'
+            ? 'Pillar 4: Secretariat'
+            : role === 'pillar_structure_finance'
+              ? 'Pillar 4: Finance'
+              : role === 'pillar_structure_governance'
+                ? 'Pillar 4: Governance & Care'
+                : 'Pillar 4: Structure',
+        items: structureNavItems,
       },
       {
         id: 'personal-views',
@@ -777,6 +802,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                       'pillar_weekend',
                       'pillar_teams',
                       'pillar_community',
+                      'pillar_structure_secretariat',
+                      'pillar_structure_finance',
+                      'pillar_structure_governance',
                       'pillar_structure',
                     ] as UserRole[]
                   )

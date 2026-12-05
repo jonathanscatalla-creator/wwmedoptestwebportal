@@ -45,7 +45,12 @@ const ACTION_BADGE: Record<AuditAction, 'emerald' | 'yellow' | 'crimson'> = {
 
 export default function AdminAuditLogPage() {
   const { isZET, role } = usePermissions();
-  const canViewAudit = isZET || role === 'pillar_structure';
+  const canViewAudit =
+    isZET ||
+    role === 'pillar_structure' ||
+    role === 'pillar_structure_secretariat' ||
+    role === 'pillar_structure_finance' ||
+    role === 'pillar_structure_governance';
 
   const auditLogs = useCommunioStore((s) => s.auditLogs);
 

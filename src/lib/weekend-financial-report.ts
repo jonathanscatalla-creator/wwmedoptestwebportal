@@ -224,7 +224,8 @@ export interface WeekendFinancialPermissions {
  */
 export function getWeekendFinancialPermissions(role: UserRole): WeekendFinancialPermissions {
   const isZet = role === 'zet_couple' || role === 'zet_priest';
-  const isFinanceStructure = role === 'pillar_structure';
+  const isFinanceStructure =
+    role === 'pillar_structure' || role === 'pillar_structure_finance';
   const isWeekendAdminCapable = role === 'pillar_weekend' || role === 'presenting_team';
 
   if (isZet) {

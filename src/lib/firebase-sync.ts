@@ -50,6 +50,9 @@ const VALID_ROLES = new Set<UserRole>([
   'pillar_teams',
   'pillar_community',
   'pillar_structure',
+  'pillar_structure_secretariat',
+  'pillar_structure_finance',
+  'pillar_structure_governance',
   'zet_couple',
   'zet_priest',
 ]);

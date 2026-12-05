@@ -157,9 +157,15 @@ const FINANCIAL_REPORT_ROLES = new Set<UserRole>([
   'zet_couple',
   'zet_priest',
   'pillar_structure',
+  'pillar_structure_finance',
   'presenting_team',
 ]);
-const TREASURY_ROLES = new Set<UserRole>(['zet_couple', 'zet_priest', 'pillar_structure']);
+const TREASURY_ROLES = new Set<UserRole>([
+  'zet_couple',
+  'zet_priest',
+  'pillar_structure',
+  'pillar_structure_finance',
+]);
 
 export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);

@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { Button, Input } from '@/components/ui/primitives';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { PreTeamDossierModal } from '@/components/teams/PreTeamDossierModal';
 import { DeeperRosterModal } from '@/components/teams/DeeperRosterModal';
@@ -2199,6 +2200,11 @@ export default function PillarTeamsPage() {
           </Link>
         </div>
       </section>
+
+      {/* ====================================================================
+          CROSS-PILLAR INTERCONNECTION (READ-ONLY)
+      ==================================================================== */}
+      <CrossPillarHandoffs currentPillar="teams" />
 
       {/* ====================================================================
           INTERACTIVE DOSSIER MODALS (Standardized top-right ✕, Esc dismissible)

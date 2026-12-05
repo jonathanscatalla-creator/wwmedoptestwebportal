@@ -65,6 +65,7 @@ export default function StructureFinanceWeekendsPage() {
 
   const canAccessCollation =
     activeRole === 'pillar_structure' ||
+    activeRole === 'pillar_structure_finance' ||
     activeRole === 'zet_couple' ||
     activeRole === 'zet_priest';
 

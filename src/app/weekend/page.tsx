@@ -29,6 +29,7 @@ import { Button, Input, Select } from '@/components/ui/primitives';
 import { ReadOnlyBadge } from '@/components/auth/PermissionGate';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { AttendeeRegistrationModal } from '@/components/weekend/AttendeeRegistrationModal';
 import {
   WeekendInfoEditModal,
@@ -1462,6 +1463,11 @@ export default function WeekendPillarWorkspacePage() {
           </div>
         </div>
       </section>
+
+      {/* ===================================================================== */}
+      {/* CROSS-PILLAR INTERCONNECTION (READ-ONLY)                               */}
+      {/* ===================================================================== */}
+      <CrossPillarHandoffs currentPillar="weekend" />
 
       {/* ===================================================================== */}
       {/* MODALS (Standardized top-right X, Esc & backdrop dismissible)          */}

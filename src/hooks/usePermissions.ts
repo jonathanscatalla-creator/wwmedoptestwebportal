@@ -3,8 +3,11 @@
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   DEMO_BOARD_PROFILES,
+  canAccessConfidentialVault as roleCanAccessVault,
   getAccessTier,
   getCanonicalPillarLabel,
+  getStructurePortfolioForRole,
+  isStructureRole,
 } from '@/lib/rbac';
 import { isMandateCurrentlyActive } from '@/lib/leadership-seed';
 import type {
@@ -12,6 +15,7 @@ import type {
   EventType,
   LibraryDocCategory,
   PillarAssignedModule,
+  StructurePortfolio,
   UserRole,
 } from '@/types/communio';
 
@@ -36,12 +40,12 @@ export const PILLAR_OWNER_LABELS: Record<ModuleName, string> = {
   continuity: 'Pillar 3: Community',
   community: 'Pillar 3: Community',
   structure: 'Pillar 4: Structure',
-  profiles: 'Pillar 1 (Weekend), Pillar 3 (Community) & ZET',
+  profiles: 'Pillar 1 (Weekend), Pillar 3 (Community), Pillar 4 (Secretariat) & ZET',
   library: 'ZET & Pillar 2: Teams (Weekend Talks) • ZET & Pillar 3: Community (Enrichments)',
-  finance: 'Pillar 4: Structure',
-  secretariat: 'Pillar 4: Structure',
+  finance: 'Pillar 4: Finance & ZET',
+  secretariat: 'Pillar 4: Secretariat & ZET',
   scheduler: 'Pillar 4 (Structure) & ZET',
-  safeguarding: 'Pillar 4 (Structure) & ZET Priest',
+  safeguarding: 'Pillar 4 (Governance & Care) & ZET',
 };
 
 export function getAssignedPillarModule(role: UserRole): PillarAssignedModule | null {
@@ -53,6 +57,9 @@ export function getAssignedPillarModule(role: UserRole): PillarAssignedModule | 
     case 'pillar_community':
       return 'community';
     case 'pillar_structure':
+    case 'pillar_structure_secretariat':
+    case 'pillar_structure_finance':
+    case 'pillar_structure_governance':
       return 'structure';
     default:
       return null;
@@ -107,6 +114,12 @@ export function usePermissions() {
   const isPresentingTeam = accessTier === 'presenting_team';
   const isEncounteredMember = accessTier === 'encountered';
   const assignedPillarModule = getAssignedPillarModule(role);
+  const structurePortfolio = getStructurePortfolioForRole(role);
+
+  const canEditStructurePortfolio = (portfolio: StructurePortfolio): boolean => {
+    if (isZET || role === 'pillar_structure') return true;
+    return structurePortfolio === portfolio;
+  };
 
   const canApproveBoardClaims = isZET;
   const canApprovePillarSubmissions = isZET;
@@ -117,9 +130,14 @@ export function usePermissions() {
     isZET || isPillar || isPresentingTeam;
 
   const canManageProfiles =
-    isZET || role === 'pillar_weekend' || role === 'pillar_community' || role === 'pillar_structure';
+    isZET ||
+    role === 'pillar_weekend' ||
+    role === 'pillar_community' ||
+    role === 'pillar_structure_secretariat' ||
+    role === 'pillar_structure';
 
-  const canIssueClaimInvites = isZET || role === 'pillar_structure';
+  const canIssueClaimInvites =
+    isZET || role === 'pillar_structure_secretariat' || role === 'pillar_structure';
 
   const canViewSensitiveHealth =
     canManageProfiles || isPresentingTeam;
@@ -132,6 +150,7 @@ export function usePermissions() {
    */
   const canEditPillar = (targetPillar: CanonicalPillar): boolean => {
     if (isZET) return true;
+    if (targetPillar === 'pillar_structure') return isStructureRole(role);
     return role === targetPillar;
   };
 
@@ -152,10 +171,10 @@ export function usePermissions() {
       return module === 'weekends';
     }
     if (module === 'safeguarding') {
-      return role === 'pillar_structure' || role === 'zet_priest';
+      return canEditStructurePortfolio('governance');
     }
     if (module === 'library') {
-      return isZET || role === 'pillar_structure' || isPillar;
+      return isZET || isPillar;
     }
     if (module === 'profiles') {
       return canManageProfiles;
@@ -171,12 +190,14 @@ export function usePermissions() {
       case 'community':
         return role === 'pillar_community';
       case 'structure':
+        return isStructureRole(role);
       case 'finance':
+        return canEditStructurePortfolio('finance');
       case 'secretariat':
-        return role === 'pillar_structure';
+        return canEditStructurePortfolio('secretariat');
       case 'scheduler':
         return (
-          role === 'pillar_structure' ||
+          isStructureRole(role) ||
           role === 'pillar_weekend' ||
           role === 'pillar_teams' ||
           role === 'pillar_community'
@@ -203,7 +224,7 @@ export function usePermissions() {
   };
 
   const canEditEventType = (eventType: EventType): boolean => {
-    if (isZET || role === 'pillar_structure') return true;
+    if (isZET || canEditStructurePortfolio('secretariat')) return true;
     if (role === 'pillar_weekend') {
       return eventType === 'original_weekend';
     }
@@ -218,7 +239,7 @@ export function usePermissions() {
 
   const canView = (module: ModuleName): boolean => {
     if (module === 'safeguarding') {
-      return role === 'pillar_structure' || role === 'zet_priest' || role === 'zet_couple';
+      return roleCanAccessVault(role);
     }
     if (isEncounteredMember) {
       return module === 'scheduler';
@@ -229,7 +250,7 @@ export function usePermissions() {
     return true;
   };
 
-  const canAccessConfidentialVault = role === 'pillar_structure' || role === 'zet_priest';
+  const canAccessConfidentialVault = roleCanAccessVault(role);
 
   return {
     role,
@@ -241,6 +262,8 @@ export function usePermissions() {
     isPresentingTeam,
     isEncounteredMember,
     assignedPillarModule,
+    structurePortfolio,
+    canEditStructurePortfolio,
     canApproveBoardClaims,
     canApprovePillarSubmissions,
     canCoApproveTeamsChanges,

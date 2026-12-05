@@ -42,7 +42,7 @@ export function useEntityPermissions(
     status?: string;
   } | null
 ): EntityPermissionResult {
-  const { isZET, role, canViewSensitiveHealth } = usePermissions();
+  const { isZET, role, canViewSensitiveHealth, canEditStructurePortfolio } = usePermissions();
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
 
@@ -58,7 +58,9 @@ export function useEntityPermissions(
   const isWeekendPillar = role === 'pillar_weekend';
   const isTeamsPillar = role === 'pillar_teams';
   const isCommunityPillar = role === 'pillar_community';
-  const isStructurePillar = role === 'pillar_structure';
+  const isSecretariat = canEditStructurePortfolio('secretariat');
+  const isFinance = canEditStructurePortfolio('finance');
+  const isGovernance = canEditStructurePortfolio('governance');
 
   switch (entityType) {
     case 'weekend':
@@ -133,7 +135,7 @@ export function useEntityPermissions(
 
     case 'profile':
       return {
-        canEdit: isZET || isCommunityPillar || isStructurePillar || isOwner,
+        canEdit: isZET || isCommunityPillar || isSecretariat || isOwner,
         canDelete: isZET,
         canViewSensitive: isZET || canViewSensitiveHealth || isOwner,
         maskedFields:
@@ -142,7 +144,7 @@ export function useEntityPermissions(
             : ['dietaryRestrictions', 'medicalMobilityNotes', 'emergencyContactPhone'],
         roleSummary: isOwner
           ? 'Profile Owner'
-          : isZET || isCommunityPillar || isStructurePillar
+          : isZET || isCommunityPillar || isSecretariat
             ? 'Secretariat / ZET'
             : 'Community Directory',
       };
@@ -182,13 +184,13 @@ export function useEntityPermissions(
       return {
         canEdit: isZET,
         canDelete: isZET,
-        canViewSensitive: isZET || isStructurePillar,
+        canViewSensitive: isZET || isGovernance || isSecretariat,
         maskedFields: isZET ? [] : ['discernmentNotes'],
         roleSummary: isZET ? 'ZET Pastoral Stewardship' : 'Community View',
       };
 
     case 'financial_transaction': {
-      const canFinance = isZET || isStructurePillar;
+      const canFinance = isZET || isFinance;
       return {
         canEdit: canFinance,
         canDelete: isZET,
@@ -199,7 +201,7 @@ export function useEntityPermissions(
     }
 
     case 'board_document': {
-      const canSec = isZET || isStructurePillar;
+      const canSec = isZET || isSecretariat;
       return {
         canEdit: canSec,
         canDelete: isZET,
