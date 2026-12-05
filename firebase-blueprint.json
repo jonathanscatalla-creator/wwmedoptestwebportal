@@ -607,6 +607,152 @@
         "palancaReady", "vigilCandleReady", "confirmed",
         "createdByUid", "authorizedUids", "createdAt", "updatedAt"
       ]
+    },
+    "PreTeamCandidate": {
+      "title": "PreTeamCandidate",
+      "description": "Discerned Pre-Team couple or priest progressing through Kick-Off 1 & 2 and ZET endorsement toward the National Deeper Weekend.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "profileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "coupleName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "entityType": { "type": "string", "enum": ["couple", "priest"] },
+        "homeParish": { "type": "string", "maxLength": 160 },
+        "discernmentSource": { "type": "string", "enum": ["weekend", "love_circle", "bridge"] },
+        "discernedWeekendLabel": { "type": "string", "maxLength": 140 },
+        "catholicValidMarriage": { "type": "boolean" },
+        "dailyDialogue": { "type": "boolean" },
+        "kickOff1Done": { "type": "boolean" },
+        "kickOff1Date": { "type": "string", "maxLength": 40 },
+        "kickOff2Done": { "type": "boolean" },
+        "kickOff2Date": { "type": "string", "maxLength": 40 },
+        "zetEndorsed": { "type": "boolean" },
+        "zetEndorsedBy": { "type": "string", "maxLength": 140 },
+        "deeperBatchId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "status": { "type": "string", "enum": ["discerned", "kick_off_1", "kick_off_2", "ready_for_deeper", "attended_deeper", "writing"] },
+        "pastoralNotes": { "type": "string", "maxLength": 1000 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "coupleName", "entityType", "homeParish", "discernmentSource",
+        "catholicValidMarriage", "dailyDialogue", "kickOff1Done", "kickOff2Done",
+        "zetEndorsed", "status", "createdByUid", "authorizedUids", "createdAt", "updatedAt"
+      ]
+    },
+    "DeeperWeekendBatch": {
+      "title": "DeeperWeekendBatch",
+      "description": "National NET-owned Deeper Weekend batch and 3-part commissioning handoff tracker managed by Pillar 2 and ZET.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tier": { "type": "string", "enum": ["national_net"] },
+        "batchLabel": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "endDate": { "type": "string", "maxLength": 40 },
+        "venue": { "type": "string", "maxLength": 200 },
+        "nationalPresentingCouple": { "type": "string", "maxLength": 140 },
+        "nationalPresentingPriest": { "type": "string", "maxLength": 140 },
+        "attendeeProfileIds": { "type": "array" },
+        "attendeeHandoffs": { "type": "object" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "tier", "batchLabel", "startDate", "endDate", "venue",
+        "nationalPresentingCouple", "nationalPresentingPriest",
+        "attendeeProfileIds", "attendeeHandoffs",
+        "createdByUid", "authorizedUids", "createdAt", "updatedAt"
+      ]
+    },
+    "WorkshopPairing": {
+      "title": "WorkshopPairing",
+      "description": "Pillar 2 & ZET-assigned mentoring pairing between a mentee couple/priest and a Certified Workshopper Couple across Sets 1-3.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "menteeProfileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "menteeName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "menteeEntityType": { "type": "string", "enum": ["couple", "priest"] },
+        "workshopperProfileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "workshopperName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "workshopperUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "talkSet": { "type": "string", "enum": ["set_1", "set_2", "set_3"] },
+        "deeperCompletedDate": { "type": "string", "maxLength": 40 },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "targetWeekendId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "targetWeekendLabel": { "type": "string", "maxLength": 140 },
+        "targetWeekendDate": { "type": "string", "maxLength": 40 },
+        "observingAdminCouple": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["assigned", "drafting", "in_workshopping", "weekend_ready"] },
+        "talkChecklists": { "type": "object" },
+        "lastSessionAt": { "type": "string", "maxLength": 40 },
+        "weekendReadyAt": { "type": "string", "maxLength": 40 },
+        "postWeekendFeedback": { "type": "string", "maxLength": 1000 },
+        "postWeekendFeedbackBy": { "type": "string", "maxLength": 140 },
+        "checkInLogs": { "type": "array" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "menteeProfileId", "menteeName", "workshopperProfileId", "workshopperName",
+        "talkSet", "startDate", "status", "talkChecklists", "checkInLogs",
+        "createdByUid", "authorizedUids", "createdAt", "updatedAt"
+      ]
+    },
+    "WorkshopSessionLog": {
+      "title": "WorkshopSessionLog",
+      "description": "Shared talk-workshopping session record nested under workshopPairings (strictly non-conjugal readiness notes, never private 10/10 letters).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pairingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionDate": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "talksCovered": { "type": "array" },
+        "readinessNotes": { "type": "string", "maxLength": 1000 },
+        "loggedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "loggedByName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "loggedByRole": { "type": "string", "enum": ["pillar_teams", "zet", "workshopper"] },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "pairingId", "sessionDate", "talksCovered", "readinessNotes",
+        "loggedByUid", "loggedByName", "loggedByRole", "authorizedUids", "createdAt", "updatedAt"
+      ]
+    },
+    "TeamFormationEvent": {
+      "title": "TeamFormationEvent",
+      "description": "Diocesan Team Community Meeting, Daylong Team Enrichment, Workshopper's Workshop, or Deeper Sweep event and attendance log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": { "type": "string", "enum": ["team_meeting", "team_enrichment", "workshoppers_workshop", "deeper_sweep"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 40 },
+        "venue": { "type": "string", "maxLength": 200 },
+        "theme": { "type": "string", "maxLength": 240 },
+        "facilitator": { "type": "string", "maxLength": 140 },
+        "attendeeIds": { "type": "array" },
+        "attendeeNames": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "eventType", "title", "date", "venue", "theme",
+        "attendeeIds", "attendeeNames", "createdByUid", "authorizedUids", "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -645,6 +791,26 @@
     "/weekends/{weekendId}/salubongConfirmations/{rsvpId}": {
       "schema": { "$ref": "#/entities/SalubongConfirmation" },
       "description": "Confirmed Salubong attendees & Prayer Couple cross-check records managed by Pillar 1 & ZET."
+    },
+    "/preTeamCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/PreTeamCandidate" },
+      "description": "Discerned Pre-Team couples and priests tracked by Pillar 2 and ZET."
+    },
+    "/deeperWeekends/{batchId}": {
+      "schema": { "$ref": "#/entities/DeeperWeekendBatch" },
+      "description": "National NET-owned Deeper Weekend batches and 3-part commissioning handoff logs."
+    },
+    "/workshopPairings/{pairingId}": {
+      "schema": { "$ref": "#/entities/WorkshopPairing" },
+      "description": "Mentee-to-Workshopper talk formation pairings managed by Pillar 2 & ZET, with scoped workshopper collaboration."
+    },
+    "/workshopPairings/{pairingId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/WorkshopSessionLog" },
+      "description": "Shared workshopping session logs readable and writable by Pillar 2, ZET, and the assigned Workshopper Couple."
+    },
+    "/teamFormationEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/TeamFormationEvent" },
+      "description": "Team Community Meetings, Daylong Enrichments, Workshopper's Workshops, and Deeper Sweeps managed by Pillar 2 & ZET."
     },
     "/weekendFinancialReports/{reportId}": {
       "schema": { "$ref": "#/entities/WeekendFinancialReport" },

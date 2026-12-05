@@ -57,7 +57,15 @@ export const BLUEPRINT_LIMITS = {
   milestoneTag: 80,
   taskTitle: 180,
   remarks: 600,
+  pastoralNotes: 1000,
+  batchLabel: 140,
+  eventTheme: 240,
+  readinessNotes: 1000,
+  checkInMessage: 600,
   maxUidList: 20,
+  maxAttendeeList: 60,
+  maxCheckInLogs: 30,
+  maxTalksCovered: 15,
 } as const;
 
 export function sanitizeFirestoreId(raw: string, fallbackPrefix = 'doc'): string {

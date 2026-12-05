@@ -184,4 +184,34 @@ export const DIRTY_DOZEN_SECURITY_TESTS: DirtyDozenTestCase[] = [
     enforcedByRule:
       'profileClaimInvites create requires isZetOrStructure(), expiresAt <= request.time + 7d, and unclaimed target; update blocks expired/revoked or multi-profile claims',
   },
+  {
+    id: 13,
+    name: 'Workshopper Self-Volunteering / Unauthorized Pairing Creation (/workshopPairings/{id})',
+    actor: { uid: 'workshopper_1', email: 'workshopper@example.com', emailVerified: true, role: 'presenting_team' },
+    operation: 'create',
+    path: '/workshopPairings/wp_self_assign',
+    payload: {
+      id: 'wp_self_assign',
+      menteeProfileId: 'cp_rookie_1',
+      menteeName: 'Rookie Couple',
+      workshopperProfileId: 'cp_ws_1',
+      workshopperName: 'Self-Volunteered Couple',
+      talkSet: 'set_1',
+      status: 'assigned',
+    },
+    expectedResult: 'PERMISSION_DENIED',
+    enforcedByRule:
+      'workshopPairings create strictly requires isTeamsPillar() || isZetAdmin(); assigned workshoppers may only update talkChecklists/status/lastSessionAt and log sessions',
+  },
+  {
+    id: 14,
+    name: 'General Member Read of Private Discernment & Workshopping Notes (/preTeamCandidates/{id})',
+    actor: { uid: 'member_1', email: 'member@example.com', emailVerified: true, role: 'encountered_member' },
+    operation: 'get',
+    path: '/preTeamCandidates/pt_1',
+    expectedResult: 'PERMISSION_DENIED',
+    enforcedByRule:
+      'preTeamCandidates, deeperWeekends, teamFormationEvents, and workshopPairings/sessions strictly restrict reads to isTeamsPillar() || isZetAdmin() (or assigned workshopper for own pairings)',
+  },
 ];
+

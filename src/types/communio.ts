@@ -1607,4 +1607,150 @@ export interface SalubongConfirmation {
   updatedAt: string;
 }
 
+// ==============================================================================
+// Pillar 2 (Teams & Formation) Workspace Collections
+// ==============================================================================
+export type PreTeamDiscernmentSource = 'weekend' | 'love_circle' | 'bridge';
 
+export type PreTeamPipelineStage =
+  | 'discerned'
+  | 'kick_off_1'
+  | 'kick_off_2'
+  | 'ready_for_deeper'
+  | 'attended_deeper'
+  | 'writing';
+
+export interface PreTeamCandidate {
+  id: string;
+  profileId?: string;
+  coupleName: string;
+  entityType: 'couple' | 'priest';
+  homeParish: string;
+  discernmentSource: PreTeamDiscernmentSource;
+  discernedWeekendLabel?: string;
+  catholicValidMarriage: boolean;
+  dailyDialogue: boolean;
+  kickOff1Done: boolean;
+  kickOff1Date?: string;
+  kickOff2Done: boolean;
+  kickOff2Date?: string;
+  zetEndorsed: boolean;
+  zetEndorsedBy?: string;
+  deeperBatchId?: string;
+  status: PreTeamPipelineStage;
+  pastoralNotes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DeeperAttendeeHandoff {
+  profileId: string;
+  coupleName: string;
+  attended: boolean;
+  outlineProvided: boolean;
+  workshopperName: string;
+  workshopperProfileId?: string;
+  targetRookieWeekendId?: string;
+}
+
+export interface DeeperWeekendBatch {
+  id: string;
+  tier: 'national_net';
+  batchLabel: string;
+  startDate: string;
+  endDate: string;
+  venue: string;
+  nationalPresentingCouple: string;
+  nationalPresentingPriest: string;
+  attendeeProfileIds: string[];
+  attendeeHandoffs: Record<string, DeeperAttendeeHandoff>;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type WorkshopPairingStatus =
+  | 'assigned'
+  | 'drafting'
+  | 'in_workshopping'
+  | 'weekend_ready';
+
+export interface WorkshopCheckInLog {
+  sentAt: string;
+  sentBy: string;
+  message: string;
+  ccZet: boolean;
+}
+
+export interface WorkshopPairing {
+  id: string;
+  menteeProfileId: string;
+  menteeName: string;
+  menteeEntityType?: 'couple' | 'priest';
+  workshopperProfileId: string;
+  workshopperName: string;
+  workshopperUid?: string;
+  talkSet: 'set_1' | 'set_2' | 'set_3';
+  deeperCompletedDate?: string;
+  startDate: string;
+  targetWeekendId?: string;
+  targetWeekendLabel?: string;
+  targetWeekendDate?: string;
+  observingAdminCouple?: string;
+  status: WorkshopPairingStatus;
+  talkChecklists: Record<string, boolean>;
+  lastSessionAt?: string;
+  weekendReadyAt?: string;
+  postWeekendFeedback?: string;
+  postWeekendFeedbackBy?: string;
+  checkInLogs: WorkshopCheckInLog[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WorkshopSessionLog {
+  id: string;
+  pairingId: string;
+  sessionDate: string;
+  talksCovered: string[];
+  readinessNotes: string;
+  loggedByUid: string;
+  loggedByName: string;
+  loggedByRole: 'pillar_teams' | 'zet' | 'workshopper';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type TeamFormationEventType =
+  | 'team_meeting'
+  | 'team_enrichment'
+  | 'workshoppers_workshop'
+  | 'deeper_sweep';
+
+export interface TeamFormationEvent {
+  id: string;
+  eventType: TeamFormationEventType;
+  title: string;
+  date: string;
+  venue: string;
+  theme: string;
+  facilitator?: string;
+  attendeeIds: string[];
+  attendeeNames: string[];
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CertifiedWorkshopperRecord {
+  profileId: string;
+  coupleName: string;
+  homeParish: string;
+  ownerUid?: string;
+  allThreeSetsWritten: boolean;
+  activePresenterPast12m: boolean;
+  workshoppersWorkshopDone: boolean;
+  activeInSharingGroup: boolean;
+  zetAndNationalConfirmed: boolean;
+  activeMenteeCount: number;
+}

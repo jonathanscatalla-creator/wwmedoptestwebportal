@@ -112,6 +112,25 @@ service cloud.firestore {
         && profileData.claimedByUid == request.auth.uid;
     }
 
+    function isValidStringList(arr, maxLen, maxItemLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen));
+    }
+
+    function isAssignedWorkshopperForPairing(pairingData) {
+      return isVerifiedUser()
+        && (
+          ('workshopperUid' in pairingData && pairingData.workshopperUid is string && pairingData.workshopperUid == request.auth.uid)
+          || (
+            'workshopperProfileId' in pairingData
+            && isValidId(pairingData.workshopperProfileId)
+            && exists(/databases/$(database)/documents/communityProfiles/$(pairingData.workshopperProfileId))
+            && isClaimedOwnerOfProfile(get(/databases/$(database)/documents/communityProfiles/$(pairingData.workshopperProfileId)).data)
+          )
+        );
+    }
+
     // =========================================================================
     // VALIDATION BLUEPRINTS (SYNCHRONIZED WITH firebase-blueprint.json)
     // =========================================================================
@@ -584,6 +603,165 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidPreTeamCandidate(data) {
+      return data.keys().hasAll([
+          'id', 'coupleName', 'entityType', 'homeParish', 'discernmentSource',
+          'catholicValidMarriage', 'dailyDialogue', 'kickOff1Done', 'kickOff2Done',
+          'zetEndorsed', 'status', 'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'profileId', 'coupleName', 'entityType', 'homeParish',
+          'discernmentSource', 'discernedWeekendLabel',
+          'catholicValidMarriage', 'dailyDialogue',
+          'kickOff1Done', 'kickOff1Date', 'kickOff2Done', 'kickOff2Date',
+          'zetEndorsed', 'zetEndorsedBy', 'deeperBatchId', 'status', 'pastoralNotes',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && (!('profileId' in data) || isOptionalValidId(data.profileId))
+        && data.coupleName is string && data.coupleName.size() >= 1 && data.coupleName.size() <= 140
+        && data.entityType in ['couple', 'priest']
+        && data.homeParish is string && data.homeParish.size() <= 160
+        && data.discernmentSource in ['weekend', 'love_circle', 'bridge']
+        && (!('discernedWeekendLabel' in data) || (data.discernedWeekendLabel is string && data.discernedWeekendLabel.size() <= 140))
+        && data.catholicValidMarriage is bool
+        && data.dailyDialogue is bool
+        && data.kickOff1Done is bool
+        && (!('kickOff1Date' in data) || (data.kickOff1Date is string && data.kickOff1Date.size() <= 40))
+        && data.kickOff2Done is bool
+        && (!('kickOff2Date' in data) || (data.kickOff2Date is string && data.kickOff2Date.size() <= 40))
+        && data.zetEndorsed is bool
+        && (!('zetEndorsedBy' in data) || (data.zetEndorsedBy is string && data.zetEndorsedBy.size() <= 140))
+        && (!('deeperBatchId' in data) || isOptionalValidId(data.deeperBatchId))
+        && data.status in ['discerned', 'kick_off_1', 'kick_off_2', 'ready_for_deeper', 'attended_deeper', 'writing']
+        && (!('pastoralNotes' in data) || (data.pastoralNotes is string && data.pastoralNotes.size() <= 1000))
+        && isValidId(data.createdByUid)
+        && isValidUidList(data.authorizedUids, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeeperWeekendBatch(data) {
+      return data.keys().hasAll([
+          'id', 'tier', 'batchLabel', 'startDate', 'endDate', 'venue',
+          'nationalPresentingCouple', 'nationalPresentingPriest',
+          'attendeeProfileIds', 'attendeeHandoffs',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'tier', 'batchLabel', 'startDate', 'endDate', 'venue',
+          'nationalPresentingCouple', 'nationalPresentingPriest',
+          'attendeeProfileIds', 'attendeeHandoffs', 'notes',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.tier == 'national_net'
+        && data.batchLabel is string && data.batchLabel.size() >= 1 && data.batchLabel.size() <= 140
+        && data.startDate is string && data.startDate.size() <= 40
+        && data.endDate is string && data.endDate.size() <= 40
+        && data.venue is string && data.venue.size() <= 200
+        && data.nationalPresentingCouple is string && data.nationalPresentingCouple.size() <= 140
+        && data.nationalPresentingPriest is string && data.nationalPresentingPriest.size() <= 140
+        && isValidStringList(data.attendeeProfileIds, 60, 128)
+        && data.attendeeHandoffs is map
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && isValidId(data.createdByUid)
+        && isValidUidList(data.authorizedUids, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkshopPairing(data) {
+      return data.keys().hasAll([
+          'id', 'menteeProfileId', 'menteeName', 'workshopperProfileId', 'workshopperName',
+          'talkSet', 'startDate', 'status', 'talkChecklists', 'checkInLogs',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'menteeProfileId', 'menteeName', 'menteeEntityType',
+          'workshopperProfileId', 'workshopperName', 'workshopperUid',
+          'talkSet', 'deeperCompletedDate', 'startDate',
+          'targetWeekendId', 'targetWeekendLabel', 'targetWeekendDate',
+          'observingAdminCouple', 'status', 'talkChecklists',
+          'lastSessionAt', 'weekendReadyAt', 'postWeekendFeedback', 'postWeekendFeedbackBy',
+          'checkInLogs', 'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isOptionalValidId(data.menteeProfileId)
+        && data.menteeName is string && data.menteeName.size() >= 1 && data.menteeName.size() <= 140
+        && (!('menteeEntityType' in data) || data.menteeEntityType in ['couple', 'priest'])
+        && isOptionalValidId(data.workshopperProfileId)
+        && data.workshopperName is string && data.workshopperName.size() >= 1 && data.workshopperName.size() <= 140
+        && (!('workshopperUid' in data) || isOptionalValidId(data.workshopperUid))
+        && data.talkSet in ['set_1', 'set_2', 'set_3']
+        && (!('deeperCompletedDate' in data) || (data.deeperCompletedDate is string && data.deeperCompletedDate.size() <= 40))
+        && data.startDate is string && data.startDate.size() <= 40
+        && (!('targetWeekendId' in data) || isOptionalValidId(data.targetWeekendId))
+        && (!('targetWeekendLabel' in data) || (data.targetWeekendLabel is string && data.targetWeekendLabel.size() <= 140))
+        && (!('targetWeekendDate' in data) || (data.targetWeekendDate is string && data.targetWeekendDate.size() <= 40))
+        && (!('observingAdminCouple' in data) || (data.observingAdminCouple is string && data.observingAdminCouple.size() <= 140))
+        && data.status in ['assigned', 'drafting', 'in_workshopping', 'weekend_ready']
+        && data.talkChecklists is map
+        && (!('lastSessionAt' in data) || (data.lastSessionAt is string && data.lastSessionAt.size() <= 40))
+        && (!('weekendReadyAt' in data) || (data.weekendReadyAt is string && data.weekendReadyAt.size() <= 40))
+        && (!('postWeekendFeedback' in data) || (data.postWeekendFeedback is string && data.postWeekendFeedback.size() <= 1000))
+        && (!('postWeekendFeedbackBy' in data) || (data.postWeekendFeedbackBy is string && data.postWeekendFeedbackBy.size() <= 140))
+        && data.checkInLogs is list && data.checkInLogs.size() <= 30
+        && (data.checkInLogs.size() == 0 || data.checkInLogs[0] is map)
+        && isValidId(data.createdByUid)
+        && isValidUidList(data.authorizedUids, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkshopSessionLog(data, pairingId) {
+      return data.keys().hasAll([
+          'id', 'pairingId', 'sessionDate', 'talksCovered', 'readinessNotes',
+          'loggedByUid', 'loggedByName', 'loggedByRole', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'pairingId', 'sessionDate', 'talksCovered', 'readinessNotes',
+          'loggedByUid', 'loggedByName', 'loggedByRole', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.pairingId == pairingId
+        && data.sessionDate is string && data.sessionDate.size() >= 1 && data.sessionDate.size() <= 40
+        && isValidStringList(data.talksCovered, 15, 100)
+        && data.readinessNotes is string && data.readinessNotes.size() <= 1000
+        && isValidId(data.loggedByUid)
+        && data.loggedByName is string && data.loggedByName.size() >= 1 && data.loggedByName.size() <= 140
+        && data.loggedByRole in ['pillar_teams', 'zet', 'workshopper']
+        && isValidUidList(data.authorizedUids, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeamFormationEvent(data) {
+      return data.keys().hasAll([
+          'id', 'eventType', 'title', 'date', 'venue', 'theme',
+          'attendeeIds', 'attendeeNames', 'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'eventType', 'title', 'date', 'venue', 'theme', 'facilitator',
+          'attendeeIds', 'attendeeNames', 'notes',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.eventType in ['team_meeting', 'team_enrichment', 'workshoppers_workshop', 'deeper_sweep']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.date is string && data.date.size() <= 40
+        && data.venue is string && data.venue.size() <= 200
+        && data.theme is string && data.theme.size() <= 240
+        && (!('facilitator' in data) || (data.facilitator is string && data.facilitator.size() <= 140))
+        && isValidStringList(data.attendeeIds, 60, 128)
+        && isValidStringList(data.attendeeNames, 60, 140)
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && isValidId(data.createdByUid)
+        && isValidUidList(data.authorizedUids, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // =========================================================================
     // COLLECTION 1: /portalUsers/{uid} (RBAC SOURCE OF TRUTH)
     // =========================================================================
@@ -965,7 +1143,7 @@ service cloud.firestore {
     match /weekends/{weekendId} {
       allow get: if isVerifiedUser()
         && isValidId(weekendId)
-        && (existing().visibility == 'community' || isWeekendTeam() || isStructurePillar() || isZetAdmin());
+        && (existing().visibility == 'community' || isWeekendTeam() || isTeamsPillar() || isStructurePillar() || isZetAdmin());
 
       allow list: if isVerifiedUser()
         && (resource.data.visibility == 'community' || isBootstrappedZet());
@@ -997,6 +1175,14 @@ service cloud.firestore {
               'presentingCouple1', 'presentingCouple2', 'presentingCouple3',
               'presentingPriest', 'adminCouple', 'pillar2Synced',
               'salubongEnrichmentBy', 'operationalFinance', 'updatedAt'
+            ])
+          )
+          || (
+            isTeamsPillar()
+            && existing().status != 'archived'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'presentingCouple1', 'presentingCouple2', 'presentingCouple3',
+              'presentingPriest', 'adminCouple', 'pillar2Synced', 'updatedAt'
             ])
           )
           || (
@@ -1552,6 +1738,291 @@ service cloud.firestore {
         );
 
       allow delete: if isVerifiedUser() && isValidId(moduleId) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 11: /preTeamCandidates/{candidateId} (PILLAR 2 & ZET ONLY)
+    // =========================================================================
+    match /preTeamCandidates/{candidateId} {
+      allow get: if isVerifiedUser()
+        && isValidId(candidateId)
+        && (isTeamsPillar() || isZetAdmin());
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.createdByUid == request.auth.uid
+          || request.auth.uid in resource.data.authorizedUids
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(candidateId)
+        && isValidPreTeamCandidate(incoming())
+        && incoming().id == candidateId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isTeamsPillar() || isZetAdmin());
+
+      allow update: if isVerifiedUser()
+        && isValidId(candidateId)
+        && isValidPreTeamCandidate(incoming())
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            isTeamsPillar()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'profileId', 'coupleName', 'entityType', 'homeParish',
+              'discernmentSource', 'discernedWeekendLabel',
+              'catholicValidMarriage', 'dailyDialogue',
+              'kickOff1Done', 'kickOff1Date', 'kickOff2Done', 'kickOff2Date',
+              'zetEndorsed', 'zetEndorsedBy', 'deeperBatchId', 'status',
+              'pastoralNotes', 'authorizedUids', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(candidateId)
+        && (isTeamsPillar() || isZetAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 12: /deeperWeekends/{batchId} (NATIONAL NET DEEPER GATEWAY)
+    // =========================================================================
+    match /deeperWeekends/{batchId} {
+      allow get: if isVerifiedUser()
+        && isValidId(batchId)
+        && (isTeamsPillar() || isZetAdmin());
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.createdByUid == request.auth.uid
+          || request.auth.uid in resource.data.authorizedUids
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(batchId)
+        && isValidDeeperWeekendBatch(incoming())
+        && incoming().id == batchId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isTeamsPillar() || isZetAdmin());
+
+      allow update: if isVerifiedUser()
+        && isValidId(batchId)
+        && isValidDeeperWeekendBatch(incoming())
+        && incoming().id == existing().id
+        && incoming().tier == existing().tier
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            isTeamsPillar()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'batchLabel', 'startDate', 'endDate', 'venue',
+              'nationalPresentingCouple', 'nationalPresentingPriest',
+              'attendeeProfileIds', 'attendeeHandoffs', 'notes',
+              'authorizedUids', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(batchId)
+        && (isTeamsPillar() || isZetAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 13: /workshopPairings/{pairingId} (+ /sessions/{sessionId})
+    // =========================================================================
+    match /workshopPairings/{pairingId} {
+      allow get: if isVerifiedUser()
+        && isValidId(pairingId)
+        && (
+          isTeamsPillar()
+          || isZetAdmin()
+          || isAssignedWorkshopperForPairing(existing())
+        );
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.createdByUid == request.auth.uid
+          || request.auth.uid in resource.data.authorizedUids
+          || ('workshopperUid' in resource.data && resource.data.workshopperUid == request.auth.uid)
+          || isBootstrappedZet()
+        );
+
+      // Strictly Pillar 2 & ZET only (no workshopper self-volunteering)
+      allow create: if isVerifiedUser()
+        && isValidId(pairingId)
+        && isValidWorkshopPairing(incoming())
+        && incoming().id == pairingId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isTeamsPillar() || isZetAdmin());
+
+      allow update: if isVerifiedUser()
+        && isValidId(pairingId)
+        && isValidWorkshopPairing(incoming())
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: ZET or Pillar 2 full stewardship (including reassignments & feedback)
+          isZetAdmin()
+          || (
+            isTeamsPillar()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'menteeProfileId', 'menteeName', 'menteeEntityType',
+              'workshopperProfileId', 'workshopperName', 'workshopperUid',
+              'talkSet', 'deeperCompletedDate', 'startDate',
+              'targetWeekendId', 'targetWeekendLabel', 'targetWeekendDate',
+              'observingAdminCouple', 'status', 'talkChecklists',
+              'lastSessionAt', 'weekendReadyAt', 'postWeekendFeedback', 'postWeekendFeedbackBy',
+              'checkInLogs', 'authorizedUids', 'updatedAt'
+            ])
+          )
+          // Tier 2: Assigned Certified Workshopper scoped to talkChecklists, lastSessionAt, status
+          || (
+            isAssignedWorkshopperForPairing(existing())
+            && incoming().menteeProfileId == existing().menteeProfileId
+            && incoming().workshopperProfileId == existing().workshopperProfileId
+            && incoming().talkSet == existing().talkSet
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'talkChecklists', 'lastSessionAt', 'status', 'weekendReadyAt', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(pairingId)
+        && (isTeamsPillar() || isZetAdmin());
+
+      // Master-Gated Subcollection: Shared Workshopping Session Logs
+      match /sessions/{sessionId} {
+        allow get: if isVerifiedUser()
+          && isValidId(pairingId)
+          && isValidId(sessionId)
+          && exists(/databases/$(database)/documents/workshopPairings/$(pairingId))
+          && (
+            isTeamsPillar()
+            || isZetAdmin()
+            || isAssignedWorkshopperForPairing(get(/databases/$(database)/documents/workshopPairings/$(pairingId)).data)
+          );
+
+        allow list: if isVerifiedUser()
+          && (
+            resource.data.loggedByUid == request.auth.uid
+            || request.auth.uid in resource.data.authorizedUids
+            || isBootstrappedZet()
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(pairingId)
+          && isValidId(sessionId)
+          && isValidWorkshopSessionLog(incoming(), pairingId)
+          && incoming().id == sessionId
+          && incoming().loggedByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/workshopPairings/$(pairingId))
+          && (
+            isTeamsPillar()
+            || isZetAdmin()
+            || isAssignedWorkshopperForPairing(get(/databases/$(database)/documents/workshopPairings/$(pairingId)).data)
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(pairingId)
+          && isValidId(sessionId)
+          && isValidWorkshopSessionLog(incoming(), pairingId)
+          && incoming().id == existing().id
+          && incoming().pairingId == existing().pairingId
+          && incoming().loggedByUid == existing().loggedByUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/workshopPairings/$(pairingId))
+          && (
+            isZetAdmin()
+            || (
+              isTeamsPillar()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'sessionDate', 'talksCovered', 'readinessNotes', 'authorizedUids', 'updatedAt'
+              ])
+            )
+            || (
+              isAssignedWorkshopperForPairing(get(/databases/$(database)/documents/workshopPairings/$(pairingId)).data)
+              && existing().loggedByUid == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'sessionDate', 'talksCovered', 'readinessNotes', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(pairingId)
+          && isValidId(sessionId)
+          && exists(/databases/$(database)/documents/workshopPairings/$(pairingId))
+          && (isTeamsPillar() || isZetAdmin());
+      }
+    }
+
+    // =========================================================================
+    // COLLECTION 14: /teamFormationEvents/{eventId} (PILLAR 2 & ZET)
+    // =========================================================================
+    match /teamFormationEvents/{eventId} {
+      allow get: if isVerifiedUser()
+        && isValidId(eventId)
+        && (isTeamsPillar() || isZetAdmin());
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.createdByUid == request.auth.uid
+          || request.auth.uid in resource.data.authorizedUids
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidTeamFormationEvent(incoming())
+        && incoming().id == eventId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isTeamsPillar() || isZetAdmin());
+
+      allow update: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidTeamFormationEvent(incoming())
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            isTeamsPillar()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'eventType', 'title', 'date', 'venue', 'theme', 'facilitator',
+              'attendeeIds', 'attendeeNames', 'notes', 'authorizedUids', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(eventId)
+        && (isTeamsPillar() || isZetAdmin());
     }
   }
 }
