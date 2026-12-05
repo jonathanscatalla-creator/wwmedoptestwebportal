@@ -10,9 +10,13 @@ import React, {
   type ReactNode,
 } from 'react';
 import {
+  createUserWithEmailAndPassword,
   isSignInWithEmailLink,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   sendSignInLinkToEmail,
+  signInWithEmailAndPassword,
   signInWithEmailLink,
   signInWithPopup,
   signOut,
@@ -29,12 +33,12 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import {
-  MASTER_ZET_FIREBASE_EMAIL,
   OperationType,
   auth,
   db,
   googleProvider,
   handleFirestoreError,
+  isBootstrappedMasterZetEmail,
   sanitizeFirestoreId,
   testConnection,
 } from '@/lib/firebase';
@@ -70,11 +74,30 @@ interface EmailSignInCompleteResult {
   role?: UserRole;
 }
 
+interface EmailPasswordAuthResult {
+  ok: boolean;
+  role?: UserRole;
+  needsEmailVerification?: boolean;
+  verificationEmailSent?: boolean;
+  accountNotFound?: boolean;
+  alreadyExists?: boolean;
+  error?: string;
+}
+
 interface FirebaseAuthContextValue {
   firebaseUser: User | null;
   portalUser: PortalUserRecord | null;
   authReady: boolean;
   signInWithGoogle: () => Promise<{ ok: boolean; error?: string; role?: UserRole }>;
+  signInWithEmailPassword: (
+    email: string,
+    password: string
+  ) => Promise<EmailPasswordAuthResult>;
+  registerEmailPasswordAccount: (
+    email: string,
+    password: string
+  ) => Promise<EmailPasswordAuthResult>;
+  sendPasswordReset: (email: string) => Promise<{ ok: boolean; error?: string }>;
   sendEmailSignInLink: (
     email: string,
     continueUrl?: string
@@ -94,6 +117,12 @@ const FirebaseAuthContext = createContext<FirebaseAuthContextValue>({
   portalUser: null,
   authReady: false,
   signInWithGoogle: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
+  signInWithEmailPassword: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
+  registerEmailPasswordAccount: async () => ({
+    ok: false,
+    error: 'Firebase provider not mounted.',
+  }),
+  sendPasswordReset: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
   sendEmailSignInLink: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
   isIncomingEmailSignInLink: () => false,
   getStoredEmailLinkAddress: () => '',
@@ -216,7 +245,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           isApplyingRemoteRef.current = false;
         }
 
-        const isBootstrappedZet = emailLower === MASTER_ZET_FIREBASE_EMAIL;
+        const isBootstrappedZet = isBootstrappedMasterZetEmail(emailLower);
         const isZet = ZET_ROLES.has(record.role) || isBootstrappedZet;
         const isContinuity = isZet || record.role === 'pillar_community';
         const isWeekend = isZet || record.role === 'pillar_weekend';
@@ -839,6 +868,171 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const signInWithEmailPassword = useCallback(
+    async (email: string, password: string): Promise<EmailPasswordAuthResult> => {
+      const cleanEmail = email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return { ok: false, error: 'Please enter a valid email address.' };
+      }
+      if (!password) {
+        return { ok: false, error: 'Please enter your password.' };
+      }
+
+      try {
+        const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+        const user = cred.user;
+
+        if (!user.emailVerified) {
+          let sent = false;
+          try {
+            const continueUrl =
+              typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined;
+            await sendEmailVerification(
+              user,
+              continueUrl ? { url: continueUrl, handleCodeInApp: false } : undefined
+            );
+            sent = true;
+          } catch {
+            // Firebase rate-limits repeated verification emails; still guide the user cleanly
+          }
+          await signOut(auth).catch(() => {});
+          return {
+            ok: false,
+            needsEmailVerification: true,
+            verificationEmailSent: sent,
+            error: sent
+              ? `We just sent a one-time verification link to ${cleanEmail}. Please open that email, click the link to verify your address, and then sign in with your password.`
+              : `Please verify ${cleanEmail} first by clicking the verification link in your inbox (check Spam if needed), then sign in again.`,
+          };
+        }
+
+        const record = await ensurePortalUserRecord(user);
+        setPortalUser(record);
+        useCommunioStore.getState().setAuthenticatedSession({
+          email: record.email,
+          role: record.role,
+          profileId: record.profileId || null,
+        });
+        return { ok: true, role: record.role };
+      } catch (error) {
+        const code =
+          typeof error === 'object' && error !== null && 'code' in error
+            ? String((error as { code?: unknown }).code)
+            : '';
+        if (code === 'auth/too-many-requests') {
+          return {
+            ok: false,
+            error: 'Too many failed sign-in attempts. Please wait a few minutes or reset your password.',
+          };
+        }
+        if (code === 'auth/operation-not-allowed') {
+          return {
+            ok: false,
+            error: 'Email & Password sign-in is not enabled in Firebase Console yet.',
+          };
+        }
+        if (
+          code === 'auth/invalid-credential' ||
+          code === 'auth/user-not-found' ||
+          code === 'auth/wrong-password'
+        ) {
+          return {
+            ok: false,
+            accountNotFound: true,
+            error:
+              'Email or password not recognized yet. If this is your first time signing in with this password on the new Firebase portal, click "Activate Email & Password" below (or "Forgot / Set Password").',
+          };
+        }
+        return {
+          ok: false,
+          error: 'Unable to sign in with email and password right now. Please try again.',
+        };
+      }
+    },
+    []
+  );
+
+  const registerEmailPasswordAccount = useCallback(
+    async (email: string, password: string): Promise<EmailPasswordAuthResult> => {
+      const cleanEmail = email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return { ok: false, error: 'Please enter a valid email address.' };
+      }
+      if (password.length < 6) {
+        return { ok: false, error: 'Password must be at least 6 characters long.' };
+      }
+
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+        const continueUrl =
+          typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined;
+        await sendEmailVerification(
+          cred.user,
+          continueUrl ? { url: continueUrl, handleCodeInApp: false } : undefined
+        );
+        await signOut(auth).catch(() => {});
+        return {
+          ok: true,
+          needsEmailVerification: true,
+          verificationEmailSent: true,
+        };
+      } catch (error) {
+        const code =
+          typeof error === 'object' && error !== null && 'code' in error
+            ? String((error as { code?: unknown }).code)
+            : '';
+        if (code === 'auth/email-already-in-use') {
+          return {
+            ok: false,
+            alreadyExists: true,
+            error:
+              'This email already has an account in Firebase (for example via Google or Email Link). Click "Forgot / Set Password" below to attach or reset your password for this email.',
+          };
+        }
+        if (code === 'auth/weak-password') {
+          return { ok: false, error: 'Please choose a stronger password (at least 6 characters).' };
+        }
+        if (code === 'auth/invalid-email') {
+          return { ok: false, error: 'Please enter a valid email address.' };
+        }
+        return {
+          ok: false,
+          error: 'Unable to activate Email & Password right now. Please try again.',
+        };
+      }
+    },
+    []
+  );
+
+  const sendPasswordReset = useCallback(async (email: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { ok: false, error: 'Please enter your email address first.' };
+    }
+    try {
+      const continueUrl =
+        typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined;
+      await sendPasswordResetEmail(
+        auth,
+        cleanEmail,
+        continueUrl ? { url: continueUrl, handleCodeInApp: false } : undefined
+      );
+      return { ok: true };
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/too-many-requests') {
+        return { ok: false, error: 'Too many requests. Please wait a few minutes and try again.' };
+      }
+      return {
+        ok: false,
+        error: 'Unable to send a password setup/reset email right now. Please try again.',
+      };
+    }
+  }, []);
+
   const refreshPortalUser = useCallback(async () => {
     const current = auth.currentUser;
     if (!current || !current.emailVerified) return null;
@@ -865,6 +1059,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         portalUser,
         authReady,
         signInWithGoogle,
+        signInWithEmailPassword,
+        registerEmailPasswordAccount,
+        sendPasswordReset,
         sendEmailSignInLink,
         isIncomingEmailSignInLink,
         getStoredEmailLinkAddress,

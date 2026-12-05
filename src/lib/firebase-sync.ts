@@ -12,11 +12,11 @@ import {
 } from 'firebase/firestore';
 import {
   BLUEPRINT_LIMITS,
-  MASTER_ZET_FIREBASE_EMAIL,
   OperationType,
   clampString,
   db,
   handleFirestoreError,
+  isBootstrappedMasterZetEmail,
   sanitizeFirestoreId,
 } from '@/lib/firebase';
 import type {
@@ -64,7 +64,7 @@ export async function ensurePortalUserRecord(
   const ref = doc(db, 'portalUsers', uid);
   const email = clampString(user.email ?? '', BLUEPRINT_LIMITS.email).toLowerCase();
   const isBootstrappedMasterZet =
-    user.emailVerified && email === MASTER_ZET_FIREBASE_EMAIL;
+    user.emailVerified && isBootstrappedMasterZetEmail(email);
 
   let existingSnap;
   try {
@@ -78,13 +78,20 @@ export async function ensurePortalUserRecord(
     const storedRole = VALID_ROLES.has(data.role as UserRole)
       ? (data.role as UserRole)
       : 'encountered_member';
+    const storedProfileId = clampString(data.profileId ?? '', BLUEPRINT_LIMITS.id);
     const effectiveRole: UserRole = isBootstrappedMasterZet ? 'zet_couple' : storedRole;
+    const effectiveProfileId =
+      isBootstrappedMasterZet && !storedProfileId ? 'cp-master-zet' : storedProfileId;
 
-    // Ensure Master ZET record stays synced to zet_couple
-    if (isBootstrappedMasterZet && storedRole !== 'zet_couple') {
+    // Ensure Master ZET record stays synced to zet_couple and cp-master-zet
+    if (
+      isBootstrappedMasterZet &&
+      (storedRole !== 'zet_couple' || !storedProfileId || data.status !== 'active')
+    ) {
       try {
         await updateDoc(ref, {
           role: 'zet_couple',
+          profileId: effectiveProfileId,
           status: 'active',
           updatedAt: serverTimestamp(),
         });
@@ -100,9 +107,11 @@ export async function ensurePortalUserRecord(
         data.displayName ?? user.displayName ?? email,
         BLUEPRINT_LIMITS.displayName
       ),
-      profileId: clampString(data.profileId ?? '', BLUEPRINT_LIMITS.id),
+      profileId: effectiveProfileId,
       role: effectiveRole,
-      status: (data.status as PortalUserRecord['status']) ?? 'active',
+      status: isBootstrappedMasterZet
+        ? 'active'
+        : ((data.status as PortalUserRecord['status']) ?? 'active'),
     };
   }
 

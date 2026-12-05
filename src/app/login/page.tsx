@@ -7,9 +7,9 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
-  ChevronDown,
   Crown,
   KeyRound,
+  Lock,
   LogIn,
   Mail,
   ShieldCheck,
@@ -37,12 +37,15 @@ export default function LoginPage() {
   const router = useRouter();
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const setAuthenticatedSession = useCommunioStore((s) => s.setAuthenticatedSession);
-  const verifyLocalRegisteredAccount = useCommunioStore((s) => s.verifyLocalRegisteredAccount);
 
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
+  const [emailMethod, setEmailMethod] = useState<'password' | 'magic'>('password');
   const [loginEmail, setLoginEmail] = useState('');
   const {
     signInWithGoogle,
+    signInWithEmailPassword,
+    registerEmailPasswordAccount,
+    sendPasswordReset,
     sendEmailSignInLink,
     isIncomingEmailSignInLink,
     completeEmailLinkSignIn,
@@ -57,9 +60,11 @@ export default function LoginPage() {
   const [confirmEmail, setConfirmEmail] = useState('');
   const [confirmBusy, setConfirmBusy] = useState(false);
 
-  const [showLegacyPassword, setShowLegacyPassword] = useState(false);
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [activatingPassword, setActivatingPassword] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState(false);
+  const [infoNotice, setInfoNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handledEmailLinkRef = useRef(false);
@@ -74,6 +79,7 @@ export default function LoginPage() {
       if (!active) return;
       setEmailLinkCompleting(true);
       setError(null);
+      setInfoNotice(null);
       const res = await completeEmailLinkSignIn();
       if (!active) return;
       setEmailLinkCompleting(false);
@@ -106,6 +112,7 @@ export default function LoginPage() {
 
   const handleGoogleSignIn = async () => {
     setError(null);
+    setInfoNotice(null);
     setGoogleSubmitting(true);
     try {
       const res = await signInWithGoogle();
@@ -122,6 +129,7 @@ export default function LoginPage() {
   const handleSendMagicLink = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInfoNotice(null);
     setMagicLinkBusy(true);
     try {
       const continueUrl =
@@ -140,6 +148,7 @@ export default function LoginPage() {
   const handleConfirmMagicEmail = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInfoNotice(null);
     setConfirmBusy(true);
     try {
       const res = await completeEmailLinkSignIn(confirmEmail);
@@ -164,79 +173,134 @@ export default function LoginPage() {
   const handleSignInSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInfoNotice(null);
     setSubmitting(true);
 
     try {
       const resolvedEmail = loginEmail.trim().toLowerCase();
       if (!resolvedEmail.includes('@')) {
-        setError('Please enter your registered email address or use Google / Email Link above.');
+        setError('Please enter a valid email address.');
         return;
       }
 
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          email: resolvedEmail,
-          password,
-        }),
-      });
-      const data = (await response.json()) as {
-        ok?: boolean;
-        verified?: boolean;
-        error?: string;
-        isMasterZet?: boolean;
-        role?: UserRole;
-        email?: string;
-        profileId?: string;
-      };
-
-      if (!response.ok || !data.ok) {
-        setError(data.error ?? 'Unable to sign in. Please check your credentials.');
+      // 1. Primary path: Firebase Auth Email & Password (grants full cloud Firestore & ZET access)
+      const fbRes = await signInWithEmailPassword(resolvedEmail, password);
+      if (fbRes.ok) {
+        const resolvedRole = fbRes.role ?? 'encountered_member';
+        router.push(
+          resolvedRole === 'zet_couple' || resolvedRole === 'zet_priest'
+            ? '/'
+            : getDefaultRouteForRole(resolvedRole)
+        );
         return;
       }
 
-      if (data.verified) {
-        const verifiedRole: UserRole =
-          data.role ?? (data.isMasterZet ? 'zet_couple' : 'encountered_member');
-        setAuthenticatedSession({
-          email: data.email ?? resolvedEmail,
-          role: verifiedRole,
-          profileId: data.profileId ?? null,
-        });
-        await refreshPortalState();
-        router.push(getDefaultRouteForRole(verifiedRole));
+      if (fbRes.needsEmailVerification) {
+        setInfoNotice(
+          fbRes.error ??
+            `Please verify ${resolvedEmail} by clicking the verification link in your email inbox, then sign in again.`
+        );
         return;
       }
 
-      if (data.isMasterZet) {
-        setAuthenticatedSession({
-          email: data.email ?? resolvedEmail,
-          role: 'zet_couple',
-          profileId: 'cp-master-zet',
-        });
-        router.push(getDefaultRouteForRole('zet_couple'));
-        return;
-      }
+      // 2. Optional server-verified fallback (if server env secrets / Supabase are configured)
+      if (fbRes.accountNotFound) {
+        try {
+          const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+              email: resolvedEmail,
+              password,
+            }),
+          });
+          const data = (await response.json()) as {
+            ok?: boolean;
+            verified?: boolean;
+            isMasterZet?: boolean;
+            role?: UserRole;
+            email?: string;
+            profileId?: string;
+          };
 
-      const localCheck = verifyLocalRegisteredAccount(resolvedEmail, password);
-      if (localCheck.found) {
-        if (!localCheck.ok) {
-          setError(localCheck.error ?? 'Incorrect password for this account.');
-          return;
+          if (response.ok && data.ok && data.verified) {
+            const verifiedRole: UserRole =
+              data.role ?? (data.isMasterZet ? 'zet_couple' : 'encountered_member');
+            setAuthenticatedSession({
+              email: data.email ?? resolvedEmail,
+              role: verifiedRole,
+              profileId: data.profileId ?? null,
+            });
+            await refreshPortalState();
+            router.push(getDefaultRouteForRole(verifiedRole));
+            return;
+          }
+        } catch {
+          // Ignore server fallback errors and show Firebase guidance below
         }
-        router.push(getDefaultRouteForRole(localCheck.role ?? 'encountered_member'));
-        return;
       }
 
       setError(
-        'We could not verify that email and password. Please use Google Sign-In or a One-Tap Email Link above.'
+        fbRes.error ??
+          'Email or password not recognized. Click "First time? Activate Email & Password" below to register this password.'
       );
     } catch {
       setError('Unable to reach authentication service. Please try again.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleActivateEmailPassword = async () => {
+    setError(null);
+    setInfoNotice(null);
+    const resolvedEmail = loginEmail.trim().toLowerCase();
+    if (!resolvedEmail.includes('@')) {
+      setError('Enter your email address in the Email box above first.');
+      return;
+    }
+    if (password.length < 6) {
+      setError('Enter the password you want to use (at least 6 characters) in the Password box above first.');
+      return;
+    }
+
+    setActivatingPassword(true);
+    try {
+      const res = await registerEmailPasswordAccount(resolvedEmail, password);
+      if (res.ok) {
+        setInfoNotice(
+          `Password activated for ${resolvedEmail}! We sent a one-time verification email to your inbox (check Spam just in case). Click that verification link once, then come back and click Sign In.`
+        );
+        return;
+      }
+      setError(res.error ?? 'Unable to activate Email & Password right now.');
+    } finally {
+      setActivatingPassword(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    setError(null);
+    setInfoNotice(null);
+    const resolvedEmail = loginEmail.trim().toLowerCase();
+    if (!resolvedEmail.includes('@')) {
+      setError('Enter your email address in the Email box above first, then click Forgot / Set Password.');
+      return;
+    }
+
+    setResettingPassword(true);
+    try {
+      const res = await sendPasswordReset(resolvedEmail);
+      if (!res.ok) {
+        setError(res.error ?? 'Unable to send password setup/reset email.');
+        return;
+      }
+      setInfoNotice(
+        `We sent a password setup/reset link to ${resolvedEmail}. Open that email (check Spam just in case) to set your password, then sign in here.`
+      );
+    } finally {
+      setResettingPassword(false);
     }
   };
 
@@ -260,7 +324,7 @@ export default function LoginPage() {
               title: 'WWME Diocese of Parañaque Web Portal',
               subtitle: 'Diocesan Community & Mission Home',
               summary:
-                'Sign in securely with Google Sign-In or a One-Tap Email Link (Yahoo, iCloud, Outlook, or any email), or register as a new community member.',
+                'Sign in securely with Google Sign-In, Email & Password, or a One-Tap Email Link (Yahoo, iCloud, Outlook, or any email).',
             }}
           >
             WWME Diocese of Parañaque Web Portal
@@ -270,7 +334,7 @@ export default function LoginPage() {
           Welcome to WWME DOP
         </h1>
         <p className="mt-1 text-xs text-[#53565A]/75">
-          Sign in with Google or a One-Tap Email Link — no cellphone number or password required.
+          Sign in with Google, Email &amp; Password, or a One-Tap Email Link.
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
@@ -279,6 +343,7 @@ export default function LoginPage() {
             onClick={() => {
               setMode('signin');
               setError(null);
+              setInfoNotice(null);
             }}
             className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all ${
               mode === 'signin'
@@ -294,6 +359,7 @@ export default function LoginPage() {
             onClick={() => {
               setMode('register');
               setError(null);
+              setInfoNotice(null);
             }}
             className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all ${
               mode === 'register'
@@ -312,7 +378,7 @@ export default function LoginPage() {
           <CardHeader>
             <CardTitle>Portal Sign In</CardTitle>
             <CardDescription>
-              Use your Google account or request a one-tap sign-in link to any email (Yahoo, iCloud, Outlook, or Gmail).
+              Sign in with Google, your email &amp; password, or a passwordless one-tap email link.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -320,6 +386,13 @@ export default function LoginPage() {
               <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#CB333B]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
+              </div>
+            )}
+
+            {infoNotice && (
+              <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>{infoNotice}</span>
               </div>
             )}
 
@@ -384,12 +457,107 @@ export default function LoginPage() {
                 <div className="relative flex items-center py-1">
                   <div className="flex-grow border-t border-slate-200" />
                   <span className="mx-3 shrink text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                    or use any email (no Google needed)
+                    or sign in with email
                   </span>
                   <div className="flex-grow border-t border-slate-200" />
                 </div>
 
-                {magicLinkSentTo ? (
+                <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmailMethod('password');
+                      setError(null);
+                      setInfoNotice(null);
+                    }}
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all ${
+                      emailMethod === 'password'
+                        ? 'bg-white text-[#53565A] shadow-xs'
+                        : 'text-[#53565A]/70 hover:text-[#53565A]'
+                    }`}
+                  >
+                    <Lock className="h-3.5 w-3.5 text-[#CB333B]" />
+                    Email &amp; Password
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmailMethod('magic');
+                      setError(null);
+                      setInfoNotice(null);
+                    }}
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all ${
+                      emailMethod === 'magic'
+                        ? 'bg-white text-[#006b73] shadow-xs'
+                        : 'text-[#53565A]/70 hover:text-[#53565A]'
+                    }`}
+                  >
+                    <Mail className="h-3.5 w-3.5 text-[#00A3AD]" />
+                    One-Tap Email Link
+                  </button>
+                </div>
+
+                {emailMethod === 'password' ? (
+                  <form
+                    onSubmit={handleSignInSubmit}
+                    className="space-y-3 rounded-xl border border-slate-200 bg-[#FAFAF8] p-4"
+                  >
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-[#53565A]">
+                        Email Address
+                      </label>
+                      <Input
+                        type="email"
+                        required
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        placeholder="you@example.com"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-[#53565A]">Password</label>
+                      <Input
+                        type="password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Enter your password"
+                      />
+                    </div>
+
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      disabled={submitting || activatingPassword || resettingPassword}
+                      className="w-full"
+                    >
+                      <LogIn className="h-4 w-4" />
+                      {submitting ? 'Signing In...' : 'Sign In with Email & Password'}
+                    </Button>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+                      <button
+                        type="button"
+                        disabled={activatingPassword || submitting}
+                        onClick={() => void handleActivateEmailPassword()}
+                        className="cursor-pointer font-semibold text-[#007a82] hover:underline disabled:opacity-50"
+                      >
+                        {activatingPassword
+                          ? 'Activating...'
+                          : 'First time? Activate Email & Password'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={resettingPassword || submitting}
+                        onClick={() => void handleResetPassword()}
+                        className="cursor-pointer font-medium text-[#53565A]/80 hover:text-[#CB333B] hover:underline disabled:opacity-50"
+                      >
+                        {resettingPassword ? 'Sending...' : 'Forgot / Set Password?'}
+                      </button>
+                    </div>
+                  </form>
+                ) : magicLinkSentTo ? (
                   <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-xs text-emerald-950">
                     <div className="flex items-start gap-2">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
@@ -447,52 +615,6 @@ export default function LoginPage() {
                     </Button>
                   </form>
                 )}
-
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowLegacyPassword((prev) => !prev)}
-                    className="flex w-full cursor-pointer items-center justify-center gap-1 text-[11px] font-medium text-[#53565A]/70 hover:text-[#CB333B]"
-                  >
-                    <span>Have a legacy portal password instead?</span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform ${showLegacyPassword ? 'rotate-180' : ''}`}
-                    />
-                  </button>
-
-                  {showLegacyPassword && (
-                    <form onSubmit={handleSignInSubmit} className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-[#FAFAF8] p-4">
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-[#53565A]">
-                          Registered Email Address
-                        </label>
-                        <Input
-                          type="email"
-                          required
-                          value={loginEmail}
-                          onChange={(e) => setLoginEmail(e.target.value)}
-                          placeholder="you@example.com"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-[#53565A]">Password</label>
-                        <Input
-                          type="password"
-                          required
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          placeholder="Enter your password"
-                        />
-                      </div>
-
-                      <Button type="submit" variant="primary" disabled={submitting} className="w-full">
-                        <LogIn className="h-4 w-4" />
-                        {submitting ? 'Verifying...' : 'Sign In with Password'}
-                      </Button>
-                    </form>
-                  )}
-                </div>
               </>
             )}
 

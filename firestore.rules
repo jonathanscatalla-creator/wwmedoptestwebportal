@@ -50,7 +50,10 @@ service cloud.firestore {
     // Bootstrapped Master ZET Admin (0 DB reads, strictly requires verified email)
     function isBootstrappedZet() {
       return isVerifiedUser()
-        && request.auth.token.email == 'jonathan.s.catalla@gmail.com';
+        && request.auth.token.email in [
+          'jonathan.s.catalla@gmail.com',
+          'jonathanedenwwmedop@gmail.com'
+        ];
     }
 
     // Trusted RBAC role lookup from /portalUsers/{uid} (NEVER use in allow list)

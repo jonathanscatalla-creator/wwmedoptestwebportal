@@ -12,6 +12,14 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const MASTER_ZET_FIREBASE_EMAIL = 'jonathan.s.catalla@gmail.com';
+export const MASTER_ZET_FIREBASE_EMAILS = new Set([
+  'jonathan.s.catalla@gmail.com',
+  'jonathanedenwwmedop@gmail.com',
+]);
+
+export function isBootstrappedMasterZetEmail(email: string | null | undefined): boolean {
+  return MASTER_ZET_FIREBASE_EMAILS.has((email ?? '').trim().toLowerCase());
+}
 
 // Blueprint-synchronized validation constants (matching firebase-blueprint.json)
 export const BLUEPRINT_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
