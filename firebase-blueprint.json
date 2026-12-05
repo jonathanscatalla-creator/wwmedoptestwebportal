@@ -332,8 +332,13 @@
         "parishCluster": { "type": "string", "maxLength": 140 },
         "leaderCouple": { "type": "string", "maxLength": 140 },
         "leaderUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "vicariate": { "type": "string", "maxLength": 120 },
+        "hostCoupleProfileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
         "meetingCadence": { "type": "string", "maxLength": 140 },
+        "nextGatheringDate": { "type": "string", "maxLength": 40 },
         "currentLcdjTopic": { "type": "string", "maxLength": 240 },
+        "memberProfileIds": { "type": "array", "description": "Bounded list (max 80) of member communityProfile IDs in this Love Circle." },
+        "lastAttendanceMap": { "type": "object", "description": "Map of profileId to YYYY-MM-DD of last Love Circle gathering attended." },
         "isActive": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -342,13 +347,20 @@
     },
     "CommunityEvent": {
       "title": "CommunityEvent",
-      "description": "Diocesan gathering, Pre-Salubong Enrichment, Grand Salubong, or Community Assembly.",
+      "description": "Diocesan gathering, Community Enrichment, World Marriage Day, World Priest Day, Family Day, or Chapter Anniversary.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": {
+          "type": "string",
+          "enum": ["enrichment", "enrichment_session", "world_marriage_day", "world_priest_day", "anniversary", "family_day", "other"]
+        },
         "title": { "type": "string", "minLength": 1, "maxLength": 160 },
         "eventDate": { "type": "string", "maxLength": 40 },
         "venue": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "rsvpProfileIds": { "type": "array", "description": "Bounded list (max 200) of RSVP communityProfile IDs." },
+        "libraryResourceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
         "visibility": { "type": "string", "enum": ["community", "leadership_only"] },
         "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -753,6 +765,83 @@
         "id", "eventType", "title", "date", "venue", "theme",
         "attendeeIds", "attendeeNames", "createdByUid", "authorizedUids", "createdAt", "updatedAt"
       ]
+    },
+    "WeekendGraduateRecord": {
+      "title": "WeekendGraduateRecord",
+      "description": "First-year welcoming and bridging journey record for recent Weekend graduates (couples, priests, and religious) managed by Pillar 3 and ZET.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "profileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "coupleDisplayName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "entityType": { "type": "string", "enum": ["couple", "priest", "religious"] },
+        "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendLabel": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "homeParish": { "type": "string", "maxLength": 160 },
+        "bridgeStatus": { "type": "string", "enum": ["sunday_graduate", "reunion_attended", "in_love_circle"] },
+        "reunionAttended": { "type": "boolean" },
+        "reunionDate": { "type": "string", "maxLength": 40 },
+        "loveCircleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "prayerCoupleName": { "type": "string", "maxLength": 140 },
+        "prayerCoupleProfileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "prayerCoupleFollowedUp": { "type": "boolean" },
+        "welcomeNotes": { "type": "string", "maxLength": 1000 },
+        "flaggedForTeamDiscernment": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "coupleDisplayName", "entityType", "weekendId", "weekendLabel", "homeParish",
+        "bridgeStatus", "reunionAttended", "prayerCoupleFollowedUp",
+        "createdByUid", "authorizedUids", "createdAt", "updatedAt"
+      ]
+    },
+    "WeekendVolunteerSignup": {
+      "title": "WeekendVolunteerSignup",
+      "description": "Encountered community member volunteering to serve an upcoming Weekend (hospitality, hosting, transportation, parish sharing, or prayer vigil), synced between Pillar 3 and Pillar 1.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "profileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "coupleName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "area": { "type": "string", "enum": ["hospitality", "transportation", "parish_sharing", "prayer_vigil", "hosting"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "confirmed": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "weekendId", "profileId", "coupleName", "area", "notes", "confirmed",
+        "createdByUid", "authorizedUids", "createdAt", "updatedAt"
+      ]
+    },
+    "PastoralCareNote": {
+      "title": "PastoralCareNote",
+      "description": "Strictly private pastoral care, illness, bereavement/widow accompaniment, and jubilee notes restricted exclusively to Pillar 3 and ZET.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "profileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "memberDisplayName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "homeParish": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "enum": ["illness", "bereavement", "jubilee", "check_in"] },
+        "summary": { "type": "string", "maxLength": 1200 },
+        "caregiverAssigned": { "type": "string", "maxLength": 140 },
+        "isResolved": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "profileId", "memberDisplayName", "category", "summary", "caregiverAssigned", "isResolved",
+        "createdByUid", "authorizedUids", "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -843,6 +932,18 @@
     "/portalModules/{moduleId}": {
       "schema": { "$ref": "#/entities/PortalModuleState" },
       "description": "Role-partitioned diocesan operational workspace modules."
+    },
+    "/weekendGraduates/{gradId}": {
+      "schema": { "$ref": "#/entities/WeekendGraduateRecord" },
+      "description": "First-year welcoming and Love Circle bridging records for recent Weekend graduates."
+    },
+    "/weekendVolunteerSignups/{signupId}": {
+      "schema": { "$ref": "#/entities/WeekendVolunteerSignup" },
+      "description": "Encountered community volunteers supporting upcoming Weekends (synced between Pillar 3 and Pillar 1)."
+    },
+    "/pastoralCareNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/PastoralCareNote" },
+      "description": "Strictly private illness, bereavement, and pastoral care notes restricted to Pillar 3 and ZET."
     }
   }
 }

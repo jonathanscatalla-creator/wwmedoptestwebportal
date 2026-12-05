@@ -1,0 +1,123 @@
+'use client';
+
+import { useMemo, useState, type ReactNode } from 'react';
+import { OriginalWeekendBanner } from '@/components/weekend/OriginalWeekendBanner';
+import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
+import { DailyDialogueGeneratorCard } from '@/components/portal/DailyDialogueGeneratorCard';
+import { useCommunioStore } from '@/store/useCommunioStore';
+import { SEED_WEEKENDS } from '@/lib/seed-data';
+import type { CommunityProfile, WeekendBatch } from '@/types/communio';
+
+interface RoleDashboardHeroProps {
+  /** Role- or pillar-specific Mission & Pulse slot (desktop lg:col-span-7). */
+  leftSlot?: ReactNode;
+  /** Alternative shorthand for leftSlot. */
+  children?: ReactNode;
+  /** Optional explicit profile override; defaults to current claimed profile in store. */
+  profile?: CommunityProfile | null;
+  /** Optional explicit original Weekend override; defaults to user's Original Weekend. */
+  originalWeekend?: WeekendBatch | null;
+  /** Optional custom handler when the Original Weekend Banner is clicked. */
+  onOpenWeekendDetail?: (weekendId: string) => void;
+  /** Optional accessible section label. */
+  ariaLabel?: string;
+}
+
+/**
+ * Shared <RoleDashboardHero /> layout wrapper used across every role and pillar landing view:
+ * 1. Top Row: Original Weekend Banner (Batch #, Date, Venue + [ Edit My Profile ] link)
+ * 2. Two-Column Hero Grid (lg:grid-cols-12 gap-6):
+ *    - Left Column (lg:col-span-7): Role/Pillar Mission & Pulse content
+ *    - Right Column (lg:col-span-5): Fixed 10/10 Daily Dialogue Question Generator
+ */
+export function RoleDashboardHero({
+  leftSlot,
+  children,
+  profile: profileOverride,
+  originalWeekend: weekendOverride,
+  onOpenWeekendDetail,
+  ariaLabel = 'Role Dashboard Hero',
+}: RoleDashboardHeroProps) {
+  const weekends = useCommunioStore((s) => s.weekends);
+  const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
+  const activeRole = useCommunioStore((s) => s.activeRole);
+
+  const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
+
+  const canEditWeekend =
+    activeRole === 'zet_couple' ||
+    activeRole === 'zet_priest' ||
+    activeRole === 'pillar_weekend';
+
+  const myProfile = useMemo(() => {
+    if (profileOverride !== undefined) return profileOverride;
+    if (claimedProfileId) {
+      const found = communityProfiles.find((p) => p.id === claimedProfileId);
+      if (found) return found;
+    }
+    return communityProfiles[0] ?? null;
+  }, [profileOverride, claimedProfileId, communityProfiles]);
+
+  const myOriginalWeekend = useMemo(() => {
+    if (weekendOverride !== undefined) return weekendOverride;
+    const allKnown = [
+      ...weekends,
+      ...SEED_WEEKENDS.filter((sw) => !weekends.some((w) => w.id === sw.id)),
+    ];
+    if (myProfile?.id === 'cp-master-zet') {
+      const mar19 = allKnown.find((w) => w.id === 'wknd-mar-19');
+      if (mar19) return mar19;
+    }
+    if (myProfile?.batchNumber) {
+      const byBatch = allKnown.find((w) => w.batchNumber === myProfile.batchNumber);
+      if (byBatch) return byBatch;
+    }
+    return (
+      allKnown.find((w) => w.id === 'wknd-mar-19') ??
+      allKnown.find((w) => w.status === 'completed') ??
+      allKnown[0] ??
+      null
+    );
+  }, [weekendOverride, weekends, myProfile]);
+
+  const handleOpenBannerWeekend = (weekendId: string) => {
+    if (onOpenWeekendDetail) {
+      onOpenWeekendDetail(weekendId);
+      return;
+    }
+    setDetailWeekendId(weekendId);
+  };
+
+  return (
+    <section aria-label={ariaLabel} className="space-y-5">
+      {/* Zone 1: Original Weekend Banner */}
+      {myOriginalWeekend && (
+        <OriginalWeekendBanner
+          originalWeekend={myOriginalWeekend}
+          profile={myProfile}
+          onOpenWeekendDetail={handleOpenBannerWeekend}
+        />
+      )}
+
+      {/* Zone 2: Universal 2-Column Hero Grid (7/5 Desktop Split, Stacked Mobile) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+        <div className="lg:col-span-7 min-w-0 space-y-4">
+          {leftSlot ?? children}
+        </div>
+        <div className="lg:col-span-5 min-w-0">
+          <DailyDialogueGeneratorCard myProfile={myProfile} />
+        </div>
+      </div>
+
+      {/* Internal Original Weekend Detail Modal (when no custom handler supplied) */}
+      {!onOpenWeekendDetail && (
+        <WeekendDetailModal
+          weekendId={detailWeekendId}
+          canEdit={canEditWeekend}
+          onClose={() => setDetailWeekendId(null)}
+        />
+      )}
+    </section>
+  );
+}

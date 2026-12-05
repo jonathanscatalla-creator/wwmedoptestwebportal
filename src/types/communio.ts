@@ -249,9 +249,15 @@ export interface LoveCircle {
   name: string;
   leaderCouple: string;
   parishCluster: string;
+  vicariate?: string;
+  hostCoupleProfileId?: string;
+  hostCoupleUid?: string;
   meetingCadence: string;
+  nextGatheringDate?: string; // YYYY-MM-DD
   currentLcdjTopic: string;
   memberCount: number;
+  memberProfileIds?: string[];
+  lastAttendanceMap?: Record<string, string>; // profileId -> YYYY-MM-DD
   isBabyDialogueJourney?: boolean;
 }
 
@@ -394,6 +400,8 @@ export type EventType =
   | 'team_convention'
   | 'priest_convention'
   | 'world_marriage_day'
+  | 'world_priest_day'
+  | 'anniversary'
   | 'family_day'
   | 'other';
 
@@ -421,6 +429,8 @@ export interface CommunityEvent {
   linkedWeekendId?: string;
   isSundaySalubong?: boolean;
   isPreSalubongEnrichment?: boolean;
+  rsvpProfileIds?: string[];
+  libraryResourceId?: string;
 }
 
 export interface WeekendSundayProgram {
@@ -1753,4 +1763,71 @@ export interface CertifiedWorkshopperRecord {
   activeInSharingGroup: boolean;
   zetAndNationalConfirmed: boolean;
   activeMenteeCount: number;
+}
+
+// ==============================================================================
+// Pillar 3 (Community Home) Workspace Collections
+// ==============================================================================
+export type GraduateBridgeStatus =
+  | 'sunday_graduate'
+  | 'reunion_attended'
+  | 'in_love_circle';
+
+export interface WeekendGraduateRecord {
+  id: string;
+  profileId?: string;
+  coupleDisplayName: string;
+  entityType: 'couple' | 'priest' | 'religious';
+  weekendId: string;
+  weekendLabel: string;
+  homeParish: string;
+  bridgeStatus: GraduateBridgeStatus;
+  reunionAttended: boolean;
+  reunionDate?: string;
+  loveCircleId?: string;
+  prayerCoupleName?: string;
+  prayerCoupleProfileId?: string;
+  prayerCoupleFollowedUp: boolean;
+  welcomeNotes?: string;
+  flaggedForTeamDiscernment?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type WeekendVolunteerArea =
+  | 'hospitality'
+  | 'transportation'
+  | 'parish_sharing'
+  | 'prayer_vigil'
+  | 'hosting';
+
+export interface WeekendVolunteerSignup {
+  id: string;
+  weekendId: string;
+  profileId: string;
+  coupleName: string;
+  area: WeekendVolunteerArea;
+  notes: string;
+  confirmed: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PastoralCareCategory =
+  | 'illness'
+  | 'bereavement'
+  | 'jubilee'
+  | 'check_in';
+
+export interface PastoralCareNote {
+  id: string;
+  profileId: string;
+  memberDisplayName: string;
+  homeParish?: string;
+  category: PastoralCareCategory;
+  summary: string;
+  caregiverAssigned: string;
+  isResolved: boolean;
+  createdAt: string;
+  updatedAt: string;
 }

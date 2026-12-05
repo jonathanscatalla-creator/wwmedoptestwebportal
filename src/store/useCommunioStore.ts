@@ -137,6 +137,9 @@ import type {
   WeekendRosterEntry,
   WeekendRosterRole,
   WeekendSheetStatus,
+  WeekendGraduateRecord,
+  WeekendVolunteerSignup,
+  PastoralCareNote,
 } from '@/types/communio';
 import { formatWidowedDisplayName } from '@/lib/utils';
 import {
@@ -692,10 +695,52 @@ interface CommunioState {
     extra?: { assignedLoveCircleId?: string; reunionDate?: string; isBabyDj?: boolean }
   ) => void;
   toggleLoveCircleBabyDj: (loveCircleId: string) => void;
+  addLoveCircle: (circle: Omit<LoveCircle, 'id'> & { id?: string }) => void;
   updateLoveCircle: (
     loveCircleId: string,
-    patch: Partial<Pick<LoveCircle, 'name' | 'parishCluster' | 'leaderCouple' | 'meetingCadence' | 'currentLcdjTopic'>>
+    patch: Partial<
+      Pick<
+        LoveCircle,
+        | 'name'
+        | 'parishCluster'
+        | 'vicariate'
+        | 'leaderCouple'
+        | 'hostCoupleProfileId'
+        | 'hostCoupleUid'
+        | 'meetingCadence'
+        | 'nextGatheringDate'
+        | 'currentLcdjTopic'
+        | 'memberCount'
+        | 'memberProfileIds'
+        | 'lastAttendanceMap'
+        | 'isBabyDialogueJourney'
+      >
+    >
   ) => void;
+  weekendGraduates: WeekendGraduateRecord[];
+  upsertWeekendGraduate: (
+    record: Omit<WeekendGraduateRecord, 'id' | 'createdAt' | 'updatedAt'> & {
+      id?: string;
+      createdAt?: string;
+    }
+  ) => void;
+  deleteWeekendGraduate: (id: string) => void;
+  weekendVolunteerSignups: WeekendVolunteerSignup[];
+  upsertWeekendVolunteerSignup: (
+    signup: Omit<WeekendVolunteerSignup, 'id' | 'createdAt' | 'updatedAt'> & {
+      id?: string;
+      createdAt?: string;
+    }
+  ) => void;
+  deleteWeekendVolunteerSignup: (id: string) => void;
+  pastoralCareNotes: PastoralCareNote[];
+  upsertPastoralCareNote: (
+    note: Omit<PastoralCareNote, 'id' | 'createdAt' | 'updatedAt'> & {
+      id?: string;
+      createdAt?: string;
+    }
+  ) => void;
+  deletePastoralCareNote: (id: string) => void;
   milestonePalancaNotes: Array<{
     id: string;
     profileId: string;
@@ -6098,11 +6143,117 @@ export const useCommunioStore = create<CommunioState>()(
               : lc
           ),
         })),
+      addLoveCircle: (circle) =>
+        set((state) => {
+          const id = circle.id || `lc-${Date.now()}`;
+          return {
+            loveCircles: [
+              {
+                ...circle,
+                id,
+              },
+              ...state.loveCircles,
+            ],
+          };
+        }),
       updateLoveCircle: (loveCircleId, patch) =>
         set((state) => ({
           loveCircles: state.loveCircles.map((lc) =>
             lc.id === loveCircleId ? { ...lc, ...patch } : lc
           ),
+        })),
+      weekendGraduates: [],
+      upsertWeekendGraduate: (record) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const list = state.weekendGraduates ?? [];
+          const existing = record.id ? list.find((g) => g.id === record.id) : undefined;
+          if (existing) {
+            return {
+              weekendGraduates: list.map((g) =>
+                g.id === existing.id
+                  ? { ...g, ...record, id: existing.id, createdAt: existing.createdAt, updatedAt: nowIso }
+                  : g
+              ),
+            };
+          }
+          return {
+            weekendGraduates: [
+              {
+                ...record,
+                id: record.id || `grad-${Date.now()}`,
+                createdAt: record.createdAt || nowIso,
+                updatedAt: nowIso,
+              },
+              ...list,
+            ],
+          };
+        }),
+      deleteWeekendGraduate: (id) =>
+        set((state) => ({
+          weekendGraduates: (state.weekendGraduates ?? []).filter((g) => g.id !== id),
+        })),
+      weekendVolunteerSignups: [],
+      upsertWeekendVolunteerSignup: (signup) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const list = state.weekendVolunteerSignups ?? [];
+          const existing = signup.id ? list.find((v) => v.id === signup.id) : undefined;
+          if (existing) {
+            return {
+              weekendVolunteerSignups: list.map((v) =>
+                v.id === existing.id
+                  ? { ...v, ...signup, id: existing.id, createdAt: existing.createdAt, updatedAt: nowIso }
+                  : v
+              ),
+            };
+          }
+          return {
+            weekendVolunteerSignups: [
+              {
+                ...signup,
+                id: signup.id || `vol-${Date.now()}`,
+                createdAt: signup.createdAt || nowIso,
+                updatedAt: nowIso,
+              },
+              ...list,
+            ],
+          };
+        }),
+      deleteWeekendVolunteerSignup: (id) =>
+        set((state) => ({
+          weekendVolunteerSignups: (state.weekendVolunteerSignups ?? []).filter((v) => v.id !== id),
+        })),
+      pastoralCareNotes: [],
+      upsertPastoralCareNote: (note) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const list = state.pastoralCareNotes ?? [];
+          const existing = note.id ? list.find((n) => n.id === note.id) : undefined;
+          if (existing) {
+            return {
+              pastoralCareNotes: list.map((n) =>
+                n.id === existing.id
+                  ? { ...n, ...note, id: existing.id, createdAt: existing.createdAt, updatedAt: nowIso }
+                  : n
+              ),
+            };
+          }
+          return {
+            pastoralCareNotes: [
+              {
+                ...note,
+                id: note.id || `pcn-${Date.now()}`,
+                createdAt: note.createdAt || nowIso,
+                updatedAt: nowIso,
+              },
+              ...list,
+            ],
+          };
+        }),
+      deletePastoralCareNote: (id) =>
+        set((state) => ({
+          pastoralCareNotes: (state.pastoralCareNotes ?? []).filter((n) => n.id !== id),
         })),
       milestonePalancaNotes: [],
       addMilestonePalancaNote: ({ profileId, authorName, message }) =>
@@ -6503,6 +6654,7 @@ export const useCommunioStore = create<CommunioState>()(
           'safeguardingIncidents',
           'safeguardingAudits',
           'pastoralCareAlerts',
+          'pastoralCareNotes',
           'weekendPreTeamDiscernments',
           'auditLogs',
           'boardInvitations',

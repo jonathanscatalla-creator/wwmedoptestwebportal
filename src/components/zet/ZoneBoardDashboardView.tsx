@@ -26,7 +26,6 @@ import {
   CardHeader,
   CardTitle,
   StatCard,
-  WwmeWatermark,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
@@ -41,6 +40,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { AssignBoardModal } from '@/components/zet/AssignBoardModal';
 import { BoardNotificationSettingsCard } from '@/components/zet/BoardNotificationSettingsCard';
 import { CloudReadinessCard } from '@/components/zet/CloudReadinessCard';
+import { RoleDashboardHero } from '@/components/RoleDashboardHero';
 import { isMandateCurrentlyActive } from '@/lib/leadership-seed';
 import {
   ZONE_BOARD_PORTFOLIOS,
@@ -194,48 +194,30 @@ export function ZoneBoardDashboardView() {
 
   return (
     <div className="space-y-6">
-      {/* ZET Executive Header */}
-      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
-        <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
-        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <EntityTagButton
-                variant="royal"
-                size="sm"
-                icon={<Crown className="h-3.5 w-3.5 text-[#F0B323]" />}
-                target={{
-                  kind: 'info',
-                  category: 'zone ecclesial team',
-                  title: 'Zone Ecclesial Team (ZET) & Board',
-                  subtitle: 'Diocese of Parañaque Chapter',
-                  summary:
-                    'Coordinates the Four Canonical Pillars (Weekend, Teams, Community, Structure) in faithful service to the Diocese of Parañaque.',
-                }}
-              >
-                Zone Ecclesial Team (ZET) &amp; Board
-              </EntityTagButton>
-              <EntityTagButton
-                variant="gold"
-                size="sm"
-                target={{
-                  kind: 'info',
-                  category: 'wwme jurisdiction',
-                  title: 'Diocese of Parañaque Chapter',
-                  summary:
-                    'WWME Philippines Zone spanning Parañaque, Las Piñas, Muntinlupa, and Alabang parishes.',
-                }}
-              >
-                Diocese of Parañaque Chapter
-              </EntityTagButton>
+      {/* Shared RoleDashboardHero: Original Weekend Banner + ZET Stewardship Summary + 10/10 DQ Generator */}
+      <RoleDashboardHero
+        ariaLabel="Zone Ecclesial Team Dashboard Hero"
+        leftSlot={
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                  <Crown className="h-3.5 w-3.5 text-[#F0B323]" />
+                  Zone Ecclesial Team (ZET) &amp; Board · Diocese of Parañaque
+                </p>
+              </div>
+              <h1 className="font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
+                zone board composition &amp; servant leader invitations
+              </h1>
+              <p className="text-xs leading-relaxed text-[#53565A]/80">
+                Coordinate the Four Canonical Pillars, invite any priest from the directory as ZET
+                Ecclesial Priest, nominate couples with non-blocking advisories, and shepherd board
+                appointments anytime.
+              </p>
             </div>
-            <h1 className="font-heading text-2xl font-semibold text-[#53565A] sm:text-3xl">
-              Zone Board Composition &amp; Servant Leader Invitations
-            </h1>
-            <p className="max-w-2xl text-sm text-[#53565A]/80">
-              View the active Diocesan Board across the ZET &amp; Four Pillars, invite any priest from the directory as ZET Ecclesial Priest, nominate couples with non-blocking advisories, and modify appointments anytime.
-            </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+
+            {/* Active ZET Couple & Priest */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               <EntityTagButton
                 variant="red"
                 size="sm"
@@ -276,30 +258,64 @@ export function ZoneBoardDashboardView() {
                 <button
                   type="button"
                   onClick={() => setAssignRole('zet_priest')}
-                  className="cursor-pointer rounded-full border border-[#00A3AD]/40 bg-white px-2.5 py-1 text-[11px] font-bold text-[#007a82] hover:bg-[#00A3AD] hover:text-white transition-colors"
+                  className="cursor-pointer rounded-full border border-[#00A3AD]/40 bg-white px-2.5 py-1 text-[11px] font-bold text-[#007a82] transition-colors hover:bg-[#00A3AD] hover:text-white"
                 >
                   {zetPriestHolder ? 'Modify ZET Priest' : '+ Invite / Set ZET Priest'}
                 </button>
               )}
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href="/zet-approvals">
-              <Button size="sm" variant="outline">
-                <ClipboardCheck className="h-4 w-4 text-[#CB333B]" />
-                ZET Approvals
-              </Button>
-            </Link>
-            <Link href="/roster">
-              <Button size="sm" variant="outline">
-                <Users className="h-4 w-4 text-[#00A3AD]" />
-                Community Roster
-              </Button>
-            </Link>
+            {/* Compact Board Occupancy Pulse */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/70">
+                  Filled
+                </p>
+                <p className="mt-0.5 font-heading text-xl font-bold text-emerald-700 tabular-nums">
+                  {occupiedCount}/{ZONE_BOARD_PORTFOLIOS.length}
+                </p>
+              </div>
+              <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/70">
+                  Vacant
+                </p>
+                <p className="mt-0.5 font-heading text-xl font-bold text-[#CB333B] tabular-nums">
+                  {vacantCount}
+                </p>
+              </div>
+              <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/70">
+                  Pending
+                </p>
+                <p className="mt-0.5 font-heading text-xl font-bold text-amber-800 tabular-nums">
+                  {pendingInvites.length}
+                </p>
+              </div>
+            </div>
+
+            {/* Quick Executive Actions */}
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <Link href="/zet-approvals">
+                <Button size="sm" variant="primary">
+                  <ClipboardCheck className="h-3.5 w-3.5 text-[#F0B323]" />
+                  ZET Approvals
+                </Button>
+              </Link>
+              <Link href="/roster">
+                <Button size="sm" variant="outline">
+                  <Users className="h-3.5 w-3.5 text-[#00A3AD]" />
+                  Community Roster
+                </Button>
+              </Link>
+              <Link href="/weekend-admin-report">
+                <Button size="sm" variant="outline">
+                  Admin Reports
+                </Button>
+              </Link>
+            </div>
           </div>
-        </div>
-      </Card>
+        }
+      />
 
       {/* Feedback Banner after dispatching or resending an invitation */}
       {feedbackBanner && (

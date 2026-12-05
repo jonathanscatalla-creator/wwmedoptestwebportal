@@ -25,7 +25,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Button, Input } from '@/components/ui/primitives';
-import { OriginalWeekendBanner } from '@/components/weekend/OriginalWeekendBanner';
+import { RoleDashboardHero } from '@/components/RoleDashboardHero';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { PreTeamDossierModal } from '@/components/teams/PreTeamDossierModal';
 import { DeeperRosterModal } from '@/components/teams/DeeperRosterModal';
@@ -906,182 +906,189 @@ export default function PillarTeamsPage() {
   return (
     <div className="space-y-8 pb-12">
       {/* ====================================================================
-          SECTION 1: ORIGINAL WEEKEND BANNER & "TEAM HEALTH PULSE" STRIP
+          SECTION 1: SHARED ROLE DASHBOARD HERO (BANNER + 4-CHIP PULSE + 10/10)
       ==================================================================== */}
-      <section className="space-y-4">
-        {myOriginalWeekend && (
-          <OriginalWeekendBanner
-            originalWeekend={myOriginalWeekend}
-            profile={myProfile}
-            onOpenWeekendDetail={(id) => setDetailWeekendId(id)}
-          />
-        )}
+      <RoleDashboardHero
+        profile={myProfile}
+        originalWeekend={myOriginalWeekend}
+        onOpenWeekendDetail={(id) => setDetailWeekendId(id)}
+        ariaLabel="Pillar 2 Teams and Formation Hero"
+        leftSlot={
+          <div className="space-y-4">
+            {/* Workspace Identity & Subtle Sync Toast */}
+            <div className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                    Pillar 2 · Teams &amp; Formation Studio
+                  </p>
+                  <h2 className="mt-0.5 font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
+                    shepherding &amp; formation workspace
+                  </h2>
+                  <p className="mt-1 text-xs text-[#53565A]/75">
+                    Growing new Presenting Teams from discernment through AO2019 workshopping,
+                    while keeping every active team&apos;s heart burning in love and fidelity.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {syncNotice && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      {syncNotice}
+                    </span>
+                  )}
+                  {!canManage && myAssignedPairings.length > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#00A3AD]/30 bg-[#00A3AD]/10 px-2.5 py-1 text-xs font-semibold text-[#007a82]">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Workshopper ({myAssignedPairings.length})
+                    </span>
+                  )}
+                  {!canManage && myAssignedPairings.length === 0 && (
+                    <span className="text-xs font-medium text-[#53565A]/70">
+                      View-only · Pillar 2 &amp; ZET
+                    </span>
+                  )}
+                </div>
+              </div>
 
-        {/* Workspace Identity & Subtle Sync Toast */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#CB333B]">
-              Pillar 2 · Teams &amp; Formation Studio
-            </p>
-            <h2 className="mt-0.5 font-heading text-2xl font-medium tracking-tight text-[#53565A]">
-              shepherding &amp; formation workspace
-            </h2>
-            <p className="mt-1 text-sm text-[#53565A]/75">
-              Growing new Presenting Teams from discernment through AO2019 workshopping, while
-              keeping every active team&apos;s heart burning in love and fidelity.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {syncNotice && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {syncNotice}
-              </span>
-            )}
+              {/* 4-Chip "Team Health Pulse" Strip */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => handleSelectPulseChip('preteams')}
+                  className={`group flex items-center justify-between rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
+                    pulseFilter === 'preteams'
+                      ? 'border-[#CB333B] bg-[#FFF8F6] shadow-xs ring-1 ring-[#CB333B]/20'
+                      : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/40 hover:bg-white'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#53565A]/75">Pre-Teams in Pipeline</p>
+                    <p className="mt-1 font-heading text-2xl font-bold text-[#53565A] tabular-nums">
+                      {pulseCounts.preTeamsInPipeline}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#53565A]/65 truncate">
+                      Discerned · Kick-Off 1 &amp; 2 · Ready
+                    </p>
+                  </div>
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#CB333B]/10 text-[#CB333B]">
+                    <UserPlus className="h-4 w-4" />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectPulseChip('workshopping')}
+                  className={`group flex items-center justify-between rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
+                    pulseFilter === 'workshopping'
+                      ? 'border-[#00A3AD] bg-[#F2FBFC] shadow-xs ring-1 ring-[#00A3AD]/20'
+                      : 'border-gray-200 bg-[#FAFAF8] hover:border-[#00A3AD]/45 hover:bg-white'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#53565A]/75">
+                      Writing &amp; Workshopping
+                    </p>
+                    <p className="mt-1 font-heading text-2xl font-bold text-[#007a82] tabular-nums">
+                      {pulseCounts.writingAndWorkshopping}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#53565A]/65 truncate">
+                      Rookies &amp; teams drafting Sets 1–3
+                    </p>
+                  </div>
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#00A3AD]/10 text-[#007a82]">
+                    <BookOpenCheck className="h-4 w-4" />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectPulseChip('active_teams')}
+                  className={`group flex items-center justify-between rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
+                    pulseFilter === 'active_teams'
+                      ? 'border-emerald-600 bg-emerald-50/50 shadow-xs ring-1 ring-emerald-600/20'
+                      : 'border-gray-200 bg-[#FAFAF8] hover:border-emerald-400 hover:bg-white'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#53565A]/75">
+                      Active Presenting Teams
+                    </p>
+                    <p className="mt-1 font-heading text-2xl font-bold text-emerald-700 tabular-nums">
+                      {pulseCounts.activePresentingTeams}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#53565A]/65 truncate">
+                      Active Couples &amp; Presenting Priests
+                    </p>
+                  </div>
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                    <Heart className="h-4 w-4" />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectPulseChip('needs_warmth')}
+                  className={`group flex items-center justify-between rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
+                    pulseFilter === 'needs_warmth'
+                      ? 'border-[#F0B323] bg-[#FFFBEB] shadow-xs ring-1 ring-[#F0B323]/30'
+                      : 'border-gray-200 bg-[#FAFAF8] hover:border-[#F0B323] hover:bg-white'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#53565A]/75">
+                      Needs Warmth / Recharge
+                    </p>
+                    <p className="mt-1 font-heading text-2xl font-bold text-amber-800 tabular-nums">
+                      {pulseCounts.needsWarmthOrRecharge}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#53565A]/65 truncate">
+                      Approaching 12m or missed meetings
+                    </p>
+                  </div>
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F0B323]/20 text-amber-800">
+                    <Flame className="h-4 w-4" />
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* Certified Workshopper Quick-Launch Banner (only for non-Pillar-2 Workshoppers) */}
             {!canManage && myAssignedPairings.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#00A3AD]/30 bg-[#00A3AD]/10 px-3 py-1.5 text-xs font-semibold text-[#007a82]">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Certified Workshopper Access · {myAssignedPairings.length} assigned{' '}
-                {myAssignedPairings.length === 1 ? 'mentee' : 'mentees'}
-              </span>
-            )}
-            {!canManage && myAssignedPairings.length === 0 && (
-              <span className="text-xs font-medium text-[#53565A]/70">
-                View-only mode · Managed by Pillar 2 &amp; ZET
-              </span>
+              <div className="rounded-2xl border border-[#00A3AD]/30 bg-[#F2FBFC] p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-xs font-semibold text-[#007a82]">
+                      Your Assigned Workshopping Pairings
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#53565A]/80">
+                      Click any pairing below to log AO2019 workshopping sessions and check off
+                      drafted talks.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {myAssignedPairings.map((p) => (
+                      <Button
+                        key={p.id}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setActivePairing(p);
+                          setIsDraftNewPairing(false);
+                          setPairingModalOpen(true);
+                        }}
+                      >
+                        <BookOpenCheck className="h-3.5 w-3.5 text-[#00A3AD]" />
+                        {p.menteeName} ({p.talkSet.replace('_', ' ').toUpperCase()})
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             )}
           </div>
-        </div>
-
-        {/* 4-Chip "Team Health Pulse" Strip */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <button
-            type="button"
-            onClick={() => handleSelectPulseChip('preteams')}
-            className={`group flex items-center justify-between rounded-2xl border p-4 text-left transition-all cursor-pointer ${
-              pulseFilter === 'preteams'
-                ? 'border-[#CB333B] bg-[#FFF8F6] shadow-sm ring-1 ring-[#CB333B]/20'
-                : 'border-gray-200 bg-white hover:border-[#CB333B]/40 hover:shadow-xs'
-            }`}
-          >
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#53565A]/75">Pre-Teams in Pipeline</p>
-              <p className="mt-1 font-heading text-2xl font-bold text-[#53565A] tabular-nums">
-                {pulseCounts.preTeamsInPipeline}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#53565A]/65 truncate">
-                Discerned · Kick-Off 1 &amp; 2 · Ready
-              </p>
-            </div>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CB333B]/10 text-[#CB333B]">
-              <UserPlus className="h-5 w-5" />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSelectPulseChip('workshopping')}
-            className={`group flex items-center justify-between rounded-2xl border p-4 text-left transition-all cursor-pointer ${
-              pulseFilter === 'workshopping'
-                ? 'border-[#00A3AD] bg-[#F2FBFC] shadow-sm ring-1 ring-[#00A3AD]/20'
-                : 'border-gray-200 bg-white hover:border-[#00A3AD]/45 hover:shadow-xs'
-            }`}
-          >
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#53565A]/75">Writing &amp; Workshopping</p>
-              <p className="mt-1 font-heading text-2xl font-bold text-[#007a82] tabular-nums">
-                {pulseCounts.writingAndWorkshopping}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#53565A]/65 truncate">
-                Rookies &amp; teams drafting Sets 1–3
-              </p>
-            </div>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#00A3AD]/10 text-[#007a82]">
-              <BookOpenCheck className="h-5 w-5" />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSelectPulseChip('active_teams')}
-            className={`group flex items-center justify-between rounded-2xl border p-4 text-left transition-all cursor-pointer ${
-              pulseFilter === 'active_teams'
-                ? 'border-emerald-600 bg-emerald-50/50 shadow-sm ring-1 ring-emerald-600/20'
-                : 'border-gray-200 bg-white hover:border-emerald-400 hover:shadow-xs'
-            }`}
-          >
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#53565A]/75">Active Presenting Teams</p>
-              <p className="mt-1 font-heading text-2xl font-bold text-emerald-700 tabular-nums">
-                {pulseCounts.activePresentingTeams}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#53565A]/65 truncate">
-                Active Couples &amp; Presenting Priests
-              </p>
-            </div>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-              <Heart className="h-5 w-5" />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSelectPulseChip('needs_warmth')}
-            className={`group flex items-center justify-between rounded-2xl border p-4 text-left transition-all cursor-pointer ${
-              pulseFilter === 'needs_warmth'
-                ? 'border-[#F0B323] bg-[#FFFBEB] shadow-sm ring-1 ring-[#F0B323]/30'
-                : 'border-gray-200 bg-white hover:border-[#F0B323] hover:shadow-xs'
-            }`}
-          >
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#53565A]/75">Needs Warmth / Recharge</p>
-              <p className="mt-1 font-heading text-2xl font-bold text-amber-800 tabular-nums">
-                {pulseCounts.needsWarmthOrRecharge}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#53565A]/65 truncate">
-                Approaching 12m or missed meetings
-              </p>
-            </div>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F0B323]/20 text-amber-800">
-              <Flame className="h-5 w-5" />
-            </div>
-          </button>
-        </div>
-
-        {/* Certified Workshopper Quick-Launch Banner (only for non-Pillar-2 Workshoppers) */}
-        {!canManage && myAssignedPairings.length > 0 && (
-          <div className="rounded-2xl border border-[#00A3AD]/30 bg-[#F2FBFC] p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold text-[#007a82]">
-                  Your Assigned Workshopping Pairings
-                </p>
-                <p className="mt-0.5 text-xs text-[#53565A]/80">
-                  Click any pairing below to log AO2019 workshopping sessions and check off drafted
-                  talks.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {myAssignedPairings.map((p) => (
-                  <Button
-                    key={p.id}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setActivePairing(p);
-                      setIsDraftNewPairing(false);
-                      setPairingModalOpen(true);
-                    }}
-                  >
-                    <BookOpenCheck className="h-3.5 w-3.5 text-[#00A3AD]" />
-                    {p.menteeName} ({p.talkSet.replace('_', ' ').toUpperCase()})
-                  </Button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
+        }
+      />
 
       {/* ====================================================================
           SECTION 2: WORKBENCH A — "GROWING NEW TEAMS"

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   ArrowRight,
   BookOpen,
-  Building2,
   Check,
   CheckCircle2,
   Coins,
@@ -25,9 +24,7 @@ import {
   CardTitle,
   Input,
   Select,
-  StatCard,
   Textarea,
-  WwmeWatermark,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
@@ -41,6 +38,7 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { HistoricalMandatesCsvImportCard } from '@/components/leadership/HistoricalMandatesCsvImportCard';
 import { GovernanceSatellitesAndReportCard } from '@/components/structure/GovernanceSatellitesAndReportCard';
+import { RoleDashboardHero } from '@/components/RoleDashboardHero';
 import type { BoardMeeting, WeekendLedgerEntry } from '@/types/communio';
 
 export default function PillarStructurePage() {
@@ -130,125 +128,125 @@ export default function PillarStructurePage() {
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
-        <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <EntityTagButton
-                variant="amber"
-                size="sm"
-                icon={<Building2 className="h-3.5 w-3.5" />}
-                target={{
-                  kind: 'info',
-                  category: 'canonical pillar',
-                  title: 'Pillar 4: Structure ("The Way We Organize Our Love")',
-                  subtitle: 'Diocese of Parañaque • Servant Leadership, Stewardship & Care',
-                  summary:
-                    'Supports Zone Board service, faithful financial stewardship, secretariat archives, and RA 10173 safe environment care.',
-                }}
-              >
-                Pillar 4: Structure (&ldquo;The Way We Organize Our Love&rdquo;)
-              </EntityTagButton>
-              {!canManage && (
-                <EntityTagButton
-                  variant="yellow"
-                  size="sm"
-                  icon={<Eye className="h-3.5 w-3.5 text-[#CB333B]" />}
-                  target={{
-                    kind: 'info',
-                    category: 'access scope',
-                    title: 'View-Only Mode',
-                    subtitle: 'Managed by Pillar 4 (Structure) & ZET',
-                    summary:
-                      'You can inspect Zone Board stewardship, summaries, and change history. Editing actions require Pillar 4 or ZET credentials.',
-                  }}
-                >
-                  View-Only Mode
-                </EntityTagButton>
-              )}
+      {/* Shared RoleDashboardHero: Original Weekend Banner + Pillar 4 Stewardship Pulse + 10/10 DQ Generator */}
+      <RoleDashboardHero
+        ariaLabel="Pillar 4 Structure Secretariat and Finance Dashboard Hero"
+        leftSlot={
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                  Pillar 4 · Structure (Secretariat &amp; Finance)
+                </p>
+                {!canManage && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#53565A]/70">
+                    <Eye className="h-3.5 w-3.5 text-[#CB333B]" />
+                    View-only · Managed by Pillar 4 &amp; ZET
+                  </span>
+                )}
+              </div>
+              <h1 className="font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
+                board stewardship, finance &amp; safe environment
+              </h1>
+              <p className="text-xs leading-relaxed text-[#53565A]/80">
+                Diocesan home for Zone Board service, faithful financial stewardship &amp; ledgers,
+                Secretariat &amp; Outline Library, and RA 10173 Safe Environment care.
+              </p>
             </div>
-            <h1 className="mt-2 font-heading text-2xl font-montserrat-medium lowercase text-[#53565A] sm:text-3xl">
-              board stewardship, finance &amp; safe environment
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm text-[#53565A]/80">
-              Diocesan home for Zone Board service, faithful financial stewardship &amp; ledgers, Secretariat &amp; Outline Library, and Safe Environment care. Tap any card to open its full details.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {financePerms.canViewSensitive && (
-              <Link href="/structure/finance/weekends">
-                <Button variant="teal" size="sm">
-                  <Coins className="h-3.5 w-3.5" />
-                  Finance Stewardship
-                  {pendingFinanceAudits > 0 && (
-                    <span className="ml-1 rounded-full bg-[#F0B323] px-1.5 py-0.5 text-[10px] font-extrabold text-slate-900">
-                      {pendingFinanceAudits}
-                    </span>
-                  )}
+
+            {/* 4-Metric Stewardship Pulse Grid */}
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveStructureModal('governance')}
+                className="cursor-pointer rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-3 text-left transition-colors hover:border-[#F0B323] hover:bg-amber-50/40"
+              >
+                <p className="text-[11px] font-semibold text-[#53565A]/75">Zone Board Meetings</p>
+                <p className="mt-1 font-heading text-2xl font-bold text-[#9A7000] tabular-nums">
+                  {boardMeetings.length}
+                </p>
+                <p className="text-[11px] text-[#53565A]/65 truncate">
+                  {openActions} open board action items
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveStructureModal('finance')}
+                className="cursor-pointer rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-3 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/40"
+              >
+                <p className="text-[11px] font-semibold text-[#53565A]/75">Stewardship Net Balance</p>
+                <p className="mt-1 font-heading text-2xl font-bold text-emerald-700 tabular-nums truncate">
+                  {financePerms.canViewSensitive
+                    ? `₱${netBalance.toLocaleString('en-PH')}`
+                    : MASKED_VALUE}
+                </p>
+                <p className="text-[11px] text-[#53565A]/65 truncate">
+                  {financePerms.canViewSensitive
+                    ? `${ledgerEntries.length} ledger entries recorded`
+                    : 'Restricted to Finance & ZET'}
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveStructureModal('secretariat')}
+                className="cursor-pointer rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-3 text-left transition-colors hover:border-[#00A3AD]/50 hover:bg-teal-50/40"
+              >
+                <p className="text-[11px] font-semibold text-[#53565A]/75">Outline Library</p>
+                <p className="mt-1 font-heading text-2xl font-bold text-[#007a82] tabular-nums">
+                  {libraryDocuments.length}
+                </p>
+                <p className="text-[11px] text-[#53565A]/65 truncate">
+                  Google Docs &amp; formation archives
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveStructureModal('safeguarding')}
+                className="cursor-pointer rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-3 text-left transition-colors hover:border-[#CB333B]/40 hover:bg-red-50/40"
+              >
+                <p className="text-[11px] font-semibold text-[#53565A]/75">Safe Environment</p>
+                <p className="mt-1 font-heading text-2xl font-bold text-[#CB333B] tabular-nums">
+                  {passedAudits}/{safeguardingAudits.length}
+                </p>
+                <p className="text-[11px] text-[#53565A]/65 truncate">RA 10173 &amp; venue care</p>
+              </button>
+            </div>
+
+            {/* Quick Stewardship Actions */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {financePerms.canViewSensitive && (
+                <Link href="/structure/finance/weekends">
+                  <Button variant="teal" size="sm">
+                    <Coins className="h-3.5 w-3.5" />
+                    Finance Stewardship
+                    {pendingFinanceAudits > 0 && (
+                      <span className="ml-1 rounded-full bg-[#F0B323] px-1.5 py-0.5 text-[10px] font-extrabold text-slate-900 tabular-nums">
+                        {pendingFinanceAudits}
+                      </span>
+                    )}
+                  </Button>
+                </Link>
+              )}
+              <Link href="/leadership/hall-of-servants">
+                <Button variant="outline" size="sm">
+                  Hall of Servants <ArrowRight className="h-3.5 w-3.5 text-[#CB333B]" />
                 </Button>
               </Link>
-            )}
-            <Link href="/leadership/hall-of-servants">
-              <Button variant="outline" size="sm">
-                Hall of Servants <ArrowRight className="h-3.5 w-3.5 text-[#CB333B]" />
-              </Button>
-            </Link>
-            <Link href="/audit-log">
-              <Button variant="primary" size="sm">
-                Change History <ArrowRight className="h-4 w-4 text-[#F0B323]" />
-              </Button>
-            </Link>
-            <Link href="/library">
-              <Button variant="outline" size="sm">
-                <BookOpen className="h-4 w-4 text-[#CB333B]" />
-                Outline Library
-              </Button>
-            </Link>
+              <Link href="/audit-log">
+                <Button variant="primary" size="sm">
+                  Change History <ArrowRight className="h-3.5 w-3.5 text-[#F0B323]" />
+                </Button>
+              </Link>
+              <Link href="/library">
+                <Button variant="outline" size="sm">
+                  <BookOpen className="h-3.5 w-3.5 text-[#CB333B]" />
+                  Outline Library
+                </Button>
+              </Link>
+            </div>
           </div>
-        </div>
-      </Card>
-
-      {/* KPI Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Zone Board Meetings"
-          value={String(boardMeetings.length)}
-          subtext={`${openActions} open board action items`}
-          accent="yellow"
-          icon={<FolderSync className="h-5 w-5" />}
-        />
-        <StatCard
-          label="Stewardship Net Balance"
-          value={
-            financePerms.canViewSensitive
-              ? `₱${netBalance.toLocaleString('en-PH')}`
-              : MASKED_VALUE
-          }
-          subtext={
-            financePerms.canViewSensitive
-              ? `${ledgerEntries.length} ledger entries recorded`
-              : 'Restricted to Finance & ZET'
-          }
-          accent="emerald"
-          icon={<Coins className="h-5 w-5" />}
-        />
-        <StatCard
-          label="Outline & Mentality Library"
-          value={String(libraryDocuments.length)}
-          subtext="Google Docs & formation archives"
-          accent="teal"
-          icon={<BookOpen className="h-5 w-5" />}
-        />
-        <StatCard
-          label="Safe Environment Reviews"
-          value={`${passedAudits}/${safeguardingAudits.length}`}
-          subtext="RA 10173 & venue care"
-          accent="red"
-          icon={<ShieldCheck className="h-5 w-5" />}
-        />
-      </div>
+        }
+      />
 
       {/* 4 Consolidated Structure Domains — All Clickable Pop-Up Views */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">

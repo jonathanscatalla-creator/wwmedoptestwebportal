@@ -28,7 +28,7 @@ import {
 import { Button, Input, Select } from '@/components/ui/primitives';
 import { ReadOnlyBadge } from '@/components/auth/PermissionGate';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
-import { OriginalWeekendBanner } from '@/components/weekend/OriginalWeekendBanner';
+import { RoleDashboardHero } from '@/components/RoleDashboardHero';
 import { AttendeeRegistrationModal } from '@/components/weekend/AttendeeRegistrationModal';
 import {
   WeekendInfoEditModal,
@@ -116,6 +116,7 @@ export default function WeekendPillarWorkspacePage() {
   const { firebaseUser } = useFirebaseAuth();
 
   const weekends = useCommunioStore((s) => s.weekends);
+  const weekendVolunteerSignups = useCommunioStore((s) => s.weekendVolunteerSignups);
   const activeRole = useCommunioStore((s) => s.activeRole);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
@@ -627,124 +628,163 @@ export default function WeekendPillarWorkspacePage() {
   return (
     <div className="space-y-6">
       {/* ===================================================================== */}
-      {/* SECTION 1: Original Weekend Banner & Active Weekend Batch Switcher     */}
+      {/* SECTION 1: Shared RoleDashboardHero (Banner + Batch Switcher + 10/10) */}
       {/* ===================================================================== */}
-      <section aria-label="Original Weekend Banner and Active Batch Switcher" className="space-y-3.5">
-        {myOriginalWeekend && (
-          <OriginalWeekendBanner
-            originalWeekend={myOriginalWeekend}
-            profile={myProfile}
-            onOpenWeekendDetail={(id) => setBannerDetailWeekendId(id)}
-          />
-        )}
-
-        <WeekendDetailModal
-          weekendId={bannerDetailWeekendId}
-          canEdit={canEdit}
-          onClose={() => setBannerDetailWeekendId(null)}
-        />
-
-        {/* Active Weekend Batch Switcher & Recruitment Barometer */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-wrap">
+      <RoleDashboardHero
+        profile={myProfile}
+        originalWeekend={myOriginalWeekend}
+        onOpenWeekendDetail={(id) => setBannerDetailWeekendId(id)}
+        ariaLabel="Pillar 1 Weekend Dashboard Hero"
+        leftSlot={
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/65">
-                  Pillar 1 • Weekend Preparation Workspace
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                  Pillar 1 · Weekend Preparation Workspace
                 </p>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <Select
-                    aria-label="Select Active Weekend Batch"
-                    value={activeWeekend.id}
-                    onChange={(e) => setSelectedWeekendId(e.target.value)}
-                    className="h-10 w-full sm:w-auto min-w-[260px] py-0 text-xs font-semibold text-[#53565A]"
-                  >
-                    {upcomingWeekends.length > 0 && (
-                      <optgroup label="Upcoming Weekends in Preparation">
-                        {upcomingWeekends.map((w) => (
-                          <option key={w.id} value={w.id}>
-                            Batch {w.batchNumber} — {formatWeekendName(w.startDate)} ({w.startDate})
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {pastWeekends.length > 0 && (
-                      <optgroup label="Past Completed Weekends">
-                        {pastWeekends.map((w) => (
-                          <option key={w.id} value={w.id}>
-                            Batch {w.batchNumber} — {formatWeekendName(w.startDate)} (Completed)
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                  </Select>
+                <h2 className="mt-0.5 font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
+                  the weekend workspace
+                </h2>
+                <p className="mt-1 text-xs text-[#53565A]/75">
+                  Switch active batches, track recruitment toward the 15-couple target, and
+                  coordinate attendees, tasks, Salubong, and pre-weekend finances.
+                </p>
+              </div>
+              <ReadOnlyBadge module="weekends" />
+            </div>
 
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums',
-                      confirmedCount >= MINIMUM_COUPLES_REQUIRED
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                        : 'border-amber-200 bg-amber-50 text-amber-900'
-                    )}
-                  >
-                    <Users className="h-3.5 w-3.5" />
-                    {confirmedCount} / {TARGET_COUPLES_CAPACITY} Couples Confirmed (Min.{' '}
-                    {MINIMUM_COUPLES_REQUIRED} required)
-                  </span>
+            {/* Batch Switcher */}
+            <div className="space-y-2">
+              <label
+                htmlFor="pillar1-batch-switcher"
+                className="block text-[11px] font-semibold text-[#53565A]/75"
+              >
+                Active Weekend Batch
+              </label>
+              <Select
+                id="pillar1-batch-switcher"
+                aria-label="Select Active Weekend Batch"
+                value={activeWeekend.id}
+                onChange={(e) => setSelectedWeekendId(e.target.value)}
+                className="h-10 w-full py-0 text-xs font-semibold text-[#53565A]"
+              >
+                {upcomingWeekends.length > 0 && (
+                  <optgroup label="Upcoming Weekends in Preparation">
+                    {upcomingWeekends.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        Batch {w.batchNumber} — {formatWeekendName(w.startDate)} ({w.startDate})
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {pastWeekends.length > 0 && (
+                  <optgroup label="Past Completed Weekends">
+                    {pastWeekends.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        Batch {w.batchNumber} — {formatWeekendName(w.startDate)} (Completed)
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </Select>
+            </div>
 
-                  {activeWeekend.status !== 'completed' && (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#53565A]/80 tabular-nums">
-                      <Clock className="h-3.5 w-3.5 text-[#CB333B]" />
-                      {activeDaysUntil >= 0
-                        ? `${activeDaysUntil} ${activeDaysUntil === 1 ? 'day' : 'days'} to go`
-                        : 'In progress'}
-                    </span>
+            {/* Recruitment Barometer */}
+            <div className="rounded-xl border border-slate-200/80 bg-[#FAFAF8] p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5 font-semibold tabular-nums',
+                    confirmedCount >= MINIMUM_COUPLES_REQUIRED
+                      ? 'text-emerald-800'
+                      : 'text-amber-900'
                   )}
-
-                  <ReadOnlyBadge module="weekends" />
-                </div>
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  {confirmedCount} / {TARGET_COUPLES_CAPACITY} Couples Confirmed (Min.{' '}
+                  {MINIMUM_COUPLES_REQUIRED} required)
+                </span>
+                {activeWeekend.status !== 'completed' && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#53565A]/80 tabular-nums">
+                    <Clock className="h-3.5 w-3.5 text-[#CB333B]" />
+                    {activeDaysUntil >= 0
+                      ? `${activeDaysUntil} ${activeDaysUntil === 1 ? 'day' : 'days'} to go`
+                      : 'In progress'}
+                  </span>
+                )}
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                <div
+                  className={cn(
+                    'h-full rounded-full transition-all',
+                    confirmedCount >= MINIMUM_COUPLES_REQUIRED ? 'bg-emerald-600' : 'bg-[#F0B323]'
+                  )}
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round((confirmedCount / TARGET_COUPLES_CAPACITY) * 100)
+                    )}%`,
+                  }}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#53565A]/75 tabular-nums">
+                <span>
+                  {activeWeekend.venueName} · {activeWeekend.startDate}
+                </span>
+                <span>
+                  {registrations.length} total entries · {confirmedCount} confirmed
+                </span>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* Quick Operational Actions */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                {canEdit && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() =>
+                      setAttendeeModal({ open: true, mode: 'create', registration: null })
+                    }
+                    className="h-9 whitespace-nowrap"
+                  >
+                    <Plus className="h-4 w-4 text-[#F0B323]" />
+                    Add Attendee
+                  </Button>
+                )}
+                <Link
+                  href={`/weekend/${activeWeekend.id}/staging`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#53565A]/40 transition-colors whitespace-nowrap"
+                >
+                  <Compass className="h-3.5 w-3.5 text-[#F0B323]" />
+                  60-Day Staging
+                </Link>
+                <Link
+                  href={`/weekends/${activeWeekend.id}/pre-weekend`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40 transition-colors whitespace-nowrap"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[#CB333B]" />
+                  7-Track Prep
+                </Link>
+              </div>
               {syncNotice && (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {syncNotice}
                 </span>
               )}
-              <Link
-                href={`/weekend/${activeWeekend.id}/staging`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#53565A]/40 transition-colors whitespace-nowrap"
-              >
-                <Compass className="h-3.5 w-3.5 text-[#F0B323]" />
-                60-Day Staging
-              </Link>
-              <Link
-                href={`/weekends/${activeWeekend.id}/pre-weekend`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40 transition-colors whitespace-nowrap"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#CB333B]" />
-                7-Track Prep
-              </Link>
-              {canEdit && (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={() =>
-                    setAttendeeModal({ open: true, mode: 'create', registration: null })
-                  }
-                  className="h-9 whitespace-nowrap"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Attendee
-                </Button>
-              )}
             </div>
           </div>
-        </div>
-      </section>
+        }
+      />
+
+      <WeekendDetailModal
+        weekendId={bannerDetailWeekendId}
+        canEdit={canEdit}
+        onClose={() => setBannerDetailWeekendId(null)}
+      />
 
       {/* ===================================================================== */}
       {/* SECTION 2: Prospective Attendees Table & Editable Pop-Up Dossier       */}
@@ -1317,6 +1357,27 @@ export default function WeekendPillarWorkspacePage() {
               </div>
             )}
           </div>
+
+          {/* Synced Confirmed Volunteers from Pillar 3 (Community) */}
+          {(() => {
+            const confirmedHelpers = weekendVolunteerSignups.filter(
+              (v) => v.weekendId === activeWeekend.id && v.confirmed
+            );
+            if (confirmedHelpers.length === 0) return null;
+            return (
+              <div className="rounded-xl border border-[#00A3AD]/25 bg-[#00A3AD]/5 px-3.5 py-2.5 text-xs">
+                <p className="font-semibold text-[#007a82]">
+                  Community Volunteers Ready to Help ({confirmedHelpers.length})
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
+                  {confirmedHelpers
+                    .slice(0, 3)
+                    .map((v) => `${v.coupleName} (${v.area.replace(/_/g, ' ')})`)
+                    .join(' · ')}
+                </p>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Card B: Pre-Weekend Operational Finances */}

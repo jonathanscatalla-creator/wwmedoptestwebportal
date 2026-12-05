@@ -20,7 +20,6 @@ import {
   CardHeader,
   CardTitle,
   StatCard,
-  WwmeWatermark,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
@@ -37,6 +36,7 @@ import { useState } from 'react';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { WwmeSplashPage } from '@/components/landing/WwmeSplashPage';
+import { RoleDashboardHero } from '@/components/RoleDashboardHero';
 
 export default function BoardOverviewPage() {
   const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
@@ -84,77 +84,84 @@ export default function BoardOverviewPage() {
 
   return (
     <div className="space-y-6">
-      {/* Warm WWME Hero Header with Subtle Intertwined Rings/Cross/Heart Watermark */}
-      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
-        <WwmeWatermark className="absolute -right-6 -top-8 h-56 w-56" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-medium tracking-wide text-[#CB333B] lowercase">
-              live your best life in love • wwme philippines web portal
-            </p>
-            <h1 className="mt-1 font-heading text-2xl font-medium tracking-tight text-[#53565A] lowercase sm:text-3xl">
-              ecclesial board home
-            </h1>
-            <p className="mt-1.5 text-sm font-light text-[#53565A]/85 sm:font-normal">
-              Co-responsibility uniting the Sacraments of Matrimony and Holy Orders — signed in as{' '}
-              <span className="font-semibold text-[#CB333B]">{roleMeta.label}</span>.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+      {/* Shared RoleDashboardHero: Original Weekend Banner + Ecclesial Board Home Mission + 10/10 DQ Generator */}
+      <RoleDashboardHero
+        ariaLabel="Ecclesial Board Home Dashboard Hero"
+        onOpenWeekendDetail={(id) => setDetailWeekendId(id)}
+        leftSlot={
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold tracking-wide text-[#CB333B] lowercase">
+                live your best life in love • wwme philippines web portal
+              </p>
+              <h1 className="font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
+                ecclesial board home
+              </h1>
+              <p className="text-xs leading-relaxed text-[#53565A]/85">
+                Co-responsibility uniting the Sacraments of Matrimony and Holy Orders — signed in as{' '}
+                <span className="font-semibold text-[#CB333B]">{roleMeta.label}</span>.
+              </p>
+            </div>
+
             {upcomingWeekend && daysUntilUpcoming !== null && (
-              <>
+              <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#F0B323]/40 bg-[#F0B323]/10 p-3">
                 <button
                   type="button"
                   onClick={() => setDetailWeekendId(upcomingWeekend.id)}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-[#F0B323] px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition-all hover:bg-[#D89E1A] hover:shadow"
+                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full bg-[#F0B323] px-4 py-2 text-xs font-semibold text-slate-900 shadow-sm transition-all hover:bg-[#D89E1A]"
                 >
                   <CalendarClock className="h-4 w-4 text-[#CB333B]" />
-                  {daysUntilUpcoming} {daysUntilUpcoming === 1 ? 'day' : 'days'} to {formatWeekendTitleName(upcomingWeekend.startDate)} Weekend
+                  <span className="tabular-nums">{daysUntilUpcoming}</span>{' '}
+                  {daysUntilUpcoming === 1 ? 'day' : 'days'} to{' '}
+                  {formatWeekendTitleName(upcomingWeekend.startDate)} Weekend
                 </button>
                 <InviteCoupleReligiousButton
                   weekend={upcomingWeekend}
                   variant="outline"
-                  className="min-h-[44px] px-4 py-2.5 text-sm"
+                  className="min-h-[40px] px-3.5 py-2 text-xs"
                 />
-              </>
+              </div>
             )}
-            <Link
-              href={`/weekends/${activeWeekend.id}/pre-weekend`}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#CB333B] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#B02A31] hover:shadow"
-            >
-              <Bell className="h-4 w-4 text-[#F0B323]" />
-              Pre-Weekend Preparation
-            </Link>
-            <Link
-              href="/weekend"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-[#CB333B] bg-white px-5 py-2 text-sm font-medium text-[#CB333B] transition-colors hover:bg-red-50"
-            >
-              <CalendarClock className="h-4 w-4" />
-              Weekend Program
-            </Link>
-            {(activeRole === 'zet_couple' ||
-              activeRole === 'zet_priest' ||
-              activeRole === 'pillar_weekend') && (
+
+            <div className="flex flex-wrap items-center gap-2">
               <Link
-                href="/weekend-scheduler"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#00A3AD] px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#00868F]"
+                href={`/weekends/${activeWeekend.id}/pre-weekend`}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#CB333B] px-4 py-2 text-xs font-medium text-white shadow-sm transition-all hover:bg-[#B02A31]"
               >
-                <CalendarClock className="h-4 w-4" />
-                Weekend Scheduler
+                <Bell className="h-3.5 w-3.5 text-[#F0B323]" />
+                Pre-Weekend Preparation
               </Link>
-            )}
-            {(activeRole === 'zet_couple' || activeRole === 'zet_priest') && (
               <Link
-                href="/weekend-admin-report"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#F0B323] bg-[#F0B323]/25 px-5 py-2 text-sm font-semibold text-amber-950 transition-colors hover:bg-[#F0B323]/40"
+                href="/weekend"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#CB333B] bg-white px-4 py-2 text-xs font-medium text-[#CB333B] transition-colors hover:bg-red-50"
               >
-                <Sparkles className="h-4 w-4 text-amber-700" />
-                Admin Reports (ZET)
+                <CalendarClock className="h-3.5 w-3.5" />
+                Weekend Program
               </Link>
-            )}
+              {(activeRole === 'zet_couple' ||
+                activeRole === 'zet_priest' ||
+                activeRole === 'pillar_weekend') && (
+                <Link
+                  href="/weekend-scheduler"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#00A3AD] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#00868F]"
+                >
+                  <CalendarClock className="h-3.5 w-3.5" />
+                  Weekend Scheduler
+                </Link>
+              )}
+              {(activeRole === 'zet_couple' || activeRole === 'zet_priest') && (
+                <Link
+                  href="/weekend-admin-report"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#F0B323] bg-[#F0B323]/25 px-4 py-2 text-xs font-semibold text-amber-950 transition-colors hover:bg-[#F0B323]/40"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-amber-700" />
+                  Admin Reports (ZET)
+                </Link>
+              )}
+            </div>
           </div>
-        </div>
-      </Card>
+        }
+      />
 
       {/* Top KPI Row with Pillar Color Accent Strips — Every Card Pops Up with Live Data */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

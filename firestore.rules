@@ -131,6 +131,19 @@ service cloud.firestore {
         );
     }
 
+    function isLoveCircleHost(circleData) {
+      return isVerifiedUser()
+        && (
+          ('leaderUid' in circleData && circleData.leaderUid is string && circleData.leaderUid == request.auth.uid)
+          || (
+            'hostCoupleProfileId' in circleData
+            && isValidId(circleData.hostCoupleProfileId)
+            && exists(/databases/$(database)/documents/communityProfiles/$(circleData.hostCoupleProfileId))
+            && isClaimedOwnerOfProfile(get(/databases/$(database)/documents/communityProfiles/$(circleData.hostCoupleProfileId)).data)
+          )
+        );
+    }
+
     // =========================================================================
     // VALIDATION BLUEPRINTS (SYNCHRONIZED WITH firebase-blueprint.json)
     // =========================================================================
@@ -516,16 +529,23 @@ service cloud.firestore {
           'isActive', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'id', 'name', 'parishCluster', 'leaderCouple', 'leaderUid',
-          'meetingCadence', 'currentLcdjTopic', 'isActive', 'createdAt', 'updatedAt'
+          'id', 'name', 'parishCluster', 'vicariate', 'leaderCouple', 'leaderUid',
+          'hostCoupleProfileId', 'meetingCadence', 'nextGatheringDate',
+          'currentLcdjTopic', 'memberProfileIds', 'lastAttendanceMap',
+          'isActive', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
         && data.parishCluster is string && data.parishCluster.size() <= 140
+        && (!('vicariate' in data) || (data.vicariate is string && data.vicariate.size() <= 120))
         && data.leaderCouple is string && data.leaderCouple.size() <= 140
         && isOptionalValidId(data.leaderUid)
+        && (!('hostCoupleProfileId' in data) || isOptionalValidId(data.hostCoupleProfileId))
         && (!('meetingCadence' in data) || (data.meetingCadence is string && data.meetingCadence.size() <= 140))
+        && (!('nextGatheringDate' in data) || (data.nextGatheringDate is string && data.nextGatheringDate.size() <= 40))
         && (!('currentLcdjTopic' in data) || (data.currentLcdjTopic is string && data.currentLcdjTopic.size() <= 240))
+        && (!('memberProfileIds' in data) || isValidStringList(data.memberProfileIds, 80, 128))
+        && (!('lastAttendanceMap' in data) || data.lastAttendanceMap is map)
         && data.isActive is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -533,11 +553,21 @@ service cloud.firestore {
 
     function isValidCommunityEvent(data) {
       return data.keys().hasAll(['id', 'title', 'eventDate', 'visibility', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'title', 'eventDate', 'venue', 'visibility', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'eventType', 'title', 'eventDate', 'venue', 'description',
+          'rsvpProfileIds', 'libraryResourceId', 'visibility', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
         && isValidId(data.id)
+        && (!('eventType' in data) || data.eventType in [
+          'enrichment', 'enrichment_session', 'world_marriage_day',
+          'world_priest_day', 'anniversary', 'family_day', 'other'
+        ])
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.eventDate is string && data.eventDate.size() <= 40
         && (!('venue' in data) || (data.venue is string && data.venue.size() <= 200))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 1000))
+        && (!('rsvpProfileIds' in data) || isValidStringList(data.rsvpProfileIds, 200, 128))
+        && (!('libraryResourceId' in data) || isOptionalValidId(data.libraryResourceId))
         && data.visibility in ['community', 'leadership_only']
         && isValidId(data.createdByUid)
         && data.createdAt is timestamp
@@ -756,6 +786,86 @@ service cloud.firestore {
         && isValidStringList(data.attendeeIds, 60, 128)
         && isValidStringList(data.attendeeNames, 60, 140)
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && isValidId(data.createdByUid)
+        && isValidUidList(data.authorizedUids, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeekendGraduate(data) {
+      return data.keys().hasAll([
+          'id', 'coupleDisplayName', 'entityType', 'weekendId', 'weekendLabel', 'homeParish',
+          'bridgeStatus', 'reunionAttended', 'prayerCoupleFollowedUp',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'profileId', 'coupleDisplayName', 'entityType', 'weekendId', 'weekendLabel',
+          'homeParish', 'bridgeStatus', 'reunionAttended', 'reunionDate', 'loveCircleId',
+          'prayerCoupleName', 'prayerCoupleProfileId', 'prayerCoupleFollowedUp',
+          'welcomeNotes', 'flaggedForTeamDiscernment',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && (!('profileId' in data) || isOptionalValidId(data.profileId))
+        && data.coupleDisplayName is string && data.coupleDisplayName.size() >= 1 && data.coupleDisplayName.size() <= 140
+        && data.entityType in ['couple', 'priest', 'religious']
+        && isValidId(data.weekendId)
+        && data.weekendLabel is string && data.weekendLabel.size() >= 1 && data.weekendLabel.size() <= 140
+        && data.homeParish is string && data.homeParish.size() <= 160
+        && data.bridgeStatus in ['sunday_graduate', 'reunion_attended', 'in_love_circle']
+        && data.reunionAttended is bool
+        && (!('reunionDate' in data) || (data.reunionDate is string && data.reunionDate.size() <= 40))
+        && (!('loveCircleId' in data) || isOptionalValidId(data.loveCircleId))
+        && (!('prayerCoupleName' in data) || (data.prayerCoupleName is string && data.prayerCoupleName.size() <= 140))
+        && (!('prayerCoupleProfileId' in data) || isOptionalValidId(data.prayerCoupleProfileId))
+        && data.prayerCoupleFollowedUp is bool
+        && (!('welcomeNotes' in data) || (data.welcomeNotes is string && data.welcomeNotes.size() <= 1000))
+        && (!('flaggedForTeamDiscernment' in data) || data.flaggedForTeamDiscernment is bool)
+        && isValidId(data.createdByUid)
+        && isValidUidList(data.authorizedUids, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeekendVolunteerSignup(data) {
+      return data.keys().hasAll([
+          'id', 'weekendId', 'profileId', 'coupleName', 'area', 'notes', 'confirmed',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekendId', 'profileId', 'coupleName', 'area', 'notes', 'confirmed',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.weekendId)
+        && isOptionalValidId(data.profileId)
+        && data.coupleName is string && data.coupleName.size() >= 1 && data.coupleName.size() <= 140
+        && data.area in ['hospitality', 'transportation', 'parish_sharing', 'prayer_vigil', 'hosting']
+        && data.notes is string && data.notes.size() <= 600
+        && data.confirmed is bool
+        && isValidId(data.createdByUid)
+        && isValidUidList(data.authorizedUids, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPastoralCareNote(data) {
+      return data.keys().hasAll([
+          'id', 'profileId', 'memberDisplayName', 'category', 'summary', 'caregiverAssigned',
+          'isResolved', 'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'profileId', 'memberDisplayName', 'homeParish', 'category', 'summary',
+          'caregiverAssigned', 'isResolved', 'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isOptionalValidId(data.profileId)
+        && data.memberDisplayName is string && data.memberDisplayName.size() >= 1 && data.memberDisplayName.size() <= 160
+        && (!('homeParish' in data) || (data.homeParish is string && data.homeParish.size() <= 160))
+        && data.category in ['illness', 'bereavement', 'jubilee', 'check_in']
+        && data.summary is string && data.summary.size() <= 1200
+        && data.caregiverAssigned is string && data.caregiverAssigned.size() <= 140
+        && data.isResolved is bool
         && isValidId(data.createdByUid)
         && isValidUidList(data.authorizedUids, 20)
         && data.createdAt is timestamp
@@ -1504,7 +1614,7 @@ service cloud.firestore {
     match /loveCircles/{circleId} {
       allow get: if isVerifiedUser()
         && isValidId(circleId)
-        && (existing().isActive == true || existing().leaderUid == request.auth.uid || isContinuityPillar() || isZetAdmin());
+        && (existing().isActive == true || isLoveCircleHost(existing()) || isContinuityPillar() || isZetAdmin());
 
       allow list: if isVerifiedUser()
         && (
@@ -1532,20 +1642,23 @@ service cloud.firestore {
           || (
             isContinuityPillar()
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'name', 'parishCluster', 'leaderCouple', 'leaderUid',
-              'meetingCadence', 'currentLcdjTopic', 'isActive', 'updatedAt'
+              'name', 'parishCluster', 'vicariate', 'leaderCouple', 'leaderUid',
+              'hostCoupleProfileId', 'meetingCadence', 'nextGatheringDate',
+              'currentLcdjTopic', 'memberProfileIds', 'lastAttendanceMap', 'isActive', 'updatedAt'
             ])
           )
           || (
-            existing().leaderUid == request.auth.uid
+            isLoveCircleHost(existing())
             && incoming().leaderUid == existing().leaderUid
+            && (!('hostCoupleProfileId' in existing()) || incoming().hostCoupleProfileId == existing().hostCoupleProfileId)
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'meetingCadence', 'currentLcdjTopic', 'updatedAt'
+              'meetingCadence', 'nextGatheringDate', 'currentLcdjTopic',
+              'memberProfileIds', 'lastAttendanceMap', 'updatedAt'
             ])
           )
         );
 
-      allow delete: if isVerifiedUser() && isValidId(circleId) && isZetAdmin();
+      allow delete: if isVerifiedUser() && isValidId(circleId) && (isZetAdmin() || isContinuityPillar());
     }
 
     // =========================================================================
@@ -1580,12 +1693,13 @@ service cloud.firestore {
           || (
             (isContinuityPillar() || isWeekendPillar())
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'title', 'eventDate', 'venue', 'visibility', 'updatedAt'
+              'title', 'eventType', 'eventDate', 'venue', 'description',
+              'rsvpProfileIds', 'libraryResourceId', 'visibility', 'updatedAt'
             ])
           )
         );
 
-      allow delete: if isVerifiedUser() && isValidId(eventId) && isZetAdmin();
+      allow delete: if isVerifiedUser() && isValidId(eventId) && (isZetAdmin() || isContinuityPillar());
 
       match /rsvps/{rsvpId} {
         allow get: if isVerifiedUser()
@@ -1640,7 +1754,7 @@ service cloud.firestore {
     match /prayerVigilSignups/{slotId} {
       allow get: if isVerifiedUser()
         && isValidId(slotId)
-        && (existing().confirmed == true || existing().userUid == request.auth.uid || isWeekendPillar() || isZetAdmin());
+        && (existing().confirmed == true || existing().userUid == request.auth.uid || isWeekendPillar() || isContinuityPillar() || isZetAdmin());
 
       allow list: if isVerifiedUser()
         && (
@@ -1669,6 +1783,7 @@ service cloud.firestore {
         && (
           isZetAdmin()
           || isWeekendPillar()
+          || isContinuityPillar()
           || (
             existing().userUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -1679,7 +1794,7 @@ service cloud.firestore {
 
       allow delete: if isVerifiedUser()
         && isValidId(slotId)
-        && (existing().userUid == request.auth.uid || isWeekendPillar() || isZetAdmin());
+        && (existing().userUid == request.auth.uid || isWeekendPillar() || isContinuityPillar() || isZetAdmin());
     }
 
     // =========================================================================
@@ -2023,6 +2138,173 @@ service cloud.firestore {
       allow delete: if isVerifiedUser()
         && isValidId(eventId)
         && (isTeamsPillar() || isZetAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 15: /weekendGraduates/{gradId} (PILLAR 3 & ZET BRIDGING)
+    // =========================================================================
+    match /weekendGraduates/{gradId} {
+      allow get: if isVerifiedUser()
+        && isValidId(gradId)
+        && (isContinuityPillar() || isWeekendPillar() || isZetAdmin());
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.createdByUid == request.auth.uid
+          || request.auth.uid in resource.data.authorizedUids
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(gradId)
+        && isValidWeekendGraduate(incoming())
+        && incoming().id == gradId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isContinuityPillar() || isWeekendPillar() || isZetAdmin());
+
+      allow update: if isVerifiedUser()
+        && isValidId(gradId)
+        && isValidWeekendGraduate(incoming())
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            isContinuityPillar()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'profileId', 'coupleDisplayName', 'entityType', 'weekendId', 'weekendLabel',
+              'homeParish', 'bridgeStatus', 'reunionAttended', 'reunionDate', 'loveCircleId',
+              'prayerCoupleName', 'prayerCoupleProfileId', 'prayerCoupleFollowedUp',
+              'welcomeNotes', 'flaggedForTeamDiscernment', 'authorizedUids', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(gradId)
+        && (isContinuityPillar() || isZetAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 16: /weekendVolunteerSignups/{signupId} (PILLAR 3 <-> PILLAR 1)
+    // =========================================================================
+    match /weekendVolunteerSignups/{signupId} {
+      allow get: if isVerifiedUser()
+        && isValidId(signupId)
+        && (
+          existing().confirmed == true
+          || existing().createdByUid == request.auth.uid
+          || isContinuityPillar()
+          || isWeekendPillar()
+          || isZetAdmin()
+        );
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.confirmed == true
+          || resource.data.createdByUid == request.auth.uid
+          || request.auth.uid in resource.data.authorizedUids
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(signupId)
+        && isValidWeekendVolunteerSignup(incoming())
+        && incoming().id == signupId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isContinuityPillar()
+          || isWeekendPillar()
+          || isZetAdmin()
+          || incoming().confirmed == false
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(signupId)
+        && isValidWeekendVolunteerSignup(incoming())
+        && incoming().id == existing().id
+        && incoming().weekendId == existing().weekendId
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            (isContinuityPillar() || isWeekendPillar())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'profileId', 'coupleName', 'area', 'notes', 'confirmed', 'authorizedUids', 'updatedAt'
+            ])
+          )
+          || (
+            existing().createdByUid == request.auth.uid
+            && incoming().confirmed == existing().confirmed
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'coupleName', 'area', 'notes', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(signupId)
+        && (
+          existing().createdByUid == request.auth.uid
+          || isContinuityPillar()
+          || isWeekendPillar()
+          || isZetAdmin()
+        );
+    }
+
+    // =========================================================================
+    // COLLECTION 17: /pastoralCareNotes/{noteId} (STRICTLY PILLAR 3 & ZET ONLY)
+    // =========================================================================
+    match /pastoralCareNotes/{noteId} {
+      allow get: if isVerifiedUser()
+        && isValidId(noteId)
+        && (isContinuityPillar() || isZetAdmin());
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.createdByUid == request.auth.uid
+          || request.auth.uid in resource.data.authorizedUids
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(noteId)
+        && isValidPastoralCareNote(incoming())
+        && incoming().id == noteId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isContinuityPillar() || isZetAdmin());
+
+      allow update: if isVerifiedUser()
+        && isValidId(noteId)
+        && isValidPastoralCareNote(incoming())
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || (
+            isContinuityPillar()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'profileId', 'memberDisplayName', 'homeParish', 'category',
+              'summary', 'caregiverAssigned', 'isResolved', 'authorizedUids', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(noteId)
+        && (isContinuityPillar() || isZetAdmin());
     }
   }
 }
