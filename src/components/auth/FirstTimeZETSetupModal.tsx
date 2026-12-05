@@ -28,14 +28,18 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
   const [husbandMiddle, setHusbandMiddle] = useState(existingZet?.husbandMiddleName ?? '');
   const [husbandLast, setHusbandLast] = useState(existingZet?.husbandLastName ?? '');
   const [husbandNick, setHusbandNick] = useState(existingZet?.husbandNickname ?? 'Jonathan');
-  const [husbandPhone, setHusbandPhone] = useState(existingZet?.husbandPhone ?? '');
+  const [husbandPhone, setHusbandPhone] = useState(
+    existingZet?.userProvidedPhone ? existingZet.husbandPhone ?? '' : ''
+  );
 
   // Wife details
   const [wifeFirst, setWifeFirst] = useState(existingZet?.wifeFirstName ?? 'Eden');
   const [wifeMiddle, setWifeMiddle] = useState(existingZet?.wifeMiddleName ?? '');
   const [wifeLast, setWifeLast] = useState(existingZet?.wifeLastName ?? '');
   const [wifeNick, setWifeNick] = useState(existingZet?.wifeNickname ?? 'Eden');
-  const [wifePhone, setWifePhone] = useState(existingZet?.wifePhone ?? '');
+  const [wifePhone, setWifePhone] = useState(
+    existingZet?.userProvidedPhone ? existingZet.wifePhone ?? '' : ''
+  );
 
   // Conjugal & Sacramental data
   const [churchWeddingDate, setChurchWeddingDate] = useState(existingZet?.churchWeddingDate ?? '');
@@ -52,7 +56,9 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
       : DOP_PARISHES[0]
   );
   const [vicariate, setVicariate] = useState(existingZet?.vicariate ?? DOP_VICARIATES[0]);
-  const [homeAddress, setHomeAddress] = useState(existingZet?.homeAddress ?? '');
+  const [homeAddress, setHomeAddress] = useState(
+    existingZet?.userProvidedAddress ? existingZet.homeAddress ?? '' : ''
+  );
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = (e: FormEvent) => {
@@ -75,6 +81,9 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
     const hNick = husbandNick.trim() || husbandFirst.trim();
     const wNick = wifeNick.trim() || wifeFirst.trim();
     const displayName = `${formatCoupleName(hNick, wNick)} ${husbandLast.trim()}`;
+    const nowIso = new Date().toISOString();
+    const hasPhone = Boolean(husbandPhone.trim() || wifePhone.trim());
+    const hasAddress = Boolean(homeAddress.trim());
 
     completeFirstTimeZetSetup({
       displayName,
@@ -82,19 +91,25 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
       husbandMiddleName: husbandMiddle.trim() || undefined,
       husbandLastName: husbandLast.trim(),
       husbandNickname: hNick,
-      husbandPhone: husbandPhone.trim(),
+      husbandPhone: husbandPhone.trim() || undefined,
       wifeFirstName: wifeFirst.trim(),
       wifeMiddleName: wifeMiddle.trim() || undefined,
       wifeLastName: wifeLast.trim(),
       wifeNickname: wNick,
-      wifePhone: wifePhone.trim(),
+      wifePhone: wifePhone.trim() || undefined,
       churchWeddingDate: churchWeddingDate || undefined,
       civilWeddingDate: civilWeddingDate || undefined,
       batchNumber: batchNumber ? Number(batchNumber) : undefined,
       weekendDate: weekendDate || undefined,
       homeParish,
       vicariate,
-      homeAddress: homeAddress.trim(),
+      homeAddress: homeAddress.trim() || undefined,
+      userProvidedPhone: hasPhone,
+      userProvidedAddress: hasAddress,
+      phoneConsentTimestamp: hasPhone ? existingZet?.phoneConsentTimestamp || nowIso : undefined,
+      addressConsentTimestamp: hasAddress
+        ? existingZet?.addressConsentTimestamp || nowIso
+        : undefined,
     });
 
     if (asPage) {
@@ -158,6 +173,18 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
           </div>
         )}
 
+        <div className="rounded-xl border border-[#00A3AD]/30 bg-[#00A3AD]/[0.05] px-4 py-3 text-[11px] text-[#005f66] leading-relaxed">
+          <p>
+            <strong>RA 10173 Privacy Policy:</strong> We do not store your home address or mobile
+            number unless you choose to provide them. You can remove them anytime.
+          </p>
+          <p className="mt-1 text-[#005f66]/85">
+            For Presenting Teams, Admin Couples, and ZET/NET nominees, sharing a mobile number
+            remains completely optional, though providing one helps Retreat Houses and Weekend
+            teams coordinate logistics.
+          </p>
+        </div>
+
         {/* Dual Column: Husband & Wife */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2.5 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
@@ -187,12 +214,16 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
               value={husbandNick}
               onChange={(e) => setHusbandNick(e.target.value)}
             />
-            <Input
-              required
-              placeholder="Mobile Number (+63 917 ...) *"
-              value={husbandPhone}
-              onChange={(e) => setHusbandPhone(e.target.value)}
-            />
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-[#53565A]/80">
+                Cellphone Number (Optional — Opt-In Only)
+              </label>
+              <Input
+                placeholder="Optional — Opt-In Only (+63 917 ...)"
+                value={husbandPhone}
+                onChange={(e) => setHusbandPhone(e.target.value)}
+              />
+            </div>
           </div>
 
           <div className="space-y-2.5 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
@@ -222,12 +253,16 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
               value={wifeNick}
               onChange={(e) => setWifeNick(e.target.value)}
             />
-            <Input
-              required
-              placeholder="Mobile Number (+63 917 ...) *"
-              value={wifePhone}
-              onChange={(e) => setWifePhone(e.target.value)}
-            />
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-[#53565A]/80">
+                Cellphone Number (Optional — Opt-In Only)
+              </label>
+              <Input
+                placeholder="Optional — Opt-In Only (+63 917 ...)"
+                value={wifePhone}
+                onChange={(e) => setWifePhone(e.target.value)}
+              />
+            </div>
           </div>
         </div>
 
@@ -295,10 +330,12 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
               </Select>
             </div>
             <div className="sm:col-span-2 space-y-1">
-              <label className="text-xs font-medium text-[#53565A]">Residential Address *</label>
+              <label className="text-xs font-medium text-[#53565A]">
+                Residential Address{' '}
+                <span className="font-normal text-[#53565A]/65">(Optional — Opt-In Only)</span>
+              </label>
               <Input
-                required
-                placeholder="House/Unit, Street, Village/Subdivision, City"
+                placeholder="Optional — Opt-In Only (House/Unit, Street, Village/Subdivision, City)"
                 value={homeAddress}
                 onChange={(e) => setHomeAddress(e.target.value)}
               />

@@ -247,16 +247,37 @@ export async function writePortalState(
 /* ───────────────────────── Privacy-aware state shaping ───────────────────────── */
 
 /**
+ * Strips legacy residential addresses and phone numbers unless the user
+ * explicitly opted in (RA 10173 Zero-Harvesting Policy).
+ */
+export function stripUnconsentedLegacyContact(profile: CommunityProfile): CommunityProfile {
+  const out: CommunityProfile = { ...profile };
+  if (out.userProvidedAddress !== true) {
+    delete out.homeAddress;
+    delete out.addressConsentTimestamp;
+  }
+  if (out.userProvidedPhone !== true) {
+    delete out.husbandPhone;
+    delete out.wifePhone;
+    delete out.clergyPhone;
+    delete out.survivingSpousePhone;
+    delete out.phoneConsentTimestamp;
+  }
+  return out;
+}
+
+/**
  * Returns the complete member directory: cloud profiles layered field-by-field
- * on top of the server-only full seed, so contact details are never lost even
- * if a browser with the public (stripped) copy saved its state.
+ * on top of the sanitized server seed (legacy phones & residential addresses
+ * are never harvested or re-injected unless explicitly user-submitted).
  */
 export function getFullProfiles(state: Record<string, unknown> | null): CommunityProfile[] {
-  const seedById = new Map(FULL_DIRECTORY_PROFILES.map((p) => [p.id, p]));
+  const sanitizedSeeds = FULL_DIRECTORY_PROFILES.map(stripUnconsentedLegacyContact);
+  const seedById = new Map(sanitizedSeeds.map((p) => [p.id, p]));
   const cloud = Array.isArray(state?.communityProfiles)
     ? (state!.communityProfiles as CommunityProfile[])
     : null;
-  if (!cloud || cloud.length === 0) return FULL_DIRECTORY_PROFILES;
+  if (!cloud || cloud.length === 0) return sanitizedSeeds;
 
   const deletedIds = new Set(
     Array.isArray(state?.deletedProfileIds)
@@ -275,10 +296,22 @@ export function getFullProfiles(state: Record<string, unknown> | null): Communit
         out[k] = v;
       }
     }
+    // Honor explicit user erasure (when userProvidedPhone/Address is false, never fall back to seed)
+    if (p.userProvidedPhone === false) {
+      delete out.husbandPhone;
+      delete out.wifePhone;
+      delete out.clergyPhone;
+      delete out.survivingSpousePhone;
+      delete out.phoneConsentTimestamp;
+    }
+    if (p.userProvidedAddress === false) {
+      delete out.homeAddress;
+      delete out.addressConsentTimestamp;
+    }
     return out as unknown as CommunityProfile;
   });
 
-  for (const seed of FULL_DIRECTORY_PROFILES) {
+  for (const seed of sanitizedSeeds) {
     if (!cloudIds.has(seed.id) && !deletedIds.has(seed.id)) {
       merged.push(seed);
     }

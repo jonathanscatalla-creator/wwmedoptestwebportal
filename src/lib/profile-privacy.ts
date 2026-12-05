@@ -31,6 +31,8 @@ export const SENSITIVE_PROFILE_KEYS = [
   'survivingSpousePhone',
   'survivingSpouseEmail',
   'personalCalendarEmail',
+  'claimedByUid',
+  'redeemedInviteId',
   'claimToken',
   'claimTokenExpiresAt',
   'memorialNotes',

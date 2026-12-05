@@ -1,13 +1,16 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import {
   Bell,
   CheckCircle2,
+  Lock,
   Mail,
   MessageCircle,
   MessageSquare,
   Save,
+  ShieldCheck,
   Smartphone,
 } from 'lucide-react';
 import {
@@ -45,19 +48,19 @@ const CHANNEL_META: Array<{
   {
     key: 'email',
     label: 'Email',
-    hint: 'Branded email alert',
+    hint: 'Branded email alert (Default ON)',
     icon: Mail,
   },
   {
     key: 'in_app',
     label: 'In-App',
-    hint: 'Portal notification bell',
+    hint: 'Portal notification bell (Default ON)',
     icon: Bell,
   },
   {
     key: 'whatsapp',
     label: 'WhatsApp',
-    hint: 'WhatsApp message alert',
+    hint: 'Opt-in mobile required',
     icon: MessageCircle,
   },
   {
@@ -69,7 +72,7 @@ const CHANNEL_META: Array<{
   {
     key: 'sms',
     label: 'SMS',
-    hint: 'Mobile text alert',
+    hint: 'Opt-in mobile required',
     icon: Smartphone,
   },
 ];
@@ -80,6 +83,8 @@ export function BoardNotificationSettingsCard() {
   const updateBoardNotificationPreference = useCommunioStore(
     (s) => s.updateBoardNotificationPreference
   );
+  const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
+  const communityProfiles = useCommunioStore((s) => s.communityProfiles);
 
   const isBoardMember = isZET || isPillar;
   const defaultRoleKey: BoardNotificationRoleKey = ROLE_ORDER.includes(
@@ -100,7 +105,20 @@ export function BoardNotificationSettingsCard() {
   const pref = boardNotificationPrefs[activeRoleKey];
   if (!pref) return null;
 
+  const activeProfile = claimedProfileId
+    ? communityProfiles.find((p) => p.id === claimedProfileId) ?? null
+    : null;
+  const hasSavedPhone = Boolean(
+    activeProfile?.userProvidedPhone === true &&
+      (activeProfile.husbandPhone?.trim() ||
+        activeProfile.wifePhone?.trim() ||
+        activeProfile.clergyPhone?.trim())
+  );
+
   const toggleChannel = (channel: BoardNotificationChannel) => {
+    if ((channel === 'sms' || channel === 'whatsapp') && !hasSavedPhone) {
+      return;
+    }
     updateBoardNotificationPreference(activeRoleKey, {
       channels: {
         ...pref.channels,
@@ -121,7 +139,7 @@ export function BoardNotificationSettingsCard() {
               ZET &amp; Board Notification Channels
             </CardTitle>
             <CardDescription>
-              Tailor how you receive Weekend registration alerts and portal notifications — choose any combination of <strong>Email, In-App, WhatsApp, Facebook Messenger, and SMS</strong>.
+              All portal roles default to <strong>In-App</strong> and <strong>Email</strong> alerts under our RA 10173 Data Minimization Policy. <strong>SMS</strong> and <strong>WhatsApp</strong> remain locked unless you voluntarily save a mobile number in your profile.
             </CardDescription>
           </div>
           {savedNotice && (
@@ -153,7 +171,10 @@ export function BoardNotificationSettingsCard() {
               {ROLE_ORDER.map((rk) => {
                 const item = boardNotificationPrefs[rk];
                 if (!item) return null;
-                const activeCount = Object.values(item.channels).filter(Boolean).length;
+                const activeCount = Object.entries(item.channels).filter(([k, v]) => {
+                  if ((k === 'sms' || k === 'whatsapp') && !hasSavedPhone) return false;
+                  return Boolean(v);
+                }).length;
                 return (
                   <button
                     key={rk}
@@ -180,11 +201,7 @@ export function BoardNotificationSettingsCard() {
                 {pref.roleLabel}
               </p>
               <p className="text-[11px] text-[#53565A]/75">
-                {activeRoleKey === 'zet_couple' || activeRoleKey === 'zet_priest'
-                  ? 'Default: Email + In-App enabled for new Weekend registrations.'
-                  : activeRoleKey === 'pillar_weekend'
-                  ? 'Default: In-App enabled for new Weekend registrations.'
-                  : 'Tailor channels and event triggers below.'}
+                Default: Email + In-App enabled. SMS &amp; WhatsApp are opt-in only.
               </p>
             </div>
             <EntityTagButton
@@ -194,15 +211,39 @@ export function BoardNotificationSettingsCard() {
                 category: 'active channels',
                 title: `${pref.roleLabel} — Channel Summary`,
                 summary: `Enabled means: ${
-                  CHANNEL_META.filter((c) => pref.channels[c.key])
+                  CHANNEL_META.filter((c) => {
+                    if ((c.key === 'sms' || c.key === 'whatsapp') && !hasSavedPhone) return false;
+                    return pref.channels[c.key];
+                  })
                     .map((c) => c.label)
                     .join(', ') || 'None'
                 }.`,
               }}
             >
-              {Object.values(pref.channels).filter(Boolean).length} Active Channels
+              {
+                CHANNEL_META.filter((c) => {
+                  if ((c.key === 'sms' || c.key === 'whatsapp') && !hasSavedPhone) return false;
+                  return pref.channels[c.key];
+                }).length
+              }{' '}
+              Active Channels
             </EntityTagButton>
           </div>
+
+          {!hasSavedPhone && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/75 px-3.5 py-2.5 text-[11px] text-amber-950">
+              <div className="flex items-start gap-2">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#00A3AD]" />
+                <span>
+                  <strong>SMS &amp; WhatsApp Locked (RA 10173):</strong> No mobile number is stored on your personal profile. Save a voluntary opt-in number in{' '}
+                  <Link href="/my-profile" className="font-semibold text-[#CB333B] underline">
+                    My Profile
+                  </Link>{' '}
+                  if you wish to unlock SMS/WhatsApp alerts.
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* 5 Notification Means Toggles */}
           <div className="space-y-2">
@@ -211,36 +252,53 @@ export function BoardNotificationSettingsCard() {
             </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
               {CHANNEL_META.map(({ key, label, hint, icon: Icon }) => {
-                const enabled = pref.channels[key];
+                const isPhoneLocked = (key === 'sms' || key === 'whatsapp') && !hasSavedPhone;
+                const enabled = isPhoneLocked ? false : pref.channels[key];
                 return (
                   <button
                     key={key}
                     type="button"
+                    disabled={isPhoneLocked}
                     onClick={() => toggleChannel(key)}
-                    className={`cursor-pointer rounded-xl border p-3 text-left transition-all ${
-                      enabled
-                        ? 'border-[#00A3AD] bg-white ring-1 ring-[#00A3AD]/30 shadow-xs'
-                        : 'border-slate-200 bg-white/50 opacity-75 hover:opacity-100'
+                    title={
+                      isPhoneLocked
+                        ? 'Add a voluntary mobile number in /my-profile to unlock SMS & WhatsApp alerts.'
+                        : undefined
+                    }
+                    className={`rounded-xl border p-3 text-left transition-all ${
+                      isPhoneLocked
+                        ? 'cursor-not-allowed border-slate-200 bg-slate-100/80 opacity-65'
+                        : enabled
+                        ? 'cursor-pointer border-[#00A3AD] bg-white ring-1 ring-[#00A3AD]/30 shadow-xs'
+                        : 'cursor-pointer border-slate-200 bg-white/50 opacity-75 hover:opacity-100'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <Icon
-                        className={`h-4 w-4 ${
-                          enabled ? 'text-[#00A3AD]' : 'text-slate-400'
-                        }`}
-                      />
+                      {isPhoneLocked ? (
+                        <Lock className="h-4 w-4 text-slate-400" />
+                      ) : (
+                        <Icon
+                          className={`h-4 w-4 ${
+                            enabled ? 'text-[#00A3AD]' : 'text-slate-400'
+                          }`}
+                        />
+                      )}
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          enabled
+                          isPhoneLocked
+                            ? 'bg-slate-200 text-slate-600'
+                            : enabled
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-slate-100 text-slate-500'
                         }`}
                       >
-                        {enabled ? 'ON' : 'OFF'}
+                        {isPhoneLocked ? 'LOCKED' : enabled ? 'ON' : 'OFF'}
                       </span>
                     </div>
                     <p className="mt-2 font-semibold text-[#53565A]">{label}</p>
-                    <p className="text-[10px] text-[#53565A]/70">{hint}</p>
+                    <p className="text-[10px] text-[#53565A]/70">
+                      {isPhoneLocked ? 'Save phone in My Profile' : hint}
+                    </p>
                   </button>
                 );
               })}
@@ -266,16 +324,26 @@ export function BoardNotificationSettingsCard() {
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-[#53565A]">
-                WhatsApp Number {pref.channels.whatsapp ? '(Active)' : '(Optional)'}
+                WhatsApp Number{' '}
+                {!hasSavedPhone
+                  ? '(Locked — Opt-In Mobile Required)'
+                  : pref.channels.whatsapp
+                  ? '(Active)'
+                  : '(Optional — Opt-In Only)'}
               </label>
               <Input
-                value={pref.whatsappNumber ?? ''}
+                disabled={!hasSavedPhone}
+                value={hasSavedPhone ? pref.whatsappNumber ?? '' : ''}
                 onChange={(e) =>
                   updateBoardNotificationPreference(activeRoleKey, {
                     whatsappNumber: e.target.value,
                   })
                 }
-                placeholder="e.g., +63 917 123 4567"
+                placeholder={
+                  hasSavedPhone
+                    ? 'Optional — e.g., +63 917 123 4567'
+                    : 'Locked until mobile saved in /my-profile'
+                }
               />
             </div>
             <div>
@@ -295,16 +363,26 @@ export function BoardNotificationSettingsCard() {
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-[#53565A]">
-                SMS Mobile Number {pref.channels.sms ? '(Active)' : '(Optional)'}
+                SMS Mobile Number{' '}
+                {!hasSavedPhone
+                  ? '(Locked — Opt-In Mobile Required)'
+                  : pref.channels.sms
+                  ? '(Active)'
+                  : '(Optional — Opt-In Only)'}
               </label>
               <Input
-                value={pref.smsNumber ?? ''}
+                disabled={!hasSavedPhone}
+                value={hasSavedPhone ? pref.smsNumber ?? '' : ''}
                 onChange={(e) =>
                   updateBoardNotificationPreference(activeRoleKey, {
                     smsNumber: e.target.value,
                   })
                 }
-                placeholder="e.g., +63 917 123 4567"
+                placeholder={
+                  hasSavedPhone
+                    ? 'Optional — e.g., +63 917 123 4567'
+                    : 'Locked until mobile saved in /my-profile'
+                }
               />
             </div>
           </div>

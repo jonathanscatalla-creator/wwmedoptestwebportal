@@ -9,6 +9,7 @@ import {
   Clock,
   Crown,
   Edit3,
+  KeyRound,
   Plus,
   Search,
   ShieldCheck,
@@ -39,6 +40,7 @@ import { ProfileDossierModal } from '@/components/leadership/ProfileDossierModal
 import { EcclesialMandateModal } from '@/components/leadership/EcclesialMandateModal';
 import { RosterMemberModal } from '@/components/roster/RosterMemberModal';
 import { RosterProfileDetailModal } from '@/components/roster/RosterProfileDetailModal';
+import { ClaimInviteModal } from '@/components/profiles/ClaimInviteModal';
 import { ProfileAvatar } from '@/components/photos/ProfilePhotoControl';
 import { CommunityProfileApprovalsQueue } from '@/components/roster/CommunityProfileApprovalsQueue';
 import { formatProfileDirectoryName, formatWeekendName, fuzzyMatch } from '@/lib/utils';
@@ -60,13 +62,14 @@ function MemberRosterVerificationContent() {
   const [historicalModalOpen, setHistoricalModalOpen] = useState(false);
   const [memberModalOpen, setMemberModalOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState<CommunityProfile | null>(null);
+  const [claimInviteProfile, setClaimInviteProfile] = useState<CommunityProfile | null>(null);
   const [approvalBanner, setApprovalBanner] = useState<string | null>(null);
 
   useEffect(() => {
     if (searchParams.get('tab') === 'pending') setTab('pending');
   }, [searchParams]);
 
-  const { isZET, canManageProfiles, role } = usePermissions();
+  const { isZET, canManageProfiles, canIssueClaimInvites, role } = usePermissions();
   const activeRole = useCommunioStore((s) => s.activeRole);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
@@ -163,24 +166,24 @@ function MemberRosterVerificationContent() {
               `${ECCLESIAL_POSITION_META[m.position].label} ${m.zoneName} ${m.termLabel}`
           )
           .join(' ');
+        const hasConsentedPhone = p.userProvidedPhone === true;
         const haystack = [
           p.displayName,
           p.husbandFirstName,
           p.husbandLastName,
           p.husbandNickname,
-          p.husbandPhone,
+          hasConsentedPhone ? p.husbandPhone : '',
           p.husbandEmail,
           p.wifeFirstName,
           p.wifeLastName,
           p.wifeNickname,
-          p.wifePhone,
+          hasConsentedPhone ? p.wifePhone : '',
           p.wifeEmail,
           p.clergyFullName,
           p.clergyNickname,
-          p.clergyPhone,
+          hasConsentedPhone ? p.clergyPhone : '',
           p.clergyEmail,
           p.currentAssignment,
-          p.homeAddress,
           p.homeParish,
           p.vicariate,
           p.weekendDate ? formatWeekendName(p.weekendDate) : '',
@@ -371,7 +374,7 @@ function MemberRosterVerificationContent() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search roster by couple or priest name, phone, email, address, parish, leadership role, or Weekend..."
+              placeholder="Search roster by couple or priest name, email, parish, leadership role, or Weekend..."
               className="w-full rounded-xl border border-gray-200 bg-white pl-10 pr-9 py-2.5 text-xs shadow-2xs focus:border-[#00A3AD] focus:outline-none"
             />
             {searchQuery && (
@@ -447,9 +450,13 @@ function MemberRosterVerificationContent() {
                     </div>
                     <p>
                       <strong>Contact:</strong>{' '}
-                      {p.entityType === 'couple'
-                        ? `${p.husbandPhone || '—'} / ${p.wifePhone || '—'}`
-                        : p.clergyPhone || '—'}
+                      {p.userProvidedPhone === true
+                        ? p.entityType === 'couple'
+                          ? `${p.husbandPhone || p.husbandEmail || '—'} / ${p.wifePhone || p.wifeEmail || '—'}`
+                          : p.clergyPhone || p.clergyEmail || '—'
+                        : p.entityType === 'couple'
+                        ? `${p.husbandEmail || 'Email not provided'} / ${p.wifeEmail || '—'}`
+                        : p.clergyEmail || 'Email-first (RA 10173 minimized)'}
                     </p>
                     {p.sponsoringCouple && (
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -547,8 +554,8 @@ function MemberRosterVerificationContent() {
                       </div>
                     </div>
 
-                    <div onClick={(e) => e.stopPropagation()}>
-                      {p.maritalStatus === 'widowed' ? (
+                    <div className="flex flex-wrap items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+                      {p.maritalStatus === 'widowed' && (
                         <EntityTagButton
                           variant="purple"
                           target={{
@@ -567,18 +574,17 @@ function MemberRosterVerificationContent() {
                         >
                           🕊️ Solo
                         </EntityTagButton>
-                      ) : (
-                        <EntityTagButton
-                          variant="emerald"
-                          target={{
-                            kind: 'profile',
-                            profileId: p.id,
-                            displayName: canonicalName,
-                          }}
-                        >
-                          Verified
-                        </EntityTagButton>
                       )}
+                      <EntityTagButton
+                        variant={p.isClaimed || Boolean(p.claimedByUid) ? 'emerald' : 'yellow'}
+                        target={{
+                          kind: 'profile',
+                          profileId: p.id,
+                          displayName: canonicalName,
+                        }}
+                      >
+                        {p.isClaimed || Boolean(p.claimedByUid) ? 'Claimed' : 'Unclaimed'}
+                      </EntityTagButton>
                     </div>
                   </div>
 
@@ -646,22 +652,33 @@ function MemberRosterVerificationContent() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-gray-100 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2">
                   <CardViewDetailsCue label="View profile" />
-                  {(canEditRoster || claimedProfileId === p.id) && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingProfile(p);
-                        setMemberModalOpen(true);
-                      }}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82] transition-colors"
-                    >
-                      <Edit3 className="h-3 w-3" />
-                      Edit
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    {canIssueClaimInvites && !p.isClaimed && !p.claimedByUid && (
+                      <button
+                        type="button"
+                        onClick={() => setClaimInviteProfile(p)}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#F0B323] bg-[#F0B323]/15 px-2.5 py-1 text-[11px] font-semibold text-[#7A5800] hover:bg-[#F0B323]/30 transition-colors"
+                      >
+                        <KeyRound className="h-3 w-3" />
+                        Generate Claim Link
+                      </button>
+                    )}
+                    {(canEditRoster || claimedProfileId === p.id) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingProfile(p);
+                          setMemberModalOpen(true);
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82] transition-colors"
+                      >
+                        <Edit3 className="h-3 w-3" />
+                        Edit
+                      </button>
+                    )}
+                  </div>
                 </div>
               </Card>
             );
@@ -681,6 +698,13 @@ function MemberRosterVerificationContent() {
         }}
         onOpenDossier={(p) => setDossierProfile(p)}
         onDelete={(p) => deleteCommunityProfile(p.id)}
+        onGenerateClaimInvite={(p) => setClaimInviteProfile(p)}
+      />
+
+      {/* 1-to-1 Leadership-Issued 7-Day Claim Invite Modal */}
+      <ClaimInviteModal
+        profile={claimInviteProfile}
+        onClose={() => setClaimInviteProfile(null)}
       />
 
       {/* Add / Edit Roster Member Modal */}

@@ -134,6 +134,7 @@ export function RosterMemberModal({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const nowIso = new Date().toISOString();
     if (entityType === 'couple') {
       if (!husbandNickname.trim() || !wifeNickname.trim()) return;
       const displayName = formatCoupleDisplayName({
@@ -142,6 +143,8 @@ export function RosterMemberModal({
         husbandLastName: husbandLastName.trim() || undefined,
         wifeLastName: wifeLastName.trim() || undefined,
       });
+      const hasPhone = Boolean(husbandPhone.trim() || wifePhone.trim());
+      const hasAddress = Boolean(homeAddress.trim());
       const payload = {
         entityType: 'couple' as const,
         displayName,
@@ -160,6 +163,14 @@ export function RosterMemberModal({
         churchWeddingDate: churchWeddingDate.trim() || undefined,
         homeParish: homeParish.trim() || 'Diocese of Parañaque',
         homeAddress: homeAddress.trim() || undefined,
+        userProvidedPhone: hasPhone,
+        userProvidedAddress: hasAddress,
+        phoneConsentTimestamp: hasPhone
+          ? editingProfile?.phoneConsentTimestamp ?? nowIso
+          : undefined,
+        addressConsentTimestamp: hasAddress
+          ? editingProfile?.addressConsentTimestamp ?? nowIso
+          : undefined,
         weekendDate: weekendDate.trim() || undefined,
         deeperWeekendDate: deeperWeekendDate.trim() || undefined,
         deeperWeekendBatchLabel: deeperWeekendBatchLabel.trim() || undefined,
@@ -192,6 +203,8 @@ export function RosterMemberModal({
         clergyLastName: clergyLastName.trim() || undefined,
         fallback: clergyNickname.trim() || clergyFirstName.trim(),
       });
+      const hasPhone = Boolean(clergyPhone.trim());
+      const hasAddress = Boolean(homeAddress.trim());
       const payload = {
         entityType: 'clergy_religious' as const,
         displayName,
@@ -207,6 +220,14 @@ export function RosterMemberModal({
         homeParish: homeParish.trim() || 'Diocese of Parañaque',
         currentAssignment: homeParish.trim() || 'Diocese of Parañaque',
         homeAddress: homeAddress.trim() || undefined,
+        userProvidedPhone: hasPhone,
+        userProvidedAddress: hasAddress,
+        phoneConsentTimestamp: hasPhone
+          ? editingProfile?.phoneConsentTimestamp ?? nowIso
+          : undefined,
+        addressConsentTimestamp: hasAddress
+          ? editingProfile?.addressConsentTimestamp ?? nowIso
+          : undefined,
         weekendDate: weekendDate.trim() || undefined,
         deeperWeekendDate: deeperWeekendDate.trim() || undefined,
         deeperWeekendBatchLabel: deeperWeekendBatchLabel.trim() || undefined,
@@ -312,7 +333,7 @@ export function RosterMemberModal({
                   ariaLabel="Husband mobile number"
                   value={husbandPhone}
                   onChange={setHusbandPhone}
-                  placeholder="Mobile Number (optional)"
+                  placeholder="Mobile (Optional — Opt-In Only)"
                 />
                 <Input
                   type="email"
@@ -349,7 +370,7 @@ export function RosterMemberModal({
                   ariaLabel="Wife mobile number"
                   value={wifePhone}
                   onChange={setWifePhone}
-                  placeholder="Mobile Number (optional)"
+                  placeholder="Mobile (Optional — Opt-In Only)"
                 />
                 <Input
                   type="email"
@@ -396,7 +417,7 @@ export function RosterMemberModal({
                 ariaLabel="Clergy mobile number"
                 value={clergyPhone}
                 onChange={setClergyPhone}
-                placeholder="Mobile Number (optional)"
+                placeholder="Mobile (Optional — Opt-In Only)"
               />
               <Input
                 type="email"
@@ -430,11 +451,14 @@ export function RosterMemberModal({
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Address / City</label>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Residential Address / City{' '}
+                <span className="font-normal text-[#00A3AD]">(Optional — Opt-In Only)</span>
+              </label>
               <Input
                 value={homeAddress}
                 onChange={(e) => setHomeAddress(e.target.value)}
-                placeholder="City / Address (optional)"
+                placeholder="Leave blank unless member opted in (RA 10173)"
               />
             </div>
             <div>

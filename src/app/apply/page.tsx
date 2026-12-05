@@ -94,6 +94,9 @@ export default function BookWeekendPublicPage() {
   const [anniversaryPreferNot, setAnniversaryPreferNot] = useState(false);
   const [cityOfResidence, setCityOfResidence] = useState('');
   const [cityPreferNot, setCityPreferNot] = useState(false);
+  const [needsCarpool, setNeedsCarpool] = useState(false);
+  const [carpoolPickupAddress, setCarpoolPickupAddress] = useState('');
+  const [retainPhonePostWeekend, setRetainPhonePostWeekend] = useState(false);
 
   // 3. Husband / Priest / Deacon / Brother / Sister Details
   const [person1FullName, setPerson1FullName] = useState('');
@@ -171,23 +174,19 @@ export default function BookWeekendPublicPage() {
       return;
     }
 
-    // Contact validation: Only ONE spouse's contact details (Email + Mobile + FB Messenger) are required!
-    const p1HasContact = Boolean(
-      person1Email.trim() && person1Mobile.trim() && person1Messenger.trim()
-    );
-    const wifeHasContact = Boolean(
-      wifeEmail.trim() && wifeMobile.trim() && wifeMessenger.trim()
-    );
+    // RA 10173 Data Minimization: require Email for at least one spouse (or clergy); mobile & Messenger are optional
+    const p1HasContact = Boolean(person1Email.trim());
+    const wifeHasContact = Boolean(wifeEmail.trim());
 
     if (isCouple && !p1HasContact && !wifeHasContact) {
       setErrorMsg(
-        'Please complete Email, Mobile Number, and Facebook Messenger for at least one spouse (you may provide either Husband, Wife, or both).'
+        'Please provide an Email Address for at least one spouse (mobile number and Facebook Messenger are optional).'
       );
       return;
     }
     if (!isCouple && !p1HasContact) {
       setErrorMsg(
-        'Please provide your Email, Mobile Number, and Facebook Messenger so our team can contact you.'
+        'Please provide your Email Address so our team can coordinate with you (mobile number is optional).'
       );
       return;
     }
@@ -251,6 +250,9 @@ export default function BookWeekendPublicPage() {
       ...(gcashRefNote.trim() ? [`Reservation Fee Note: ${gcashRefNote.trim()}`] : []),
     ].join(' | ');
 
+    const providedAnyPhone = Boolean(person1Mobile.trim() || wifeMobile.trim());
+    const providedCarpoolAddr = Boolean(needsCarpool && carpoolPickupAddress.trim());
+
     addCandidate({
       weekendId: selectedWeekend.id,
       husbandName: person1FullName.trim(),
@@ -275,6 +277,10 @@ export default function BookWeekendPublicPage() {
       checkedIn: false,
       nametagIssued: false,
       roomKeyIssued: false,
+      userProvidedPhone: providedAnyPhone,
+      userProvidedAddress: providedCarpoolAddr,
+      carpoolPickupAddress: providedCarpoolAddr ? carpoolPickupAddress.trim() : undefined,
+      retainPhonePostWeekend: providedAnyPhone ? retainPhonePostWeekend : false,
     });
 
     const registrationId = `reg-${Date.now()}`;
@@ -682,10 +688,10 @@ export default function BookWeekendPublicPage() {
               )}
             </div>
 
-            {/* City of Residence */}
+            {/* Home Parish / City (No residential street address collected by default) */}
             <div className="space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-1">
-                <label className="text-xs text-[#53565A]/80">What City are you residing at?</label>
+                <label className="text-xs text-[#53565A]/80">Home Parish / City</label>
                 <PreferNotToggle
                   checked={cityPreferNot}
                   onChange={(v) => {
@@ -699,7 +705,7 @@ export default function BookWeekendPublicPage() {
                 disabled={cityPreferNot}
                 value={cityPreferNot ? PREFER_NOT : cityOfResidence}
                 onChange={(e) => setCityOfResidence(e.target.value)}
-                placeholder="e.g., Parañaque, Las Piñas, Muntinlupa"
+                placeholder="e.g., St. Jude Parish, Parañaque / Las Piñas"
                 className={inputClass}
               />
             </div>
@@ -728,6 +734,34 @@ export default function BookWeekendPublicPage() {
               />
             </div>
           </div>
+
+          {/* Optional Carpool Assistance Pickup Address Opt-In (Unchecked by default) */}
+          <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-3.5 space-y-2.5">
+            <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#53565A]">
+              <input
+                type="checkbox"
+                checked={needsCarpool}
+                onChange={(e) => {
+                  setNeedsCarpool(e.target.checked);
+                  if (!e.target.checked) setCarpoolPickupAddress('');
+                }}
+                className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-[#00A3AD] shrink-0"
+              />
+              <span>
+                I need carpool assistance and choose to share a pickup address{' '}
+                <span className="text-[#53565A]/65">(Optional — Opt-In Only)</span>
+              </span>
+            </label>
+            {needsCarpool && (
+              <input
+                type="text"
+                value={carpoolPickupAddress}
+                onChange={(e) => setCarpoolPickupAddress(e.target.value)}
+                placeholder="Landmark or pickup address (deleted after the Weekend)"
+                className={inputClass}
+              />
+            )}
+          </div>
         </section>
 
         {/* 3. Husband / Priest / Deacon / Brother / Sister Details */}
@@ -738,12 +772,11 @@ export default function BookWeekendPublicPage() {
                 ? '3. Husband Details'
                 : '3. Priest / Deacon / Brother / Sister Details'}
             </p>
-            {isCouple && (
-              <p className="mt-1 text-xs text-[#53565A]/70">
-                Only one spouse&apos;s contact details (Email, Mobile, Facebook Messenger) are
-                required, though you are welcome to share both.
-              </p>
-            )}
+            <p className="mt-1 text-xs text-[#53565A]/70">
+              {isCouple
+                ? 'Only one spouse’s Email Address is required. Mobile numbers are completely optional and used temporarily for Weekend coordination only.'
+                : 'Your Email Address is required so we can send retreat details. Mobile number is optional.'}
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -841,7 +874,7 @@ export default function BookWeekendPublicPage() {
 
             <div className="space-y-1">
               <label className="block text-xs text-[#53565A]/80">
-                Email Address {!isCouple && '*'}
+                Email Address *
               </label>
               <input
                 type="email"
@@ -854,26 +887,29 @@ export default function BookWeekendPublicPage() {
 
             <div className="space-y-1">
               <label className="block text-xs text-[#53565A]/80">
-                Facebook Messenger ID / Name {!isCouple && '*'}
+                Facebook Messenger ID / Name <span className="text-[#53565A]/55">(Optional)</span>
               </label>
               <input
                 type="text"
                 value={person1Messenger}
                 onChange={(e) => setPerson1Messenger(e.target.value)}
-                placeholder="So we can send details with pictures"
+                placeholder="Optional — for sending event photos"
                 className={inputClass}
               />
             </div>
 
             <div className="sm:col-span-2 space-y-2">
               <label className="block text-xs text-[#53565A]/80">
-                Mobile Number {!isCouple && '*'}
+                Mobile Number{' '}
+                <span className="font-medium text-[#007a82]">
+                  (Optional — Temporary for Weekend coordination)
+                </span>
               </label>
               <PhoneInputWithCountryCode
                 ariaLabel={isCouple ? 'Husband mobile number' : 'Mobile number'}
                 value={person1Mobile}
                 onChange={setPerson1Mobile}
-                placeholder="Mobile / cellphone number"
+                placeholder="Optional — Temporary mobile number for Weekend coordination"
               />
               <div className="flex flex-wrap items-center gap-5 text-xs text-[#53565A]/80">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -1028,12 +1064,17 @@ export default function BookWeekendPublicPage() {
               </div>
 
               <div className="sm:col-span-2 space-y-2">
-                <label className="block text-xs text-[#53565A]/80">Mobile Number</label>
+                <label className="block text-xs text-[#53565A]/80">
+                  Mobile Number{' '}
+                  <span className="font-medium text-[#007a82]">
+                    (Optional — Temporary for Weekend coordination)
+                  </span>
+                </label>
                 <PhoneInputWithCountryCode
                   ariaLabel="Wife mobile number"
                   value={wifeMobile}
                   onChange={setWifeMobile}
-                  placeholder="Mobile / cellphone number"
+                  placeholder="Optional — Temporary mobile number for Weekend coordination"
                 />
                 <div className="flex flex-wrap items-center gap-5 text-xs text-[#53565A]/80">
                   <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -1059,6 +1100,23 @@ export default function BookWeekendPublicPage() {
             </div>
           </section>
         )}
+
+        {/* Purpose-Bound Phone Retention Consent (Unchecked by Default) */}
+        <section className="rounded-xl border border-[#00A3AD]/30 bg-[#00A3AD]/[0.04] p-4 space-y-1.5">
+          <label className="flex items-start gap-3 cursor-pointer text-xs text-[#53565A] leading-relaxed">
+            <input
+              type="checkbox"
+              checked={retainPhonePostWeekend}
+              onChange={(e) => setRetainPhonePostWeekend(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-[#00A3AD] shrink-0"
+            />
+            <span>
+              <strong>Optional Post-Weekend Mobile Retention:</strong> Keep my mobile number in my
+              post-Weekend profile for Love Circle updates (if unchecked, my number will be
+              automatically deleted once the Weekend concludes).
+            </span>
+          </label>
+        </section>
 
         {/* 5. Reservation Fee Instructions (Official WWME DOP Form) */}
         <section className="space-y-3 border-t border-gray-100 pt-6">
@@ -1091,12 +1149,8 @@ export default function BookWeekendPublicPage() {
         </section>
 
         {(() => {
-          const p1ContactComplete = Boolean(
-            person1Email.trim() && person1Mobile.trim() && person1Messenger.trim()
-          );
-          const wifeContactComplete = Boolean(
-            wifeEmail.trim() && wifeMobile.trim() && wifeMessenger.trim()
-          );
+          const p1ContactComplete = Boolean(person1Email.trim());
+          const wifeContactComplete = Boolean(wifeEmail.trim());
           const hasRequiredContact = isCouple
             ? p1ContactComplete || wifeContactComplete
             : p1ContactComplete;
@@ -1127,8 +1181,8 @@ export default function BookWeekendPublicPage() {
               {!canSubmit && (
                 <p className="text-center text-[11px] text-[#53565A]/65">
                   {isCouple
-                    ? 'Please complete consent, full names for both spouses, and Email, Mobile & Facebook Messenger for at least one spouse to submit.'
-                    : 'Please complete consent, your full name with title, and Email, Mobile & Facebook Messenger to submit.'}
+                    ? 'Please complete consent, full names for both spouses, and an Email Address for at least one spouse to submit.'
+                    : 'Please complete consent, your full name with title, and your Email Address to submit.'}
                 </p>
               )}
             </div>

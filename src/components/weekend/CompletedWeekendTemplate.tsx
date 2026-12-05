@@ -21,6 +21,7 @@ import {
   MessageCircleHeart,
   Plus,
   Send,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
@@ -49,6 +50,7 @@ import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { WeekendFinancialReportModal } from '@/components/weekend/WeekendFinancialReportModal';
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { getWeekendFinancialPermissions } from '@/lib/weekend-financial-report';
+import { purgeWeekendEphemeralContactsInFirestore } from '@/lib/firebase-sync';
 import {
   formatTeamRoleLabel,
   formatWeekendName,
@@ -176,18 +178,23 @@ interface CompletedWeekendTemplateProps {
 
 export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplateProps) {
   const router = useRouter();
-  const { canEdit: checkEdit, profile } = usePermissions();
+  const { canEdit: checkEdit, isZET, profile } = usePermissions();
   const canEdit = checkEdit('weekends');
 
   const activeRole = useCommunioStore((s) => s.activeRole);
   const storeWeekends = useCommunioStore((s) => s.weekends);
   const storeTeams = useCommunioStore((s) => s.weekendTeams);
+  const weekendRosters = useCommunioStore((s) => s.weekendRosters);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const updateWeekendClassPhoto = useCommunioStore((s) => s.updateWeekendClassPhoto);
   const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
   const reassignTeamAssignment = useCommunioStore((s) => s.reassignTeamAssignment);
   const removeTeamAssignmentById = useCommunioStore((s) => s.removeTeamAssignmentById);
+  const purgeWeekendEphemeralContacts = useCommunioStore(
+    (s) => s.purgeWeekendEphemeralContacts
+  );
 
+  const canPurgeEphemeral = isZET || activeRole === 'pillar_weekend';
   const financialPerms = getWeekendFinancialPermissions(activeRole);
   const [financialModalOpen, setFinancialModalOpen] = useState(false);
   const [weekendEditorOpen, setWeekendEditorOpen] = useState(false);
@@ -201,6 +208,8 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
   const [newTeamName, setNewTeamName] = useState('');
   const [newTeamPhone, setNewTeamPhone] = useState('');
   const [teamRevisionBanner, setTeamRevisionBanner] = useState<string | null>(null);
+  const [purgingContacts, setPurgingContacts] = useState(false);
+  const [purgeResultMessage, setPurgeResultMessage] = useState<string | null>(null);
 
   const flashTeamBanner = (msg: string) => {
     setTeamRevisionBanner(msg);
@@ -356,6 +365,58 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
       setTimeout(() => setCopiedLink(false), 2200);
     } catch {
       // Ignore if clipboard blocked
+    }
+  };
+
+  const handlePurgeEphemeralContacts = async () => {
+    setPurgingContacts(true);
+    setPurgeResultMessage(null);
+    try {
+      const localRes = purgeWeekendEphemeralContacts(weekend.id);
+      const batchProfileIds = Array.from(
+        new Set([
+          ...weekendRosters
+            .filter((r) => r.weekendId === weekend.id)
+            .map((r) => r.participantId),
+          ...communityProfiles
+            .filter(
+              (p) =>
+                typeof p.batchNumber === 'number' &&
+                p.batchNumber === weekend.batchNumber
+            )
+            .map((p) => p.id),
+        ])
+      );
+      const fsRes = await purgeWeekendEphemeralContactsInFirestore(
+        weekend.id,
+        batchProfileIds
+      );
+      let apiPurged = 0;
+      try {
+        const apiResp = await fetch('/api/weekend/purge-ephemeral-contacts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ weekendId: weekend.id }),
+        });
+        if (apiResp.ok) {
+          const json = (await apiResp.json()) as {
+            purgedCandidates?: number;
+            purgedProfiles?: number;
+          };
+          apiPurged = (json.purgedCandidates ?? 0) + (json.purgedProfiles ?? 0);
+        }
+      } catch {
+        // Offline / pure Firestore Spark mode
+      }
+      const total =
+        localRes.purgedCandidates + localRes.purgedProfiles + fsRes.purgedCount + apiPurged;
+      setPurgeResultMessage(
+        total > 0
+          ? `Purged temporary contact numbers/carpool notes across ${localRes.purgedCandidates} candidate record(s), ${localRes.purgedProfiles} roster profile(s), and ${fsRes.purgedCount} Firestore record(s). Retained opt-in contacts were preserved.`
+          : 'All temporary participant phone numbers & carpool addresses for this Weekend are already cleared under RA 10173.'
+      );
+    } finally {
+      setPurgingContacts(false);
     }
   };
 
@@ -1144,6 +1205,39 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
               </div>
             </CardContent>
           </Card>
+
+          {canPurgeEphemeral && (
+            <Card accentStrip="teal">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <ShieldCheck className="h-4 w-4 text-[#00A3AD]" />
+                  RA 10173 Post-Weekend Privacy
+                </CardTitle>
+                <CardDescription>
+                  Automatically clears temporary candidate phone numbers &amp; carpool notes for participants who did not opt to retain their mobile post-Weekend.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={purgingContacts}
+                  onClick={handlePurgeEphemeralContacts}
+                  className="w-full border-[#00A3AD]/40 text-[#006b73] hover:bg-[#00A3AD]/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-[#CB333B]" />
+                  {purgingContacts
+                    ? 'Purging Temporary Contacts...'
+                    : 'Purge Temporary Weekend Contacts (RA 10173)'}
+                </Button>
+                {purgeResultMessage && (
+                  <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-900">
+                    {purgeResultMessage}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
 

@@ -166,6 +166,11 @@ export interface CandidateCouple {
   nametagIssued: boolean;
   roomKeyIssued: boolean;
   graduatedToDirectory?: boolean;
+  /** RA 10173 Data Minimization: opt-in contact provenance & post-Weekend auto-purge flag */
+  userProvidedPhone?: boolean;
+  userProvidedAddress?: boolean;
+  carpoolPickupAddress?: string;
+  retainPhonePostWeekend?: boolean;
 }
 
 export type ScheduleStatus = 'upcoming' | 'in_progress' | 'dialogue_active' | 'done';
@@ -607,16 +612,23 @@ export interface CommunityProfile {
 
   // "Claim Your Entry" & Auth Linkage
   isClaimed: boolean;
+  claimedByUid?: string | null;
   claimedByUserId?: string;
-  claimedAt?: string;
+  claimedAt?: string | null;
+  redeemedInviteId?: string;
   claimToken?: string;
   claimTokenExpiresAt?: string;
 
-  // Privacy & Consent (RA 10173)
+  // Privacy & Consent (RA 10173 — Aggressive Data Minimization & Opt-In Provenance)
   consentGiven: boolean;
   consentTimestamp?: string;
   directoryOptIn: boolean;
   mediaOptIn: boolean;
+  userProvidedPhone?: boolean;
+  userProvidedAddress?: boolean;
+  phoneConsentTimestamp?: string;
+  addressConsentTimestamp?: string;
+  retainPhonePostWeekend?: boolean;
 
   // Widow & Widower Memorial Continuity (Migration 017 — Single Conjugal Record)
   maritalStatus?: ConjugalMaritalStatus;
@@ -1461,11 +1473,36 @@ export interface WeekendPreTeamDiscernmentVote {
   createdAt: string;
 }
 
+// ==============================================================================
+// Authenticated, Single-Use, 7-Day Expiring Placeholder Claim Invites
+// ==============================================================================
+export type ClaimInviteStatus = 'pending' | 'claimed' | 'revoked';
 
+export interface ProfileClaimInvite {
+  id: string;
+  targetProfileId: string;
+  tokenHash: string;
+  status: ClaimInviteStatus;
+  expiresAt: string;
+  issuedByUid: string;
+  issuedByName: string;
+  issuedAt: string;
+  claimedByUid?: string;
+  claimedAt?: string;
+  revokedByUid?: string;
+  revokedAt?: string;
+}
 
-
-
-
-
-
+export interface ClaimInviteAdminMeta {
+  profileId: string;
+  activeInviteId: string;
+  status: ClaimInviteStatus;
+  expiresAt: string;
+  issuedByUid: string;
+  issuedByName: string;
+  issuedAt: string;
+  revokedByUid?: string;
+  revokedAt?: string;
+  updatedAt: string;
+}
 

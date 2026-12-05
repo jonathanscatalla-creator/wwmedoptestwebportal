@@ -625,9 +625,43 @@ export async function upsertWeekendRosterRowInSheet(row: {
 }
 
 /**
- * Upserts a CommunityProfile row in either `Couples Directory` (A:AF) or `Priests & Religious` (A:S).
+ * RA 10173 Export Redaction:
+ * Excludes residential addresses and phone numbers from general roster exports by default.
+ * Operational Weekend Admin / ZET exports may opt in to export ONLY user-submitted phones
+ * (userProvidedPhone === true); unconsented legacy contact data is never exported.
  */
-export async function upsertCommunityProfileInSheet(profile: Record<string, unknown>): Promise<boolean> {
+export function redactRosterProfileForExport(
+  profile: Record<string, unknown>,
+  options?: { includeOptedInPhones?: boolean; includeOptedInAddress?: boolean }
+): Record<string, unknown> {
+  const out = { ...profile };
+  const allowConsentedPhone =
+    options?.includeOptedInPhones === true && profile.userProvidedPhone === true;
+  const allowConsentedAddress =
+    options?.includeOptedInAddress === true && profile.userProvidedAddress === true;
+
+  if (!allowConsentedPhone) {
+    delete out.husbandPhone;
+    delete out.wifePhone;
+    delete out.clergyPhone;
+    delete out.survivingSpousePhone;
+    delete out.emergencyContactPhone;
+  }
+  if (!allowConsentedAddress) {
+    delete out.homeAddress;
+  }
+  return out;
+}
+
+/**
+ * Upserts a CommunityProfile row in either `Couples Directory` (A:AF) or `Priests & Religious` (A:S).
+ * By default, homeAddress and phone numbers are omitted under RA 10173 Data Minimization.
+ */
+export async function upsertCommunityProfileInSheet(
+  rawProfile: Record<string, unknown>,
+  options?: { includeOptedInPhones?: boolean; includeOptedInAddress?: boolean }
+): Promise<boolean> {
+  const profile = redactRosterProfileForExport(rawProfile, options);
   const id = String(profile.id ?? '');
   if (!id) return false;
   const entityType = String(profile.entityType ?? 'couple');

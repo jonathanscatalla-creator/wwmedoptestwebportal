@@ -3,17 +3,30 @@ import {
   appendAuditLogToSheet,
   deleteCommunityProfileFromSheet,
   getSheetsConfig,
+  redactRosterProfileForExport,
   upsertCommunityProfileInSheet,
 } from '@/lib/google-sheets-server';
 import { getSessionFromRequest } from '@/lib/server/portal-session';
+import {
+  getFullProfilesForSession,
+  isPortalStorageConfigured,
+  readPortalState,
+} from '@/lib/server/portal-state-store';
 import { verifySameOrigin } from '@/lib/server/security-guards';
 import type { AuditAction } from '@/lib/audit-chain';
 
 const ROSTER_SYNC_ROLES = new Set(['zet_couple', 'zet_priest', 'pillar_community']);
+const OPERATIONAL_PHONE_EXPORT_ROLES = new Set([
+  'zet_couple',
+  'zet_priest',
+  'pillar_weekend',
+  'weekend_admin',
+]);
 
 /**
  * GET /api/sheets/roster
- * Reports live Google Sheets sync configuration status.
+ * Reports live Google Sheets sync configuration status and optionally provides
+ * an RA 10173 minimized roster export (excluding homeAddress and phones by default).
  */
 export async function GET(request: Request) {
   const session = getSessionFromRequest(request);
@@ -21,10 +34,30 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
   }
   const { isConfigured, spreadsheetId } = getSheetsConfig();
+  const url = new URL(request.url);
+  const includeRecords = url.searchParams.get('includeRecords') === 'true';
+  const requestOptedInPhones = url.searchParams.get('includeOptedInPhones') === 'true';
+  const allowOptedInPhones =
+    requestOptedInPhones && OPERATIONAL_PHONE_EXPORT_ROLES.has(session.role);
+
+  let records: Array<Record<string, unknown>> | undefined;
+  if (includeRecords && ROSTER_SYNC_ROLES.has(session.role)) {
+    const state = isPortalStorageConfigured() ? (await readPortalState()).envelope?.state ?? null : null;
+    records = getFullProfilesForSession(state, session).map((p) =>
+      redactRosterProfileForExport(p as unknown as Record<string, unknown>, {
+        includeOptedInPhones: allowOptedInPhones,
+        includeOptedInAddress: false,
+      })
+    );
+  }
+
   return NextResponse.json({
     ok: true,
     configured: isConfigured,
     spreadsheetId: ROSTER_SYNC_ROLES.has(session.role) ? spreadsheetId : undefined,
+    privacyPolicy: 'RA10173_MINIMIZED',
+    excludedColumnsByDefault: ['homeAddress', 'husbandPhone', 'wifePhone', 'clergyPhone'],
+    ...(records ? { records } : {}),
   });
 }
 
@@ -32,6 +65,8 @@ export async function GET(request: Request) {
  * POST /api/sheets/roster
  * Syncs Community Roster CREATE, UPDATE, and DELETE operations directly to
  * `Couples Directory` or `Priests & Religious` and logs to `Audit_Logs`.
+ * Strips `homeAddress` and phone columns by default unless explicitly opted-in
+ * for authorized ZET / Weekend Admin operational exports.
  */
 export async function POST(request: Request) {
   if (!verifySameOrigin(request)) {
@@ -48,6 +83,7 @@ export async function POST(request: Request) {
       record_id?: string;
       entityType?: 'couple' | 'clergy_religious';
       changed_by?: string;
+      includeOptedInPhones?: boolean;
       profile?: Record<string, unknown>;
       old_data?: Record<string, unknown> | null;
       new_data?: Record<string, unknown> | null;
@@ -75,15 +111,33 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: 'Missing action or record_id.' }, { status: 400 });
     }
 
+    const allowOptedInPhones =
+      body.includeOptedInPhones === true && OPERATIONAL_PHONE_EXPORT_ROLES.has(session.role);
     const entityType =
       body.entityType ?? (body.profile?.entityType === 'clergy_religious' ? 'clergy_religious' : 'couple');
     const tabName = entityType === 'clergy_religious' ? 'Priests & Religious' : 'Couples Directory';
 
     if ((body.action === 'CREATE' || body.action === 'UPDATE') && body.profile) {
-      await upsertCommunityProfileInSheet(body.profile);
+      await upsertCommunityProfileInSheet(body.profile, {
+        includeOptedInPhones: allowOptedInPhones,
+        includeOptedInAddress: false,
+      });
     } else if (body.action === 'DELETE') {
       await deleteCommunityProfileFromSheet(body.record_id, entityType);
     }
+
+    const sanitizedOldData = body.old_data
+      ? redactRosterProfileForExport(body.old_data, {
+          includeOptedInPhones: false,
+          includeOptedInAddress: false,
+        })
+      : null;
+    const sanitizedNewData = body.new_data
+      ? redactRosterProfileForExport(body.new_data, {
+          includeOptedInPhones: false,
+          includeOptedInAddress: false,
+        })
+      : null;
 
     const auditRecord = await appendAuditLogToSheet({
       tab_name: tabName,
@@ -91,8 +145,8 @@ export async function POST(request: Request) {
       parent_record_id: null,
       action: body.action,
       changed_by: session.email,
-      old_data: body.old_data ?? null,
-      new_data: body.new_data ?? null,
+      old_data: sanitizedOldData,
+      new_data: sanitizedNewData,
     });
 
     return NextResponse.json({

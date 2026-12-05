@@ -29,6 +29,10 @@ service cloud.firestore {
       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]*$');
     }
 
+    function isValidSha256Hex(hash) {
+      return hash is string && hash.size() == 64 && hash.matches('^[a-f0-9]{64}$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -82,12 +86,23 @@ service cloud.firestore {
     }
 
     function isStructurePillar() {
-      return isZetAdmin() || (currentUserActive() && currentUserRole() == 'pillar_structure');
+      return isZetAdmin()
+        || (currentUserActive() && currentUserRole() in ['pillar_structure', 'pillar_structure_secretariat']);
+    }
+
+    function isZetOrStructure() {
+      return isZetAdmin() || isStructurePillar();
     }
 
     function isWeekendTeam() {
       return isWeekendPillar()
         || (currentUserActive() && currentUserRole() in ['presenting_team', 'weekend_admin', 'presenting_couple', 'presenting_priest']);
+    }
+
+    function isClaimedOwnerOfProfile(profileData) {
+      return 'claimedByUid' in profileData
+        && profileData.claimedByUid is string
+        && profileData.claimedByUid == request.auth.uid;
     }
 
     // =========================================================================
@@ -112,6 +127,7 @@ service cloud.firestore {
           'pillar_teams',
           'pillar_community',
           'pillar_structure',
+          'pillar_structure_secretariat',
           'zet_couple',
           'zet_priest'
         ]
@@ -129,7 +145,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'ownerUid', 'entityType', 'displayName', 'homeParish',
           'batchNumber', 'loveCircleId', 'memberStatus', 'approvalStatus',
-          'activeBoardRole', 'isClaimed', 'directoryOptIn', 'createdAt', 'updatedAt'
+          'activeBoardRole', 'isClaimed', 'claimedByUid', 'claimedAt',
+          'redeemedInviteId', 'directoryOptIn', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && isOptionalValidId(data.ownerUid)
@@ -142,6 +159,9 @@ service cloud.firestore {
         && data.approvalStatus in ['pending_review', 'approved', 'rejected']
         && (!('activeBoardRole' in data) || (data.activeBoardRole is string && data.activeBoardRole.size() <= 100))
         && data.isClaimed is bool
+        && (!('claimedByUid' in data) || data.claimedByUid == null || isOptionalValidId(data.claimedByUid))
+        && (!('claimedAt' in data) || data.claimedAt == null || data.claimedAt is timestamp)
+        && (!('redeemedInviteId' in data) || isValidSha256Hex(data.redeemedInviteId))
         && data.directoryOptIn is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -150,25 +170,88 @@ service cloud.firestore {
     function isValidCommunityProfilePrivate(data) {
       return data.keys().hasAll(['profileId', 'ownerUid', 'updatedAt'])
         && data.keys().hasOnly([
-          'profileId', 'ownerUid', 'husbandEmail', 'wifeEmail', 'clergyEmail',
-          'husbandPhone', 'wifePhone', 'clergyPhone', 'homeAddress',
+          'profileId', 'ownerUid', 'weekendId',
+          'husbandEmail', 'wifeEmail', 'clergyEmail',
+          'phone', 'mobile', 'husbandPhone', 'wifePhone', 'clergyPhone', 'homeAddress',
+          'userProvidedPhone', 'userProvidedAddress',
+          'phoneConsentTimestamp', 'addressConsentTimestamp', 'retainPhonePostWeekend',
           'dietaryRestrictions', 'medicalMobilityNotes', 'emergencyContactName',
           'emergencyContactPhone', 'memorialNotes', 'updatedAt'
         ])
         && isValidId(data.profileId)
         && isOptionalValidId(data.ownerUid)
+        && (!('weekendId' in data) || isOptionalValidId(data.weekendId))
         && (!('husbandEmail' in data) || (data.husbandEmail is string && data.husbandEmail.size() <= 200))
         && (!('wifeEmail' in data) || (data.wifeEmail is string && data.wifeEmail.size() <= 200))
         && (!('clergyEmail' in data) || (data.clergyEmail is string && data.clergyEmail.size() <= 200))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('mobile' in data) || (data.mobile is string && data.mobile.size() <= 40))
         && (!('husbandPhone' in data) || (data.husbandPhone is string && data.husbandPhone.size() <= 40))
         && (!('wifePhone' in data) || (data.wifePhone is string && data.wifePhone.size() <= 40))
         && (!('clergyPhone' in data) || (data.clergyPhone is string && data.clergyPhone.size() <= 40))
         && (!('homeAddress' in data) || (data.homeAddress is string && data.homeAddress.size() <= 300))
+        && (!('userProvidedPhone' in data) || data.userProvidedPhone is bool)
+        && (!('userProvidedAddress' in data) || data.userProvidedAddress is bool)
+        && (!('phoneConsentTimestamp' in data) || data.phoneConsentTimestamp is timestamp || (data.phoneConsentTimestamp is string && data.phoneConsentTimestamp.size() <= 40))
+        && (!('addressConsentTimestamp' in data) || data.addressConsentTimestamp is timestamp || (data.addressConsentTimestamp is string && data.addressConsentTimestamp.size() <= 40))
+        && (!('retainPhonePostWeekend' in data) || data.retainPhonePostWeekend is bool)
         && (!('dietaryRestrictions' in data) || (data.dietaryRestrictions is string && data.dietaryRestrictions.size() <= 300))
         && (!('medicalMobilityNotes' in data) || (data.medicalMobilityNotes is string && data.medicalMobilityNotes.size() <= 400))
         && (!('emergencyContactName' in data) || (data.emergencyContactName is string && data.emergencyContactName.size() <= 120))
         && (!('emergencyContactPhone' in data) || (data.emergencyContactPhone is string && data.emergencyContactPhone.size() <= 40))
         && (!('memorialNotes' in data) || (data.memorialNotes is string && data.memorialNotes.size() <= 500))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfileClaimInvite(data) {
+      return data.keys().hasAll([
+          'id', 'targetProfileId', 'tokenHash', 'status',
+          'expiresAt', 'issuedByUid', 'issuedByName', 'issuedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'targetProfileId', 'tokenHash', 'status',
+          'expiresAt', 'issuedByUid', 'issuedByName', 'issuedAt',
+          'claimedByUid', 'claimedAt', 'revokedByUid', 'revokedAt'
+        ])
+        && isValidSha256Hex(data.id)
+        && isValidId(data.targetProfileId)
+        && isValidSha256Hex(data.tokenHash)
+        && data.tokenHash == data.id
+        && data.status in ['pending', 'claimed', 'revoked']
+        && data.expiresAt is timestamp
+        && isValidId(data.issuedByUid)
+        && data.issuedByName is string && data.issuedByName.size() >= 1 && data.issuedByName.size() <= 140
+        && data.issuedAt is timestamp
+        && (!('claimedByUid' in data) || isValidId(data.claimedByUid))
+        && (!('claimedAt' in data) || data.claimedAt is timestamp)
+        && (!('revokedByUid' in data) || isValidId(data.revokedByUid))
+        && (!('revokedAt' in data) || data.revokedAt is timestamp)
+        && (
+          (data.status == 'pending' && !('claimedByUid' in data) && !('claimedAt' in data) && !('revokedByUid' in data) && !('revokedAt' in data))
+          || (data.status == 'claimed' && 'claimedByUid' in data && 'claimedAt' in data && !('revokedByUid' in data) && !('revokedAt' in data))
+          || (data.status == 'revoked' && 'revokedByUid' in data && 'revokedAt' in data)
+        );
+    }
+
+    function isValidClaimInviteAdminMeta(data, profileId) {
+      return data.keys().hasAll([
+          'profileId', 'activeInviteId', 'status', 'expiresAt',
+          'issuedByUid', 'issuedByName', 'issuedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'profileId', 'activeInviteId', 'status', 'expiresAt',
+          'issuedByUid', 'issuedByName', 'issuedAt',
+          'revokedByUid', 'revokedAt', 'updatedAt'
+        ])
+        && isValidId(data.profileId) && data.profileId == profileId
+        && isValidSha256Hex(data.activeInviteId)
+        && data.status in ['pending', 'claimed', 'revoked']
+        && data.expiresAt is timestamp
+        && isValidId(data.issuedByUid)
+        && data.issuedByName is string && data.issuedByName.size() >= 1 && data.issuedByName.size() <= 140
+        && data.issuedAt is timestamp
+        && (!('revokedByUid' in data) || isValidId(data.revokedByUid))
+        && (!('revokedAt' in data) || data.revokedAt is timestamp)
         && data.updatedAt is timestamp;
     }
 
@@ -375,6 +458,7 @@ service cloud.firestore {
           || (
             request.auth.uid == uid
             && incoming().email == request.auth.token.email
+            && incoming().profileId == ''
             && incoming().role == 'encountered_member'
             && incoming().status == 'active'
           )
@@ -393,7 +477,20 @@ service cloud.firestore {
             && incoming().role == existing().role
             && incoming().status == existing().status
             && incoming().email == existing().email
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'profileId', 'updatedAt'])
+            && (
+              (
+                incoming().profileId == existing().profileId
+                && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+              )
+              || (
+                existing().profileId == ''
+                && isValidId(incoming().profileId)
+                && incoming().diff(existing()).affectedKeys().hasOnly(['profileId', 'updatedAt'])
+                && exists(/databases/$(database)/documents/communityProfiles/$(incoming().profileId))
+                && getAfter(/databases/$(database)/documents/communityProfiles/$(incoming().profileId)).data.claimedByUid == request.auth.uid
+                && getAfter(/databases/$(database)/documents/communityProfiles/$(incoming().profileId)).data.isClaimed == true
+              )
+            )
           )
         );
 
@@ -401,15 +498,17 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // COLLECTION 2: /communityProfiles/{profileId} (+ ISOLATED /private/{docId})
+    // COLLECTION 2: /communityProfiles/{profileId} (+ /private/details + /adminMeta)
     // =========================================================================
     match /communityProfiles/{profileId} {
       allow get: if isVerifiedUser()
         && isValidId(profileId)
         && (
           existing().approvalStatus == 'approved'
+          || isClaimedOwnerOfProfile(existing())
           || existing().ownerUid == request.auth.uid
           || isContinuityPillar()
+          || isStructurePillar()
           || isZetAdmin()
         );
 
@@ -417,6 +516,7 @@ service cloud.firestore {
         && (
           resource.data.approvalStatus == 'approved'
           || resource.data.ownerUid == request.auth.uid
+          || ('claimedByUid' in resource.data && resource.data.claimedByUid == request.auth.uid)
           || isBootstrappedZet()
         );
 
@@ -427,14 +527,38 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
-          isZetAdmin()
-          || isContinuityPillar()
+          (
+            (isZetAdmin() || isContinuityPillar() || isStructurePillar())
+            && (
+              (
+                incoming().isClaimed == false
+                && incoming().ownerUid == ''
+                && (!('claimedByUid' in incoming()) || incoming().claimedByUid == null || incoming().claimedByUid == '')
+                && (!('claimedAt' in incoming()) || incoming().claimedAt == null)
+                && !('redeemedInviteId' in incoming())
+              )
+              || (
+                isZetAdmin()
+                && incoming().ownerUid == request.auth.uid
+                && 'claimedByUid' in incoming()
+                && incoming().claimedByUid == request.auth.uid
+                && 'claimedAt' in incoming()
+                && incoming().claimedAt == request.time
+                && incoming().isClaimed == true
+              )
+            )
+          )
           || (
             incoming().ownerUid == request.auth.uid
+            && 'claimedByUid' in incoming()
+            && incoming().claimedByUid == request.auth.uid
+            && 'claimedAt' in incoming()
+            && incoming().claimedAt == request.time
             && incoming().approvalStatus == 'pending_review'
             && incoming().isClaimed == true
-            && incoming().memberStatus in ['Active', 'Encountered', 'Candidate']
+            && incoming().memberStatus in ['Active', 'Encountered', 'Candidate', 'active', 'encountered', 'candidate']
             && !('activeBoardRole' in incoming())
+            && !('redeemedInviteId' in incoming())
           )
         );
 
@@ -445,17 +569,45 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isZetAdmin()
+          // Action 1: ZET Admin profile maintenance (cannot arbitrarily forge another user's claimedByUid)
+          (
+            isZetAdmin()
+            && (
+              (
+                incoming().ownerUid == existing().ownerUid
+                && incoming().isClaimed == existing().isClaimed
+                && (!('claimedByUid' in existing()) ? !('claimedByUid' in incoming()) : ('claimedByUid' in incoming() && incoming().claimedByUid == existing().claimedByUid))
+                && (!('claimedAt' in existing()) ? !('claimedAt' in incoming()) : ('claimedAt' in incoming() && incoming().claimedAt == existing().claimedAt))
+                && (!('redeemedInviteId' in existing()) ? !('redeemedInviteId' in incoming()) : ('redeemedInviteId' in incoming() && incoming().redeemedInviteId == existing().redeemedInviteId))
+              )
+              || (
+                // ZET reset to unclaimed placeholder
+                incoming().isClaimed == false
+                && incoming().ownerUid == ''
+                && (!('claimedByUid' in incoming()) || incoming().claimedByUid == null)
+                && (!('claimedAt' in incoming()) || incoming().claimedAt == null)
+                && !('redeemedInviteId' in incoming())
+              )
+            )
+          )
+          // Action 2: Continuity Pillar roster maintenance (claim fields immutable)
           || (
             isContinuityPillar()
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().isClaimed == existing().isClaimed
+            && (!('claimedByUid' in existing()) ? !('claimedByUid' in incoming()) : ('claimedByUid' in incoming() && incoming().claimedByUid == existing().claimedByUid))
+            && (!('claimedAt' in existing()) ? !('claimedAt' in incoming()) : ('claimedAt' in incoming() && incoming().claimedAt == existing().claimedAt))
+            && (!('redeemedInviteId' in existing()) ? !('redeemedInviteId' in incoming()) : ('redeemedInviteId' in incoming() && incoming().redeemedInviteId == existing().redeemedInviteId))
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'homeParish', 'batchNumber', 'loveCircleId',
-              'memberStatus', 'approvalStatus', 'isClaimed', 'ownerUid',
-              'directoryOptIn', 'updatedAt'
+              'memberStatus', 'approvalStatus', 'directoryOptIn', 'updatedAt'
             ])
           )
+          // Action 3: Claimed profile owner updates own public directory fields
           || (
-            existing().ownerUid == request.auth.uid
+            isClaimedOwnerOfProfile(existing())
+            && 'claimedByUid' in incoming()
+            && incoming().claimedByUid == existing().claimedByUid
             && incoming().ownerUid == existing().ownerUid
             && incoming().approvalStatus == existing().approvalStatus
             && incoming().memberStatus == existing().memberStatus
@@ -464,18 +616,43 @@ service cloud.firestore {
               'displayName', 'homeParish', 'directoryOptIn', 'updatedAt'
             ])
           )
+          // Action 4: Atomic Single-Use 7-Day Invite Redemption
+          || (
+            existing().isClaimed == false
+            && existing().ownerUid == ''
+            && (!('claimedByUid' in existing()) || existing().claimedByUid == null || existing().claimedByUid == '')
+            && (!('claimedAt' in existing()) || existing().claimedAt == null)
+            && incoming().isClaimed == true
+            && incoming().ownerUid == request.auth.uid
+            && 'claimedByUid' in incoming()
+            && incoming().claimedByUid == request.auth.uid
+            && 'claimedAt' in incoming()
+            && incoming().claimedAt == request.time
+            && 'redeemedInviteId' in incoming()
+            && isValidSha256Hex(incoming().redeemedInviteId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerUid', 'claimedByUid', 'claimedAt', 'redeemedInviteId', 'isClaimed', 'updatedAt'
+            ])
+            && exists(/databases/$(database)/documents/profileClaimInvites/$(incoming().redeemedInviteId))
+            && get(/databases/$(database)/documents/profileClaimInvites/$(incoming().redeemedInviteId)).data.status == 'pending'
+            && get(/databases/$(database)/documents/profileClaimInvites/$(incoming().redeemedInviteId)).data.targetProfileId == profileId
+            && request.time <= get(/databases/$(database)/documents/profileClaimInvites/$(incoming().redeemedInviteId)).data.expiresAt
+            && getAfter(/databases/$(database)/documents/profileClaimInvites/$(incoming().redeemedInviteId)).data.status == 'claimed'
+            && getAfter(/databases/$(database)/documents/profileClaimInvites/$(incoming().redeemedInviteId)).data.claimedByUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/profileClaimInvites/$(incoming().redeemedInviteId)).data.claimedAt == request.time
+          )
         );
 
       allow delete: if isVerifiedUser() && isValidId(profileId) && isZetAdmin();
 
-      // PILLAR 6 PII ISOLATION + PILLAR 1 MASTER GATE
+      // PILLAR 6 PII ISOLATION + PILLAR 1 MASTER GATE (strictly claimedByUid == request.auth.uid for owners)
       match /private/{docId} {
         allow get: if isVerifiedUser()
           && isValidId(profileId)
           && docId == 'details'
           && exists(/databases/$(database)/documents/communityProfiles/$(profileId))
           && (
-            get(/databases/$(database)/documents/communityProfiles/$(profileId)).data.ownerUid == request.auth.uid
+            isClaimedOwnerOfProfile(get(/databases/$(database)/documents/communityProfiles/$(profileId)).data)
             || isZetAdmin()
             || isContinuityPillar()
             || isWeekendPillar()
@@ -495,7 +672,7 @@ service cloud.firestore {
             isZetAdmin()
             || isContinuityPillar()
             || (
-              get(/databases/$(database)/documents/communityProfiles/$(profileId)).data.ownerUid == request.auth.uid
+              isClaimedOwnerOfProfile(get(/databases/$(database)/documents/communityProfiles/$(profileId)).data)
               && incoming().ownerUid == request.auth.uid
             )
           );
@@ -511,19 +688,128 @@ service cloud.firestore {
             isZetAdmin()
             || isContinuityPillar()
             || (
-              get(/databases/$(database)/documents/communityProfiles/$(profileId)).data.ownerUid == request.auth.uid
+              isClaimedOwnerOfProfile(get(/databases/$(database)/documents/communityProfiles/$(profileId)).data)
               && incoming().ownerUid == existing().ownerUid
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'husbandEmail', 'wifeEmail', 'clergyEmail',
-                'husbandPhone', 'wifePhone', 'clergyPhone', 'homeAddress',
+                'phone', 'mobile', 'husbandPhone', 'wifePhone', 'clergyPhone', 'homeAddress',
+                'userProvidedPhone', 'userProvidedAddress',
+                'phoneConsentTimestamp', 'addressConsentTimestamp', 'retainPhonePostWeekend',
                 'dietaryRestrictions', 'medicalMobilityNotes',
-                'emergencyContactName', 'emergencyContactPhone', 'updatedAt'
+                'emergencyContactName', 'updatedAt'
               ])
+            )
+            || (
+              isWeekendPillar()
+              && existing().get('retainPhonePostWeekend', false) != true
+              && incoming().ownerUid == existing().ownerUid
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'phone', 'mobile', 'husbandPhone', 'wifePhone', 'clergyPhone', 'homeAddress',
+                'userProvidedPhone', 'userProvidedAddress',
+                'phoneConsentTimestamp', 'addressConsentTimestamp', 'updatedAt'
+              ])
+              && !('phone' in incoming())
+              && !('mobile' in incoming())
+              && !('husbandPhone' in incoming())
+              && !('wifePhone' in incoming())
+              && !('clergyPhone' in incoming())
+              && !('homeAddress' in incoming())
             )
           );
 
         allow delete: if isVerifiedUser() && isValidId(profileId) && docId == 'details' && isZetAdmin();
       }
+
+      // Leadership-Only Claim Invite Metadata (ZET & Structure Secretariat ONLY)
+      match /adminMeta/{metaId} {
+        allow get: if isVerifiedUser()
+          && isValidId(profileId)
+          && metaId == 'claimInvite'
+          && isZetOrStructure();
+
+        allow list: if false;
+
+        allow create, update: if isVerifiedUser()
+          && isValidId(profileId)
+          && metaId == 'claimInvite'
+          && isValidClaimInviteAdminMeta(incoming(), profileId)
+          && incoming().issuedByUid is string
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/communityProfiles/$(profileId))
+          && isZetOrStructure();
+
+        allow delete: if false;
+      }
+    }
+
+    // =========================================================================
+    // COLLECTION 2B: /profileClaimInvites/{inviteId} (HASH-KEYED SINGLE-USE INVITES)
+    // =========================================================================
+    match /profileClaimInvites/{inviteId} {
+      // Only a verified user presenting the exact SHA-256 tokenHash may inspect the invite status.
+      allow get: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidSha256Hex(inviteId);
+
+      // Zero list/browse capability to prevent token or profile enumeration.
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidProfileClaimInvite(incoming())
+        && incoming().id == inviteId
+        && incoming().status == 'pending'
+        && incoming().issuedByUid == request.auth.uid
+        && incoming().issuedAt == request.time
+        && incoming().expiresAt > request.time
+        && incoming().expiresAt <= request.time + duration.value(7, 'd')
+        && isZetOrStructure()
+        && exists(/databases/$(database)/documents/communityProfiles/$(incoming().targetProfileId))
+        && get(/databases/$(database)/documents/communityProfiles/$(incoming().targetProfileId)).data.isClaimed == false
+        && (!('claimedByUid' in get(/databases/$(database)/documents/communityProfiles/$(incoming().targetProfileId)).data)
+            || get(/databases/$(database)/documents/communityProfiles/$(incoming().targetProfileId)).data.claimedByUid == null
+            || get(/databases/$(database)/documents/communityProfiles/$(incoming().targetProfileId)).data.claimedByUid == '');
+
+      allow update: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidProfileClaimInvite(incoming())
+        && incoming().id == existing().id
+        && incoming().targetProfileId == existing().targetProfileId
+        && incoming().tokenHash == existing().tokenHash
+        && incoming().expiresAt == existing().expiresAt
+        && incoming().issuedByUid == existing().issuedByUid
+        && incoming().issuedByName == existing().issuedByName
+        && incoming().issuedAt == existing().issuedAt
+        && existing().status == 'pending'
+        && (
+          // Action A: Leadership revokes pending link
+          (
+            isZetOrStructure()
+            && incoming().status == 'revoked'
+            && 'revokedByUid' in incoming()
+            && incoming().revokedByUid == request.auth.uid
+            && 'revokedAt' in incoming()
+            && incoming().revokedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'revokedByUid', 'revokedAt'])
+          )
+          // Action B: Verified member redeems single-use unexpired link atomically
+          || (
+            request.time <= existing().expiresAt
+            && incoming().status == 'claimed'
+            && 'claimedByUid' in incoming()
+            && incoming().claimedByUid == request.auth.uid
+            && 'claimedAt' in incoming()
+            && incoming().claimedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'claimedByUid', 'claimedAt'])
+            && exists(/databases/$(database)/documents/portalUsers/$(request.auth.uid))
+            && get(/databases/$(database)/documents/portalUsers/$(request.auth.uid)).data.profileId == ''
+            && getAfter(/databases/$(database)/documents/portalUsers/$(request.auth.uid)).data.profileId == existing().targetProfileId
+            && getAfter(/databases/$(database)/documents/communityProfiles/$(existing().targetProfileId)).data.claimedByUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/communityProfiles/$(existing().targetProfileId)).data.isClaimed == true
+          )
+        );
+
+      allow delete: if false;
     }
 
     // =========================================================================
@@ -607,20 +893,16 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // ZET override
           isZetAdmin()
-          // Terminal state lock: once audited_approved, only ZET can alter
           || (
             existing().status != 'audited_approved'
             && (
-              // Structure Finance audit action
               (
                 isStructurePillar()
                 && incoming().diff(existing()).affectedKeys().hasOnly([
                   'status', 'reportPayload', 'authorizedUids', 'updatedAt'
                 ])
               )
-              // Weekend Admin / Presenting Team draft & certification action
               || (
                 isWeekendTeam()
                 && incoming().status in ['draft', 'team_certified', 'submitted']

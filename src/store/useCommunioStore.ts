@@ -294,6 +294,15 @@ interface CommunioState {
   setActiveWeekendId: (id: string) => void;
   updateWeekendClassPhoto: (weekendId: string, classPhotoUrl: string) => void;
   updateWeekendStatus: (weekendId: string, status: WeekendBatch['status']) => void;
+  purgeWeekendEphemeralContacts: (weekendId: string) => {
+    purgedCandidates: number;
+    purgedProfiles: number;
+  };
+  sanitizeLegacyPiiRecords: () => {
+    sanitizedCount: number;
+    phonesRemoved: number;
+    addressesRemoved: number;
+  };
   addHistoricalCompletedWeekend: (payload: {
     batchNumber: number;
     startDate: string;
@@ -778,7 +787,7 @@ interface CommunioState {
   setAuthenticatedSession: (payload: {
     email: string;
     role: UserRole;
-    profileId: string;
+    profileId: string | null;
   }) => void;
   verifyLocalRegisteredAccount: (
     email: string,
@@ -812,9 +821,13 @@ interface CommunioState {
   setClaimedProfileId: (id: string | null) => void;
   addCommunityProfile: (profile: Omit<CommunityProfile, 'id' | 'updatedAt'>) => void;
   updateCommunityProfile: (id: string, patch: Partial<Omit<CommunityProfile, 'id'>>) => void;
+  eraseProfileContactField: (
+    profileId: string,
+    field: 'husbandPhone' | 'wifePhone' | 'clergyPhone' | 'homeAddress'
+  ) => void;
   deleteCommunityProfile: (id: string) => void;
   generateProfileClaimToken: (id: string) => string;
-  claimCommunityProfile: (id: string, userId?: string) => void;
+  claimCommunityProfile: (id: string, userId?: string, inviteId?: string) => void;
   unlinkClaimedProfile: (id: string) => void;
   registerNewMember: (
     profile: Omit<CommunityProfile, 'id' | 'updatedAt' | 'approvalStatus'>,
@@ -1018,7 +1031,7 @@ export const useCommunioStore = create<CommunioState>()(
             auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
           };
         }),
-      updateWeekendStatus: (weekendId, status) =>
+      updateWeekendStatus: (weekendId, status) => {
         set((state) => {
           const prev = state.weekends.find((w) => w.id === weekendId);
           const nextWeekends = state.weekends.map((w) =>
@@ -1039,7 +1052,156 @@ export const useCommunioStore = create<CommunioState>()(
             weekends: nextWeekends,
             auditLogs: auditEntry ? [...state.auditLogs, auditEntry] : state.auditLogs,
           };
-        }),
+        });
+        if (status === 'completed') {
+          get().purgeWeekendEphemeralContacts(weekendId);
+        }
+      },
+      purgeWeekendEphemeralContacts: (weekendId) => {
+        let purgedCandidates = 0;
+        let purgedProfiles = 0;
+        set((state) => {
+          const targetWeekend = state.weekends.find((w) => w.id === weekendId);
+          const rosterProfileIds = new Set(
+            state.weekendRosters
+              .filter((r) => r.weekendId === weekendId)
+              .map((r) => r.participantId)
+          );
+
+          const nextCandidates = state.candidates.map((c) => {
+            if (c.weekendId !== weekendId || c.retainPhonePostWeekend === true) return c;
+            if (!c.contactNumber && !c.carpoolPickupAddress) return c;
+            purgedCandidates += 1;
+            return {
+              ...c,
+              contactNumber: '',
+              carpoolPickupAddress: undefined,
+              userProvidedPhone: false,
+              userProvidedAddress: false,
+            };
+          });
+
+          const nextProfiles = state.communityProfiles.map((p) => {
+            const belongsToBatch =
+              rosterProfileIds.has(p.id) ||
+              (targetWeekend &&
+                typeof p.batchNumber === 'number' &&
+                p.batchNumber === targetWeekend.batchNumber);
+            if (!belongsToBatch || p.retainPhonePostWeekend === true) return p;
+            const hasEphemeral = Boolean(
+              p.husbandPhone || p.wifePhone || p.clergyPhone || p.homeAddress
+            );
+            if (!hasEphemeral) return p;
+            purgedProfiles += 1;
+            const cleaned: CommunityProfile = { ...p };
+            delete cleaned.husbandPhone;
+            delete cleaned.wifePhone;
+            delete cleaned.clergyPhone;
+            delete cleaned.homeAddress;
+            delete cleaned.phoneConsentTimestamp;
+            delete cleaned.addressConsentTimestamp;
+            cleaned.userProvidedPhone = false;
+            cleaned.userProvidedAddress = false;
+            cleaned.updatedAt = new Date().toISOString().slice(0, 10);
+            return cleaned;
+          });
+
+          const totalPurged = purgedCandidates + purgedProfiles;
+          if (totalPurged === 0) {
+            return { candidates: nextCandidates, communityProfiles: nextProfiles };
+          }
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'privacy_ephemeral_purge',
+              tab_name: 'RA10173_Privacy',
+              entry_id: weekendId,
+              action: 'UPDATE',
+              old_data: { weekendId, status: 'pre_purge' },
+              new_data: {
+                weekendId,
+                purgedCandidates,
+                purgedProfiles,
+                policy: 'RA 10173 Post-Weekend Ephemeral Contact Purge',
+              },
+            }
+          );
+          return {
+            candidates: nextCandidates,
+            communityProfiles: nextProfiles,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return { purgedCandidates, purgedProfiles };
+      },
+      sanitizeLegacyPiiRecords: () => {
+        let sanitizedCount = 0;
+        let phonesRemoved = 0;
+        let addressesRemoved = 0;
+        set((state) => {
+          const nextProfiles = state.communityProfiles.map((p) => {
+            let dirty = false;
+            const cleaned: CommunityProfile = { ...p };
+
+            if (cleaned.userProvidedAddress !== true && cleaned.homeAddress) {
+              delete cleaned.homeAddress;
+              delete cleaned.addressConsentTimestamp;
+              cleaned.userProvidedAddress = false;
+              addressesRemoved += 1;
+              dirty = true;
+            }
+
+            if (
+              cleaned.userProvidedPhone !== true &&
+              (cleaned.husbandPhone ||
+                cleaned.wifePhone ||
+                cleaned.clergyPhone ||
+                cleaned.survivingSpousePhone ||
+                cleaned.emergencyContactPhone)
+            ) {
+              delete cleaned.husbandPhone;
+              delete cleaned.wifePhone;
+              delete cleaned.clergyPhone;
+              delete cleaned.survivingSpousePhone;
+              delete cleaned.emergencyContactPhone;
+              delete cleaned.phoneConsentTimestamp;
+              cleaned.userProvidedPhone = false;
+              phonesRemoved += 1;
+              dirty = true;
+            }
+
+            if (!dirty) return p;
+            sanitizedCount += 1;
+            cleaned.updatedAt = new Date().toISOString().slice(0, 10);
+            return cleaned;
+          });
+
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'privacy_legacy_sanitization',
+              tab_name: 'RA10173_Privacy',
+              entry_id: `sanitize-${Date.now()}`,
+              action: 'UPDATE',
+              old_data: { policy: 'RA 10173 Zero-Harvesting Scan' },
+              new_data: {
+                sanitizedCount,
+                phonesRemoved,
+                addressesRemoved,
+                piiLogged: false,
+              },
+            }
+          );
+
+          return {
+            communityProfiles: nextProfiles,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return { sanitizedCount, phonesRemoved, addressesRemoved };
+      },
       addHistoricalCompletedWeekend: (payload) => {
         const dateSlug = payload.startDate.replace(/[^0-9]/g, '').slice(0, 6) || String(Date.now());
         const newId = `wknd-past-${dateSlug}-${Date.now().toString(36).slice(-4)}`;
@@ -1661,7 +1823,7 @@ export const useCommunioStore = create<CommunioState>()(
             homeParish: cand.homeParish,
             loveCircleId,
             weddingDate: cand.weddingAnniversary,
-            contactPhone: cand.contactNumber,
+            contactPhone: cand.retainPhonePostWeekend === true ? cand.contactNumber : '',
             email: '',
             isActive: true,
           };
@@ -4110,12 +4272,14 @@ export const useCommunioStore = create<CommunioState>()(
           authEmail: email,
           authenticatedRole: role,
           activeRole: role,
-          claimedProfileId: profileId,
-          communityProfiles: state.communityProfiles.map((p) =>
-            p.id === profileId && !p.husbandEmail && p.entityType === 'couple'
-              ? { ...p, husbandEmail: email }
-              : p
-          ),
+          claimedProfileId: profileId || null,
+          communityProfiles: profileId
+            ? state.communityProfiles.map((p) =>
+                p.id === profileId && !p.husbandEmail && p.entityType === 'couple'
+                  ? { ...p, husbandEmail: email }
+                  : p
+              )
+            : state.communityProfiles,
         })),
       verifyLocalRegisteredAccount: (email, password) => {
         const normalized = email.trim().toLowerCase();
@@ -4499,6 +4663,48 @@ export const useCommunioStore = create<CommunioState>()(
           }).catch(() => {});
         }
       },
+      eraseProfileContactField: (profileId, field) => {
+        set((state) => {
+          const prev = state.communityProfiles.find((p) => p.id === profileId);
+          if (!prev) return state;
+          const next: CommunityProfile = {
+            ...prev,
+            updatedAt: new Date().toISOString().slice(0, 10),
+          };
+          if (field === 'homeAddress') {
+            delete next.homeAddress;
+            delete next.addressConsentTimestamp;
+            next.userProvidedAddress = false;
+          } else {
+            delete next[field];
+            const stillHasPhone = Boolean(
+              next.husbandPhone?.trim() || next.wifePhone?.trim() || next.clergyPhone?.trim()
+            );
+            if (!stillHasPhone) {
+              delete next.phoneConsentTimestamp;
+              next.userProvidedPhone = false;
+            }
+          }
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'privacy_erasure',
+              tab_name: 'RA10173_Privacy',
+              entry_id: profileId,
+              action: 'UPDATE',
+              old_data: { field, status: 'present' },
+              new_data: { field, status: 'erased_by_member' },
+            }
+          );
+          return {
+            communityProfiles: state.communityProfiles.map((p) =>
+              p.id === profileId ? next : p
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+      },
       deleteCommunityProfile: (id) => {
         const stateBefore = get();
         const target = stateBefore.communityProfiles.find((p) => p.id === id);
@@ -4560,7 +4766,7 @@ export const useCommunioStore = create<CommunioState>()(
         }));
         return token;
       },
-      claimCommunityProfile: (id, userId) => {
+      claimCommunityProfile: (id, userId, inviteId) => {
         const stateBefore = get();
         const target = stateBefore.communityProfiles.find((p) => p.id === id);
         const nowIso = new Date().toISOString();
@@ -4571,8 +4777,10 @@ export const useCommunioStore = create<CommunioState>()(
               ? {
                   ...p,
                   isClaimed: true,
+                  claimedByUid: userId ?? p.claimedByUid ?? `usr-claimed-${id}`,
                   claimedByUserId: userId ?? `usr-claimed-${id}`,
                   claimedAt: nowIso,
+                  redeemedInviteId: inviteId ?? p.redeemedInviteId,
                   claimToken: undefined,
                   claimTokenExpiresAt: undefined,
                   updatedAt: nowIso.slice(0, 10),
@@ -4623,8 +4831,10 @@ export const useCommunioStore = create<CommunioState>()(
               ? {
                   ...p,
                   isClaimed: false,
+                  claimedByUid: null,
                   claimedByUserId: undefined,
-                  claimedAt: undefined,
+                  claimedAt: null,
+                  redeemedInviteId: undefined,
                   updatedAt: new Date().toISOString().slice(0, 10),
                 }
               : p
@@ -5297,7 +5507,7 @@ export const useCommunioStore = create<CommunioState>()(
           roleKey: 'pillar_weekend',
           roleLabel: 'Pillar 1: The Weekend Coordinator',
           channels: {
-            email: false,
+            email: true,
             in_app: true,
             whatsapp: false,
             messenger: false,
@@ -5316,7 +5526,7 @@ export const useCommunioStore = create<CommunioState>()(
           roleKey: 'pillar_teams',
           roleLabel: 'Pillar 2: Teams Coordinator',
           channels: {
-            email: false,
+            email: true,
             in_app: true,
             whatsapp: false,
             messenger: false,
@@ -5335,7 +5545,7 @@ export const useCommunioStore = create<CommunioState>()(
           roleKey: 'pillar_community',
           roleLabel: 'Pillar 3: Community (Continuity) Coordinator',
           channels: {
-            email: false,
+            email: true,
             in_app: true,
             whatsapp: false,
             messenger: false,
@@ -5354,7 +5564,7 @@ export const useCommunioStore = create<CommunioState>()(
           roleKey: 'pillar_structure',
           roleLabel: 'Pillar 4: Structure (Secretariat & Finance)',
           channels: {
-            email: false,
+            email: true,
             in_app: true,
             whatsapp: false,
             messenger: false,

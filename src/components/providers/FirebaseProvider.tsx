@@ -10,9 +10,13 @@ import React, {
   type ReactNode,
 } from 'react';
 import {
+  isSignInWithEmailLink,
   onAuthStateChanged,
+  sendSignInLinkToEmail,
+  signInWithEmailLink,
   signInWithPopup,
   signOut,
+  type ActionCodeSettings,
   type User,
 } from 'firebase/auth';
 import {
@@ -57,12 +61,32 @@ import type {
   WeekendLedgerEntry,
 } from '@/types/communio';
 
+const EMAIL_LINK_STORAGE_KEY = 'wwme_email_link_signin_address';
+
+interface EmailSignInCompleteResult {
+  ok: boolean;
+  needsEmailConfirmation?: boolean;
+  error?: string;
+  role?: UserRole;
+}
+
 interface FirebaseAuthContextValue {
   firebaseUser: User | null;
   portalUser: PortalUserRecord | null;
   authReady: boolean;
   signInWithGoogle: () => Promise<{ ok: boolean; error?: string; role?: UserRole }>;
+  sendEmailSignInLink: (
+    email: string,
+    continueUrl?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  isIncomingEmailSignInLink: (href?: string) => boolean;
+  getStoredEmailLinkAddress: () => string;
+  completeEmailLinkSignIn: (
+    emailOverride?: string,
+    href?: string
+  ) => Promise<EmailSignInCompleteResult>;
   signOutFirebase: () => Promise<void>;
+  refreshPortalUser: () => Promise<PortalUserRecord | null>;
 }
 
 const FirebaseAuthContext = createContext<FirebaseAuthContextValue>({
@@ -70,7 +94,12 @@ const FirebaseAuthContext = createContext<FirebaseAuthContextValue>({
   portalUser: null,
   authReady: false,
   signInWithGoogle: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
+  sendEmailSignInLink: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
+  isIncomingEmailSignInLink: () => false,
+  getStoredEmailLinkAddress: () => '',
+  completeEmailLinkSignIn: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
   signOutFirebase: async () => {},
+  refreshPortalUser: async () => null,
 });
 
 export function useFirebaseAuth() {
@@ -168,25 +197,20 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       try {
         const emailLower = (user.email ?? '').trim().toLowerCase();
         const store = useCommunioStore.getState();
-        const matchedProfile = store.communityProfiles.find((p) =>
-          [p.husbandEmail, p.wifeEmail, p.clergyEmail, p.survivingSpouseEmail]
-            .filter(Boolean)
-            .some((e) => e!.trim().toLowerCase() === emailLower)
-        );
 
-        const record = await ensurePortalUserRecord(user, matchedProfile?.id);
+        const record = await ensurePortalUserRecord(user);
         if (!active) return;
 
         setPortalUser(record);
         setAuthReady(true);
 
-        // Reflect verified Firebase Auth session in the portal store
+        // Reflect verified Firebase Auth session in the portal store without auto-claiming unclaimed placeholders
         isApplyingRemoteRef.current = true;
         try {
           store.setAuthenticatedSession({
             email: record.email,
             role: record.role,
-            profileId: record.profileId || matchedProfile?.id || `usr-${record.uid}`,
+            profileId: record.profileId || null,
           });
         } finally {
           isApplyingRemoteRef.current = false;
@@ -219,10 +243,29 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
                   for (const d of snap.docs) {
                     const data = d.data();
                     const existing = byId.get(d.id);
+                    const rawClaimedAt = data.claimedAt;
+                    const claimedAtIso =
+                      rawClaimedAt &&
+                      typeof rawClaimedAt === 'object' &&
+                      'toDate' in rawClaimedAt &&
+                      typeof (rawClaimedAt as { toDate: () => Date }).toDate === 'function'
+                        ? (rawClaimedAt as { toDate: () => Date }).toDate().toISOString()
+                        : typeof rawClaimedAt === 'string'
+                          ? rawClaimedAt
+                          : rawClaimedAt === null
+                            ? null
+                            : existing?.claimedAt;
+                    const claimedByUid =
+                      typeof data.claimedByUid === 'string'
+                        ? data.claimedByUid
+                        : data.claimedByUid === null
+                          ? null
+                          : existing?.claimedByUid;
+
                     const merged: CommunityProfile = {
                       ...(existing ?? {
                         id: d.id,
-                        entityType: 'couple',
+                        entityType: data.entityType === 'clergy_religious' ? 'clergy_religious' : 'couple',
                         displayName: String(data.displayName ?? ''),
                         homeParish: String(data.homeParish ?? ''),
                         memberStatus: 'active',
@@ -246,6 +289,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
                         (data.approvalStatus as CommunityProfile['approvalStatus']) ??
                         existing?.approvalStatus,
                       isClaimed: Boolean(data.isClaimed ?? existing?.isClaimed),
+                      claimedByUid,
+                      claimedAt: claimedAtIso,
                       directoryOptIn: data.directoryOptIn !== false,
                     };
                     byId.set(d.id, merged);
@@ -274,29 +319,48 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
               isApplyingRemoteRef.current = true;
               try {
                 useCommunioStore.setState((prev) => ({
-                  communityProfiles: prev.communityProfiles.map((p) =>
-                    p.id === safeProfId
-                      ? {
-                          ...p,
-                          husbandEmail: (pii.husbandEmail as string) ?? p.husbandEmail,
-                          wifeEmail: (pii.wifeEmail as string) ?? p.wifeEmail,
-                          clergyEmail: (pii.clergyEmail as string) ?? p.clergyEmail,
-                          husbandPhone: (pii.husbandPhone as string) ?? p.husbandPhone,
-                          wifePhone: (pii.wifePhone as string) ?? p.wifePhone,
-                          clergyPhone: (pii.clergyPhone as string) ?? p.clergyPhone,
-                          homeAddress: (pii.homeAddress as string) ?? p.homeAddress,
-                          dietaryRestrictions:
-                            (pii.dietaryRestrictions as string) ?? p.dietaryRestrictions,
-                          medicalMobilityNotes:
-                            (pii.medicalMobilityNotes as string) ?? p.medicalMobilityNotes,
-                          emergencyContactName:
-                            (pii.emergencyContactName as string) ?? p.emergencyContactName,
-                          emergencyContactPhone:
-                            (pii.emergencyContactPhone as string) ?? p.emergencyContactPhone,
-                          memorialNotes: (pii.memorialNotes as string) ?? p.memorialNotes,
-                        }
-                      : p
-                  ),
+                  communityProfiles: prev.communityProfiles.map((p) => {
+                    if (p.id !== safeProfId) return p;
+                    const userProvidedPhone = pii.userProvidedPhone === true;
+                    const userProvidedAddress = pii.userProvidedAddress === true;
+                    return {
+                      ...p,
+                      husbandEmail: (pii.husbandEmail as string) ?? p.husbandEmail,
+                      wifeEmail: (pii.wifeEmail as string) ?? p.wifeEmail,
+                      clergyEmail: (pii.clergyEmail as string) ?? p.clergyEmail,
+                      husbandPhone: userProvidedPhone
+                        ? ((pii.husbandPhone as string) ?? (pii.phone as string) ?? undefined)
+                        : undefined,
+                      wifePhone: userProvidedPhone ? ((pii.wifePhone as string) ?? undefined) : undefined,
+                      clergyPhone: userProvidedPhone
+                        ? ((pii.clergyPhone as string) ?? undefined)
+                        : undefined,
+                      homeAddress: userProvidedAddress
+                        ? ((pii.homeAddress as string) ?? undefined)
+                        : undefined,
+                      userProvidedPhone,
+                      userProvidedAddress,
+                      phoneConsentTimestamp:
+                        typeof pii.phoneConsentTimestamp === 'string'
+                          ? pii.phoneConsentTimestamp
+                          : undefined,
+                      addressConsentTimestamp:
+                        typeof pii.addressConsentTimestamp === 'string'
+                          ? pii.addressConsentTimestamp
+                          : undefined,
+                      retainPhonePostWeekend:
+                        typeof pii.retainPhonePostWeekend === 'boolean'
+                          ? pii.retainPhonePostWeekend
+                          : p.retainPhonePostWeekend,
+                      dietaryRestrictions:
+                        (pii.dietaryRestrictions as string) ?? p.dietaryRestrictions,
+                      medicalMobilityNotes:
+                        (pii.medicalMobilityNotes as string) ?? p.medicalMobilityNotes,
+                      emergencyContactName:
+                        (pii.emergencyContactName as string) ?? p.emergencyContactName,
+                      memorialNotes: (pii.memorialNotes as string) ?? p.memorialNotes,
+                    };
+                  }),
                 }));
               } finally {
                 isApplyingRemoteRef.current = false;
@@ -508,6 +572,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
                 if (isOwn || isContinuity) {
                   await syncProfileToFirestore(p, user.uid, {
                     isZetOrContinuity: isContinuity,
+                    isZet,
                     ownerUid: isOwn ? user.uid : undefined,
                   }).catch(() => {});
                 }
@@ -614,19 +679,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           error: 'Please use a verified Google account email to access the WWME DOP Portal.',
         };
       }
-      const emailLower = (user.email ?? '').trim().toLowerCase();
       const store = useCommunioStore.getState();
-      const matchedProfile = store.communityProfiles.find((p) =>
-        [p.husbandEmail, p.wifeEmail, p.clergyEmail, p.survivingSpouseEmail]
-          .filter(Boolean)
-          .some((e) => e!.trim().toLowerCase() === emailLower)
-      );
-      const record = await ensurePortalUserRecord(user, matchedProfile?.id);
+      const record = await ensurePortalUserRecord(user);
       setPortalUser(record);
       store.setAuthenticatedSession({
         email: record.email,
         role: record.role,
-        profileId: record.profileId || matchedProfile?.id || `usr-${record.uid}`,
+        profileId: record.profileId || null,
       });
       return { ok: true, role: record.role };
     } catch (error) {
@@ -636,6 +695,161 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           : 'Unable to sign in with Google right now. Please try again.';
       return { ok: false, error: msg };
     }
+  }, []);
+
+  const sendEmailSignInLink = useCallback(
+    async (email: string, continueUrl?: string) => {
+      const cleanEmail = email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return {
+          ok: false,
+          error: 'Please enter a valid email address (for example, Yahoo, iCloud, Outlook, or Gmail).',
+        };
+      }
+
+      const fallbackOrigin =
+        typeof window !== 'undefined' ? `${window.location.origin}/login` : '';
+      const actionCodeSettings: ActionCodeSettings = {
+        url: continueUrl || fallbackOrigin,
+        handleCodeInApp: true,
+      };
+
+      try {
+        await sendSignInLinkToEmail(auth, cleanEmail, actionCodeSettings);
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem(EMAIL_LINK_STORAGE_KEY, cleanEmail);
+        }
+        return { ok: true };
+      } catch (error) {
+        const code =
+          typeof error === 'object' && error !== null && 'code' in error
+            ? String((error as { code?: unknown }).code)
+            : '';
+        if (code === 'auth/operation-not-allowed') {
+          return {
+            ok: false,
+            error:
+              'One-Tap Email Link sign-in is not turned on yet in Firebase Console (Authentication → Sign-in method → Email/Password → Email link). Please use Google Sign-In above or ask the ZET admin to enable Email Link sign-in.',
+          };
+        }
+        if (code === 'auth/unauthorized-continue-uri' || code === 'auth/invalid-continue-uri') {
+          return {
+            ok: false,
+            error:
+              'This website address must be added under Firebase Console → Authentication → Settings → Authorized domains before sending email links.',
+          };
+        }
+        if (code === 'auth/too-many-requests') {
+          return {
+            ok: false,
+            error: 'Too many sign-in links requested. Please wait a few minutes and try again.',
+          };
+        }
+        if (code === 'auth/invalid-email') {
+          return {
+            ok: false,
+            error: 'Please enter a valid email address.',
+          };
+        }
+        return {
+          ok: false,
+          error: 'Unable to send your sign-in email link right now. Please try again.',
+        };
+      }
+    },
+    []
+  );
+
+  const isIncomingEmailSignInLink = useCallback((href?: string) => {
+    if (typeof window === 'undefined') return false;
+    return isSignInWithEmailLink(auth, href ?? window.location.href);
+  }, []);
+
+  const getStoredEmailLinkAddress = useCallback(() => {
+    if (typeof window === 'undefined') return '';
+    return (window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY) ?? '').trim().toLowerCase();
+  }, []);
+
+  const completeEmailLinkSignIn = useCallback(
+    async (emailOverride?: string, href?: string): Promise<EmailSignInCompleteResult> => {
+      if (typeof window === 'undefined') {
+        return { ok: false, error: 'Email sign-in links can only be completed in a browser.' };
+      }
+      const linkUrl = href ?? window.location.href;
+      if (!isSignInWithEmailLink(auth, linkUrl)) {
+        return { ok: false, error: 'This URL is not a valid email sign-in link.' };
+      }
+
+      const resolvedEmail = (
+        emailOverride ??
+        window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY) ??
+        ''
+      )
+        .trim()
+        .toLowerCase();
+
+      if (!resolvedEmail) {
+        return { ok: false, needsEmailConfirmation: true };
+      }
+
+      try {
+        const cred = await signInWithEmailLink(auth, resolvedEmail, linkUrl);
+        window.localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
+        const record = await ensurePortalUserRecord(cred.user);
+        setPortalUser(record);
+        useCommunioStore.getState().setAuthenticatedSession({
+          email: record.email,
+          role: record.role,
+          profileId: record.profileId || null,
+        });
+        return { ok: true, role: record.role };
+      } catch (error) {
+        const code =
+          typeof error === 'object' && error !== null && 'code' in error
+            ? String((error as { code?: unknown }).code)
+            : '';
+        if (code === 'auth/expired-action-code' || code === 'auth/invalid-action-code') {
+          return {
+            ok: false,
+            error:
+              'This email sign-in link has expired or was already used. Please request a fresh Email Link.',
+          };
+        }
+        if (code === 'auth/invalid-email') {
+          return {
+            ok: false,
+            needsEmailConfirmation: true,
+            error:
+              'That email address does not match the one that requested this link. Please confirm your email and try again.',
+          };
+        }
+        if (code === 'auth/operation-not-allowed') {
+          return {
+            ok: false,
+            error:
+              'One-Tap Email Link sign-in is not turned on yet in Firebase Console.',
+          };
+        }
+        return {
+          ok: false,
+          error: 'Unable to complete email sign-in right now. Please request a fresh Email Link.',
+        };
+      }
+    },
+    []
+  );
+
+  const refreshPortalUser = useCallback(async () => {
+    const current = auth.currentUser;
+    if (!current || !current.emailVerified) return null;
+    const record = await ensurePortalUserRecord(current);
+    setPortalUser(record);
+    useCommunioStore.getState().setAuthenticatedSession({
+      email: record.email,
+      role: record.role,
+      profileId: record.profileId || null,
+    });
+    return record;
   }, []);
 
   const signOutFirebase = useCallback(async () => {
@@ -651,7 +865,12 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         portalUser,
         authReady,
         signInWithGoogle,
+        sendEmailSignInLink,
+        isIncomingEmailSignInLink,
+        getStoredEmailLinkAddress,
+        completeEmailLinkSignIn,
         signOutFirebase,
+        refreshPortalUser,
       }}
     >
       {children}

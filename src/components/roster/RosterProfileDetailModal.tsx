@@ -7,6 +7,7 @@ import {
   Crown,
   Edit3,
   Heart,
+  KeyRound,
   Lock,
   Mail,
   MapPin,
@@ -49,6 +50,7 @@ interface RosterProfileDetailModalProps {
   onEdit: (profile: CommunityProfile) => void;
   onOpenDossier: (profile: CommunityProfile) => void;
   onDelete: (profile: CommunityProfile) => void;
+  onGenerateClaimInvite?: (profile: CommunityProfile) => void;
 }
 
 export function RosterProfileDetailModal({
@@ -59,8 +61,9 @@ export function RosterProfileDetailModal({
   onEdit,
   onOpenDossier,
   onDelete,
+  onGenerateClaimInvite,
 }: RosterProfileDetailModalProps) {
-  const { isZET, role, canViewSensitiveHealth } = usePermissions();
+  const { isZET, role, canViewSensitiveHealth, canIssueClaimInvites } = usePermissions();
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
   const storeWeekends = useCommunioStore((s) => s.weekends);
@@ -172,6 +175,24 @@ export function RosterProfileDetailModal({
               >
                 {isCouple ? 'Married Couple' : 'Priest / Religious'}
               </EntityTagButton>
+              <EntityTagButton
+                variant={liveProfile.isClaimed || Boolean(liveProfile.claimedByUid) ? 'emerald' : 'yellow'}
+                target={{
+                  kind: 'info',
+                  category: 'account status',
+                  title:
+                    liveProfile.isClaimed || Boolean(liveProfile.claimedByUid)
+                      ? 'Claimed Account'
+                      : 'Unclaimed Placeholder',
+                  subtitle: canonicalName,
+                  summary:
+                    liveProfile.isClaimed || Boolean(liveProfile.claimedByUid)
+                      ? 'Claimed and verified via Google Sign-In.'
+                      : 'Requires a 7-day single-use invite link issued by ZET or Structure Secretariat.',
+                }}
+              >
+                {liveProfile.isClaimed || Boolean(liveProfile.claimedByUid) ? 'Claimed' : 'Unclaimed'}
+              </EntityTagButton>
               {liveProfile.maritalStatus === 'widowed' && (
                 <EntityTagButton
                   variant="purple"
@@ -274,7 +295,7 @@ export function RosterProfileDetailModal({
                       <span>Birthday: {liveProfile.husbandBirthDate}</span>
                     </p>
                   )}
-                  {liveProfile.husbandPhone && (
+                  {liveProfile.userProvidedPhone === true && liveProfile.husbandPhone && (
                     <p className="flex items-center gap-1.5">
                       <Phone className="h-3.5 w-3.5 text-[#00A3AD]" />
                       <span>{liveProfile.husbandPhone}</span>
@@ -320,7 +341,7 @@ export function RosterProfileDetailModal({
                       <span>Birthday: {liveProfile.wifeBirthDate}</span>
                     </p>
                   )}
-                  {liveProfile.wifePhone && (
+                  {liveProfile.userProvidedPhone === true && liveProfile.wifePhone && (
                     <p className="flex items-center gap-1.5">
                       <Phone className="h-3.5 w-3.5 text-[#00A3AD]" />
                       <span>{liveProfile.wifePhone}</span>
@@ -389,7 +410,7 @@ export function RosterProfileDetailModal({
                     <span>Ordination / Profession: {liveProfile.ordinationOrProfessionDate}</span>
                   </p>
                 )}
-                {liveProfile.clergyPhone && (
+                {liveProfile.userProvidedPhone === true && liveProfile.clergyPhone && (
                   <p className="flex items-center gap-1.5">
                     <Phone className="h-3.5 w-3.5 text-[#00A3AD]" />
                     <span>{liveProfile.clergyPhone}</span>
@@ -423,11 +444,11 @@ export function RosterProfileDetailModal({
                 </p>
               </div>
             </div>
-            {liveProfile.homeAddress && (
+            {liveProfile.userProvidedAddress === true && liveProfile.homeAddress && (
               <div className="flex items-start gap-2">
                 <MapPin className="h-4 w-4 text-[#00A3AD] shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-[11px] text-[#53565A]/65">Home Address</p>
+                  <p className="text-[11px] text-[#53565A]/65">Home Address (Opt-In)</p>
                   <p className="font-medium">{liveProfile.homeAddress}</p>
                 </div>
               </div>
@@ -646,6 +667,22 @@ export function RosterProfileDetailModal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {canIssueClaimInvites &&
+              !liveProfile.isClaimed &&
+              !liveProfile.claimedByUid &&
+              onGenerateClaimInvite && (
+                <Button
+                  size="sm"
+                  variant="gold"
+                  onClick={() => {
+                    onClose();
+                    onGenerateClaimInvite(liveProfile);
+                  }}
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  Generate Claim Link (7-Day)
+                </Button>
+              )}
             {canEditRoster && (
               <>
                 <Button

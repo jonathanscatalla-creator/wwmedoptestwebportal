@@ -90,7 +90,9 @@ function PublicRegisterContent() {
   // Parish & WWME Status
   const [homeParish, setHomeParish] = useState(DOP_PARISHES[0]);
   const [vicariate, setVicariate] = useState(DOP_VICARIATES[0]);
+  const [shareAddressOptIn, setShareAddressOptIn] = useState(false);
   const [homeAddress, setHomeAddress] = useState('');
+  const [retainPhonePostWeekend, setRetainPhonePostWeekend] = useState(false);
   const [wwmeTrack, setWwmeTrack] = useState<'candidate' | 'encountered'>('candidate');
 
   // Conditional: Candidate vs Encountered
@@ -216,32 +218,31 @@ function PublicRegisterContent() {
       return;
     }
 
-    const isValidMobile = (phone: string) => phone.replace(/\D/g, '').length >= 7;
+    // Mobile numbers are strictly Optional — Opt-In Only (validate format only if user voluntarily enters one)
+    const isValidOptionalMobile = (phone: string) =>
+      !phone.trim() || phone.replace(/\D/g, '').length >= 7;
     if (entityType === 'couple') {
-      if (isWidowed) {
-        const survivingMob = deceasedPartner === 'husband' ? wifePhone : husbandPhone;
-        if (!isValidMobile(survivingMob)) {
-          setError('Please enter a valid mobile number with country code for the surviving spouse.');
-          return;
-        }
-      } else {
-        if (!isValidMobile(husbandPhone)) {
-          setError('Please enter a valid mobile number with country code for Husband.');
-          return;
-        }
-        if (!isValidMobile(wifePhone)) {
-          setError('Please enter a valid mobile number with country code for Wife.');
-          return;
-        }
+      if (!isValidOptionalMobile(husbandPhone)) {
+        setError('If providing a Husband mobile number, please enter a valid number with country code.');
+        return;
       }
-    } else if (!isValidMobile(clergyPhone)) {
-      setError('Please enter a valid mobile number with country code.');
+      if (!isValidOptionalMobile(wifePhone)) {
+        setError('If providing a Wife mobile number, please enter a valid number with country code.');
+        return;
+      }
+    } else if (!isValidOptionalMobile(clergyPhone)) {
+      setError('If providing a mobile number, please enter a valid number with country code.');
       return;
     }
 
     const combinedClergyFullName = [clergyFirstName.trim(), clergyLastName.trim()]
       .filter(Boolean)
       .join(' ');
+    const nowIso = new Date().toISOString();
+    const userProvidedPhone = isCouple
+      ? Boolean(husbandPhone.trim() || wifePhone.trim())
+      : Boolean(clergyPhone.trim());
+    const userProvidedAddress = Boolean(shareAddressOptIn && homeAddress.trim());
 
     const result = registerNewMember(
       {
@@ -250,9 +251,10 @@ function PublicRegisterContent() {
         maritalStatus: isCouple ? maritalStatus : 'active_married',
         deceasedPartner: isWidowed ? deceasedPartner : 'none',
         dateOfPassing: isWidowed ? dateOfPassing.trim() || undefined : undefined,
-        survivingSpousePhone: isWidowed
-          ? (deceasedPartner === 'husband' ? wifePhone : husbandPhone).trim()
-          : undefined,
+        survivingSpousePhone:
+          isWidowed && userProvidedPhone
+            ? (deceasedPartner === 'husband' ? wifePhone : husbandPhone).trim() || undefined
+            : undefined,
         survivingSpouseEmail: isWidowed ? email.trim() : undefined,
         husbandFirstName: isCouple ? husbandFirst.trim() : undefined,
         husbandLastName: isCouple ? husbandLast.trim() || undefined : undefined,
@@ -275,24 +277,33 @@ function PublicRegisterContent() {
         clergyLastName: !isCouple ? clergyLastName.trim() || undefined : undefined,
         clergyFullName: !isCouple ? combinedClergyFullName : undefined,
         clergyBirthDate: !isCouple ? clergyBirthDate.trim() || undefined : undefined,
-        clergyPhone: !isCouple ? clergyPhone.trim() : undefined,
+        clergyPhone: !isCouple ? clergyPhone.trim() || undefined : undefined,
         clergyEmail: !isCouple ? email.trim() : undefined,
         ordinationOrProfessionDate: !isCouple ? ordinationDate.trim() || undefined : undefined,
         currentAssignment: !isCouple ? currentAssignment.trim() : undefined,
         homeParish,
         vicariate,
-        homeAddress: homeAddress.trim(),
+        homeAddress: userProvidedAddress ? homeAddress.trim() : undefined,
         memberStatus: wwmeTrack,
         sponsoringCouple: wwmeTrack === 'candidate' ? sponsoringCouple.trim() || undefined : undefined,
         emergencyContactName: wwmeTrack === 'candidate' ? emergencyName.trim() || undefined : undefined,
-        emergencyContactPhone: wwmeTrack === 'candidate' ? emergencyPhone.trim() || undefined : undefined,
+        emergencyContactPhone:
+          wwmeTrack === 'candidate' && emergencyPhone.trim()
+            ? emergencyPhone.trim()
+            : undefined,
         dietaryRestrictions: dietaryRestrictions.trim() || 'None',
         medicalMobilityNotes: medicalMobilityNotes.trim() || 'None',
         batchNumber: wwmeTrack === 'encountered' && batchNumber ? Number(batchNumber) : undefined,
         originalWeekendVenue: wwmeTrack === 'encountered' ? originalWeekendVenue.trim() || undefined : undefined,
         isClaimed: true,
         consentGiven: true,
-        consentTimestamp: new Date().toISOString(),
+        consentTimestamp: nowIso,
+        userProvidedPhone,
+        userProvidedAddress,
+        phoneConsentTimestamp: userProvidedPhone ? nowIso : undefined,
+        addressConsentTimestamp: userProvidedAddress ? nowIso : undefined,
+        retainPhonePostWeekend:
+          wwmeTrack === 'candidate' ? retainPhonePostWeekend : userProvidedPhone,
         directoryOptIn: true,
         mediaOptIn: true,
       },
@@ -590,6 +601,9 @@ function PublicRegisterContent() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <p className="rounded-xl border border-[#00A3AD]/25 bg-[#00A3AD]/[0.05] px-3.5 py-2.5 text-[11px] text-[#005f66]">
+              <strong>RA 10173 Privacy Policy:</strong> We do not store your home address or mobile number unless you choose to provide them. You can remove them anytime.
+            </p>
             {entityType === 'couple' ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2.5 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
@@ -599,13 +613,17 @@ function PublicRegisterContent() {
                   <Input required placeholder="First Name *" value={husbandFirst} onChange={(e) => setHusbandFirst(e.target.value)} />
                   <Input placeholder="Surname (Optional)" value={husbandLast} onChange={(e) => setHusbandLast(e.target.value)} />
                   <Input required placeholder="Nickname *" value={husbandNick} onChange={(e) => setHusbandNick(e.target.value)} />
-                  <PhoneInputWithCountryCode
-                    required
-                    ariaLabel="Husband mobile number"
-                    placeholder="Mobile number *"
-                    value={husbandPhone}
-                    onChange={setHusbandPhone}
-                  />
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-medium text-[#53565A]/80">
+                      Mobile Number (Optional — Opt-In Only)
+                    </label>
+                    <PhoneInputWithCountryCode
+                      ariaLabel="Husband mobile number"
+                      placeholder="Optional — Opt-In Only"
+                      value={husbandPhone}
+                      onChange={setHusbandPhone}
+                    />
+                  </div>
                 </div>
                 <div className="space-y-2.5 rounded-xl border border-gray-100 bg-[#FAFAF8] p-4">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#9A7000]">
@@ -614,13 +632,17 @@ function PublicRegisterContent() {
                   <Input required placeholder="First Name *" value={wifeFirst} onChange={(e) => setWifeFirst(e.target.value)} />
                   <Input placeholder="Surname (Optional — own or married surname)" value={wifeLast} onChange={(e) => setWifeLast(e.target.value)} />
                   <Input required placeholder="Nickname *" value={wifeNick} onChange={(e) => setWifeNick(e.target.value)} />
-                  <PhoneInputWithCountryCode
-                    required
-                    ariaLabel="Wife mobile number"
-                    placeholder="Mobile number *"
-                    value={wifePhone}
-                    onChange={setWifePhone}
-                  />
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-medium text-[#53565A]/80">
+                      Mobile Number (Optional — Opt-In Only)
+                    </label>
+                    <PhoneInputWithCountryCode
+                      ariaLabel="Wife mobile number"
+                      placeholder="Optional — Opt-In Only"
+                      value={wifePhone}
+                      onChange={setWifePhone}
+                    />
+                  </div>
                 </div>
               </div>
             ) : (
@@ -636,13 +658,17 @@ function PublicRegisterContent() {
                   ))}
                 </Select>
                 <Input placeholder="Order / Congregation (Optional — e.g., SDB, OSB, Diocesan)" value={religiousOrder} onChange={(e) => setReligiousOrder(e.target.value)} />
-                <PhoneInputWithCountryCode
-                  required
-                  ariaLabel="Clergy mobile number"
-                  placeholder="Mobile number *"
-                  value={clergyPhone}
-                  onChange={setClergyPhone}
-                />
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-[#53565A]/80">
+                    Mobile Number (Optional — Opt-In Only)
+                  </label>
+                  <PhoneInputWithCountryCode
+                    ariaLabel="Clergy mobile number"
+                    placeholder="Optional — Opt-In Only"
+                    value={clergyPhone}
+                    onChange={setClergyPhone}
+                  />
+                </div>
                 <div className="sm:col-span-2">
                   <Input placeholder="Current Parish, Convent, or Seminary Assignment" value={currentAssignment} onChange={(e) => setCurrentAssignment(e.target.value)} />
                 </div>
@@ -797,9 +823,35 @@ function PublicRegisterContent() {
                   ))}
                 </Select>
               </div>
-              <div className="sm:col-span-2 space-y-1">
-                <label className="text-xs font-semibold text-[#53565A]">Home Address</label>
-                <Input placeholder="Residential / Rectory / Convent Address" value={homeAddress} onChange={(e) => setHomeAddress(e.target.value)} />
+              <div className="sm:col-span-2 rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-3.5 space-y-2.5">
+                <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#53565A]">
+                  <input
+                    type="checkbox"
+                    checked={shareAddressOptIn}
+                    onChange={(e) => {
+                      setShareAddressOptIn(e.target.checked);
+                      if (!e.target.checked) setHomeAddress('');
+                    }}
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-[#00A3AD] shrink-0"
+                  />
+                  <span>
+                    {wwmeTrack === 'candidate'
+                      ? 'I need carpool assistance and choose to share a pickup address'
+                      : 'I choose to share a residential / rectory / convent address'}{' '}
+                    <span className="text-[#53565A]/65">(Optional — Opt-In Only)</span>
+                  </span>
+                </label>
+                {shareAddressOptIn && (
+                  <Input
+                    placeholder={
+                      wwmeTrack === 'candidate'
+                        ? 'Pickup address for carpool coordination (auto-purged after Weekend)'
+                        : 'Optional Residential / Rectory / Convent Address (you may remove anytime)'
+                    }
+                    value={homeAddress}
+                    onChange={(e) => setHomeAddress(e.target.value)}
+                  />
+                )}
               </div>
             </div>
 
@@ -815,14 +867,27 @@ function PublicRegisterContent() {
             </div>
 
             {wwmeTrack === 'candidate' ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Input placeholder="Sponsoring Couple (e.g., Noy❤️Rona Tobias)" value={sponsoringCouple} onChange={(e) => setSponsoringCouple(e.target.value)} />
-                <Input placeholder="Emergency Contact Name" value={emergencyName} onChange={(e) => setEmergencyName(e.target.value)} />
-                <Input placeholder="Emergency Contact Mobile" value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} />
-                <Input placeholder="Dietary Restrictions (e.g., No pork, Diabetic)" value={dietaryRestrictions} onChange={(e) => setDietaryRestrictions(e.target.value)} />
-                <div className="sm:col-span-2">
-                  <Input placeholder="Medical / Mobility / Accessibility Needs" value={medicalMobilityNotes} onChange={(e) => setMedicalMobilityNotes(e.target.value)} />
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Input placeholder="Sponsoring Couple (e.g., Noy❤️Rona Tobias)" value={sponsoringCouple} onChange={(e) => setSponsoringCouple(e.target.value)} />
+                  <Input placeholder="Emergency Contact Name" value={emergencyName} onChange={(e) => setEmergencyName(e.target.value)} />
+                  <Input placeholder="Emergency Contact Mobile (Optional)" value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} />
+                  <Input placeholder="Dietary Restrictions (e.g., No pork, Diabetic)" value={dietaryRestrictions} onChange={(e) => setDietaryRestrictions(e.target.value)} />
+                  <div className="sm:col-span-2">
+                    <Input placeholder="Medical / Mobility / Accessibility Needs" value={medicalMobilityNotes} onChange={(e) => setMedicalMobilityNotes(e.target.value)} />
+                  </div>
                 </div>
+                <label className="flex items-start gap-2.5 cursor-pointer rounded-xl border border-[#00A3AD]/30 bg-[#00A3AD]/[0.04] p-3 text-xs text-[#53565A]">
+                  <input
+                    type="checkbox"
+                    checked={retainPhonePostWeekend}
+                    onChange={(e) => setRetainPhonePostWeekend(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-[#00A3AD] shrink-0"
+                  />
+                  <span>
+                    Keep my mobile number in my post-Weekend profile for Love Circle updates (if unchecked, my number will be automatically deleted once the Weekend concludes).
+                  </span>
+                </label>
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

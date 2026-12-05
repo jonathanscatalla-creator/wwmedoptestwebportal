@@ -119,6 +119,8 @@ export function usePermissions() {
   const canManageProfiles =
     isZET || role === 'pillar_weekend' || role === 'pillar_community' || role === 'pillar_structure';
 
+  const canIssueClaimInvites = isZET || role === 'pillar_structure';
+
   const canViewSensitiveHealth =
     canManageProfiles || isPresentingTeam;
 
@@ -245,6 +247,7 @@ export function usePermissions() {
     needsZetApprovalForChanges,
     canEditAssignedWeekendMinorDetails,
     canManageProfiles,
+    canIssueClaimInvites,
     canViewSensitiveHealth,
     canResetClaim,
     canEditPillar,

@@ -72,16 +72,56 @@ export function PrivacyNoticeModal() {
         {/* Scrollable Body */}
         <div className="px-5 sm:px-6 py-5 overflow-y-auto overscroll-contain text-xs sm:text-sm text-[#53565A]/90 space-y-4 leading-relaxed">
           <p>
-            This web portal collects the personal and sensitive personal information you provide in
-            its registration, profile registration, and community forms — including husband and wife
-            formal names, preferred nicknames, contact numbers, email addresses, residential
-            address, home parish, wedding anniversary dates, dietary/accessibility requirements,
-            emergency contacts, or clergy/religious assignment details.
+            This web portal collects only the minimal personal and pastoral information you
+            voluntarily provide in its registration, profile setup, and community forms — including
+            names, preferred nicknames, email addresses, home parish, wedding anniversary dates, and
+            optional dietary or accessibility requirements.
           </p>
+
+          {/* 1. Aggressive Data Minimization */}
+          <div className="rounded-xl border border-[#00A3AD]/30 bg-[#00A3AD]/[0.05] p-4 space-y-1.5">
+            <h3 className="font-heading font-bold text-[#007a82]">
+              1. Aggressive Data Minimization (RA 10173 Sec. 11(d)–(e))
+            </h3>
+            <p className="text-xs sm:text-sm text-[#53565A]/90">
+              We do <strong>not</strong> harvest or retain residential addresses or mobile numbers
+              unless you voluntarily opt in. Temporary Weekend contact numbers and carpool pickup
+              addresses submitted for an upcoming retreat are automatically purged once the Weekend
+              concludes unless you explicitly choose to keep them for Love Circle updates.
+            </p>
+          </div>
+
+          {/* 2. Right to Erasure */}
+          <div className="rounded-xl border border-[#F0B323]/40 bg-[#F0B323]/[0.07] p-4 space-y-1.5">
+            <h3 className="font-heading font-bold text-[#9A7000]">
+              2. Right to Erasure (RA 10173 Sec. 16(e))
+            </h3>
+            <p className="text-xs sm:text-sm text-[#53565A]/90">
+              Members hold full ownership over their optional contact information and can delete
+              their saved phone numbers or residential address anytime with a single click from{' '}
+              <code className="font-mono font-semibold text-[#53565A]">/my-profile</code>,
+              immediately removing those fields from the portal database.
+            </p>
+          </div>
+
+          {/* 3. The Sacred Conjugal Boundary */}
+          <div className="bg-[#CB333B]/5 border border-[#CB333B]/20 rounded-xl p-4 my-3 flex items-start gap-3">
+            <div className="w-8 h-8 rounded-full bg-[#F0B323]/25 flex items-center justify-center shrink-0 mt-0.5">
+              <HeartHandshake className="w-4.5 h-4.5 text-[#CB333B]" />
+            </div>
+            <div className="text-xs sm:text-sm text-[#53565A]">
+              <span className="font-heading font-bold text-[#CB333B] block mb-0.5">
+                3. THE SACRED CONJUGAL BOUNDARY
+              </span>
+              WWME strictly upholds the privacy of spousal dialogue. Spousal 10/10 dialogue
+              reflections and love letters are the exclusive, inviolable property of the couple
+              and are <strong>NEVER</strong> collected, monitored, or stored by the portal.
+            </div>
+          </div>
 
           <div>
             <h3 className="font-heading font-semibold text-[#53565A] mb-1.5">
-              We collect this information so that WWME DOP can:
+              Pastoral Purposes Only
             </h3>
             <ol className="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-[#53565A]/85">
               <li>
@@ -94,7 +134,7 @@ export function PrivacyNoticeModal() {
               </li>
               <li>
                 Maintain the diocesan community roster, celebrate sacramental milestones, and share
-                ministry updates; and
+                ministry updates via email and in-app notices; and
               </li>
               <li>
                 Fulfill safe-environment standards in accordance with diocesan and Asian Secretariat
@@ -103,47 +143,24 @@ export function PrivacyNoticeModal() {
             </ol>
           </div>
 
-          {/* The Sacred Conjugal Boundary Callout */}
-          <div className="bg-[#CB333B]/5 border border-[#CB333B]/20 rounded-xl p-4 my-3 flex items-start gap-3">
-            <div className="w-8 h-8 rounded-full bg-[#F0B323]/25 flex items-center justify-center shrink-0 mt-0.5">
-              <HeartHandshake className="w-4.5 h-4.5 text-[#CB333B]" />
-            </div>
-            <div className="text-xs sm:text-sm text-[#53565A]">
-              <span className="font-heading font-bold text-[#CB333B] block mb-0.5">
-                THE SACRED CONJUGAL BOUNDARY
-              </span>
-              WWME strictly upholds the privacy of spousal dialogue. Conjugal dialogue reflections,
-              10/10 love letters, and private spousal sharing are the exclusive, inviolable
-              property of the couple. This portal <strong>NEVER</strong> collects, reads, monitors,
-              or stores your private dialogue content.
-            </div>
-          </div>
-
           <div>
             <h3 className="font-heading font-semibold text-[#53565A] mb-1">
               SECURITY &amp; SHARING
             </h3>
             <p className="text-xs sm:text-sm text-[#53565A]/85">
-              Your information is stored securely with role-based access control (RBAC), retained
-              only for legitimate pastoral and community purposes, and is <strong>NEVER</strong>{' '}
-              sold, rented, or used for commercial marketing. It is shared only with retreat house
-              facilities (for rooming and dietary arrangements) and authorized movement leaders
-              directly involved in organizing your weekend and community life.
+              Your information is stored securely with role-based access control (RBAC) and isolated
+              private profile storage, retained only for legitimate pastoral and community purposes,
+              and is <strong>NEVER</strong> sold, rented, or used for commercial marketing.
             </p>
           </div>
 
           <div>
             <h3 className="font-heading font-semibold text-[#53565A] mb-1">
-              YOUR DATA PRIVACY RIGHTS
+              DATA PRIVACY INQUIRIES
             </h3>
             <p className="text-xs sm:text-sm text-[#53565A]/85">
-              Under the Data Privacy Act of 2012 (Republic Act No. 10173), you have the right to ask
-              WWME DOP to grant you access to, correct, or delete/anonymize your information, claim
-              your conjugal entry, or withdraw your consent at any time.
-            </p>
-            <p className="text-xs sm:text-sm mt-2 text-[#53565A]/85">
-              For inquiries, updates, or data privacy requests, you may contact our Compliance
-              Officer for Privacy / Secretariat Pillar at:{' '}
+              For inquiries, access requests, or data privacy concerns under Republic Act No. 10173,
+              you may contact our Compliance Officer for Privacy / Secretariat Pillar at:{' '}
               <a
                 href="mailto:privacy.dop@wwme.ph"
                 className="text-[#CB333B] underline font-semibold hover:text-[#a82830]"

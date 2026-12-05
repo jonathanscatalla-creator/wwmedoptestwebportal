@@ -36,6 +36,7 @@
           "enum": [
             "encountered_member",
             "candidate_couple",
+            "presenting_team",
             "presenting_couple",
             "presenting_priest",
             "weekend_admin",
@@ -43,6 +44,7 @@
             "pillar_teams",
             "pillar_community",
             "pillar_structure",
+            "pillar_structure_secretariat",
             "zet_couple",
             "zet_priest"
           ],
@@ -118,6 +120,23 @@
         "isClaimed": {
           "type": "boolean"
         },
+        "claimedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Firebase Auth UID of the member who redeemed a leadership claim invite."
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the placeholder was claimed."
+        },
+        "redeemedInviteId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 tokenHash of the single-use invite redeemed to claim this profile."
+        },
         "directoryOptIn": {
           "type": "boolean"
         },
@@ -146,7 +165,7 @@
     },
     "CommunityProfilePrivate": {
       "title": "CommunityProfilePrivate",
-      "description": "Strictly isolated RA 10173 PII, contact info, health/dietary notes, and emergency contacts for a community profile.",
+      "description": "Strictly isolated RA 10173 opt-in PII, contact provenance flags, health/dietary notes, and emergency contacts for a community profile. Phone numbers and home addresses are never required and are strictly user-submitted opt-in only.",
       "type": "object",
       "properties": {
         "profileId": {
@@ -160,13 +179,25 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]*$"
         },
+        "weekendId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
         "husbandEmail": { "type": "string", "maxLength": 200 },
         "wifeEmail": { "type": "string", "maxLength": 200 },
         "clergyEmail": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "mobile": { "type": "string", "maxLength": 40 },
         "husbandPhone": { "type": "string", "maxLength": 40 },
         "wifePhone": { "type": "string", "maxLength": 40 },
         "clergyPhone": { "type": "string", "maxLength": 40 },
         "homeAddress": { "type": "string", "maxLength": 300 },
+        "userProvidedPhone": { "type": "boolean" },
+        "userProvidedAddress": { "type": "boolean" },
+        "phoneConsentTimestamp": { "type": "string", "format": "date-time" },
+        "addressConsentTimestamp": { "type": "string", "format": "date-time" },
+        "retainPhonePostWeekend": { "type": "boolean" },
         "dietaryRestrictions": { "type": "string", "maxLength": 300 },
         "medicalMobilityNotes": { "type": "string", "maxLength": 400 },
         "emergencyContactName": { "type": "string", "maxLength": 120 },
@@ -367,6 +398,94 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["moduleId", "visibilityTier", "authorizedUids", "payload", "updatedByUid", "updatedAt"]
+    },
+    "ProfileClaimInvite": {
+      "title": "ProfileClaimInvite",
+      "description": "Single-use, 7-day expiring, 1-to-1 leadership-issued invite link for claiming an unclaimed placeholder in communityProfiles.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Matches tokenHash (SHA-256 hex digest of the raw invite token)."
+        },
+        "targetProfileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tokenHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "claimed", "revoked"]
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "issuedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "issuedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "claimedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "revokedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "revokedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "targetProfileId", "tokenHash", "status", "expiresAt", "issuedByUid", "issuedByName", "issuedAt"]
+    },
+    "ClaimInviteAdminMeta": {
+      "title": "ClaimInviteAdminMeta",
+      "description": "Leadership-only metadata tracking the latest invite status and expiration for a community profile without exposing token hashes publicly.",
+      "type": "object",
+      "properties": {
+        "profileId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "activeInviteId": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "status": { "type": "string", "enum": ["pending", "claimed", "revoked"] },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "issuedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issuedByName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "revokedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "revokedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["profileId", "activeInviteId", "status", "expiresAt", "issuedByUid", "issuedByName", "issuedAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -381,6 +500,14 @@
     "/communityProfiles/{profileId}/private/{docId}": {
       "schema": { "$ref": "#/entities/CommunityProfilePrivate" },
       "description": "Strictly isolated PII, contact numbers, health/dietary notes, and emergency contacts."
+    },
+    "/communityProfiles/{profileId}/adminMeta/{metaId}": {
+      "schema": { "$ref": "#/entities/ClaimInviteAdminMeta" },
+      "description": "Leadership-only active claim invite metadata for ZET and Structure Secretariat."
+    },
+    "/profileClaimInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/ProfileClaimInvite" },
+      "description": "Hashed single-use 7-day placeholder claim invitations (no list queries permitted)."
     },
     "/weekends/{weekendId}": {
       "schema": { "$ref": "#/entities/WeekendBatch" },

@@ -11,6 +11,7 @@ import {
   Save,
   ShieldCheck,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import {
   Button,
@@ -34,6 +35,7 @@ import { ReportSpousalPassingModal } from '@/components/profiles/ReportSpousalPa
 import { ProfilePhotoControl } from '@/components/photos/ProfilePhotoControl';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { usePermissions } from '@/hooks/usePermissions';
+import { eraseProfileContactFieldInFirestore } from '@/lib/firebase-sync';
 import {
   describeFuzzyDate,
   formatClergyDisplayName,
@@ -55,13 +57,14 @@ export default function MyProfileSelfServicePage() {
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const setClaimedProfileId = useCommunioStore((s) => s.setClaimedProfileId);
   const updateCommunityProfile = useCommunioStore((s) => s.updateCommunityProfile);
+  const eraseProfileContactField = useCommunioStore((s) => s.eraseProfileContactField);
   const submitPillarProposal = useCommunioStore((s) => s.submitPillarProposal);
   const openTagPopup = useTagPopupStore((s) => s.openTagPopup);
 
   const claimedProfiles = communityProfiles.filter((p) => p.isClaimed);
   const activeProfile =
     communityProfiles.find((p) => p.id === claimedProfileId && p.isClaimed) ??
-    claimedProfiles[0] ??
+    (isZET ? claimedProfiles[0] : null) ??
     null;
 
   // Couple Name & Contact Fields (ONLY nicknames are required; everything else is optional)
@@ -112,6 +115,7 @@ export default function MyProfileSelfServicePage() {
     useState<PersonalCalendarProvider>('google');
   const [personalCalendarEmail, setPersonalCalendarEmail] = useState('');
   const [savedBanner, setSavedBanner] = useState(false);
+  const [erasedBanner, setErasedBanner] = useState<string | null>(null);
   const [bereavementModalOpen, setBereavementModalOpen] = useState(false);
 
   useEffect(() => {
@@ -120,7 +124,9 @@ export default function MyProfileSelfServicePage() {
     setHusbandLastName(activeProfile.husbandLastName ?? '');
     setHusbandNickname(activeProfile.husbandNickname ?? activeProfile.husbandFirstName ?? '');
     setHusbandBirthDate(activeProfile.husbandBirthDate ?? '');
-    setHusbandPhone(activeProfile.husbandPhone ?? '');
+    setHusbandPhone(
+      activeProfile.userProvidedPhone !== false ? activeProfile.husbandPhone ?? '' : ''
+    );
     setHusbandMessengerName(activeProfile.husbandMessengerName ?? '');
     setHusbandEmail(activeProfile.husbandEmail ?? '');
 
@@ -128,7 +134,9 @@ export default function MyProfileSelfServicePage() {
     setWifeLastName(activeProfile.wifeLastName ?? '');
     setWifeNickname(activeProfile.wifeNickname ?? activeProfile.wifeFirstName ?? '');
     setWifeBirthDate(activeProfile.wifeBirthDate ?? '');
-    setWifePhone(activeProfile.wifePhone ?? '');
+    setWifePhone(
+      activeProfile.userProvidedPhone !== false ? activeProfile.wifePhone ?? '' : ''
+    );
     setWifeMessengerName(activeProfile.wifeMessengerName ?? '');
     setWifeEmail(activeProfile.wifeEmail ?? '');
 
@@ -151,12 +159,16 @@ export default function MyProfileSelfServicePage() {
     setReligiousOrder(activeProfile.religiousOrder ?? '');
     setClergyBirthDate(activeProfile.clergyBirthDate ?? '');
     setOrdinationOrProfessionDate(activeProfile.ordinationOrProfessionDate ?? '');
-    setClergyPhone(activeProfile.clergyPhone ?? '');
+    setClergyPhone(
+      activeProfile.userProvidedPhone !== false ? activeProfile.clergyPhone ?? '' : ''
+    );
     setClergyMessengerName(activeProfile.clergyMessengerName ?? '');
     setClergyEmail(activeProfile.clergyEmail ?? '');
     setCurrentAssignment(activeProfile.currentAssignment ?? '');
 
-    setHomeAddress(activeProfile.homeAddress ?? '');
+    setHomeAddress(
+      activeProfile.userProvidedAddress !== false ? activeProfile.homeAddress ?? '' : ''
+    );
     setHomeParish(activeProfile.homeParish ?? '');
     setDeeperWeekendDate(activeProfile.deeperWeekendDate ?? '');
     setDeeperWeekendBatchLabel(activeProfile.deeperWeekendBatchLabel ?? '');
@@ -230,6 +242,11 @@ export default function MyProfileSelfServicePage() {
     const combinedClergyFullName = [clergyFirstName.trim(), clergyLastName.trim()]
       .filter(Boolean)
       .join(' ');
+    const nowIso = new Date().toISOString();
+    const userProvidedPhone = isCouple
+      ? Boolean(husbandPhone.trim() || wifePhone.trim())
+      : Boolean(clergyPhone.trim());
+    const userProvidedAddress = Boolean(homeAddress.trim());
 
     const profilePatch = {
       displayName: liveDisplayNamePreview,
@@ -265,6 +282,17 @@ export default function MyProfileSelfServicePage() {
       currentAssignment: !isCouple ? currentAssignment.trim() || undefined : undefined,
       homeAddress: homeAddress.trim() || undefined,
       homeParish: homeParish.trim(),
+      userProvidedPhone,
+      userProvidedAddress,
+      phoneConsentTimestamp: userProvidedPhone
+        ? activeProfile.phoneConsentTimestamp || nowIso
+        : undefined,
+      addressConsentTimestamp: userProvidedAddress
+        ? activeProfile.addressConsentTimestamp || nowIso
+        : undefined,
+      retainPhonePostWeekend: userProvidedPhone
+        ? activeProfile.retainPhonePostWeekend ?? true
+        : false,
       deeperWeekendDate: deeperWeekendDate.trim() || undefined,
       deeperWeekendBatchLabel: deeperWeekendBatchLabel.trim() || undefined,
       deeperVenue: deeperVenue.trim() || undefined,
@@ -306,6 +334,26 @@ export default function MyProfileSelfServicePage() {
     }
     setSavedBanner(true);
     setTimeout(() => setSavedBanner(false), 9000);
+  };
+
+  const handleImmediateErase = async (
+    field: 'husbandPhone' | 'wifePhone' | 'clergyPhone' | 'homeAddress',
+    label: string
+  ) => {
+    eraseProfileContactField(activeProfile.id, field);
+    if (field === 'husbandPhone') setHusbandPhone('');
+    if (field === 'wifePhone') setWifePhone('');
+    if (field === 'clergyPhone') setClergyPhone('');
+    if (field === 'homeAddress') setHomeAddress('');
+
+    await eraseProfileContactFieldInFirestore(activeProfile.id, field, {
+      husbandPhone,
+      wifePhone,
+      clergyPhone,
+    }).catch(() => {});
+
+    setErasedBanner(`${label} permanently removed from your portal record (RA 10173 Right to Erasure).`);
+    setTimeout(() => setErasedBanner(null), 6000);
   };
 
   const renderFuzzyHint = (value: string) => {
@@ -410,6 +458,13 @@ export default function MyProfileSelfServicePage() {
           )}
         </div>
       </Card>
+
+      {erasedBanner && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{erasedBanner}</span>
+        </div>
+      )}
 
       {savedBanner && (
         <div
@@ -548,12 +603,18 @@ export default function MyProfileSelfServicePage() {
               </p>
             </div>
 
-            {/* Optional Contact Details Notice */}
-            <div className="rounded-xl border border-[#00A3AD]/30 bg-[#00A3AD]/[0.05] px-4 py-3 text-[11px] text-[#005f66] leading-relaxed">
-              <strong className="font-semibold">Contact Details (Optional):</strong> Your phone
-              number, Facebook Messenger name, and email address will be used by WWME DOP solely to
-              contact you for community gatherings, Love Circle fellowship, and pastoral updates —
-              all contact fields are optional.
+            {/* Optional Opt-In Contact Details & Right to Erasure Notice */}
+            <div className="rounded-xl border border-[#00A3AD]/30 bg-[#00A3AD]/[0.05] px-4 py-3 text-[11px] text-[#005f66] leading-relaxed space-y-1">
+              <p>
+                <strong className="font-semibold">Optional — Opt-In Only:</strong> We do not store
+                your home address or mobile number unless you choose to provide them. You can remove
+                them anytime.
+              </p>
+              <p className="text-[#005f66]/85">
+                For Presenting Teams, Admin Couples, and ZET/NET leaders, mobile numbers remain
+                optional, though sharing one helps Retreat Houses and Weekend teams coordinate
+                logistics smoothly.
+              </p>
             </div>
 
             {isCouple ? (
@@ -583,12 +644,29 @@ export default function MyProfileSelfServicePage() {
                     value={husbandLastName}
                     onChange={(e) => setHusbandLastName(e.target.value)}
                   />
-                  <PhoneInputWithCountryCode
-                    ariaLabel="Husband mobile number"
-                    placeholder="Phone / Mobile Number (Optional)"
-                    value={husbandPhone}
-                    onChange={setHusbandPhone}
-                  />
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[11px] font-medium text-[#53565A]/80">
+                        Cellphone Number (Optional — Opt-In Only)
+                      </label>
+                      {husbandPhone.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => void handleImmediateErase('husbandPhone', "Husband's mobile number")}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-red-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#CB333B] hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Remove from Record
+                        </button>
+                      )}
+                    </div>
+                    <PhoneInputWithCountryCode
+                      ariaLabel="Husband mobile number"
+                      placeholder="Optional — Opt-In Only"
+                      value={husbandPhone}
+                      onChange={setHusbandPhone}
+                    />
+                  </div>
                   <Input
                     placeholder="Facebook Messenger Name (Optional)"
                     value={husbandMessengerName}
@@ -626,12 +704,29 @@ export default function MyProfileSelfServicePage() {
                     value={wifeLastName}
                     onChange={(e) => setWifeLastName(e.target.value)}
                   />
-                  <PhoneInputWithCountryCode
-                    ariaLabel="Wife mobile number"
-                    placeholder="Phone / Mobile Number (Optional)"
-                    value={wifePhone}
-                    onChange={setWifePhone}
-                  />
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[11px] font-medium text-[#53565A]/80">
+                        Cellphone Number (Optional — Opt-In Only)
+                      </label>
+                      {wifePhone.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => void handleImmediateErase('wifePhone', "Wife's mobile number")}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-red-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#CB333B] hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Remove from Record
+                        </button>
+                      )}
+                    </div>
+                    <PhoneInputWithCountryCode
+                      ariaLabel="Wife mobile number"
+                      placeholder="Optional — Opt-In Only"
+                      value={wifePhone}
+                      onChange={setWifePhone}
+                    />
+                  </div>
                   <Input
                     placeholder="Facebook Messenger Name (Optional)"
                     value={wifeMessengerName}
@@ -699,12 +794,25 @@ export default function MyProfileSelfServicePage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#53565A]">
-                    Phone / Mobile Number <span className="font-normal text-[#53565A]/60">(Optional)</span>
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-[#53565A]">
+                      Cellphone Number{' '}
+                      <span className="font-normal text-[#53565A]/60">(Optional — Opt-In Only)</span>
+                    </label>
+                    {clergyPhone.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => void handleImmediateErase('clergyPhone', 'Mobile number')}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-red-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#CB333B] hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Remove from Record
+                      </button>
+                    )}
+                  </div>
                   <PhoneInputWithCountryCode
                     ariaLabel="Clergy mobile number"
-                    placeholder="Mobile (optional)"
+                    placeholder="Optional — Opt-In Only"
                     value={clergyPhone}
                     onChange={setClergyPhone}
                   />
@@ -859,8 +967,24 @@ export default function MyProfileSelfServicePage() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-[#53565A]">Home Address</label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-[#53565A]">
+                    Residential Address{' '}
+                    <span className="font-normal text-[#53565A]/65">(Optional — Opt-In Only)</span>
+                  </label>
+                  {homeAddress.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => void handleImmediateErase('homeAddress', 'Residential address')}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-red-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#CB333B] hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Remove from Record
+                    </button>
+                  )}
+                </div>
                 <Input
+                  placeholder="Optional — Opt-In Only (we do not store unless you share)"
                   value={homeAddress}
                   onChange={(e) => setHomeAddress(e.target.value)}
                 />

@@ -13,6 +13,7 @@ import {
   Plus,
   RefreshCw,
   ShieldCheck,
+  Trash2,
   UserMinus,
   Users,
   XCircle,
@@ -45,6 +46,7 @@ import {
   ZONE_BOARD_PORTFOLIOS,
   getZoneBoardPortfolioMeta,
 } from '@/lib/zone-board';
+import { sanitizeLegacyPiiInFirestore } from '@/lib/firebase-sync';
 import { formatProfileDirectoryName } from '@/lib/utils';
 import type { BoardInvitation, ZoneBoardRole } from '@/types/communio';
 
@@ -57,6 +59,7 @@ export function ZoneBoardDashboardView() {
   const boardInvitations = useCommunioStore((s) => s.boardInvitations);
   const rescindBoardInvitation = useCommunioStore((s) => s.rescindBoardInvitation);
   const relieveBoardMember = useCommunioStore((s) => s.relieveBoardMember);
+  const sanitizeLegacyPiiRecords = useCommunioStore((s) => s.sanitizeLegacyPiiRecords);
 
   const activeZetCoupleName =
     ecclesialMandates.find(
@@ -73,6 +76,13 @@ export function ZoneBoardDashboardView() {
     acceptUrl?: string;
   } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sanitizingLegacy, setSanitizingLegacy] = useState(false);
+  const [sanitizeSummary, setSanitizeSummary] = useState<{
+    sanitizedCount: number;
+    phonesRemoved: number;
+    addressesRemoved: number;
+    firestoreCount: number;
+  } | null>(null);
 
   const selectedPortfolio =
     ZONE_BOARD_PORTFOLIOS.find((pf) => pf.role === activePortfolioRole) ?? null;
@@ -146,6 +156,39 @@ export function ZoneBoardDashboardView() {
         message: `Direct acceptance link ready for ${inv.coupleDisplayName}.`,
         acceptUrl: inv.acceptUrl,
       });
+    }
+  };
+
+  const handleSanitizeLegacyPii = async () => {
+    setSanitizingLegacy(true);
+    setSanitizeSummary(null);
+    try {
+      const localRes = sanitizeLegacyPiiRecords();
+      const fsRes = await sanitizeLegacyPiiInFirestore(communityProfiles.map((p) => p.id));
+      let apiRes = { sanitizedCount: 0, phonesRemoved: 0, addressesRemoved: 0 };
+      try {
+        const resp = await fetch('/api/zet/sanitize-legacy-pii', { method: 'POST' });
+        if (resp.ok) {
+          const json = (await resp.json()) as Partial<typeof apiRes>;
+          apiRes = {
+            sanitizedCount: Number(json.sanitizedCount ?? 0),
+            phonesRemoved: Number(json.phonesRemoved ?? 0),
+            addressesRemoved: Number(json.addressesRemoved ?? 0),
+          };
+        }
+      } catch {
+        // Pure Spark / offline fallback
+      }
+      setSanitizeSummary({
+        sanitizedCount: localRes.sanitizedCount + apiRes.sanitizedCount,
+        phonesRemoved:
+          localRes.phonesRemoved + fsRes.phonesRemoved + apiRes.phonesRemoved,
+        addressesRemoved:
+          localRes.addressesRemoved + fsRes.addressesRemoved + apiRes.addressesRemoved,
+        firestoreCount: fsRes.sanitizedCount,
+      });
+    } finally {
+      setSanitizingLegacy(false);
     }
   };
 
@@ -646,6 +689,52 @@ export function ZoneBoardDashboardView() {
 
       {/* Real-World Readiness & Cloud Sync Status (ZET Only) */}
       <CloudReadinessCard />
+
+      {/* ZET-Only RA 10173 Legacy PII Sanitization Utility */}
+      {isZET && (
+        <Card accentStrip="teal">
+          <CardHeader>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <ShieldCheck className="h-5 w-5 text-[#00A3AD]" />
+                  RA 10173 Legacy PII Sanitization
+                </CardTitle>
+                <CardDescription>
+                  Scans community records and Firestore <code>/private/details</code> to purge any unconsented residential addresses (<code>userProvidedAddress !== true</code>) or phone numbers (<code>userProvidedPhone !== true</code>). Only non-PII counts are logged.
+                </CardDescription>
+              </div>
+              <Button
+                size="sm"
+                variant="teal"
+                disabled={sanitizingLegacy}
+                onClick={handleSanitizeLegacyPii}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {sanitizingLegacy ? 'Scanning & Sanitizing...' : 'Sanitize Legacy PII Now'}
+              </Button>
+            </div>
+          </CardHeader>
+          {sanitizeSummary && (
+            <CardContent className="text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/75 px-4 py-3 text-emerald-950">
+                <span>
+                  Sanitization complete: <strong>{sanitizeSummary.sanitizedCount}</strong> local/cloud profile(s) &amp;{' '}
+                  <strong>{sanitizeSummary.firestoreCount}</strong> Firestore record(s) swept —{' '}
+                  <strong>{sanitizeSummary.phonesRemoved}</strong> unconsented phone field(s) and{' '}
+                  <strong>{sanitizeSummary.addressesRemoved}</strong> unconsented address(es) deleted (zero PII logged).
+                </span>
+                <Link
+                  href="/audit-log"
+                  className="font-semibold text-[#007a82] underline hover:text-[#CB333B]"
+                >
+                  View Audit Log
+                </Link>
+              </div>
+            </CardContent>
+          )}
+        </Card>
+      )}
 
       {/* Tailorable Multi-Channel Notification Preferences for All ZET Board Members */}
       <BoardNotificationSettingsCard />
