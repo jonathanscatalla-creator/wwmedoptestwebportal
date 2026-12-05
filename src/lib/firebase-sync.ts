@@ -19,7 +19,13 @@ import {
   isBootstrappedMasterZetEmail,
   sanitizeFirestoreId,
 } from '@/lib/firebase';
-import { isValidEntryMode, type DefaultEntryMode } from '@/lib/entry-mode';
+import {
+  clampDqJourneyDay,
+  isValidDqMode,
+  isValidEntryMode,
+  type DefaultEntryMode,
+  type DqMode,
+} from '@/lib/entry-mode';
 import type {
   CommunityEvent,
   CommunityProfile,
@@ -41,6 +47,8 @@ export interface PortalUserRecord {
   role: UserRole;
   status: 'active' | 'pending_verification' | 'suspended';
   defaultEntryMode?: DefaultEntryMode;
+  dqMode?: DqMode;
+  dqJourneyDay?: number;
 }
 
 const VALID_ROLES = new Set<UserRole>([
@@ -90,6 +98,11 @@ export async function ensurePortalUserRecord(
     const storedEntryMode = isValidEntryMode(data.defaultEntryMode)
       ? data.defaultEntryMode
       : undefined;
+    const storedDqMode = isValidDqMode(data.dqMode) ? data.dqMode : undefined;
+    const storedDqJourneyDay =
+      typeof data.dqJourneyDay === 'number' && Number.isFinite(data.dqJourneyDay)
+        ? clampDqJourneyDay(data.dqJourneyDay)
+        : undefined;
 
     // Ensure Master ZET record stays synced to zet_couple and cp-master-zet
     if (
@@ -121,6 +134,8 @@ export async function ensurePortalUserRecord(
         ? 'active'
         : ((data.status as PortalUserRecord['status']) ?? 'active'),
       defaultEntryMode: storedEntryMode,
+      dqMode: storedDqMode,
+      dqJourneyDay: storedDqJourneyDay,
     };
   }
 
@@ -174,6 +189,34 @@ export async function updatePortalUserEntryMode(
       defaultEntryMode: mode,
       updatedAt: serverTimestamp(),
     });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+/**
+ * Persists the user's preferred 10/10 Dialogue Question generator mode
+ * (`'random' | 'journey_90' | 'feast_365'`) and 90-Day Journey day (`1..90`)
+ * to `/portalUsers/{uid}` so it follows them across devices.
+ */
+export async function updatePortalUserDqPreferences(
+  uid: string,
+  prefs: { dqMode?: DqMode; dqJourneyDay?: number }
+): Promise<void> {
+  const safeUid = sanitizeFirestoreId(uid, 'usr');
+  const path = `portalUsers/${safeUid}`;
+  const ref = doc(db, 'portalUsers', safeUid);
+  const payload: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  if (prefs.dqMode && isValidDqMode(prefs.dqMode)) {
+    payload.dqMode = prefs.dqMode;
+  }
+  if (prefs.dqJourneyDay !== undefined) {
+    payload.dqJourneyDay = clampDqJourneyDay(prefs.dqJourneyDay);
+  }
+  try {
+    await updateDoc(ref, payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

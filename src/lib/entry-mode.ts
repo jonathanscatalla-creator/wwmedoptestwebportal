@@ -3,10 +3,24 @@ import type { UserRole } from '@/types/communio';
 
 export type DefaultEntryMode = 'ask' | 'dialogue' | 'portal';
 
+export type DqMode = 'random' | 'journey_90' | 'feast_365';
+
 export const ENTRY_MODE_STORAGE_KEY = 'wwme_default_entry_mode';
+export const DQ_MODE_STORAGE_KEY = 'wwme_dq_mode';
+export const DQ_JOURNEY_DAY_STORAGE_KEY = 'wwme_dq_journey_day';
 
 export function isValidEntryMode(value: unknown): value is DefaultEntryMode {
   return value === 'ask' || value === 'dialogue' || value === 'portal';
+}
+
+export function isValidDqMode(value: unknown): value is DqMode {
+  return value === 'random' || value === 'journey_90' || value === 'feast_365';
+}
+
+export function clampDqJourneyDay(value: unknown): number {
+  const num = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(num)) return 1;
+  return Math.min(90, Math.max(1, Math.round(num)));
 }
 
 export function readLocalEntryMode(): DefaultEntryMode {
@@ -24,6 +38,46 @@ export function writeLocalEntryMode(mode: DefaultEntryMode): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(ENTRY_MODE_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage access errors in restricted webviews
+  }
+}
+
+export function readLocalDqMode(): DqMode {
+  if (typeof window === 'undefined') return 'feast_365';
+  try {
+    const raw = window.localStorage.getItem(DQ_MODE_STORAGE_KEY);
+    if (isValidDqMode(raw)) return raw;
+  } catch {
+    // Ignore storage access errors in restricted webviews
+  }
+  return 'feast_365';
+}
+
+export function writeLocalDqMode(mode: DqMode): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DQ_MODE_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage access errors in restricted webviews
+  }
+}
+
+export function readLocalDqJourneyDay(): number {
+  if (typeof window === 'undefined') return 1;
+  try {
+    const raw = window.localStorage.getItem(DQ_JOURNEY_DAY_STORAGE_KEY);
+    if (raw !== null) return clampDqJourneyDay(raw);
+  } catch {
+    // Ignore storage access errors in restricted webviews
+  }
+  return 1;
+}
+
+export function writeLocalDqJourneyDay(day: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DQ_JOURNEY_DAY_STORAGE_KEY, String(clampDqJourneyDay(day)));
   } catch {
     // Ignore storage access errors in restricted webviews
   }

@@ -62,6 +62,15 @@
           "enum": ["ask", "dialogue", "portal"],
           "description": "Preferred post-login entry view (ask each time, standalone 10/10 Dialogue, or full portal)."
         },
+        "dqMode": {
+          "type": "string",
+          "enum": ["random", "journey_90", "feast_365"],
+          "description": "Preferred 10/10 Dialogue Question generator mode (Random Prompt, 90-Day Journey, or 365-Day Feast Companion)."
+        },
+        "dqJourneyDay": {
+          "type": "integer",
+          "description": "Current day (1-90) in the user's structured 90-Day Dialogue Journey."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

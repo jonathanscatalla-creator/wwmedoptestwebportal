@@ -51,13 +51,20 @@ import {
   syncPrayerVigilSlotToFirestore,
   syncProfileToFirestore,
   syncWeekendToFirestore,
+  updatePortalUserDqPreferences,
   updatePortalUserEntryMode,
   type PortalUserRecord,
 } from '@/lib/firebase-sync';
 import {
+  clampDqJourneyDay,
+  readLocalDqJourneyDay,
+  readLocalDqMode,
   readLocalEntryMode,
+  writeLocalDqJourneyDay,
+  writeLocalDqMode,
   writeLocalEntryMode,
   type DefaultEntryMode,
+  type DqMode,
 } from '@/lib/entry-mode';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import type {
@@ -98,6 +105,9 @@ interface FirebaseAuthContextValue {
   authReady: boolean;
   defaultEntryMode: DefaultEntryMode;
   updateDefaultEntryMode: (mode: DefaultEntryMode) => Promise<void>;
+  dqMode: DqMode;
+  dqJourneyDay: number;
+  updateDqPreferences: (prefs: { dqMode?: DqMode; dqJourneyDay?: number }) => Promise<void>;
   signInWithGoogle: () => Promise<{
     ok: boolean;
     error?: string;
@@ -133,6 +143,9 @@ const FirebaseAuthContext = createContext<FirebaseAuthContextValue>({
   authReady: false,
   defaultEntryMode: 'ask',
   updateDefaultEntryMode: async () => {},
+  dqMode: 'feast_365',
+  dqJourneyDay: 1,
+  updateDqPreferences: async () => {},
   signInWithGoogle: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
   signInWithEmailPassword: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
   registerEmailPasswordAccount: async () => ({
@@ -174,6 +187,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [defaultEntryMode, setDefaultEntryModeState] = useState<DefaultEntryMode>(() =>
     readLocalEntryMode()
   );
+  const [dqMode, setDqModeState] = useState<DqMode>(() => readLocalDqMode());
+  const [dqJourneyDay, setDqJourneyDayState] = useState<number>(() => readLocalDqJourneyDay());
 
   const isApplyingRemoteRef = useRef(false);
   const prevSnapshotsRef = useRef<{
@@ -261,6 +276,14 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           setDefaultEntryModeState(record.defaultEntryMode);
         } else {
           setDefaultEntryModeState(readLocalEntryMode());
+        }
+        if (record.dqMode) {
+          writeLocalDqMode(record.dqMode);
+          setDqModeState(record.dqMode);
+        }
+        if (record.dqJourneyDay) {
+          writeLocalDqJourneyDay(record.dqJourneyDay);
+          setDqJourneyDayState(record.dqJourneyDay);
         }
         setAuthReady(true);
 
@@ -1130,6 +1153,40 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updateDqPreferences = useCallback(
+    async (prefs: { dqMode?: DqMode; dqJourneyDay?: number }) => {
+      if (prefs.dqMode) {
+        writeLocalDqMode(prefs.dqMode);
+        setDqModeState(prefs.dqMode);
+      }
+      const nextDay =
+        prefs.dqJourneyDay !== undefined ? clampDqJourneyDay(prefs.dqJourneyDay) : undefined;
+      if (nextDay !== undefined) {
+        writeLocalDqJourneyDay(nextDay);
+        setDqJourneyDayState(nextDay);
+      }
+      setPortalUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              ...(prefs.dqMode ? { dqMode: prefs.dqMode } : {}),
+              ...(nextDay !== undefined ? { dqJourneyDay: nextDay } : {}),
+            }
+          : prev
+      );
+      const current = auth.currentUser;
+      if (current && current.emailVerified) {
+        await updatePortalUserDqPreferences(current.uid, {
+          ...(prefs.dqMode ? { dqMode: prefs.dqMode } : {}),
+          ...(nextDay !== undefined ? { dqJourneyDay: nextDay } : {}),
+        }).catch(() => {
+          // Local storage already persisted; Firestore sync will retry on next update
+        });
+      }
+    },
+    []
+  );
+
   const refreshPortalUser = useCallback(async () => {
     const current = auth.currentUser;
     if (!current || !current.emailVerified) return null;
@@ -1138,6 +1195,14 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     if (record.defaultEntryMode) {
       writeLocalEntryMode(record.defaultEntryMode);
       setDefaultEntryModeState(record.defaultEntryMode);
+    }
+    if (record.dqMode) {
+      writeLocalDqMode(record.dqMode);
+      setDqModeState(record.dqMode);
+    }
+    if (record.dqJourneyDay) {
+      writeLocalDqJourneyDay(record.dqJourneyDay);
+      setDqJourneyDayState(record.dqJourneyDay);
     }
     useCommunioStore.getState().setAuthenticatedSession({
       email: record.email,
@@ -1161,6 +1226,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         authReady,
         defaultEntryMode,
         updateDefaultEntryMode,
+        dqMode,
+        dqJourneyDay,
+        updateDqPreferences,
         signInWithGoogle,
         signInWithEmailPassword,
         registerEmailPasswordAccount,

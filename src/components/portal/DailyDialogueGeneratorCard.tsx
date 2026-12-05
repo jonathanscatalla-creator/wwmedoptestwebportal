@@ -3,11 +3,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
+  CalendarDays,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Church,
   Copy,
   Globe2,
   Heart,
+  Info,
   Lock,
   MessageCircleHeart,
   Pause,
@@ -20,10 +24,8 @@ import {
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { CLICKABLE_CARD_CLASS } from '@/components/ui/UniversalCardModal';
-import {
-  DialogueGeneratorModal,
-  type DialogueSourceTab,
-} from '@/components/portal/DialogueGeneratorModal';
+import { DialogueGeneratorModal } from '@/components/portal/DialogueGeneratorModal';
+import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   COUPLE_ASPECT_LABELS,
@@ -44,6 +46,14 @@ import {
   getDialectCopy,
   getLocalizedDialogueQuestion,
 } from '@/lib/i18n/dialects';
+import { FEAST_CATEGORY_META } from '@/data/feastCompanionQuestions';
+import {
+  addDaysToDateKey,
+  getLocalizedFeastPrompt,
+  getManilaTodayDateKey,
+  resolveLiturgicalDialogueDay,
+} from '@/lib/liturgicalCalendar';
+import type { DqMode } from '@/lib/entry-mode';
 import type { CommunityProfile, SupportedDialect } from '@/types/communio';
 
 const TEN_MINUTES_SECONDS = 10 * 60;
@@ -54,19 +64,29 @@ function formatTimer(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function getJourneyMeetingLabel(day: number): string {
+  const meetingNum = Math.min(6, Math.max(1, Math.ceil(day / 15)));
+  return `Meeting ${meetingNum} of 6`;
+}
+
 interface DailyDialogueGeneratorCardProps {
   myProfile?: CommunityProfile | null;
 }
 
 /**
- * Universal 10/10 Daily Dialogue Question Generator card.
- * Always positioned in the fixed right column of <RoleDashboardHero /> across every
- * role and pillar dashboard so daily 10/10 dialogue remains at the center of WWME life.
+ * Universal 3-Mode 10/10 Daily Dialogue Question Generator card:
+ * 1. 365-Day Feast Companion (Philippine CBCP Liturgical Calendar + WWME Feasts)
+ * 2. 90-Day Journey (Structured 90-day / 6-meeting Dialogue Journey progression)
+ * 3. Random Prompt (Topic- & vocation-filtered pool)
+ *
+ * Always positioned in <RoleDashboardHero /> across every role and pillar dashboard,
+ * as well as the standalone `/dialogue` Sacred Space view.
  */
 export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGeneratorCardProps) {
   const activeDialect = useCommunioStore((s) => s.activeDialect);
   const setActiveDialect = useCommunioStore((s) => s.setActiveDialect);
   const activeRole = useCommunioStore((s) => s.activeRole);
+  const { dqMode, dqJourneyDay, updateDqPreferences } = useFirebaseAuth();
   const dialectCopy = getDialectCopy(activeDialect);
 
   // Automatic vocation detection from signed-in profile & active role, with optional manual toggle
@@ -77,8 +97,8 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
   const [vocationOverride, setVocationOverride] = useState<DialogueVocation | null>(null);
   const vocation: DialogueVocation = vocationOverride ?? defaultVocation;
 
-  const [dqSourceTab, setDqSourceTab] = useState<DialogueSourceTab>('ninety_day');
-  const [ninetyDayIndex, setNinetyDayIndex] = useState<number>(0);
+  // 365-Day Feast Companion date (defaults to today in Asia/Manila)
+  const [feastDateKey, setFeastDateKey] = useState<string>(() => getManilaTodayDateKey());
   const [dqModalOpen, setDqModalOpen] = useState<boolean>(false);
   const [selectedAspect, setSelectedAspect] = useState<string>('all');
   const [questionIndex, setQuestionIndex] = useState<number>(0);
@@ -111,6 +131,11 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
     return new Set(NINETY_DAY_GUARANTEE_QUESTIONS.map((q) => norm(q.question)));
   }, []);
 
+  const religiousPool = useMemo(
+    () => DIALOGUE_QUESTIONS.filter((q) => q.vocation === 'religious'),
+    []
+  );
+
   const filteredQuestions = useMemo(() => {
     const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     return DIALOGUE_QUESTIONS.filter((q) => {
@@ -126,21 +151,58 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
     DIALOGUE_QUESTIONS.find((q) => q.vocation === vocation) ??
     DIALOGUE_QUESTIONS[0];
 
-  const currentNinetyDay =
-    NINETY_DAY_GUARANTEE_QUESTIONS[ninetyDayIndex] ?? NINETY_DAY_GUARANTEE_QUESTIONS[0];
-
   const localizedRandomQuestion = getLocalizedDialogueQuestion(activeQuestion, activeDialect);
 
-  // Priests & Religious NEVER see couple-only 90-Day Guarantee marital prompts
-  const isShowingNinetyDay = vocation === 'couple' && dqSourceTab === 'ninety_day';
+  // Mode 2: 90-Day Journey (Vocation-aware: Couples get 90-Day Guarantee, Priests/Religious get AO2019 90-day progression)
+  const safeJourneyDay = Math.min(90, Math.max(1, dqJourneyDay));
+  const currentNinetyDay =
+    NINETY_DAY_GUARANTEE_QUESTIONS[safeJourneyDay - 1] ?? NINETY_DAY_GUARANTEE_QUESTIONS[0];
+  const journeyMeetingLabel = getJourneyMeetingLabel(safeJourneyDay);
+
+  const journeyQuestionText = useMemo(() => {
+    if (vocation === 'religious') {
+      const religiousEntry =
+        religiousPool[(safeJourneyDay - 1) % Math.max(1, religiousPool.length)] ??
+        DIALOGUE_QUESTIONS.find((q) => q.vocation === 'religious') ??
+        activeQuestion;
+      return getLocalizedDialogueQuestion(religiousEntry, activeDialect);
+    }
+    if (activeDialect === 'english') {
+      return currentNinetyDay.question;
+    }
+    const dialectPrefix: Record<Exclude<SupportedDialect, 'english'>, string> = {
+      taglish: `Day ${safeJourneyDay} (10/10 Dialogue): `,
+      cebuano: `Adlaw ${safeJourneyDay} (10/10 Dialogue): `,
+      hiligaynon: `Adlaw ${safeJourneyDay} (10/10 Dialogue): `,
+      bikol: `Aldaw ${safeJourneyDay} (10/10 Dialogue): `,
+    };
+    return `${dialectPrefix[activeDialect]}${currentNinetyDay.question}`;
+  }, [vocation, religiousPool, safeJourneyDay, activeQuestion, activeDialect, currentNinetyDay]);
+
+  // Mode 3: 365-Day Feast Companion (Philippine CBCP Liturgical Calendar + WWME Feasts)
+  const resolvedFeast = useMemo(
+    () => resolveLiturgicalDialogueDay(feastDateKey),
+    [feastDateKey]
+  );
+  const feastQuestionText = useMemo(
+    () => getLocalizedFeastPrompt(resolvedFeast.entry, vocation, activeDialect),
+    [resolvedFeast.entry, vocation, activeDialect]
+  );
+  const feastCategoryMeta = FEAST_CATEGORY_META[resolvedFeast.entry.category];
+
+  const handleModeChange = (nextMode: DqMode) => {
+    void updateDqPreferences({ dqMode: nextMode });
+  };
+
+  const handleJourneyDayChange = (nextDay: number) => {
+    const clamped = Math.min(90, Math.max(1, nextDay));
+    void updateDqPreferences({ dqJourneyDay: clamped });
+  };
 
   const handleVocationSwitch = (next: DialogueVocation) => {
     setVocationOverride(next);
     setSelectedAspect('all');
     setQuestionIndex(0);
-    if (next === 'religious') {
-      setDqSourceTab('random');
-    }
   };
 
   const handleGenerateNextQuestion = () => {
@@ -152,11 +214,24 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
     setQuestionIndex(nextIdx);
   };
 
+  const handleStepFeastDate = (deltaDays: number) => {
+    setFeastDateKey((prev) => addDaysToDateKey(prev, deltaDays));
+  };
+
+  const handleResetFeastToToday = () => {
+    setFeastDateKey(getManilaTodayDateKey());
+  };
+
   const handleCopyQuestion = async () => {
     try {
-      const textToCopy = isShowingNinetyDay
-        ? `Day ${currentNinetyDay.day} of 90 — "${currentNinetyDay.question}"`
-        : `10/10 Daily Dialogue Question (${vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}):\n"${localizedRandomQuestion}"`;
+      let textToCopy = '';
+      if (dqMode === 'feast_365') {
+        textToCopy = `${resolvedFeast.shortDate} — ${resolvedFeast.entry.title}\n"${feastQuestionText}"`;
+      } else if (dqMode === 'journey_90') {
+        textToCopy = `Day ${safeJourneyDay} of 90 (${journeyMeetingLabel}) — "${journeyQuestionText}"`;
+      } else {
+        textToCopy = `10/10 Daily Dialogue Question (${vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}):\n"${localizedRandomQuestion}"`;
+      }
       await navigator.clipboard.writeText(textToCopy);
       setCopiedQuestion(true);
       window.setTimeout(() => setCopiedQuestion(false), 2000);
@@ -223,7 +298,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
             </div>
           </div>
 
-          {/* Subtle Vocation Mode Indicator & Switcher (Auto-detected from profile, toggleable) */}
+          {/* Vocation Mode Switcher (Auto-detected from profile, toggleable across all 3 modes) */}
           <div
             className="mt-2 flex flex-wrap items-center justify-between gap-2"
             onClick={(e) => e.stopPropagation()}
@@ -268,154 +343,197 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
         </CardHeader>
 
         <CardContent className="flex flex-1 flex-col gap-2.5 p-3.5 sm:p-4">
-          {vocation === 'couple' ? (
-            <>
-              {/* Couples Source Tabs: 90-Day Guarantee vs By Topic / Random */}
-              <div
-                className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
-                onClick={(e) => e.stopPropagation()}
-              >
+          {/* 3-Mode Selector (Persisted in localStorage & User Preferences) */}
+          <div
+            role="tablist"
+            aria-label="Dialogue Companion Mode"
+            className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={dqMode === 'feast_365'}
+              onClick={() => handleModeChange('feast_365')}
+              className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                dqMode === 'feast_365'
+                  ? 'bg-[#CB333B] text-white shadow-2xs'
+                  : 'text-[#53565A] hover:text-[#CB333B]'
+              }`}
+            >
+              <CalendarDays className="h-3 w-3 shrink-0" />
+              <span className="truncate">365-Day Feast</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={dqMode === 'journey_90'}
+              onClick={() => handleModeChange('journey_90')}
+              className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                dqMode === 'journey_90'
+                  ? 'bg-[#53565A] text-white shadow-2xs'
+                  : 'text-[#53565A] hover:text-[#CB333B]'
+              }`}
+            >
+              <Sparkles className="h-3 w-3 shrink-0" />
+              <span className="truncate">90-Day Journey</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={dqMode === 'random'}
+              onClick={() => handleModeChange('random')}
+              className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                dqMode === 'random'
+                  ? 'bg-[#00A3AD] text-white shadow-2xs'
+                  : 'text-[#53565A] hover:text-[#007a82]'
+              }`}
+            >
+              <Shuffle className="h-3 w-3 shrink-0" />
+              <span className="truncate">Random</span>
+            </button>
+          </div>
+
+          {/* Mode-Specific Controls */}
+          {dqMode === 'feast_365' && (
+            <div
+              className="flex flex-wrap items-center justify-between gap-1.5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex flex-wrap items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setDqSourceTab('ninety_day')}
-                  className={`cursor-pointer rounded-lg px-2 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                    dqSourceTab === 'ninety_day'
-                      ? 'bg-[#CB333B] text-white shadow-2xs'
-                      : 'text-[#53565A] hover:text-[#CB333B]'
-                  }`}
+                  onClick={() => handleStepFeastDate(-1)}
+                  aria-label="Previous day"
+                  title="Previous day"
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
                 >
-                  90-Day Guarantee
+                  <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
+                <input
+                  type="date"
+                  aria-label="Browse another liturgical date"
+                  value={feastDateKey}
+                  onChange={(e) => {
+                    if (e.target.value) setFeastDateKey(e.target.value);
+                  }}
+                  className="h-7 cursor-pointer rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-[#53565A] tabular-nums focus:border-[#CB333B] focus:outline-none"
+                />
                 <button
                   type="button"
-                  onClick={() => setDqSourceTab('random')}
-                  className={`cursor-pointer rounded-lg px-2 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                    dqSourceTab === 'random'
-                      ? 'bg-[#00A3AD] text-white shadow-2xs'
-                      : 'text-[#53565A] hover:text-[#007a82]'
-                  }`}
+                  onClick={() => handleStepFeastDate(1)}
+                  aria-label="Next day"
+                  title="Next day"
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
                 >
-                  Random Question
+                  <ChevronRight className="h-3.5 w-3.5" />
                 </button>
+                {!resolvedFeast.isToday && (
+                  <button
+                    type="button"
+                    onClick={handleResetFeastToToday}
+                    className="h-7 cursor-pointer rounded-lg border border-[#F0B323]/70 bg-[#FFF7E0] px-2 text-[11px] font-semibold text-[#7A5800] hover:bg-[#F0B323]/30"
+                  >
+                    Today
+                  </button>
+                )}
               </div>
 
-              {dqSourceTab === 'ninety_day' ? (
-                <div
-                  className="flex flex-wrap items-center gap-2"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <select
-                    aria-label="Select 90-Day Guarantee Day"
-                    value={ninetyDayIndex}
-                    onChange={(e) => setNinetyDayIndex(Number(e.target.value))}
-                    className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] tabular-nums"
-                  >
-                    {NINETY_DAY_GUARANTEE_QUESTIONS.map((q, idx) => (
-                      <option key={q.id} value={idx}>
-                        Day {q.day} of 90
-                      </option>
-                    ))}
-                  </select>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => setNinetyDayIndex((ninetyDayIndex + 1) % 90)}
-                  >
-                    Next Day
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
-                    {copiedQuestion ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
-                        Copied!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" />
-                        Copy
-                      </>
-                    )}
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-[#53565A]/75">
-                      Couple Dialogue Aspects
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
-                        <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
-                        New
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
-                        {copiedQuestion ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-600" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                      </Button>
-                    </div>
-                  </div>
+              <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                {copiedQuestion ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
 
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedAspect('all');
-                        setQuestionIndex(0);
-                      }}
-                      className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                        selectedAspect === 'all'
-                          ? 'bg-[#53565A] text-white'
-                          : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
-                      }`}
-                    >
-                      All Aspects
-                    </button>
-                    {Object.entries(aspectLabels).map(([key, label]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => {
-                          setSelectedAspect(key);
-                          setQuestionIndex(0);
-                        }}
-                        className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                          selectedAspect === key
-                            ? 'bg-[#CB333B] text-white'
-                            : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            /* Priest & Religious Mode: Areas to Reflect On + Scripture Dialogue shortcut */
+          {dqMode === 'journey_90' && (
+            <div
+              className="flex flex-wrap items-center justify-between gap-2"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleJourneyDayChange(((safeJourneyDay - 2 + 90) % 90) + 1)}
+                  aria-label="Previous 90-day journey day"
+                  className="inline-flex h-8 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <select
+                  aria-label="Select 90-Day Journey Day"
+                  value={safeJourneyDay}
+                  onChange={(e) => handleJourneyDayChange(Number(e.target.value))}
+                  className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-[#53565A] tabular-nums"
+                >
+                  {NINETY_DAY_GUARANTEE_QUESTIONS.map((q) => (
+                    <option key={q.id} value={q.day}>
+                      Day {q.day} of 90
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleJourneyDayChange((safeJourneyDay % 90) + 1)}
+                >
+                  Next Day
+                </Button>
+              </div>
+              <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                {copiedQuestion ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+
+          {dqMode === 'random' && (
             <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-[#007a82]">
-                  Areas to Reflect On (AO2019)
+                <span
+                  className={`text-[11px] font-semibold ${
+                    vocation === 'religious' ? 'text-[#007a82]' : 'text-[#53565A]/75'
+                  }`}
+                >
+                  {vocation === 'couple'
+                    ? 'Couple Dialogue Aspects'
+                    : 'Areas to Reflect On (AO2019)'}
                 </span>
                 <div className="flex items-center gap-1.5">
-                  <Button
-                    type="button"
-                    variant={selectedAspect === 'scripture_dialogue' ? 'teal' : 'outline'}
-                    size="sm"
-                    onClick={() => {
-                      setSelectedAspect(
-                        selectedAspect === 'scripture_dialogue' ? 'all' : 'scripture_dialogue'
-                      );
-                      setQuestionIndex(0);
-                    }}
-                  >
-                    <BookOpen className="h-3.5 w-3.5" />
-                    Scripture
-                  </Button>
+                  {vocation === 'religious' && (
+                    <Button
+                      type="button"
+                      variant={selectedAspect === 'scripture_dialogue' ? 'teal' : 'outline'}
+                      size="sm"
+                      onClick={() => {
+                        setSelectedAspect(
+                          selectedAspect === 'scripture_dialogue' ? 'all' : 'scripture_dialogue'
+                        );
+                        setQuestionIndex(0);
+                      }}
+                    >
+                      <BookOpen className="h-3.5 w-3.5" />
+                      Scripture
+                    </Button>
+                  )}
                   <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
                     <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
                     New
@@ -440,12 +558,12 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
                   className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
                     selectedAspect === 'all'
                       ? 'bg-[#53565A] text-white'
-                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#00A3AD]/50'
+                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
                   }`}
                 >
-                  All Areas
+                  {vocation === 'couple' ? 'All Aspects' : 'All Areas'}
                 </button>
-                {Object.entries(RELIGIOUS_ASPECT_LABELS).map(([key, label]) => (
+                {Object.entries(aspectLabels).map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
@@ -455,7 +573,9 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
                     }}
                     className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
                       selectedAspect === key
-                        ? 'bg-[#00A3AD] text-white'
+                        ? vocation === 'couple'
+                          ? 'bg-[#CB333B] text-white'
+                          : 'bg-[#00A3AD] text-white'
                         : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#00A3AD]/50'
                     }`}
                   >
@@ -468,60 +588,105 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
 
           {/* Dialogue Prompt Box */}
           <div className="flex-1 rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3.5 space-y-2.5 transition-colors hover:border-[#CB333B]/50">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {isShowingNinetyDay ? (
-                <EntityTagButton
-                  variant="red"
-                  showChevron
-                  target={{
-                    kind: 'info',
-                    category: '90-day dialogue guarantee',
-                    title: `Day ${currentNinetyDay.day} of 90`,
-                    subtitle: 'WWME Philippines 90-Day Daily Dialogue',
-                    summary: currentNinetyDay.question,
-                    notes: NINETY_DAY_PRAYER_INTRO,
-                  }}
-                >
-                  Day {currentNinetyDay.day} of 90
-                </EntityTagButton>
-              ) : (
-                <EntityTagButton
-                  variant={vocation === 'couple' ? 'red' : 'teal'}
-                  icon={<Sparkles className="h-3 w-3" />}
-                  showChevron
-                  target={{
-                    kind: 'info',
-                    category:
-                      vocation === 'couple'
-                        ? 'couple dialogue aspect'
-                        : 'priest & religious dialogue area',
-                    title: currentAspectLabel,
-                    subtitle: dialectCopy.dqHeading,
-                    summary: localizedRandomQuestion,
-                    notes: pastoralDisclaimer,
-                  }}
-                >
-                  {currentAspectLabel}
-                </EntityTagButton>
-              )}
+            {dqMode === 'feast_365' ? (
+              <>
+                {/* Feast Category Pill + Date */}
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${feastCategoryMeta.badgeClass}`}
+                  >
+                    <span aria-hidden="true">{feastCategoryMeta.emoji}</span>
+                    <span>{feastCategoryMeta.badgeLabel}</span>
+                  </span>
+                  <span className="text-[11px] font-medium text-[#53565A]/75 tabular-nums">
+                    {resolvedFeast.isToday ? 'Today · ' : ''}
+                    {resolvedFeast.shortDate}
+                  </span>
+                </div>
 
-              <span className="text-[11px] font-medium text-[#53565A]/75">
-                WEDS · Write · Exchange · Dialogue · Share
-              </span>
-            </div>
+                {/* Feast Title & Precedence / Liturgical Note */}
+                <div className="space-y-1">
+                  <p className="font-heading text-xs font-semibold text-[#53565A] leading-snug">
+                    {resolvedFeast.entry.title}
+                  </p>
+                  {resolvedFeast.precedenceNotice && (
+                    <p className="inline-flex items-start gap-1 rounded-md border border-amber-300/70 bg-amber-50/90 px-2 py-0.5 text-[11px] font-medium text-amber-950 leading-snug">
+                      <Info className="mt-0.5 h-3 w-3 shrink-0 text-amber-700" />
+                      <span>{resolvedFeast.precedenceNotice}</span>
+                    </p>
+                  )}
+                  {!resolvedFeast.precedenceNotice && resolvedFeast.liturgicalNote && (
+                    <p className="text-[11px] font-montserrat-light text-[#53565A]/75 leading-snug">
+                      {resolvedFeast.liturgicalNote}
+                    </p>
+                  )}
+                </div>
 
-            <blockquote className="font-heading text-sm font-medium leading-relaxed text-[#53565A] sm:text-[15px]">
-              {isShowingNinetyDay ? (
-                <>
-                  <span className="font-bold text-[#CB333B] tabular-nums">
-                    Day {currentNinetyDay.day} of 90:
-                  </span>{' '}
-                  &ldquo;{currentNinetyDay.question}&rdquo;
-                </>
-              ) : (
-                <>&ldquo;{localizedRandomQuestion}&rdquo;</>
-              )}
-            </blockquote>
+                <blockquote className="font-heading text-sm font-medium leading-relaxed text-[#53565A] sm:text-[15px]">
+                  &ldquo;{feastQuestionText}&rdquo;
+                </blockquote>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {dqMode === 'journey_90' ? (
+                    <EntityTagButton
+                      variant={vocation === 'couple' ? 'red' : 'teal'}
+                      showChevron
+                      target={{
+                        kind: 'info',
+                        category: '90-day dialogue journey',
+                        title: `Day ${safeJourneyDay} of 90 · ${journeyMeetingLabel}`,
+                        subtitle:
+                          vocation === 'couple'
+                            ? 'WWME Philippines 90-Day Daily Dialogue'
+                            : 'WWME AO2019 90-Day Vocation Journey',
+                        summary: journeyQuestionText,
+                        notes: NINETY_DAY_PRAYER_INTRO,
+                      }}
+                    >
+                      Day {safeJourneyDay} of 90 · {journeyMeetingLabel}
+                    </EntityTagButton>
+                  ) : (
+                    <EntityTagButton
+                      variant={vocation === 'couple' ? 'red' : 'teal'}
+                      icon={<Sparkles className="h-3 w-3" />}
+                      showChevron
+                      target={{
+                        kind: 'info',
+                        category:
+                          vocation === 'couple'
+                            ? 'couple dialogue aspect'
+                            : 'priest & religious dialogue area',
+                        title: currentAspectLabel,
+                        subtitle: dialectCopy.dqHeading,
+                        summary: localizedRandomQuestion,
+                        notes: pastoralDisclaimer,
+                      }}
+                    >
+                      {currentAspectLabel}
+                    </EntityTagButton>
+                  )}
+
+                  <span className="text-[11px] font-medium text-[#53565A]/75">
+                    WEDS · Write · Exchange · Dialogue · Share
+                  </span>
+                </div>
+
+                <blockquote className="font-heading text-sm font-medium leading-relaxed text-[#53565A] sm:text-[15px]">
+                  {dqMode === 'journey_90' ? (
+                    <>
+                      <span className="font-bold text-[#CB333B] tabular-nums">
+                        Day {safeJourneyDay} of 90:
+                      </span>{' '}
+                      &ldquo;{journeyQuestionText}&rdquo;
+                    </>
+                  ) : (
+                    <>&ldquo;{localizedRandomQuestion}&rdquo;</>
+                  )}
+                </blockquote>
+              </>
+            )}
 
             {/* Warm Pastoral Prompt Disclaimer (Montserrat Light, Soft Slate #53565A) */}
             <p className="border-t border-[#F0B323]/30 pt-2 text-[11.5px] italic font-montserrat-light leading-relaxed text-[#53565A]/85">
@@ -595,10 +760,18 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
       <DialogueGeneratorModal
         open={dqModalOpen}
         onClose={() => setDqModalOpen(false)}
-        sourceTab={dqSourceTab}
-        onChangeSourceTab={setDqSourceTab}
-        ninetyDayIndex={ninetyDayIndex}
-        onChangeNinetyDayIndex={setNinetyDayIndex}
+        mode={dqMode}
+        onChangeMode={handleModeChange}
+        journeyDay={safeJourneyDay}
+        onChangeJourneyDay={handleJourneyDayChange}
+        journeyQuestionText={journeyQuestionText}
+        journeyMeetingLabel={journeyMeetingLabel}
+        feastDateKey={feastDateKey}
+        onChangeFeastDateKey={setFeastDateKey}
+        onStepFeastDate={handleStepFeastDate}
+        onResetFeastToToday={handleResetFeastToToday}
+        resolvedFeast={resolvedFeast}
+        feastQuestionText={feastQuestionText}
         vocation={vocation}
         onSwitchVocation={handleVocationSwitch}
         isWidowed={myProfile?.maritalStatus === 'widowed'}
