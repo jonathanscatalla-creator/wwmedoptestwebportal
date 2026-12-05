@@ -97,9 +97,13 @@ service cloud.firestore {
       return isZetAdmin() || isStructurePillar();
     }
 
+    function isPresentingTeamMember() {
+      return currentUserActive()
+        && currentUserRole() in ['presenting_team', 'weekend_admin', 'presenting_couple', 'presenting_priest'];
+    }
+
     function isWeekendTeam() {
-      return isWeekendPillar()
-        || (currentUserActive() && currentUserRole() in ['presenting_team', 'weekend_admin', 'presenting_couple', 'presenting_priest']);
+      return isWeekendPillar() || isPresentingTeamMember();
     }
 
     function isClaimedOwnerOfProfile(profileData) {
@@ -258,23 +262,163 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidOperationalFinance(fin) {
+      return fin is map
+        && fin.keys().hasAll(['perCoupleRate', 'venueDepositPaid', 'venueBalanceDue', 'suppliesBudget'])
+        && fin.keys().hasOnly([
+          'perCoupleRate', 'venueDepositPaid', 'venueBalanceDue',
+          'suppliesBudget', 'paraphernaliaBudget', 'marketingBudget', 'notes'
+        ])
+        && fin.perCoupleRate is number && fin.perCoupleRate >= 0
+        && fin.venueDepositPaid is number && fin.venueDepositPaid >= 0
+        && fin.venueBalanceDue is number && fin.venueBalanceDue >= 0
+        && fin.suppliesBudget is number && fin.suppliesBudget >= 0
+        && (!('paraphernaliaBudget' in fin) || (fin.paraphernaliaBudget is number && fin.paraphernaliaBudget >= 0))
+        && (!('marketingBudget' in fin) || (fin.marketingBudget is number && fin.marketingBudget >= 0))
+        && (!('notes' in fin) || (fin.notes is string && fin.notes.size() <= 600));
+    }
+
     function isValidWeekendBatch(data) {
       return data.keys().hasAll(['id', 'batchNumber', 'title', 'status', 'visibility', 'createdByUid', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
-          'id', 'batchNumber', 'title', 'venueName', 'venueAddress',
-          'startDate', 'endDate', 'status', 'visibility', 'createdByUid',
-          'createdAt', 'updatedAt'
+          'id', 'batchNumber', 'title', 'formatMode', 'venueName', 'venueAddress',
+          'startDate', 'endDate', 'status', 'visibility',
+          'presentingCouple1', 'presentingCouple2', 'presentingCouple3',
+          'presentingPriest', 'adminCouple', 'pillar2Synced',
+          'salubongEnrichmentBy', 'sundayTakeReportStatus', 'operationalFinance',
+          'createdByUid', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && data.batchNumber is number && data.batchNumber >= 0 && data.batchNumber <= 9999
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && (!('formatMode' in data) || data.formatMode in [
+          'Live-In (2-Day)', 'Live-In (3-Day)', 'Live-In (Weekday)', 'Live-Out', '3RE', 'Virtual'
+        ])
         && (!('venueName' in data) || (data.venueName is string && data.venueName.size() <= 160))
         && (!('venueAddress' in data) || (data.venueAddress is string && data.venueAddress.size() <= 240))
         && (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 40))
         && (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 40))
         && data.status in ['planning', 'open', 'in_progress', 'completed', 'archived']
         && data.visibility in ['community', 'leadership_only']
+        && (!('presentingCouple1' in data) || (data.presentingCouple1 is string && data.presentingCouple1.size() <= 140))
+        && (!('presentingCouple2' in data) || (data.presentingCouple2 is string && data.presentingCouple2.size() <= 140))
+        && (!('presentingCouple3' in data) || (data.presentingCouple3 is string && data.presentingCouple3.size() <= 140))
+        && (!('presentingPriest' in data) || (data.presentingPriest is string && data.presentingPriest.size() <= 140))
+        && (!('adminCouple' in data) || (data.adminCouple is string && data.adminCouple.size() <= 140))
+        && (!('pillar2Synced' in data) || data.pillar2Synced is bool)
+        && (!('salubongEnrichmentBy' in data) || (data.salubongEnrichmentBy is string && data.salubongEnrichmentBy.size() <= 140))
+        && (!('sundayTakeReportStatus' in data) || data.sundayTakeReportStatus in ['pending', 'submitted_to_finance'])
+        && (!('operationalFinance' in data) || isValidOperationalFinance(data.operationalFinance))
         && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeekendRegistration(data, weekendId) {
+      return data.keys().hasAll([
+          'id', 'weekendId', 'registeredBy', 'applicantType', 'husbandName', 'wifeName',
+          'cellphoneNumber', 'hasWhatsApp', 'hasViber', 'messengerName',
+          'retainPhonePostWeekend', 'registrationFeeStatus', 'amountPaid',
+          'prayerCoupleName', 'status', 'remarks',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekendId', 'registeredBy', 'applicantType',
+          'husbandName', 'husbandNickname', 'wifeName', 'wifeNickname',
+          'anniversaryDate', 'homeParish',
+          'cellphoneNumber', 'hasWhatsApp', 'hasViber', 'messengerName',
+          'retainPhonePostWeekend', 'registrationFeeStatus', 'amountPaid', 'paymentReference',
+          'prayerCoupleName', 'prayerCoupleProfileId', 'palancaReady', 'vigilCandleReady',
+          'dietaryRestrictions', 'medicalMobilityNotes',
+          'emergencyContactName', 'emergencyContactPhone', 'roomAssignment',
+          'status', 'remarks',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.weekendId == weekendId
+        && data.registeredBy is string && data.registeredBy.size() <= 140
+        && data.applicantType in ['couple', 'priest', 'religious']
+        && data.husbandName is string && data.husbandName.size() >= 1 && data.husbandName.size() <= 140
+        && (!('husbandNickname' in data) || (data.husbandNickname is string && data.husbandNickname.size() <= 64))
+        && data.wifeName is string && data.wifeName.size() <= 140
+        && (!('wifeNickname' in data) || (data.wifeNickname is string && data.wifeNickname.size() <= 64))
+        && (!('anniversaryDate' in data) || (data.anniversaryDate is string && data.anniversaryDate.size() <= 40))
+        && (!('homeParish' in data) || (data.homeParish is string && data.homeParish.size() <= 160))
+        && data.cellphoneNumber is string && data.cellphoneNumber.size() <= 40
+        && data.hasWhatsApp is bool
+        && data.hasViber is bool
+        && data.messengerName is string && data.messengerName.size() <= 120
+        && data.retainPhonePostWeekend is bool
+        && data.registrationFeeStatus in ['unpaid', 'partial', 'paid', 'waived_sponsored']
+        && data.amountPaid is number && data.amountPaid >= 0
+        && (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 100))
+        && data.prayerCoupleName is string && data.prayerCoupleName.size() <= 140
+        && (!('prayerCoupleProfileId' in data) || isOptionalValidId(data.prayerCoupleProfileId))
+        && (!('palancaReady' in data) || data.palancaReady is bool)
+        && (!('vigilCandleReady' in data) || data.vigilCandleReady is bool)
+        && (!('dietaryRestrictions' in data) || (data.dietaryRestrictions is string && data.dietaryRestrictions.size() <= 300))
+        && (!('medicalMobilityNotes' in data) || (data.medicalMobilityNotes is string && data.medicalMobilityNotes.size() <= 400))
+        && (!('emergencyContactName' in data) || (data.emergencyContactName is string && data.emergencyContactName.size() <= 120))
+        && (!('emergencyContactPhone' in data) || (data.emergencyContactPhone is string && data.emergencyContactPhone.size() <= 40))
+        && (!('roomAssignment' in data) || (data.roomAssignment is string && data.roomAssignment.size() <= 40))
+        && data.status in ['inquiry', 'confirmed', 'waitlisted', 'cancelled']
+        && data.remarks is string && data.remarks.size() <= 600
+        && isValidId(data.createdByUid)
+        && isValidUidList(data.authorizedUids, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeekendTaskItem(data, weekendId) {
+      return data.keys().hasAll([
+          'id', 'weekendId', 'title', 'milestoneTag', 'tMinusDays', 'assignee',
+          'dueDate', 'completed', 'sortOrder',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekendId', 'title', 'milestoneTag', 'tMinusDays', 'assignee',
+          'dueDate', 'completed', 'notes', 'sortOrder',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.weekendId == weekendId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.milestoneTag is string && data.milestoneTag.size() <= 80
+        && data.tMinusDays is number && data.tMinusDays >= -7 && data.tMinusDays <= 365
+        && data.assignee is string && data.assignee.size() <= 140
+        && data.dueDate is string && data.dueDate.size() <= 40
+        && data.completed is bool
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 9999
+        && isValidId(data.createdByUid)
+        && isValidUidList(data.authorizedUids, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSalubongConfirmation(data, weekendId) {
+      return data.keys().hasAll([
+          'id', 'weekendId', 'attendeeName', 'role', 'headcount',
+          'palancaReady', 'vigilCandleReady', 'confirmed',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekendId', 'attendeeName', 'role', 'forCandidateName',
+          'headcount', 'palancaReady', 'vigilCandleReady', 'confirmed', 'notes',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.weekendId == weekendId
+        && data.attendeeName is string && data.attendeeName.size() >= 1 && data.attendeeName.size() <= 140
+        && data.role in ['prayer_couple', 'community_member', 'guest']
+        && (!('forCandidateName' in data) || (data.forCandidateName is string && data.forCandidateName.size() <= 140))
+        && data.headcount is number && data.headcount >= 1 && data.headcount <= 20
+        && data.palancaReady is bool
+        && data.vigilCandleReady is bool
+        && data.confirmed is bool
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && isValidId(data.createdByUid)
+        && isValidUidList(data.authorizedUids, 20)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -816,12 +960,12 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // COLLECTION 3: /weekends/{weekendId}
+    // COLLECTION 3: /weekends/{weekendId} (+ Pillar 1 operational subcollections)
     // =========================================================================
     match /weekends/{weekendId} {
       allow get: if isVerifiedUser()
         && isValidId(weekendId)
-        && (existing().visibility == 'community' || isWeekendTeam() || isZetAdmin());
+        && (existing().visibility == 'community' || isWeekendTeam() || isStructurePillar() || isZetAdmin());
 
       allow list: if isVerifiedUser()
         && (resource.data.visibility == 'community' || isBootstrappedZet());
@@ -848,17 +992,161 @@ service cloud.firestore {
             isWeekendPillar()
             && existing().status != 'archived'
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'title', 'venueName', 'venueAddress', 'startDate', 'endDate',
-              'status', 'visibility', 'updatedAt'
+              'title', 'formatMode', 'venueName', 'venueAddress', 'startDate', 'endDate',
+              'status', 'visibility',
+              'presentingCouple1', 'presentingCouple2', 'presentingCouple3',
+              'presentingPriest', 'adminCouple', 'pillar2Synced',
+              'salubongEnrichmentBy', 'operationalFinance', 'updatedAt'
+            ])
+          )
+          || (
+            (isStructurePillar() || isPresentingTeamMember())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'sundayTakeReportStatus', 'updatedAt'
             ])
           )
         );
 
       allow delete: if isVerifiedUser() && isValidId(weekendId) && isZetAdmin();
+
+      // Pillar 1 Subcollection A: Prospective Attendees (/weekends/{weekendId}/registrations/{regId})
+      match /registrations/{regId} {
+        allow get: if isVerifiedUser()
+          && isValidId(weekendId)
+          && isValidId(regId)
+          && exists(/databases/$(database)/documents/weekends/$(weekendId))
+          && (isWeekendPillar() || isStructurePillar() || isZetAdmin());
+
+        allow list: if isVerifiedUser()
+          && (
+            resource.data.createdByUid == request.auth.uid
+            || request.auth.uid in resource.data.authorizedUids
+            || isBootstrappedZet()
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(weekendId)
+          && isValidId(regId)
+          && isValidWeekendRegistration(incoming(), weekendId)
+          && incoming().id == regId
+          && incoming().createdByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/weekends/$(weekendId))
+          && (isWeekendPillar() || isZetAdmin());
+
+        allow update: if isVerifiedUser()
+          && isValidId(weekendId)
+          && isValidId(regId)
+          && isValidWeekendRegistration(incoming(), weekendId)
+          && incoming().id == existing().id
+          && incoming().weekendId == existing().weekendId
+          && incoming().createdByUid == existing().createdByUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/weekends/$(weekendId))
+          && (isWeekendPillar() || isZetAdmin());
+
+        allow delete: if isVerifiedUser()
+          && isValidId(weekendId)
+          && isValidId(regId)
+          && exists(/databases/$(database)/documents/weekends/$(weekendId))
+          && (isWeekendPillar() || isZetAdmin());
+      }
+
+      // Pillar 1 Subcollection B: Pre-Weekend Operational Tasks (/weekends/{weekendId}/tasks/{taskId})
+      match /tasks/{taskId} {
+        allow get: if isVerifiedUser()
+          && isValidId(weekendId)
+          && isValidId(taskId)
+          && exists(/databases/$(database)/documents/weekends/$(weekendId))
+          && (isWeekendPillar() || isZetAdmin());
+
+        allow list: if isVerifiedUser()
+          && (
+            resource.data.createdByUid == request.auth.uid
+            || request.auth.uid in resource.data.authorizedUids
+            || isBootstrappedZet()
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(weekendId)
+          && isValidId(taskId)
+          && isValidWeekendTaskItem(incoming(), weekendId)
+          && incoming().id == taskId
+          && incoming().createdByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/weekends/$(weekendId))
+          && (isWeekendPillar() || isZetAdmin());
+
+        allow update: if isVerifiedUser()
+          && isValidId(weekendId)
+          && isValidId(taskId)
+          && isValidWeekendTaskItem(incoming(), weekendId)
+          && incoming().id == existing().id
+          && incoming().weekendId == existing().weekendId
+          && incoming().createdByUid == existing().createdByUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/weekends/$(weekendId))
+          && (isWeekendPillar() || isZetAdmin());
+
+        allow delete: if isVerifiedUser()
+          && isValidId(weekendId)
+          && isValidId(taskId)
+          && exists(/databases/$(database)/documents/weekends/$(weekendId))
+          && (isWeekendPillar() || isZetAdmin());
+      }
+
+      // Pillar 1 Subcollection C: Salubong Confirmations (/weekends/{weekendId}/salubongConfirmations/{rsvpId})
+      match /salubongConfirmations/{rsvpId} {
+        allow get: if isVerifiedUser()
+          && isValidId(weekendId)
+          && isValidId(rsvpId)
+          && exists(/databases/$(database)/documents/weekends/$(weekendId))
+          && (isWeekendPillar() || isContinuityPillar() || isZetAdmin());
+
+        allow list: if isVerifiedUser()
+          && (
+            resource.data.createdByUid == request.auth.uid
+            || request.auth.uid in resource.data.authorizedUids
+            || isBootstrappedZet()
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(weekendId)
+          && isValidId(rsvpId)
+          && isValidSalubongConfirmation(incoming(), weekendId)
+          && incoming().id == rsvpId
+          && incoming().createdByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/weekends/$(weekendId))
+          && (isWeekendPillar() || isZetAdmin());
+
+        allow update: if isVerifiedUser()
+          && isValidId(weekendId)
+          && isValidId(rsvpId)
+          && isValidSalubongConfirmation(incoming(), weekendId)
+          && incoming().id == existing().id
+          && incoming().weekendId == existing().weekendId
+          && incoming().createdByUid == existing().createdByUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/weekends/$(weekendId))
+          && (isWeekendPillar() || isZetAdmin());
+
+        allow delete: if isVerifiedUser()
+          && isValidId(weekendId)
+          && isValidId(rsvpId)
+          && exists(/databases/$(database)/documents/weekends/$(weekendId))
+          && (isWeekendPillar() || isZetAdmin());
+      }
     }
 
     // =========================================================================
-    // COLLECTION 4: /weekendFinancialReports/{reportId} (CONFIDENTIAL)
+    // COLLECTION 4: /weekendFinancialReports/{reportId} (CONFIDENTIAL — NO GENERAL PILLAR 1 ACCESS)
     // =========================================================================
     match /weekendFinancialReports/{reportId} {
       allow get: if isVerifiedUser()
@@ -866,8 +1154,13 @@ service cloud.firestore {
         && (
           isZetAdmin()
           || isStructurePillar()
-          || isWeekendPillar()
-          || isWeekendTeam()
+          || (
+            isPresentingTeamMember()
+            && (
+              existing().createdByUid == request.auth.uid
+              || request.auth.uid in existing().authorizedUids
+            )
+          )
         );
 
       allow list: if isVerifiedUser()
@@ -885,7 +1178,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && exists(/databases/$(database)/documents/weekends/$(incoming().weekendId))
-        && (isZetAdmin() || isStructurePillar() || isWeekendTeam());
+        && (isZetAdmin() || isStructurePillar() || isPresentingTeamMember());
 
       allow update: if isVerifiedUser()
         && isValidId(reportId)
@@ -907,7 +1200,11 @@ service cloud.firestore {
                 ])
               )
               || (
-                isWeekendTeam()
+                isPresentingTeamMember()
+                && (
+                  existing().createdByUid == request.auth.uid
+                  || request.auth.uid in existing().authorizedUids
+                )
                 && incoming().status in ['draft', 'team_certified', 'submitted']
                 && incoming().diff(existing()).affectedKeys().hasOnly([
                   'status', 'totalCashCollections', 'totalCheckCollections',

@@ -74,11 +74,30 @@ export type WeekendRosterRole =
   | 'Weekender';
 export type WeekendRosterAttendance = 'Confirmed' | 'Pending' | 'Attended' | 'Cancelled';
 
+export type WeekendFormatMode =
+  | 'Live-In (2-Day)'
+  | 'Live-In (3-Day)'
+  | 'Live-In (Weekday)'
+  | 'Live-Out'
+  | '3RE'
+  | 'Virtual';
+
+export interface WeekendOperationalFinance {
+  perCoupleRate: number;
+  venueDepositPaid: number;
+  venueBalanceDue: number;
+  suppliesBudget: number;
+  paraphernaliaBudget?: number;
+  marketingBudget?: number;
+  notes?: string;
+}
+
 export interface WeekendBatch {
   id: string;
   batchNumber: number;
   title?: string;
   mode?: WeekendMode;
+  formatMode?: WeekendFormatMode;
   extendedDialogueMinutes?: 75 | 90;
   virtualMeetingUrl?: string;
   virtualMeetingId?: string;
@@ -96,6 +115,15 @@ export interface WeekendBatch {
   startDate: string;
   endDate: string;
   status: WeekendStatus;
+  presentingCouple1?: string;
+  presentingCouple2?: string;
+  presentingCouple3?: string;
+  presentingPriest?: string;
+  adminCouple?: string;
+  pillar2Synced?: boolean;
+  salubongEnrichmentBy?: string;
+  sundayTakeReportStatus?: 'pending' | 'submitted_to_finance';
+  operationalFinance?: WeekendOperationalFinance;
   anonymousOfferingCollected?: number;
   notes?: string;
   createdAt?: string;
@@ -1505,4 +1533,78 @@ export interface ClaimInviteAdminMeta {
   revokedAt?: string;
   updatedAt: string;
 }
+
+// ==============================================================================
+// Pillar 1 (Weekend Pillar) Operational Subcollections
+// ==============================================================================
+export type RegistrationApplicantType = 'couple' | 'priest' | 'religious';
+export type RegistrationFeeStatus = 'unpaid' | 'partial' | 'paid' | 'waived_sponsored';
+export type RegistrationPipelineStatus = 'inquiry' | 'confirmed' | 'waitlisted' | 'cancelled';
+
+export interface WeekendRegistration {
+  id: string;
+  weekendId: string;
+  registeredBy: string;
+  applicantType: RegistrationApplicantType;
+  husbandName: string;
+  husbandNickname?: string;
+  wifeName: string;
+  wifeNickname?: string;
+  anniversaryDate?: string;
+  homeParish?: string;
+  cellphoneNumber: string;
+  hasWhatsApp: boolean;
+  hasViber: boolean;
+  messengerName: string;
+  retainPhonePostWeekend: boolean;
+  registrationFeeStatus: RegistrationFeeStatus;
+  amountPaid: number;
+  paymentReference?: string;
+  prayerCoupleName: string;
+  prayerCoupleProfileId?: string;
+  palancaReady?: boolean;
+  vigilCandleReady?: boolean;
+  dietaryRestrictions?: string;
+  medicalMobilityNotes?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  roomAssignment?: string;
+  status: RegistrationPipelineStatus;
+  remarks: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WeekendTaskItem {
+  id: string;
+  weekendId: string;
+  title: string;
+  milestoneTag: string;
+  tMinusDays: number;
+  assignee: string;
+  dueDate: string;
+  completed: boolean;
+  notes?: string;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SalubongRoleType = 'prayer_couple' | 'community_member' | 'guest';
+
+export interface SalubongConfirmation {
+  id: string;
+  weekendId: string;
+  attendeeName: string;
+  role: SalubongRoleType;
+  forCandidateName?: string;
+  headcount: number;
+  palancaReady: boolean;
+  vigilCandleReady: boolean;
+  confirmed: boolean;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 

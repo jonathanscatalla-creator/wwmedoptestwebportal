@@ -89,12 +89,13 @@ export const DIRTY_DOZEN_SECURITY_TESTS: DirtyDozenTestCase[] = [
   },
   {
     id: 6,
-    name: 'Unauthorized Read of Confidential Weekend Financial Report',
-    actor: { uid: 'user_1', email: 'member@example.com', emailVerified: true, role: 'encountered_member' },
+    name: 'Unauthorized Read of Confidential Weekend Financial Report (Member or General Pillar 1)',
+    actor: { uid: 'pillar1_coord', email: 'weekend@example.com', emailVerified: true, role: 'pillar_weekend' },
     operation: 'get',
     path: '/weekendFinancialReports/wfr_1',
     expectedResult: 'PERMISSION_DENIED',
-    enforcedByRule: 'weekendFinancialReports get requires ZET, Structure, Weekend Pillar, or Weekend Team role',
+    enforcedByRule:
+      'weekendFinancialReports get restricts Sunday Talk 12 Love Offering figures to ZET, Structure Finance, and authorized Presenting Team / Weekend Admin UIDs (excludes general pillar_weekend)',
   },
   {
     id: 7,

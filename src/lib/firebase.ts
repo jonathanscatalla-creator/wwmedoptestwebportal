@@ -51,6 +51,12 @@ export const BLUEPRINT_LIMITS = {
   eventTitle: 160,
   eventVenue: 200,
   timeSlot: 64,
+  messengerName: 120,
+  paymentReference: 100,
+  roomAssignment: 40,
+  milestoneTag: 80,
+  taskTitle: 180,
+  remarks: 600,
   maxUidList: 20,
 } as const;
 

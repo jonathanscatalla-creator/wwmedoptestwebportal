@@ -950,7 +950,7 @@ interface CommunioState {
   setAssignedWeekendIdForTeam: (weekendId: string) => void;
   updateWeekendMinorDetails: (
     weekendId: string,
-    patch: Partial<Pick<WeekendBatch, 'theme' | 'venueName' | 'venueAddress'>>
+    patch: Partial<Omit<WeekendBatch, 'id'>>
   ) => void;
   updateCandidateMinorDetails: (
     candidateId: string,

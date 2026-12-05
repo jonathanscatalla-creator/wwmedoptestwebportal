@@ -209,18 +209,42 @@
     },
     "WeekendBatch": {
       "title": "WeekendBatch",
-      "description": "Marriage Encounter Weekend schedule, venue, format, and lifecycle status.",
+      "description": "Marriage Encounter Weekend schedule, venue, format, presenting teams, Salubong presenter, and pre-weekend operational finance.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "batchNumber": { "type": "number" },
         "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "formatMode": {
+          "type": "string",
+          "enum": ["Live-In (2-Day)", "Live-In (3-Day)", "Live-In (Weekday)", "Live-Out", "3RE", "Virtual"]
+        },
         "venueName": { "type": "string", "maxLength": 160 },
         "venueAddress": { "type": "string", "maxLength": 240 },
         "startDate": { "type": "string", "maxLength": 40 },
         "endDate": { "type": "string", "maxLength": 40 },
         "status": { "type": "string", "enum": ["planning", "open", "in_progress", "completed", "archived"] },
         "visibility": { "type": "string", "enum": ["community", "leadership_only"] },
+        "presentingCouple1": { "type": "string", "maxLength": 140 },
+        "presentingCouple2": { "type": "string", "maxLength": 140 },
+        "presentingCouple3": { "type": "string", "maxLength": 140 },
+        "presentingPriest": { "type": "string", "maxLength": 140 },
+        "adminCouple": { "type": "string", "maxLength": 140 },
+        "pillar2Synced": { "type": "boolean" },
+        "salubongEnrichmentBy": { "type": "string", "maxLength": 140 },
+        "sundayTakeReportStatus": { "type": "string", "enum": ["pending", "submitted_to_finance"] },
+        "operationalFinance": {
+          "type": "object",
+          "properties": {
+            "perCoupleRate": { "type": "number" },
+            "venueDepositPaid": { "type": "number" },
+            "venueBalanceDue": { "type": "number" },
+            "suppliesBudget": { "type": "number" },
+            "paraphernaliaBudget": { "type": "number" },
+            "marketingBudget": { "type": "number" },
+            "notes": { "type": "string", "maxLength": 600 }
+          }
+        },
         "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -486,6 +510,103 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["profileId", "activeInviteId", "status", "expiresAt", "issuedByUid", "issuedByName", "issuedAt", "updatedAt"]
+    },
+    "WeekendRegistration": {
+      "title": "WeekendRegistration",
+      "description": "Prospective attendee dossier for an upcoming Weekend batch managed by Pillar 1 and ZET (zero residential address harvesting per RA 10173).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "registeredBy": { "type": "string", "maxLength": 140 },
+        "applicantType": { "type": "string", "enum": ["couple", "priest", "religious"] },
+        "husbandName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "husbandNickname": { "type": "string", "maxLength": 64 },
+        "wifeName": { "type": "string", "maxLength": 140 },
+        "wifeNickname": { "type": "string", "maxLength": 64 },
+        "anniversaryDate": { "type": "string", "maxLength": 40 },
+        "homeParish": { "type": "string", "maxLength": 160 },
+        "cellphoneNumber": { "type": "string", "maxLength": 40 },
+        "hasWhatsApp": { "type": "boolean" },
+        "hasViber": { "type": "boolean" },
+        "messengerName": { "type": "string", "maxLength": 120 },
+        "retainPhonePostWeekend": { "type": "boolean" },
+        "registrationFeeStatus": { "type": "string", "enum": ["unpaid", "partial", "paid", "waived_sponsored"] },
+        "amountPaid": { "type": "number" },
+        "paymentReference": { "type": "string", "maxLength": 100 },
+        "prayerCoupleName": { "type": "string", "maxLength": 140 },
+        "prayerCoupleProfileId": { "type": "string", "maxLength": 128 },
+        "palancaReady": { "type": "boolean" },
+        "vigilCandleReady": { "type": "boolean" },
+        "dietaryRestrictions": { "type": "string", "maxLength": 300 },
+        "medicalMobilityNotes": { "type": "string", "maxLength": 400 },
+        "emergencyContactName": { "type": "string", "maxLength": 120 },
+        "emergencyContactPhone": { "type": "string", "maxLength": 40 },
+        "roomAssignment": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["inquiry", "confirmed", "waitlisted", "cancelled"] },
+        "remarks": { "type": "string", "maxLength": 600 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "weekendId", "registeredBy", "applicantType", "husbandName", "wifeName",
+        "cellphoneNumber", "hasWhatsApp", "hasViber", "messengerName", "retainPhonePostWeekend",
+        "registrationFeeStatus", "amountPaid", "prayerCoupleName", "status", "remarks",
+        "createdByUid", "authorizedUids", "createdAt", "updatedAt"
+      ]
+    },
+    "WeekendTaskItem": {
+      "title": "WeekendTaskItem",
+      "description": "Pre-Weekend operational checklist task with T-minus milestone tag, assignee, and due date.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "milestoneTag": { "type": "string", "maxLength": 80 },
+        "tMinusDays": { "type": "number" },
+        "assignee": { "type": "string", "maxLength": 140 },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "completed": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 600 },
+        "sortOrder": { "type": "number" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "weekendId", "title", "milestoneTag", "tMinusDays", "assignee",
+        "dueDate", "completed", "sortOrder", "createdByUid", "authorizedUids", "createdAt", "updatedAt"
+      ]
+    },
+    "SalubongConfirmation": {
+      "title": "SalubongConfirmation",
+      "description": "Confirmed Salubong attendee RSVP (Prayer Couple, Community Member, or Guest) for Sunday afternoon closing hospitality.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "attendeeName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "role": { "type": "string", "enum": ["prayer_couple", "community_member", "guest"] },
+        "forCandidateName": { "type": "string", "maxLength": 140 },
+        "headcount": { "type": "number" },
+        "palancaReady": { "type": "boolean" },
+        "vigilCandleReady": { "type": "boolean" },
+        "confirmed": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "weekendId", "attendeeName", "role", "headcount",
+        "palancaReady", "vigilCandleReady", "confirmed",
+        "createdByUid", "authorizedUids", "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -512,6 +633,18 @@
     "/weekends/{weekendId}": {
       "schema": { "$ref": "#/entities/WeekendBatch" },
       "description": "Diocesan Marriage Encounter Weekend batches."
+    },
+    "/weekends/{weekendId}/registrations/{regId}": {
+      "schema": { "$ref": "#/entities/WeekendRegistration" },
+      "description": "Prospective Weekend attendees (couples, priests, religious) managed by Pillar 1 & ZET; readable by Structure Finance for fee collation."
+    },
+    "/weekends/{weekendId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/WeekendTaskItem" },
+      "description": "Pre-Weekend operational checklist tasks managed by Pillar 1 & ZET."
+    },
+    "/weekends/{weekendId}/salubongConfirmations/{rsvpId}": {
+      "schema": { "$ref": "#/entities/SalubongConfirmation" },
+      "description": "Confirmed Salubong attendees & Prayer Couple cross-check records managed by Pillar 1 & ZET."
     },
     "/weekendFinancialReports/{reportId}": {
       "schema": { "$ref": "#/entities/WeekendFinancialReport" },

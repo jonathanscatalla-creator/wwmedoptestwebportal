@@ -140,7 +140,6 @@ const FINANCIAL_REPORT_ROLES = new Set<UserRole>([
   'zet_couple',
   'zet_priest',
   'pillar_structure',
-  'pillar_weekend',
   'presenting_team',
 ]);
 const TREASURY_ROLES = new Set<UserRole>(['zet_couple', 'zet_priest', 'pillar_structure']);
@@ -422,10 +421,49 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
                       byId.set(d.id, {
                         ...existing,
                         title: String(data.title ?? existing.title ?? ''),
+                        formatMode:
+                          (data.formatMode as WeekendBatch['formatMode']) ?? existing.formatMode,
                         venueName: String(data.venueName ?? existing.venueName),
                         venueAddress: String(data.venueAddress ?? existing.venueAddress),
                         startDate: String(data.startDate ?? existing.startDate),
                         endDate: String(data.endDate ?? existing.endDate),
+                        presentingCouple1:
+                          typeof data.presentingCouple1 === 'string'
+                            ? data.presentingCouple1
+                            : existing.presentingCouple1,
+                        presentingCouple2:
+                          typeof data.presentingCouple2 === 'string'
+                            ? data.presentingCouple2
+                            : existing.presentingCouple2,
+                        presentingCouple3:
+                          typeof data.presentingCouple3 === 'string'
+                            ? data.presentingCouple3
+                            : existing.presentingCouple3,
+                        presentingPriest:
+                          typeof data.presentingPriest === 'string'
+                            ? data.presentingPriest
+                            : existing.presentingPriest,
+                        adminCouple:
+                          typeof data.adminCouple === 'string'
+                            ? data.adminCouple
+                            : existing.adminCouple,
+                        pillar2Synced:
+                          typeof data.pillar2Synced === 'boolean'
+                            ? data.pillar2Synced
+                            : existing.pillar2Synced,
+                        salubongEnrichmentBy:
+                          typeof data.salubongEnrichmentBy === 'string'
+                            ? data.salubongEnrichmentBy
+                            : existing.salubongEnrichmentBy,
+                        sundayTakeReportStatus:
+                          data.sundayTakeReportStatus === 'submitted_to_finance' ||
+                          data.sundayTakeReportStatus === 'pending'
+                            ? data.sundayTakeReportStatus
+                            : existing.sundayTakeReportStatus,
+                        operationalFinance:
+                          data.operationalFinance && typeof data.operationalFinance === 'object'
+                            ? (data.operationalFinance as WeekendBatch['operationalFinance'])
+                            : existing.operationalFinance,
                       });
                     }
                   }

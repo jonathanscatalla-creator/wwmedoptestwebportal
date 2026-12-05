@@ -538,6 +538,65 @@ export async function syncWeekendToFirestore(
     updatedAt: serverTimestamp(),
   };
 
+  if (weekend.formatMode) {
+    basePayload.formatMode = weekend.formatMode;
+  }
+  if (weekend.presentingCouple1 !== undefined) {
+    basePayload.presentingCouple1 = clampString(
+      weekend.presentingCouple1,
+      BLUEPRINT_LIMITS.displayName
+    );
+  }
+  if (weekend.presentingCouple2 !== undefined) {
+    basePayload.presentingCouple2 = clampString(
+      weekend.presentingCouple2,
+      BLUEPRINT_LIMITS.displayName
+    );
+  }
+  if (weekend.presentingCouple3 !== undefined) {
+    basePayload.presentingCouple3 = clampString(
+      weekend.presentingCouple3,
+      BLUEPRINT_LIMITS.displayName
+    );
+  }
+  if (weekend.presentingPriest !== undefined) {
+    basePayload.presentingPriest = clampString(
+      weekend.presentingPriest,
+      BLUEPRINT_LIMITS.displayName
+    );
+  }
+  if (weekend.adminCouple !== undefined) {
+    basePayload.adminCouple = clampString(weekend.adminCouple, BLUEPRINT_LIMITS.displayName);
+  }
+  if (typeof weekend.pillar2Synced === 'boolean') {
+    basePayload.pillar2Synced = weekend.pillar2Synced;
+  }
+  if (weekend.salubongEnrichmentBy !== undefined) {
+    basePayload.salubongEnrichmentBy = clampString(
+      weekend.salubongEnrichmentBy,
+      BLUEPRINT_LIMITS.displayName
+    );
+  }
+  if (weekend.operationalFinance) {
+    const fin = weekend.operationalFinance;
+    const opFinPayload: Record<string, unknown> = {
+      perCoupleRate: Math.max(0, Number(fin.perCoupleRate ?? 0)),
+      venueDepositPaid: Math.max(0, Number(fin.venueDepositPaid ?? 0)),
+      venueBalanceDue: Math.max(0, Number(fin.venueBalanceDue ?? 0)),
+      suppliesBudget: Math.max(0, Number(fin.suppliesBudget ?? 0)),
+    };
+    if (fin.paraphernaliaBudget !== undefined) {
+      opFinPayload.paraphernaliaBudget = Math.max(0, Number(fin.paraphernaliaBudget ?? 0));
+    }
+    if (fin.marketingBudget !== undefined) {
+      opFinPayload.marketingBudget = Math.max(0, Number(fin.marketingBudget ?? 0));
+    }
+    if (fin.notes !== undefined) {
+      opFinPayload.notes = clampString(fin.notes, BLUEPRINT_LIMITS.remarks);
+    }
+    basePayload.operationalFinance = opFinPayload;
+  }
+
   try {
     if (existingSnap.exists()) {
       await updateDoc(ref, basePayload);
