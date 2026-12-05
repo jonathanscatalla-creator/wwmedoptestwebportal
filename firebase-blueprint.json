@@ -408,8 +408,11 @@
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "profileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "slotHour": { "type": "string", "maxLength": 64 },
         "dayLabel": { "type": "string", "enum": ["Friday Night", "Saturday", "Sunday"] },
         "timeSlot": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "displayName": { "type": "string", "maxLength": 140 },
         "volunteerCouple": { "type": "string", "minLength": 1, "maxLength": 140 },
         "parishOrCircle": { "type": "string", "maxLength": 140 },
         "confirmed": { "type": "boolean" },
@@ -417,6 +420,47 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "weekendId", "userUid", "dayLabel", "timeSlot", "volunteerCouple", "confirmed", "createdAt", "updatedAt"]
+    },
+    "PrayerCoupleOffer": {
+      "title": "PrayerCoupleOffer",
+      "description": "1:1 Prayer Couple companion offer, Pillar 1 match (first names/nicknames only per RA 10173), Sunday Love Letter submission, and post-Weekend welcome call confirmation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "prayerProfileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "prayerCoupleName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "canAttendSalubong": { "type": "boolean" },
+        "matchedCandidateId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "matchedCandidateFirstNames": { "type": "string", "maxLength": 140 },
+        "loveLetterMode": { "type": "string", "enum": ["none", "in_app", "handwritten"] },
+        "loveLetterText": { "type": "string", "maxLength": 5000 },
+        "loveLetterSubmittedAt": { "type": "string", "format": "date-time" },
+        "postWeekendCallDone": { "type": "boolean" },
+        "authorizedUids": { "type": "array", "description": "Bounded list (max 20) of Weekend Pillar / Presenting Team / ZET UIDs authorized to read this offer and Love Letter." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "weekendId", "userUid", "prayerProfileId", "prayerCoupleName", "canAttendSalubong", "loveLetterMode", "postWeekendCallDone", "authorizedUids", "createdAt", "updatedAt"]
+    },
+    "SalubongRsvp": {
+      "title": "SalubongRsvp",
+      "description": "One-tap member RSVP for Sunday Afternoon Grand Salubong, synced with Pillar 1 headcount and Pillar 3 Community board.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "profileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "isPrayerCouple": { "type": "boolean" },
+        "attending": { "type": "boolean" },
+        "headcount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "weekendId", "userUid", "profileId", "displayName", "isPrayerCouple", "attending", "createdAt", "updatedAt"]
     },
     "PortalModuleState": {
       "title": "PortalModuleState",
@@ -960,6 +1004,14 @@
     "/prayerVigilSignups/{slotId}": {
       "schema": { "$ref": "#/entities/PrayerVigilSignup" },
       "description": "Member Prayer Vigil commitments linked to a Weekend."
+    },
+    "/prayerCoupleOffers/{offerId}": {
+      "schema": { "$ref": "#/entities/PrayerCoupleOffer" },
+      "description": "1:1 Prayer Couple companion offers, Pillar 1 matches (first names only), Sunday Love Letters (strictly scoped privacy), and post-Weekend welcome call status."
+    },
+    "/salubongRsvps/{rsvpId}": {
+      "schema": { "$ref": "#/entities/SalubongRsvp" },
+      "description": "One-tap member Sunday Salubong RSVPs synced with Pillar 1 and Pillar 3."
     },
     "/portalModules/{moduleId}": {
       "schema": { "$ref": "#/entities/PortalModuleState" },

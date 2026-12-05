@@ -140,6 +140,10 @@ import type {
   WeekendGraduateRecord,
   WeekendVolunteerSignup,
   PastoralCareNote,
+  PrayerCoupleLoveLetterMode,
+  PrayerCoupleOffer,
+  SalubongRsvpRecord,
+  MemberNotificationChannels,
 } from '@/types/communio';
 import { formatWidowedDisplayName } from '@/lib/utils';
 import {
@@ -753,6 +757,55 @@ interface CommunioState {
     authorName: string;
     message: string;
   }) => void;
+
+  // Universal "Sustain the Next Weekend" State & Actions
+  prayerCoupleOffers: PrayerCoupleOffer[];
+  salubongRsvps: SalubongRsvpRecord[];
+  memberNotificationChannels: MemberNotificationChannels;
+  setMemberNotificationChannel: (
+    channel: keyof MemberNotificationChannels,
+    enabled: boolean
+  ) => void;
+  togglePrayerVigilHour: (payload: {
+    weekendId: string;
+    slotHour: string;
+    dayLabel: 'Friday Night' | 'Saturday' | 'Sunday';
+    timeSlot: string;
+    profileId: string;
+    userUid?: string;
+    displayName: string;
+    parishOrCircle?: string;
+  }) => { reserved: boolean; slotDocId: string };
+  upsertPrayerCoupleOffer: (payload: {
+    id?: string;
+    weekendId: string;
+    userUid?: string;
+    prayerProfileId: string;
+    prayerCoupleName: string;
+    canAttendSalubong: boolean;
+  }) => PrayerCoupleOffer;
+  deletePrayerCoupleOffer: (offerId: string) => void;
+  matchPrayerCoupleOffer: (
+    offerId: string,
+    candidateId: string,
+    matchedCandidateFirstNames: string
+  ) => void;
+  submitPrayerCoupleLoveLetter: (
+    offerId: string,
+    mode: PrayerCoupleLoveLetterMode,
+    loveLetterText?: string
+  ) => void;
+  togglePrayerCoupleWelcomeCall: (offerId: string, done: boolean) => void;
+  toggleSalubongRsvp: (payload: {
+    weekendId: string;
+    userUid?: string;
+    profileId: string;
+    displayName: string;
+    isPrayerCouple?: boolean;
+    attending?: boolean;
+    headcount?: number;
+    loveCircleName?: string;
+  }) => SalubongRsvpRecord;
 
   satelliteUnits: SatelliteUnit[];
   addSatelliteUnit: (
@@ -6220,6 +6273,405 @@ export const useCommunioStore = create<CommunioState>()(
             ],
           };
         }),
+
+      // =====================================================================
+      // Universal "Sustain the Next Weekend" State & Cross-Pillar Sync Actions
+      // =====================================================================
+      prayerCoupleOffers: [
+        {
+          id: 'pco-seed-1',
+          weekendId: 'wknd-feb-27',
+          prayerProfileId: 'cp-benjie-chita',
+          prayerCoupleName: 'Benjie❤️Chita Datoc',
+          canAttendSalubong: true,
+          matchedCandidateId: 'cand-1',
+          matchedCandidateFirstNames: 'Dell ❤️ Joan',
+          loveLetterMode: 'in_app',
+          loveLetterText:
+            'Dearest Dell & Joan, we have been lifting your names in prayer every evening this week. May this Weekend bring fresh tenderness, joyful laughter, and deep peace to your marriage. Welcome home to the WWME Parañaque family!',
+          loveLetterSubmittedAt: '2026-12-03T10:30:00.000Z',
+          postWeekendCallDone: false,
+          createdAt: '2026-11-28T08:00:00.000Z',
+          updatedAt: '2026-12-03T10:30:00.000Z',
+        },
+        {
+          id: 'pco-seed-2',
+          weekendId: 'wknd-feb-27',
+          prayerProfileId: 'cp-rolly-joyce',
+          prayerCoupleName: 'Rolly❤️Joyce Delos Reyes',
+          canAttendSalubong: true,
+          matchedCandidateId: '',
+          matchedCandidateFirstNames: '',
+          loveLetterMode: 'none',
+          loveLetterText: '',
+          postWeekendCallDone: false,
+          createdAt: '2026-12-01T09:15:00.000Z',
+          updatedAt: '2026-12-01T09:15:00.000Z',
+        },
+      ],
+      salubongRsvps: [],
+      memberNotificationChannels: {
+        in_app: true,
+        email: true,
+        sms: false,
+        whatsapp: false,
+      },
+      setMemberNotificationChannel: (channel, enabled) =>
+        set((state) => ({
+          memberNotificationChannels: {
+            ...(state.memberNotificationChannels ?? {
+              in_app: true,
+              email: true,
+              sms: false,
+              whatsapp: false,
+            }),
+            [channel]: enabled,
+          },
+        })),
+      togglePrayerVigilHour: (payload) => {
+        const slotId = `vigil-${payload.weekendId}-${payload.slotHour}`;
+        const state = get();
+        const existingSlot = state.prayerVigilSlots.find(
+          (s) =>
+            s.id === slotId ||
+            (s.weekendId === payload.weekendId && s.slotHour === payload.slotHour)
+        );
+        const myNameLower = payload.displayName.trim().toLowerCase();
+
+        const currentIntercessors = existingSlot
+          ? existingSlot.intercessors && existingSlot.intercessors.length > 0
+            ? existingSlot.intercessors
+            : existingSlot.confirmed &&
+                existingSlot.volunteerCouple.trim() &&
+                !existingSlot.volunteerCouple.toLowerCase().includes('open slot')
+              ? [
+                  {
+                    uid: existingSlot.userUid,
+                    profileId: existingSlot.profileId,
+                    displayName: existingSlot.displayName || existingSlot.volunteerCouple,
+                    parishOrCircle: existingSlot.parishOrCircle,
+                    slotDocId: existingSlot.id,
+                  },
+                ]
+              : []
+          : [];
+
+        const alreadyIn = currentIntercessors.some(
+          (i) =>
+            (payload.profileId && i.profileId === payload.profileId) ||
+            i.displayName.trim().toLowerCase() === myNameLower
+        );
+
+        const nextIntercessors = alreadyIn
+          ? currentIntercessors.filter(
+              (i) =>
+                !(
+                  (payload.profileId && i.profileId === payload.profileId) ||
+                  i.displayName.trim().toLowerCase() === myNameLower
+                )
+            )
+          : [
+              ...currentIntercessors,
+              {
+                uid: payload.userUid,
+                profileId: payload.profileId,
+                displayName: payload.displayName.trim(),
+                parishOrCircle: payload.parishOrCircle?.trim() || 'Diocese of Parañaque',
+                slotDocId: `${slotId}-${payload.profileId || 'member'}`.slice(0, 120),
+              },
+            ];
+
+        const nextSlot: PrayerVigilSlot = {
+          id: existingSlot?.id ?? slotId,
+          weekendId: payload.weekendId,
+          slotHour: payload.slotHour,
+          dayLabel: payload.dayLabel,
+          timeSlot: payload.timeSlot,
+          profileId: nextIntercessors[0]?.profileId,
+          userUid: nextIntercessors[0]?.uid,
+          displayName: nextIntercessors.map((i) => i.displayName).join(', '),
+          volunteerCouple:
+            nextIntercessors.length > 0
+              ? nextIntercessors.map((i) => i.displayName).join(', ')
+              : 'Open Slot — Needs Volunteer',
+          parishOrCircle:
+            nextIntercessors[0]?.parishOrCircle || 'Unassigned',
+          confirmed: nextIntercessors.length > 0,
+          intercessors: nextIntercessors,
+        };
+
+        set((prev) => ({
+          prayerVigilSlots: existingSlot
+            ? prev.prayerVigilSlots.map((s) => (s.id === existingSlot.id ? nextSlot : s))
+            : [...prev.prayerVigilSlots, nextSlot],
+        }));
+
+        return {
+          reserved: !alreadyIn,
+          slotDocId: `${slotId}-${payload.profileId || 'member'}`.slice(0, 120),
+        };
+      },
+      upsertPrayerCoupleOffer: (payload) => {
+        const nowIso = new Date().toISOString();
+        const state = get();
+        const list = state.prayerCoupleOffers ?? [];
+        const existing = list.find(
+          (o) =>
+            (payload.id && o.id === payload.id) ||
+            (o.weekendId === payload.weekendId &&
+              (o.prayerProfileId === payload.prayerProfileId ||
+                o.prayerCoupleName.trim().toLowerCase() ===
+                  payload.prayerCoupleName.trim().toLowerCase()))
+        );
+
+        const saved: PrayerCoupleOffer = existing
+          ? {
+              ...existing,
+              prayerCoupleName: payload.prayerCoupleName.trim(),
+              canAttendSalubong: payload.canAttendSalubong,
+              userUid: payload.userUid ?? existing.userUid,
+              updatedAt: nowIso,
+            }
+          : {
+              id: payload.id || `pco-${payload.weekendId}-${Date.now()}`,
+              weekendId: payload.weekendId,
+              userUid: payload.userUid,
+              prayerProfileId: payload.prayerProfileId,
+              prayerCoupleName: payload.prayerCoupleName.trim(),
+              canAttendSalubong: payload.canAttendSalubong,
+              matchedCandidateId: '',
+              matchedCandidateFirstNames: '',
+              loveLetterMode: 'none',
+              loveLetterText: '',
+              postWeekendCallDone: false,
+              createdAt: nowIso,
+              updatedAt: nowIso,
+            };
+
+        set((prev) => ({
+          prayerCoupleOffers: existing
+            ? (prev.prayerCoupleOffers ?? []).map((o) => (o.id === existing.id ? saved : o))
+            : [saved, ...(prev.prayerCoupleOffers ?? [])],
+        }));
+
+        if (payload.canAttendSalubong) {
+          get().toggleSalubongRsvp({
+            weekendId: payload.weekendId,
+            userUid: payload.userUid,
+            profileId: payload.prayerProfileId,
+            displayName: payload.prayerCoupleName.trim(),
+            isPrayerCouple: true,
+            attending: true,
+          });
+        }
+
+        return saved;
+      },
+      deletePrayerCoupleOffer: (offerId) =>
+        set((state) => ({
+          prayerCoupleOffers: (state.prayerCoupleOffers ?? []).filter((o) => o.id !== offerId),
+        })),
+      matchPrayerCoupleOffer: (offerId, candidateId, matchedCandidateFirstNames) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const targetOffer = (state.prayerCoupleOffers ?? []).find((o) => o.id === offerId);
+          const nextOffers = (state.prayerCoupleOffers ?? []).map((o) =>
+            o.id === offerId
+              ? {
+                  ...o,
+                  matchedCandidateId: candidateId,
+                  matchedCandidateFirstNames: matchedCandidateFirstNames.trim(),
+                  updatedAt: nowIso,
+                }
+              : o
+          );
+
+          // Sync with candidatePrayerMatches for Pillar 1 staging & cross-checks
+          let nextMatches = state.candidatePrayerMatches ?? [];
+          if (targetOffer && candidateId) {
+            const existingMatch = nextMatches.find(
+              (m) => m.weekendId === targetOffer.weekendId && m.candidateId === candidateId
+            );
+            if (existingMatch) {
+              nextMatches = nextMatches.map((m) =>
+                m.id === existingMatch.id
+                  ? {
+                      ...m,
+                      prayerProfileId: targetOffer.prayerProfileId,
+                      prayerCoupleDisplayName: targetOffer.prayerCoupleName,
+                      confirmedAttendingSalubong: targetOffer.canAttendSalubong,
+                      palancaLetterReceived: targetOffer.loveLetterMode !== 'none',
+                    }
+                  : m
+              );
+            } else {
+              nextMatches = [
+                {
+                  id: `cpm-${Date.now()}`,
+                  weekendId: targetOffer.weekendId,
+                  candidateId,
+                  prayerProfileId: targetOffer.prayerProfileId,
+                  prayerCoupleDisplayName: targetOffer.prayerCoupleName,
+                  palancaLetterReceived: targetOffer.loveLetterMode !== 'none',
+                  confirmedAttendingSalubong: targetOffer.canAttendSalubong,
+                  createdAt: nowIso,
+                },
+                ...nextMatches,
+              ];
+            }
+          }
+
+          return {
+            prayerCoupleOffers: nextOffers,
+            candidatePrayerMatches: nextMatches,
+          };
+        }),
+      submitPrayerCoupleLoveLetter: (offerId, mode, loveLetterText) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const targetOffer = (state.prayerCoupleOffers ?? []).find((o) => o.id === offerId);
+          const nextOffers = (state.prayerCoupleOffers ?? []).map((o) =>
+            o.id === offerId
+              ? {
+                  ...o,
+                  loveLetterMode: mode,
+                  loveLetterText: mode === 'in_app' ? (loveLetterText ?? '').trim() : '',
+                  loveLetterSubmittedAt: mode === 'none' ? undefined : nowIso,
+                  updatedAt: nowIso,
+                }
+              : o
+          );
+
+          const nextMatches =
+            targetOffer?.matchedCandidateId
+              ? (state.candidatePrayerMatches ?? []).map((m) =>
+                  m.weekendId === targetOffer.weekendId &&
+                  m.candidateId === targetOffer.matchedCandidateId
+                    ? { ...m, palancaLetterReceived: mode !== 'none' }
+                    : m
+                )
+              : state.candidatePrayerMatches;
+
+          return {
+            prayerCoupleOffers: nextOffers,
+            candidatePrayerMatches: nextMatches,
+          };
+        }),
+      togglePrayerCoupleWelcomeCall: (offerId, done) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const targetOffer = (state.prayerCoupleOffers ?? []).find((o) => o.id === offerId);
+          const nextOffers = (state.prayerCoupleOffers ?? []).map((o) =>
+            o.id === offerId
+              ? { ...o, postWeekendCallDone: done, updatedAt: nowIso }
+              : o
+          );
+
+          // Automatically notify Pillar 3 (Community) Graduate table when Prayer Couple calls to welcome
+          const nextGraduates = targetOffer
+            ? (state.weekendGraduates ?? []).map((g) => {
+                const matchesOffer =
+                  (targetOffer.prayerProfileId &&
+                    g.prayerCoupleProfileId === targetOffer.prayerProfileId) ||
+                  (g.prayerCoupleName &&
+                    g.prayerCoupleName.trim().toLowerCase() ===
+                      targetOffer.prayerCoupleName.trim().toLowerCase());
+                return matchesOffer
+                  ? { ...g, prayerCoupleFollowedUp: done, updatedAt: nowIso }
+                  : g;
+              })
+            : state.weekendGraduates;
+
+          return {
+            prayerCoupleOffers: nextOffers,
+            weekendGraduates: nextGraduates,
+          };
+        }),
+      toggleSalubongRsvp: (payload) => {
+        const nowIso = new Date().toISOString();
+        const state = get();
+        const existingList = state.salubongRsvps ?? [];
+        const nameLower = payload.displayName.trim().toLowerCase();
+        const existing = existingList.find(
+          (r) =>
+            r.weekendId === payload.weekendId &&
+            (r.profileId === payload.profileId ||
+              r.displayName.trim().toLowerCase() === nameLower)
+        );
+        const nextAttending =
+          payload.attending !== undefined ? payload.attending : !(existing?.attending ?? false);
+
+        const hasOffer = (state.prayerCoupleOffers ?? []).some(
+          (o) =>
+            o.weekendId === payload.weekendId &&
+            (o.prayerProfileId === payload.profileId ||
+              o.prayerCoupleName.trim().toLowerCase() === nameLower)
+        );
+
+        const saved: SalubongRsvpRecord = {
+          id: existing?.id ?? `srsvp-${payload.weekendId}-${payload.profileId || 'member'}`,
+          weekendId: payload.weekendId,
+          userUid: payload.userUid ?? existing?.userUid,
+          profileId: payload.profileId,
+          displayName: payload.displayName.trim(),
+          isPrayerCouple: Boolean(payload.isPrayerCouple || hasOffer || existing?.isPrayerCouple),
+          attending: nextAttending,
+          headcount: Math.max(1, Math.min(20, payload.headcount ?? existing?.headcount ?? 2)),
+          updatedAt: nowIso,
+        };
+
+        // Keep Pillar 1 & Pillar 3 sundayCommunityRsvps synchronized in real time
+        const existingSundayRsvp = state.sundayCommunityRsvps.find(
+          (r) =>
+            r.weekendId === payload.weekendId &&
+            r.coupleOrMemberName.trim().toLowerCase() === nameLower
+        );
+
+        let nextSundayRsvps = state.sundayCommunityRsvps;
+        if (nextAttending) {
+          if (existingSundayRsvp) {
+            nextSundayRsvps = state.sundayCommunityRsvps.map((r) =>
+              r.id === existingSundayRsvp.id
+                ? {
+                    ...r,
+                    attendingSalubong: true,
+                    isPrayerCouple: saved.isPrayerCouple,
+                    headcount: saved.headcount,
+                  }
+                : r
+            );
+          } else {
+            nextSundayRsvps = [
+              {
+                id: `sr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                weekendId: payload.weekendId,
+                coupleOrMemberName: saved.displayName,
+                loveCircleName: payload.loveCircleName,
+                isPrayerCouple: saved.isPrayerCouple,
+                isSponsorCouple: false,
+                attendingEnrichment: true,
+                attendingSalubong: true,
+                headcount: saved.headcount,
+                createdAt: nowIso,
+              },
+              ...state.sundayCommunityRsvps,
+            ];
+          }
+        } else if (existingSundayRsvp) {
+          nextSundayRsvps = state.sundayCommunityRsvps.filter(
+            (r) => r.id !== existingSundayRsvp.id
+          );
+        }
+
+        set((prev) => ({
+          salubongRsvps: existing
+            ? (prev.salubongRsvps ?? []).map((r) => (r.id === existing.id ? saved : r))
+            : [saved, ...(prev.salubongRsvps ?? [])],
+          sundayCommunityRsvps: nextSundayRsvps,
+        }));
+
+        return saved;
+      },
       deleteWeekendVolunteerSignup: (id) =>
         set((state) => ({
           weekendVolunteerSignups: (state.weekendVolunteerSignups ?? []).filter((v) => v.id !== id),
@@ -6664,6 +7116,7 @@ export const useCommunioStore = create<CommunioState>()(
           'candidateReferrals',
           'candidates',
           'portalNotifications',
+          'prayerCoupleOffers',
         ]);
         for (const [k, v] of Object.entries(state)) {
           if (typeof v === 'function') continue;

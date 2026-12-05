@@ -626,17 +626,70 @@ service cloud.firestore {
           'volunteerCouple', 'confirmed', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'id', 'weekendId', 'userUid', 'dayLabel', 'timeSlot',
-          'volunteerCouple', 'parishOrCircle', 'confirmed', 'createdAt', 'updatedAt'
+          'id', 'weekendId', 'userUid', 'profileId', 'slotHour', 'dayLabel', 'timeSlot',
+          'displayName', 'volunteerCouple', 'parishOrCircle', 'confirmed', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && isValidId(data.weekendId)
         && isValidId(data.userUid)
+        && (!('profileId' in data) || isOptionalValidId(data.profileId))
+        && (!('slotHour' in data) || (data.slotHour is string && data.slotHour.size() <= 64))
         && data.dayLabel in ['Friday Night', 'Saturday', 'Sunday']
         && data.timeSlot is string && data.timeSlot.size() >= 1 && data.timeSlot.size() <= 64
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 140))
         && data.volunteerCouple is string && data.volunteerCouple.size() >= 1 && data.volunteerCouple.size() <= 140
         && (!('parishOrCircle' in data) || (data.parishOrCircle is string && data.parishOrCircle.size() <= 140))
         && data.confirmed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrayerCoupleOffer(data) {
+      return data.keys().hasAll([
+          'id', 'weekendId', 'userUid', 'prayerProfileId', 'prayerCoupleName',
+          'canAttendSalubong', 'loveLetterMode', 'postWeekendCallDone',
+          'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekendId', 'userUid', 'prayerProfileId', 'prayerCoupleName',
+          'canAttendSalubong', 'matchedCandidateId', 'matchedCandidateFirstNames',
+          'loveLetterMode', 'loveLetterText', 'loveLetterSubmittedAt',
+          'postWeekendCallDone', 'authorizedUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.weekendId)
+        && isValidId(data.userUid)
+        && isOptionalValidId(data.prayerProfileId)
+        && data.prayerCoupleName is string && data.prayerCoupleName.size() >= 1 && data.prayerCoupleName.size() <= 140
+        && data.canAttendSalubong is bool
+        && (!('matchedCandidateId' in data) || isOptionalValidId(data.matchedCandidateId))
+        && (!('matchedCandidateFirstNames' in data) || (data.matchedCandidateFirstNames is string && data.matchedCandidateFirstNames.size() <= 140))
+        && data.loveLetterMode in ['none', 'in_app', 'handwritten']
+        && (!('loveLetterText' in data) || (data.loveLetterText is string && data.loveLetterText.size() <= 5000))
+        && (!('loveLetterSubmittedAt' in data) || data.loveLetterSubmittedAt is timestamp || (data.loveLetterSubmittedAt is string && data.loveLetterSubmittedAt.size() <= 40))
+        && data.postWeekendCallDone is bool
+        && isValidUidList(data.authorizedUids, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSalubongRsvp(data) {
+      return data.keys().hasAll([
+          'id', 'weekendId', 'userUid', 'profileId', 'displayName',
+          'isPrayerCouple', 'attending', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekendId', 'userUid', 'profileId', 'displayName',
+          'isPrayerCouple', 'attending', 'headcount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.weekendId)
+        && isValidId(data.userUid)
+        && isOptionalValidId(data.profileId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 140
+        && data.isPrayerCouple is bool
+        && data.attending is bool
+        && (!('headcount' in data) || (data.headcount is number && data.headcount >= 1 && data.headcount <= 20))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -1821,13 +1874,141 @@ service cloud.firestore {
           || (
             existing().userUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'volunteerCouple', 'parishOrCircle', 'confirmed', 'updatedAt'
+              'displayName', 'volunteerCouple', 'parishOrCircle', 'confirmed', 'updatedAt'
             ])
           )
         );
 
       allow delete: if isVerifiedUser()
         && isValidId(slotId)
+        && (existing().userUid == request.auth.uid || isWeekendPillar() || isContinuityPillar() || isZetAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 9B: /prayerCoupleOffers/{offerId} (SCOPED PRIVACY FOR MATCHES & LOVE LETTERS)
+    // =========================================================================
+    match /prayerCoupleOffers/{offerId} {
+      // Strictly restrict reads (including loveLetterText) to authoring Prayer Couple,
+      // Pillar 1 (Weekend), assigned Presenting Team / Weekend Admin, and ZET.
+      allow get: if isVerifiedUser()
+        && isValidId(offerId)
+        && (
+          existing().userUid == request.auth.uid
+          || isWeekendPillar()
+          || isZetAdmin()
+          || (isPresentingTeamMember() && request.auth.uid in existing().authorizedUids)
+        );
+
+      // Zero DB reads in allow list: members only list their own offers; leadership/team via authorizedUids or bootstrapped ZET.
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.userUid == request.auth.uid
+          || request.auth.uid in resource.data.authorizedUids
+          || isBootstrappedZet()
+        );
+
+      // Verified members can create their own offer, but CANNOT self-assign candidate matches.
+      allow create: if isVerifiedUser()
+        && isValidId(offerId)
+        && isValidPrayerCoupleOffer(incoming())
+        && incoming().id == offerId
+        && incoming().userUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/weekends/$(incoming().weekendId))
+        && (
+          isWeekendPillar()
+          || isZetAdmin()
+          || (
+            (!('matchedCandidateId' in incoming()) || incoming().matchedCandidateId == '')
+            && (!('matchedCandidateFirstNames' in incoming()) || incoming().matchedCandidateFirstNames == '')
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(offerId)
+        && isValidPrayerCoupleOffer(incoming())
+        && incoming().id == existing().id
+        && incoming().weekendId == existing().weekendId
+        && incoming().userUid == existing().userUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Only Pillar 1 and ZET can write matchedCandidateId & matchedCandidateFirstNames (nicknames only)
+          (
+            (isWeekendPillar() || isZetAdmin())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'matchedCandidateId', 'matchedCandidateFirstNames', 'canAttendSalubong',
+              'postWeekendCallDone', 'authorizedUids', 'updatedAt'
+            ])
+          )
+          // Tier 2: Authoring Prayer Couple can update their own Salubong flag, Love Letter, and post-Weekend call check
+          || (
+            existing().userUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'prayerCoupleName', 'canAttendSalubong', 'loveLetterMode',
+              'loveLetterText', 'loveLetterSubmittedAt', 'postWeekendCallDone', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(offerId)
+        && (existing().userUid == request.auth.uid || isWeekendPillar() || isZetAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 9C: /salubongRsvps/{rsvpId} (ONE-TAP SUNDAY SALUBONG RSVP)
+    // =========================================================================
+    match /salubongRsvps/{rsvpId} {
+      allow get: if isVerifiedUser()
+        && isValidId(rsvpId)
+        && (
+          existing().attending == true
+          || existing().userUid == request.auth.uid
+          || isWeekendPillar()
+          || isContinuityPillar()
+          || isZetAdmin()
+        );
+
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.attending == true
+          || resource.data.userUid == request.auth.uid
+          || isBootstrappedZet()
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(rsvpId)
+        && isValidSalubongRsvp(incoming())
+        && incoming().id == rsvpId
+        && incoming().userUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/weekends/$(incoming().weekendId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(rsvpId)
+        && isValidSalubongRsvp(incoming())
+        && incoming().id == existing().id
+        && incoming().weekendId == existing().weekendId
+        && incoming().userUid == existing().userUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isZetAdmin()
+          || isWeekendPillar()
+          || isContinuityPillar()
+          || (
+            existing().userUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'isPrayerCouple', 'attending', 'headcount', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(rsvpId)
         && (existing().userUid == request.auth.uid || isWeekendPillar() || isContinuityPillar() || isZetAdmin());
     }
 

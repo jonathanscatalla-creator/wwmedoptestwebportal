@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useMemo } from 'react';
 import {
   Bell,
+  Calendar,
   CheckCheck,
+  Flame,
+  Heart,
   Lock,
   Mail,
   MessageCircle,
@@ -22,12 +25,24 @@ import {
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { BoardNotificationSettingsCard } from '@/components/zet/BoardNotificationSettingsCard';
+import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
+import {
+  buildHydratedVigilGrid,
+  buildSustainReminderAlerts,
+} from '@/lib/sustain-weekend-sync';
+import {
+  formatWeekendName,
+  getDaysUntilWeekend,
+  getNextUpcomingWeekend,
+} from '@/lib/utils';
 import type { BoardNotificationRoleKey } from '@/types/communio';
 
 export default function BoardNotificationsPage() {
   const { isZET, isPillar, role } = usePermissions();
+  const { firebaseUser } = useFirebaseAuth();
+
   const portalNotifications = useCommunioStore((s) => s.portalNotifications);
   const markPortalNotificationRead = useCommunioStore((s) => s.markPortalNotificationRead);
   const markAllPortalNotificationsRead = useCommunioStore(
@@ -35,23 +50,41 @@ export default function BoardNotificationsPage() {
   );
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const memberNotificationChannels = useCommunioStore((s) => s.memberNotificationChannels);
+  const setMemberNotificationChannel = useCommunioStore((s) => s.setMemberNotificationChannel);
 
-  const activeProfile = claimedProfileId
-    ? communityProfiles.find((p) => p.id === claimedProfileId) ?? null
-    : null;
+  const weekends = useCommunioStore((s) => s.weekends);
+  const prayerVigilSlots = useCommunioStore((s) => s.prayerVigilSlots);
+  const prayerCoupleOffers = useCommunioStore((s) => s.prayerCoupleOffers);
+  const salubongRsvps = useCommunioStore((s) => s.salubongRsvps);
+  const candidates = useCommunioStore((s) => s.candidates);
+  const candidatePrayerMatches = useCommunioStore((s) => s.candidatePrayerMatches);
+
+  const activeProfile = useMemo(() => {
+    if (claimedProfileId) {
+      const found = communityProfiles.find((p) => p.id === claimedProfileId);
+      if (found) return found;
+    }
+    if (firebaseUser?.email) {
+      const lower = firebaseUser.email.toLowerCase();
+      const byEmail = communityProfiles.find(
+        (p) =>
+          p.husbandEmail?.toLowerCase() === lower ||
+          p.wifeEmail?.toLowerCase() === lower ||
+          p.clergyEmail?.toLowerCase() === lower ||
+          p.survivingSpouseEmail?.toLowerCase() === lower
+      );
+      if (byEmail) return byEmail;
+    }
+    return communityProfiles[0] ?? null;
+  }, [claimedProfileId, communityProfiles, firebaseUser]);
+
   const hasSavedPhone = Boolean(
     activeProfile?.userProvidedPhone === true &&
       (activeProfile.husbandPhone?.trim() ||
         activeProfile.wifePhone?.trim() ||
         activeProfile.clergyPhone?.trim())
   );
-
-  const [memberChannels, setMemberChannels] = useState({
-    in_app: true,
-    email: true,
-    sms: false,
-    whatsapp: false,
-  });
 
   const isBoardMember = isZET || isPillar;
   const roleNotifs = portalNotifications.filter((n) =>
@@ -60,8 +93,84 @@ export default function BoardNotificationsPage() {
 
   const toggleMemberChannel = (key: 'in_app' | 'email' | 'sms' | 'whatsapp') => {
     if ((key === 'sms' || key === 'whatsapp') && !hasSavedPhone) return;
-    setMemberChannels((prev) => ({ ...prev, [key]: !prev[key] }));
+    setMemberNotificationChannel(key, !memberNotificationChannels[key]);
   };
+
+  // Next Upcoming Diocesan Weekend & Gentle T-7 / T-48 Sustaining Reminders
+  const nextWeekend = useMemo(() => getNextUpcomingWeekend(weekends), [weekends]);
+  const daysUntil = nextWeekend ? getDaysUntilWeekend(nextWeekend.startDate) : null;
+
+  const sustainReminderData = useMemo(() => {
+    if (!nextWeekend) return null;
+    const vigilHours = buildHydratedVigilGrid(nextWeekend.id, prayerVigilSlots);
+    const openVigilHoursCount = vigilHours.filter((h) => !h.isCovered).length;
+
+    const weekendCandidates = candidates.filter((c) => c.weekendId === nextWeekend.id);
+    const weekendOffers = prayerCoupleOffers.filter((o) => o.weekendId === nextWeekend.id);
+    const matchedIds = new Set([
+      ...candidatePrayerMatches
+        .filter((m) => m.weekendId === nextWeekend.id && Boolean(m.prayerCoupleDisplayName))
+        .map((m) => m.candidateId),
+      ...weekendOffers
+        .filter((o) => Boolean(o.matchedCandidateId))
+        .map((o) => o.matchedCandidateId as string),
+    ]);
+    const openPrayerCouplesNeeded = Math.max(
+      0,
+      weekendCandidates.length - matchedIds.size
+    );
+
+    const profileId = activeProfile?.id ?? '';
+    const uid = firebaseUser?.uid ?? '';
+    const myOffer =
+      weekendOffers.find(
+        (o) => (uid && o.userUid === uid) || (profileId && o.prayerProfileId === profileId)
+      ) ?? null;
+    const mySalubongRsvp =
+      salubongRsvps.find(
+        (r) =>
+          r.weekendId === nextWeekend.id &&
+          ((uid && r.userUid === uid) || (profileId && r.profileId === profileId))
+      ) ?? null;
+
+    const alerts = buildSustainReminderAlerts({
+      weekend: nextWeekend,
+      daysUntil: daysUntil ?? 0,
+      openVigilHours: openVigilHoursCount,
+      unmatchedCandidatesCount: openPrayerCouplesNeeded,
+      myOffer,
+      mySalubongAttending: Boolean(mySalubongRsvp?.attending),
+      memberChannels: memberNotificationChannels,
+      hasSavedPhone,
+    });
+
+    const activeChannels: string[] = [];
+    if (memberNotificationChannels.in_app) activeChannels.push('In-App');
+    if (memberNotificationChannels.email) activeChannels.push('Email');
+    if (hasSavedPhone && memberNotificationChannels.sms) activeChannels.push('SMS');
+    if (hasSavedPhone && memberNotificationChannels.whatsapp) activeChannels.push('WhatsApp');
+
+    return {
+      openVigilHoursCount,
+      openPrayerCouplesNeeded,
+      myOffer,
+      mySalubongRsvp,
+      alerts,
+      activeChannels: activeChannels.length > 0 ? activeChannels : ['In-App'],
+    };
+  }, [
+    nextWeekend,
+    daysUntil,
+    prayerVigilSlots,
+    candidates,
+    prayerCoupleOffers,
+    candidatePrayerMatches,
+    salubongRsvps,
+    activeProfile,
+    firebaseUser,
+    memberNotificationChannels,
+    hasSavedPhone,
+  ]);
 
   return (
     <div className="space-y-6">
@@ -87,8 +196,8 @@ export default function BoardNotificationsPage() {
                 ? 'ZET & Board Notification Center'
                 : 'Member Notification Center'}
             </EntityTagButton>
-            <h1 className="mt-2 font-heading text-2xl font-semibold text-[#53565A]">
-              Notification Channels &amp; Recent Alerts
+            <h1 className="mt-2 font-heading text-2xl font-medium lowercase text-[#53565A]">
+              notification channels &amp; gentle reminders
             </h1>
             <p className="mt-1 text-sm text-[#53565A]/80">
               All members default to <strong>In-App</strong> and <strong>Email</strong> alerts without needing a cellphone number. SMS and WhatsApp remain opt-in only.
@@ -107,122 +216,209 @@ export default function BoardNotificationsPage() {
         </div>
       </Card>
 
-      {/* Tailorable Multi-Channel Preferences Card (Board / ZET) */}
-      <BoardNotificationSettingsCard />
-
-      {/* Member Notification Preferences (Non-Board Roles) */}
-      {!isBoardMember && (
-        <Card accentStrip="teal">
+      {/* Gentle Weekend Sustaining Reminders (T-7 Days & T-48 Hours) */}
+      {nextWeekend && sustainReminderData && (
+        <Card accentStrip="yellow">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Bell className="h-5 w-5 text-[#00A3AD]" />
-              My Notification Channels (RA 10173 Data Minimization)
-            </CardTitle>
-            <CardDescription>
-              Your account relies on verified Email and In-App alerts by default. SMS and WhatsApp stay locked unless you voluntarily opt in with a mobile number in{' '}
-              <Link href="/my-profile" className="font-semibold text-[#CB333B] underline">
-                My Profile
-              </Link>
-              .
-            </CardDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2 font-heading text-base font-medium lowercase text-[#53565A]">
+                  <Flame className="h-5 w-5 text-[#F0B323]" />
+                  gentle weekend sustaining reminders
+                </CardTitle>
+                <CardDescription>
+                  Warm T-7 Days and T-48 Hours companioning reminders for{' '}
+                  <strong>{formatWeekendName(nextWeekend.startDate)}</strong>
+                  {nextWeekend.batchNumber ? ` (Batch #${nextWeekend.batchNumber})` : ''} ·{' '}
+                  {nextWeekend.venueName}.
+                </CardDescription>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00A3AD]/30 bg-[#00A3AD]/10 px-3 py-1 text-[11px] font-semibold text-[#007a82]">
+                <Calendar className="h-3.5 w-3.5" />
+                {daysUntil !== null && daysUntil >= 0
+                  ? `${daysUntil} day${daysUntil === 1 ? '' : 's'} away`
+                  : 'Upcoming'}
+              </span>
+            </div>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
-            {!hasSavedPhone && (
-              <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/75 px-3.5 py-2.5 text-[11px] text-amber-950">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#00A3AD]" />
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2.5 text-[11px] text-[#53565A]">
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#00A3AD]" />
                 <span>
-                  <strong>No mobile number stored:</strong> SMS and WhatsApp toggles are disabled until you voluntarily save a mobile number in{' '}
-                  <Link href="/my-profile" className="font-semibold text-[#CB333B] underline">
-                    My Profile
-                  </Link>
-                  .
+                  Active reminder channels:{' '}
+                  <strong>{sustainReminderData.activeChannels.join(', ')}</strong>
+                  {!hasSavedPhone && ' (SMS & WhatsApp remain locked until opted in)'}
                 </span>
-              </div>
-            )}
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {(
-                [
-                  {
-                    key: 'in_app',
-                    label: 'In-App',
-                    hint: 'Portal notification bell',
-                    icon: Bell,
-                    locked: false,
-                  },
-                  {
-                    key: 'email',
-                    label: 'Email',
-                    hint: 'Verified Google / portal email',
-                    icon: Mail,
-                    locked: false,
-                  },
-                  {
-                    key: 'sms',
-                    label: 'SMS',
-                    hint: hasSavedPhone ? 'Voluntary opt-in active' : 'Save mobile in My Profile',
-                    icon: Smartphone,
-                    locked: !hasSavedPhone,
-                  },
-                  {
-                    key: 'whatsapp',
-                    label: 'WhatsApp',
-                    hint: hasSavedPhone ? 'Voluntary opt-in active' : 'Save mobile in My Profile',
-                    icon: MessageCircle,
-                    locked: !hasSavedPhone,
-                  },
-                ] as const
-              ).map(({ key, label, hint, icon: Icon, locked }) => {
-                const enabled = locked ? false : memberChannels[key];
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    disabled={locked}
-                    onClick={() => toggleMemberChannel(key)}
-                    className={`rounded-xl border p-3 text-left transition-all ${
-                      locked
-                        ? 'cursor-not-allowed border-slate-200 bg-slate-100/80 opacity-65'
-                        : enabled
-                        ? 'cursor-pointer border-[#00A3AD] bg-white ring-1 ring-[#00A3AD]/30 shadow-xs'
-                        : 'cursor-pointer border-slate-200 bg-white/60 opacity-75 hover:opacity-100'
+              </span>
+              <span className="text-[#53565A]/75">
+                24-Hour Vigil: <strong>{24 - sustainReminderData.openVigilHoursCount}/24</strong> covered
+              </span>
+            </div>
+
+            {sustainReminderData.alerts.length > 0 ? (
+              <div className="space-y-2.5">
+                {sustainReminderData.alerts.map((alert) => (
+                  <div
+                    key={alert.id}
+                    className={`rounded-xl border p-3.5 ${
+                      alert.windowLabel === 'T-48 Hours'
+                        ? 'border-[#CB333B]/35 bg-[#FFF8F6]'
+                        : 'border-[#F0B323]/60 bg-[#FFFDF4]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1.5">
-                      {locked ? (
-                        <Lock className="h-4 w-4 text-slate-400" />
-                      ) : (
-                        <Icon
-                          className={`h-4 w-4 ${enabled ? 'text-[#00A3AD]' : 'text-slate-400'}`}
-                        />
-                      )}
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          locked
-                            ? 'bg-slate-200 text-slate-600'
-                            : enabled
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {locked ? 'LOCKED' : enabled ? 'ON' : 'OFF'}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold text-[#53565A] flex items-center gap-1.5">
+                        <Heart className="h-3.5 w-3.5 text-[#CB333B]" />
+                        {alert.title}
+                      </p>
+                      <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#53565A]">
+                        {alert.windowLabel} Reminder ·{' '}
+                        {alert.channels.map((ch) => ch.replace('_', '-')).join(', ')}
                       </span>
                     </div>
-                    <p className="mt-2 font-semibold text-[#53565A]">{label}</p>
-                    <p className="text-[10px] text-[#53565A]/70">{hint}</p>
-                  </button>
-                );
-              })}
-            </div>
+                    <p className="mt-1.5 leading-relaxed text-[#53565A]/85">{alert.message}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+                  <p className="font-semibold text-[#53565A]">T-7 Days (1 Week Before)</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#53565A]/80">
+                    Sends a warm invitation to the community if any 24-Hour Prayer Vigil slots (
+                    <strong>{sustainReminderData.openVigilHoursCount} open</strong>) or 1:1 Prayer
+                    Couple companions are still needed.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+                  <p className="font-semibold text-[#53565A]">T-48 Hours (Wed / Thu Before)</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#53565A]/80">
+                    Gently reminds matched 1:1 Prayer Couples to submit their Sunday Love Letter
+                    before Friday night, and shares Sunday Salubong venue &amp; time details with
+                    confirmed attendees.
+                  </p>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
+
+      {/* Tailorable Multi-Channel Preferences Card (Board / ZET) */}
+      <BoardNotificationSettingsCard />
+
+      {/* Personal Sustaining & Member Notification Preferences */}
+      <Card accentStrip="teal">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Bell className="h-5 w-5 text-[#00A3AD]" />
+            My Personal Notification Channels (RA 10173 Data Minimization)
+          </CardTitle>
+          <CardDescription>
+            Your account relies on verified Email and In-App alerts by default for Prayer Vigil, 1:1 Prayer Couple, and Salubong reminders. SMS and WhatsApp stay locked unless you voluntarily opt in with a mobile number in{' '}
+            <Link href="/my-profile" className="font-semibold text-[#CB333B] underline">
+              My Profile
+            </Link>
+            .
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 text-xs">
+          {!hasSavedPhone && (
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/75 px-3.5 py-2.5 text-[11px] text-amber-950">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#00A3AD]" />
+              <span>
+                <strong>No mobile number stored:</strong> SMS and WhatsApp toggles are disabled until you voluntarily save a mobile number in{' '}
+                <Link href="/my-profile" className="font-semibold text-[#CB333B] underline">
+                  My Profile
+                </Link>
+                .
+              </span>
+            </div>
+          )}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {(
+              [
+                {
+                  key: 'in_app',
+                  label: 'In-App',
+                  hint: 'Portal notification bell & cards',
+                  icon: Bell,
+                  locked: false,
+                },
+                {
+                  key: 'email',
+                  label: 'Email',
+                  hint: 'Verified Google / portal email',
+                  icon: Mail,
+                  locked: false,
+                },
+                {
+                  key: 'sms',
+                  label: 'SMS',
+                  hint: hasSavedPhone ? 'Voluntary opt-in active' : 'Save mobile in My Profile',
+                  icon: Smartphone,
+                  locked: !hasSavedPhone,
+                },
+                {
+                  key: 'whatsapp',
+                  label: 'WhatsApp',
+                  hint: hasSavedPhone ? 'Voluntary opt-in active' : 'Save mobile in My Profile',
+                  icon: MessageCircle,
+                  locked: !hasSavedPhone,
+                },
+              ] as const
+            ).map(({ key, label, hint, icon: Icon, locked }) => {
+              const enabled = locked ? false : memberNotificationChannels[key];
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={locked}
+                  onClick={() => toggleMemberChannel(key)}
+                  className={`rounded-xl border p-3 text-left transition-all ${
+                    locked
+                      ? 'cursor-not-allowed border-slate-200 bg-slate-100/80 opacity-65'
+                      : enabled
+                      ? 'cursor-pointer border-[#00A3AD] bg-white ring-1 ring-[#00A3AD]/30 shadow-xs'
+                      : 'cursor-pointer border-slate-200 bg-white/60 opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    {locked ? (
+                      <Lock className="h-4 w-4 text-slate-400" />
+                    ) : (
+                      <Icon
+                        className={`h-4 w-4 ${enabled ? 'text-[#00A3AD]' : 'text-slate-400'}`}
+                      />
+                    )}
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        locked
+                          ? 'bg-slate-200 text-slate-600'
+                          : enabled
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {locked ? 'LOCKED' : enabled ? 'ON' : 'OFF'}
+                    </span>
+                  </div>
+                  <p className="mt-2 font-semibold text-[#53565A]">{label}</p>
+                  <p className="text-[10px] text-[#53565A]/70">{hint}</p>
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Recent In-App Alerts */}
       <Card accentStrip="red">
         <CardHeader>
           <CardTitle className="text-base">Recent In-App Alerts</CardTitle>
           <CardDescription>
-            Live feed of Weekend registrations and portal updates routed to your Board role.
+            Live feed of Weekend registrations and portal updates routed to your role.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2.5 text-xs">

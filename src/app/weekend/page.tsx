@@ -17,13 +17,16 @@ import {
   Hotel,
   Link2,
   Lock,
+  Mail,
   MapPin,
   Pencil,
   Plus,
+  Printer,
   Search,
   Sparkles,
   Users,
   Wallet,
+  X,
 } from 'lucide-react';
 import { Button, Input, Select } from '@/components/ui/primitives';
 import { ReadOnlyBadge } from '@/components/auth/PermissionGate';
@@ -68,6 +71,10 @@ import {
   upsertWeekendTaskInFirestore,
 } from '@/lib/weekend-pillar-sync';
 import {
+  extractCandidateFirstNamesOnly,
+  matchPrayerCoupleOfferInFirestore,
+} from '@/lib/sustain-weekend-sync';
+import {
   cn,
   downloadCSV,
   formatPHP,
@@ -77,6 +84,7 @@ import {
   getNextUpcomingWeekend,
 } from '@/lib/utils';
 import type {
+  PrayerCoupleOffer,
   RegistrationFeeStatus,
   RegistrationPipelineStatus,
   SalubongConfirmation,
@@ -126,6 +134,9 @@ export default function WeekendPillarWorkspacePage() {
   const preWeekendTasks = useCommunioStore((s) => s.preWeekendTasks);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
   const sundayCommunityRsvps = useCommunioStore((s) => s.sundayCommunityRsvps);
+  const salubongRsvps = useCommunioStore((s) => s.salubongRsvps);
+  const prayerCoupleOffers = useCommunioStore((s) => s.prayerCoupleOffers);
+  const matchPrayerCoupleOffer = useCommunioStore((s) => s.matchPrayerCoupleOffer);
   const updateWeekendMinorDetails = useCommunioStore((s) => s.updateWeekendMinorDetails);
   const updateWeekendModeConfig = useCommunioStore((s) => s.updateWeekendModeConfig);
   const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
@@ -268,12 +279,53 @@ export default function WeekendPillarWorkspacePage() {
 
   const salubongConfirmations = useMemo(() => {
     const id = activeWeekend.id;
-    if (localSalubongByWeekend[id]) return localSalubongByWeekend[id];
-    if (remoteSalubongByWeekend[id] && remoteSalubongByWeekend[id].length > 0) {
-      return remoteSalubongByWeekend[id];
+    const base: SalubongConfirmation[] = localSalubongByWeekend[id]
+      ? localSalubongByWeekend[id]
+      : remoteSalubongByWeekend[id] && remoteSalubongByWeekend[id].length > 0
+      ? remoteSalubongByWeekend[id]
+      : buildInitialSalubongForWeekend(id, sundayCommunityRsvps);
+
+    // Merge 1-tap Salubong RSVPs from the universal Sustain the Next Weekend card
+    const universalRsvps = salubongRsvps.filter((r) => r.weekendId === id);
+    if (universalRsvps.length === 0) return base;
+
+    const merged = [...base];
+    for (const rsvp of universalRsvps) {
+      const normalized = rsvp.displayName.toLowerCase().trim();
+      const idx = merged.findIndex(
+        (c) => c.id === rsvp.id || c.attendeeName.toLowerCase().trim() === normalized
+      );
+      if (idx >= 0) {
+        merged[idx] = {
+          ...merged[idx],
+          confirmed: rsvp.attending,
+          headcount: rsvp.headcount,
+          updatedAt: rsvp.updatedAt,
+        };
+      } else if (rsvp.attending) {
+        merged.push({
+          id: rsvp.id,
+          weekendId: id,
+          attendeeName: rsvp.displayName,
+          role: rsvp.isPrayerCouple ? 'prayer_couple' : 'community_member',
+          headcount: rsvp.headcount,
+          palancaReady: true,
+          vigilCandleReady: true,
+          confirmed: true,
+          notes: 'Confirmed via 1-Tap Salubong RSVP',
+          createdAt: rsvp.updatedAt,
+          updatedAt: rsvp.updatedAt,
+        });
+      }
     }
-    return buildInitialSalubongForWeekend(id, sundayCommunityRsvps);
-  }, [activeWeekend.id, localSalubongByWeekend, remoteSalubongByWeekend, sundayCommunityRsvps]);
+    return merged;
+  }, [
+    activeWeekend.id,
+    localSalubongByWeekend,
+    remoteSalubongByWeekend,
+    sundayCommunityRsvps,
+    salubongRsvps,
+  ]);
 
   const activeFormatMode = resolveWeekendFormatMode(activeWeekend);
   const isLiveIn = isLiveInFormatMode(activeFormatMode);
@@ -306,6 +358,53 @@ export default function WeekendPillarWorkspacePage() {
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [salubongModalOpen, setSalubongModalOpen] = useState(false);
   const [financeModalOpen, setFinanceModalOpen] = useState(false);
+  const [viewingLetterOffer, setViewingLetterOffer] = useState<PrayerCoupleOffer | null>(null);
+  const [offerCandidateDraft, setOfferCandidateDraft] = useState<Record<string, string>>({});
+
+  // Escape-to-close for Love Letter Viewer modal
+  useEffect(() => {
+    if (!viewingLetterOffer) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setViewingLetterOffer(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [viewingLetterOffer]);
+
+  const activeWeekendOffers = useMemo(
+    () => prayerCoupleOffers.filter((o) => o.weekendId === activeWeekend.id),
+    [prayerCoupleOffers, activeWeekend.id]
+  );
+
+  const canReadLoveLetters = canEdit || activeRole === 'presenting_team';
+
+  async function handleMatchPrayerCoupleOffer(offer: PrayerCoupleOffer, regId: string) {
+    if (!canEdit || !regId) return;
+    const reg = registrations.find((r) => r.id === regId);
+    if (!reg) return;
+
+    // RA 10173 Privacy Guardrail: share ONLY candidate first names / nicknames with Prayer Couple
+    const firstNamesOnly = extractCandidateFirstNamesOnly(reg);
+
+    matchPrayerCoupleOffer(offer.id, reg.id, firstNamesOnly);
+
+    // Sync assigned Prayer Couple onto the attendee registration row too
+    await handleSaveRegistration({
+      ...reg,
+      prayerCoupleName: offer.prayerCoupleName,
+      updatedAt: new Date().toISOString(),
+    });
+
+    if (firebaseUser && firebaseUser.emailVerified) {
+      await matchPrayerCoupleOfferInFirestore(offer.id, reg.id, reg).catch((err) =>
+        console.warn('[Pillar 1] Prayer Couple match cloud sync:', err)
+      );
+    }
+
+    flashNotice(
+      `Matched ${offer.prayerCoupleName} to ${firstNamesOnly} (first names only shared).`
+    );
+  }
 
   const filteredRegistrations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1465,6 +1564,163 @@ export default function WeekendPillarWorkspacePage() {
       </section>
 
       {/* ===================================================================== */}
+      {/* SECTION 4B: 1:1 Prayer Couple Offers & Sunday Love Letters            */}
+      {/* ===================================================================== */}
+      <section
+        aria-label="1:1 Prayer Couple Companioning and Sunday Love Letters"
+        className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-heading text-base font-medium lowercase text-[#53565A] flex items-center gap-2">
+              <Mail className="h-4.5 w-4.5 text-[#CB333B]" />
+              1:1 prayer couple offers &amp; sunday love letters
+            </h2>
+            <p className="mt-0.5 text-xs text-[#53565A]/75">
+              Match community Prayer Couples with attending candidates (RA 10173 guardrail: only
+              first names/nicknames are shared) and collect Sunday Love Letters for printing before
+              Friday night.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-full border border-slate-200 bg-[#FAFAF8] px-3 py-1 font-semibold text-[#53565A]">
+              {activeWeekendOffers.length} offer{activeWeekendOffers.length === 1 ? '' : 's'}
+            </span>
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-semibold text-emerald-800">
+              {
+                activeWeekendOffers.filter(
+                  (o) =>
+                    o.loveLetterMode === 'in_app' && Boolean(o.loveLetterText?.trim())
+                ).length
+              }{' '}
+              in-app letter{activeWeekendOffers.filter((o) => o.loveLetterMode === 'in_app' && Boolean(o.loveLetterText?.trim())).length === 1 ? '' : 's'} ready
+            </span>
+          </div>
+        </div>
+
+        {activeWeekendOffers.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-200 bg-[#FAFAF8] px-4 py-6 text-center text-xs text-[#53565A]/75">
+            No 1:1 Prayer Couple offers recorded for this Weekend yet. Members can offer right from
+            the <strong>Sustain the Next Weekend</strong> card at the top of any home screen.
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {activeWeekendOffers.map((offer) => {
+              const selectedRegId =
+                offerCandidateDraft[offer.id] ?? offer.matchedCandidateId ?? '';
+              const hasInAppLetter =
+                offer.loveLetterMode === 'in_app' && Boolean(offer.loveLetterText?.trim());
+              const isHandwritten = offer.loveLetterMode === 'handwritten';
+
+              return (
+                <div
+                  key={offer.id}
+                  className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-sm text-[#53565A]">
+                        {offer.prayerCoupleName}
+                      </span>
+                      {offer.canAttendSalubong && (
+                        <span className="rounded-full border border-[#00A3AD]/30 bg-[#00A3AD]/10 px-2 py-0.5 text-[10px] font-semibold text-[#007a82]">
+                          Salubong Going ✓
+                        </span>
+                      )}
+                      {offer.postWeekendCallDone && (
+                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                          Welcome Call Done ✓
+                        </span>
+                      )}
+                    </div>
+
+                    {offer.matchedCandidateFirstNames ? (
+                      <p className="text-xs text-[#53565A]/85">
+                        Matched to:{' '}
+                        <strong className="text-[#CB333B]">
+                          {offer.matchedCandidateFirstNames}
+                        </strong>{' '}
+                        <span className="text-[11px] text-[#53565A]/65">
+                          (first names only visible to Prayer Couple)
+                        </span>
+                      </p>
+                    ) : (
+                      <p className="text-xs text-amber-800 font-medium">
+                        Offered &amp; ready — awaiting Pillar 1 candidate match
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
+                      {hasInAppLetter ? (
+                        <span className="font-semibold text-emerald-700">
+                          ✓ In-app Sunday Love Letter submitted
+                        </span>
+                      ) : isHandwritten ? (
+                        <span className="font-semibold text-[#007a82]">
+                          ✓ Bringing handwritten / printed letter to venue
+                        </span>
+                      ) : offer.matchedCandidateId ? (
+                        <span className="text-amber-700">
+                          Awaiting Sunday Love Letter (due before Friday night)
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {canReadLoveLetters && hasInAppLetter && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setViewingLetterOffer(offer)}
+                        className="border-[#CB333B]/35 text-[#CB333B] hover:bg-red-50"
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                        Read / Print Letter
+                      </Button>
+                    )}
+
+                    {canEdit && registrations.length > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <Select
+                          aria-label={`Select candidate for ${offer.prayerCoupleName}`}
+                          value={selectedRegId}
+                          onChange={(e) =>
+                            setOfferCandidateDraft((prev) => ({
+                              ...prev,
+                              [offer.id]: e.target.value,
+                            }))
+                          }
+                          className="h-8 min-w-[175px] text-xs"
+                        >
+                          <option value="">Choose candidate...</option>
+                          {registrations.map((reg) => (
+                            <option key={reg.id} value={reg.id}>
+                              {extractCandidateFirstNamesOnly(reg)} ({reg.husbandName}
+                              {reg.wifeName ? ` & ${reg.wifeName}` : ''})
+                            </option>
+                          ))}
+                        </Select>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={!selectedRegId}
+                          onClick={() => handleMatchPrayerCoupleOffer(offer, selectedRegId)}
+                        >
+                          {offer.matchedCandidateId ? 'Update Match' : 'Match'}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* ===================================================================== */}
       {/* CROSS-PILLAR INTERCONNECTION (READ-ONLY)                               */}
       {/* ===================================================================== */}
       <CrossPillarHandoffs currentPillar="weekend" />
@@ -1531,6 +1787,78 @@ export default function WeekendPillarWorkspacePage() {
         onClose={() => setFinanceModalOpen(false)}
         onSave={handleSaveOperationalFinance}
       />
+
+      {/* Sunday Love Letter Viewer Modal (Pillar 1 / Presenting Team / ZET) */}
+      {viewingLetterOffer && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="love-letter-viewer-title"
+          onClick={() => setViewingLetterOffer(null)}
+        >
+          <div
+            className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-[#FFFDF8] px-5 py-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#CB333B]">
+                  Sunday Love Letter · Confidential Palanca
+                </p>
+                <h3
+                  id="love-letter-viewer-title"
+                  className="mt-0.5 font-heading text-lg font-medium lowercase text-[#53565A]"
+                >
+                  for {viewingLetterOffer.matchedCandidateFirstNames ?? 'candidate couple'}
+                </h3>
+                <p className="text-xs text-[#53565A]/75">
+                  From Prayer Couple: <strong>{viewingLetterOffer.prayerCoupleName}</strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close Love Letter"
+                onClick={() => setViewingLetterOffer(null)}
+                className="rounded-lg p-1.5 text-[#53565A]/70 transition-colors hover:bg-slate-100 hover:text-[#53565A]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-5 py-5">
+              <div className="rounded-2xl border border-[#F0B323]/40 bg-[#FFFDF4] p-5 text-sm leading-relaxed text-[#53565A] whitespace-pre-wrap">
+                {viewingLetterOffer.loveLetterText}
+              </div>
+              {viewingLetterOffer.loveLetterSubmittedAt && (
+                <p className="mt-3 text-[11px] text-[#53565A]/65">
+                  Submitted {new Date(viewingLetterOffer.loveLetterSubmittedAt).toLocaleString()}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-[#FAFAF8] px-5 py-3">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => window.print()}
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Print for Sunday Palanca
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setViewingLetterOffer(null)}
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

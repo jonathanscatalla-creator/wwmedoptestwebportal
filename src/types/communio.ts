@@ -224,15 +224,28 @@ export interface ScheduleItem {
   dialogueMinutes: number;
 }
 
+export interface PrayerVigilIntercessor {
+  uid?: string;
+  profileId?: string;
+  displayName: string;
+  parishOrCircle?: string;
+  slotDocId?: string;
+}
+
 export interface PrayerVigilSlot {
   id: string;
   weekendId: string;
+  slotHour?: string;
   dayLabel: 'Friday Night' | 'Saturday' | 'Sunday';
   timeSlot: string;
+  profileId?: string;
+  userUid?: string;
+  displayName?: string;
   volunteerCouple: string;
   parishOrCircle: string;
   confirmed: boolean;
   reminderDispatched?: boolean;
+  intercessors?: PrayerVigilIntercessor[];
 }
 
 export interface LiturgyChecklistItem {
@@ -1274,7 +1287,7 @@ export interface BoardNotificationPreference {
 export interface PortalNotification {
   id: string;
   recipientRoles: BoardNotificationRoleKey[];
-  eventType: 'weekend_registration' | 'profile_change' | 'board_invite' | 'general';
+  eventType: 'weekend_registration' | 'profile_change' | 'board_invite' | 'sustain_reminder' | 'general';
   title: string;
   message: string;
   applicantName?: string;
@@ -1839,3 +1852,46 @@ export interface PastoralCareNote {
   createdAt: string;
   updatedAt: string;
 }
+
+// ==============================================================================
+// Universal "Sustain the Next Weekend" Collections (Prayer Vigil, 1:1 Prayer Couple, Salubong)
+// ==============================================================================
+export type PrayerCoupleLoveLetterMode = 'none' | 'in_app' | 'handwritten';
+
+export interface PrayerCoupleOffer {
+  id: string;
+  weekendId: string;
+  userUid?: string;
+  prayerProfileId: string;
+  prayerCoupleName: string;
+  canAttendSalubong: boolean;
+  matchedCandidateId?: string;
+  /** RA 10173 Privacy Guardrail: First names / nicknames only (e.g., "Dell ❤️ Joan") */
+  matchedCandidateFirstNames?: string;
+  loveLetterMode: PrayerCoupleLoveLetterMode;
+  loveLetterText?: string;
+  loveLetterSubmittedAt?: string;
+  postWeekendCallDone: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SalubongRsvpRecord {
+  id: string;
+  weekendId: string;
+  userUid?: string;
+  profileId: string;
+  displayName: string;
+  isPrayerCouple: boolean;
+  attending: boolean;
+  headcount: number;
+  updatedAt: string;
+}
+
+export interface MemberNotificationChannels {
+  in_app: boolean;
+  email: boolean;
+  sms: boolean;
+  whatsapp: boolean;
+}
+

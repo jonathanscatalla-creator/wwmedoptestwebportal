@@ -67,6 +67,8 @@ export const BLUEPRINT_LIMITS = {
   careSummary: 1200,
   eventDescription: 1000,
   volunteerNotes: 600,
+  slotHour: 64,
+  loveLetterText: 5000,
   maxUidList: 20,
   maxAttendeeList: 60,
   maxCircleMembers: 80,

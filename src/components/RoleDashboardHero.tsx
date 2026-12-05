@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { OriginalWeekendBanner } from '@/components/weekend/OriginalWeekendBanner';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { DailyDialogueGeneratorCard } from '@/components/portal/DailyDialogueGeneratorCard';
+import { SustainWeekendCard } from '@/components/SustainWeekendCard';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { SEED_WEEKENDS } from '@/lib/seed-data';
@@ -18,6 +19,10 @@ interface RoleDashboardHeroProps {
   profile?: CommunityProfile | null;
   /** Optional explicit original Weekend override; defaults to user's Original Weekend. */
   originalWeekend?: WeekendBatch | null;
+  /** Optional explicit upcoming Weekend override for the Sustain the Next Weekend card. */
+  sustainWeekend?: WeekendBatch | null;
+  /** Show the universal "Sustain the Next Weekend" card directly below the hero grid (default true). */
+  showSustainWeekend?: boolean;
   /** Optional custom handler when the Original Weekend Banner is clicked. */
   onOpenWeekendDetail?: (weekendId: string) => void;
   /** Optional accessible section label. */
@@ -30,12 +35,15 @@ interface RoleDashboardHeroProps {
  * 2. Two-Column Hero Grid (lg:grid-cols-12 gap-6):
  *    - Left Column (lg:col-span-7): Role/Pillar Mission & Pulse content
  *    - Right Column (lg:col-span-5): Fixed 10/10 Daily Dialogue Question Generator
+ * 3. Universal "Sustain the Next Weekend" Card (Prayer Vigil, 1:1 Prayer Couple, Sunday Salubong)
  */
 export function RoleDashboardHero({
   leftSlot,
   children,
   profile: profileOverride,
   originalWeekend: weekendOverride,
+  sustainWeekend,
+  showSustainWeekend = true,
   onOpenWeekendDetail,
   ariaLabel = 'Role Dashboard Hero',
 }: RoleDashboardHeroProps) {
@@ -128,6 +136,11 @@ export function RoleDashboardHero({
           <DailyDialogueGeneratorCard myProfile={myProfile} />
         </div>
       </div>
+
+      {/* Zone 3: Universal "Sustain the Next Weekend" Card (All Roles) */}
+      {showSustainWeekend && (
+        <SustainWeekendCard profile={myProfile} weekendOverride={sustainWeekend} />
+      )}
 
       {/* Internal Original Weekend Detail Modal (when no custom handler supplied) */}
       {!onOpenWeekendDetail && (

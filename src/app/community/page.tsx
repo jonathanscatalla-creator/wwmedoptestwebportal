@@ -64,6 +64,7 @@ import {
   upsertWeekendGraduateInFirestore,
   upsertWeekendVolunteerInFirestore,
 } from '@/lib/community-pillar-sync';
+import { buildHydratedVigilGrid } from '@/lib/sustain-weekend-sync';
 import { cn, formatWeekendName, getNextUpcomingWeekend } from '@/lib/utils';
 import type {
   CommunityEvent,
@@ -379,11 +380,25 @@ export default function PillarCommunityHomePage() {
     return items.sort((a, b) => b.years - a.years);
   }, [communityProfiles, currentYear]);
 
-  // Vigil & Salubong stats for next upcoming Weekend
+  // Vigil & Salubong stats for next upcoming Weekend (24-hour grid synced with SustainWeekendCard)
   const activeVigilSlots = useMemo(() => {
     if (!upcomingWeekend) return prayerVigilSlots;
-    const forWeekend = prayerVigilSlots.filter((s) => s.weekendId === upcomingWeekend.id);
-    return forWeekend.length > 0 ? forWeekend : prayerVigilSlots;
+    const hydrated = buildHydratedVigilGrid(upcomingWeekend.id, prayerVigilSlots);
+    return hydrated.map((h) => {
+      const names = h.intercessors.map((i) => i.displayName).join(', ');
+      return {
+        id: h.slotId,
+        weekendId: upcomingWeekend.id,
+        slotHour: h.spec.slotHour,
+        dayLabel: h.spec.dayLabel,
+        timeSlot: h.spec.timeSlot,
+        volunteerCouple: names || 'Open Slot — Pray with Us',
+        displayName: names || undefined,
+        parishOrCircle: h.intercessors[0]?.parishOrCircle || 'Diocese of Parañaque',
+        intercessors: h.intercessors,
+        confirmed: h.isCovered,
+      };
+    });
   }, [prayerVigilSlots, upcomingWeekend]);
 
   const openVigilCount = useMemo(
