@@ -51,6 +51,7 @@ import {
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { BoardInvitationModal } from '@/components/zet/BoardInvitationModal';
 import { BoardNotificationsBell } from '@/components/layout/BoardNotificationsBell';
+import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
 import {
   TEXT_SCALE_STORAGE_KEY,
@@ -402,9 +403,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
   const preWeekendTasks = useCommunioStore((s) => s.preWeekendTasks);
 
+  const { authReady } = useFirebaseAuth();
+
   const isSplashScreen =
     (pathname === '/' && (!hasHydrated || !isAuthenticated)) ||
     pathname === '/welcome';
+
+  const isDistractionFreeRoute =
+    pathname === '/dialogue' || pathname === '/choose-view';
 
   const isPublicAuthRoute =
     isSplashScreen ||
@@ -447,9 +453,27 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
 
     if (!isAuthenticated && !isPublicAuthRoute) {
-      router.replace('/');
+      if (isDistractionFreeRoute && !authReady) {
+        return;
+      }
+      if (pathname === '/dialogue') {
+        router.replace('/login?next=%2Fdialogue');
+      } else if (pathname === '/choose-view') {
+        router.replace('/login');
+      } else {
+        router.replace('/');
+      }
     }
-  }, [hasHydrated, isAuthenticated, isPublicAuthRoute, logout, pathname, router]);
+  }, [
+    authReady,
+    hasHydrated,
+    isAuthenticated,
+    isDistractionFreeRoute,
+    isPublicAuthRoute,
+    logout,
+    pathname,
+    router,
+  ]);
 
   // Keep mobile drawer synchronized on Escape, browser back/forward, body scroll lock, and resize into desktop mode
   useEffect(() => {
@@ -826,6 +850,22 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     );
   };
+
+  // Distraction-free Sacred Space (/dialogue) and Post-Login Choice (/choose-view)
+  // render without portal sidebar, top bar badges, notification bells, or operational banners.
+  if (isDistractionFreeRoute) {
+    return (
+      <div className="min-h-dvh overflow-x-clip bg-[#FAFAF8] text-[#53565A]">
+        {!hasHydrated || !isAuthenticated ? (
+          <div className="flex min-h-dvh items-center justify-center px-4 text-xs font-montserrat-light text-[#53565A]/70">
+            Preparing your calm space...
+          </div>
+        ) : (
+          children
+        )}
+      </div>
+    );
+  }
 
   // Public / Splash routes render without the portal sidebar
   if (!showPortalChrome) {

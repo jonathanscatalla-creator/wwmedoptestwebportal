@@ -32,6 +32,7 @@ import { PresentingAffirmationCard } from '@/components/profiles/PresentingAffir
 import { PresentedWeekendsProfileCard } from '@/components/profiles/PresentedWeekendsProfileCard';
 import { DeeperFormationMilestoneCard } from '@/components/profiles/DeeperFormationMilestoneCard';
 import { ReportSpousalPassingModal } from '@/components/profiles/ReportSpousalPassingModal';
+import { SignInExperienceCard } from '@/components/profiles/SignInExperienceCard';
 import { ProfilePhotoControl } from '@/components/photos/ProfilePhotoControl';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -191,21 +192,24 @@ export default function MyProfileSelfServicePage() {
 
   if (!activeProfile) {
     return (
-      <Card accentStrip="red" className="mx-auto max-w-xl p-8 text-center space-y-4">
-        <KeyRound className="mx-auto h-10 w-10 text-[#CB333B]" />
-        <h1 className="font-heading text-xl font-semibold text-[#53565A]">
-          No Claimed Profile Active Yet
-        </h1>
-        <p className="text-sm text-[#53565A]/80">
-          Claim your pre-registered couple or clergy/religious profile to view and update your personal details.
-        </p>
-        <Link
-          href="/claim"
-          className="inline-flex items-center justify-center rounded-full bg-[#CB333B] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#B02A31]"
-        >
-          Go to Claim Your Entry (/claim)
-        </Link>
-      </Card>
+      <div className="mx-auto max-w-2xl space-y-6">
+        <Card accentStrip="red" className="p-8 text-center space-y-4">
+          <KeyRound className="mx-auto h-10 w-10 text-[#CB333B]" />
+          <h1 className="font-heading text-xl font-semibold text-[#53565A]">
+            No Claimed Profile Active Yet
+          </h1>
+          <p className="text-sm text-[#53565A]/80">
+            Claim your pre-registered couple or clergy/religious profile to view and update your personal details.
+          </p>
+          <Link
+            href="/claim"
+            className="inline-flex items-center justify-center rounded-full bg-[#CB333B] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#B02A31]"
+          >
+            Go to Claim Your Entry (/claim)
+          </Link>
+        </Card>
+        <SignInExperienceCard />
+      </div>
     );
   }
 
@@ -1198,6 +1202,9 @@ export default function MyProfileSelfServicePage() {
             })}
           </CardContent>
         </Card>
+
+        {/* Sign-In Experience (Post-Login Choice vs. Standalone /dialogue vs. Full Portal) */}
+        <SignInExperienceCard />
 
         {/* Privacy & Legal (RA 10173 Consent Timestamp & Full Notice) */}
         <Card accentStrip="teal">

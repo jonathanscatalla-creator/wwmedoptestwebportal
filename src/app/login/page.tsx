@@ -30,7 +30,11 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { refreshPortalState } from '@/lib/cloud-sync-bridge';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
-import { getDefaultRouteForRole } from '@/lib/rbac';
+import {
+  readLocalEntryMode,
+  resolvePostLoginRoute,
+  sanitizeNextPath,
+} from '@/lib/entry-mode';
 import type { UserRole } from '@/types/communio';
 
 export default function LoginPage() {
@@ -95,13 +99,19 @@ export default function LoginPage() {
         return;
       }
 
+      const nextParam =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search).get('next')
+          : null;
       if (typeof window !== 'undefined') {
         window.history.replaceState(null, '', '/login');
       }
       router.push(
-        res.role === 'zet_couple' || res.role === 'zet_priest'
-          ? '/'
-          : getDefaultRouteForRole(res.role ?? 'encountered_member')
+        resolvePostLoginRoute({
+          role: res.role ?? 'encountered_member',
+          mode: res.defaultEntryMode ?? readLocalEntryMode(),
+          nextParam,
+        })
       );
     });
 
@@ -109,6 +119,11 @@ export default function LoginPage() {
       active = false;
     };
   }, [completeEmailLinkSignIn, isIncomingEmailSignInLink, router]);
+
+  const readNextParam = (): string | null => {
+    if (typeof window === 'undefined') return null;
+    return sanitizeNextPath(new URLSearchParams(window.location.search).get('next'));
+  };
 
   const handleGoogleSignIn = async () => {
     setError(null);
@@ -120,7 +135,13 @@ export default function LoginPage() {
         setError(res.error ?? 'Unable to sign in with Google.');
         return;
       }
-      router.push(res.role === 'zet_couple' || res.role === 'zet_priest' ? '/' : '/my-profile');
+      router.push(
+        resolvePostLoginRoute({
+          role: res.role ?? 'encountered_member',
+          mode: res.defaultEntryMode ?? readLocalEntryMode(),
+          nextParam: readNextParam(),
+        })
+      );
     } finally {
       setGoogleSubmitting(false);
     }
@@ -132,8 +153,11 @@ export default function LoginPage() {
     setInfoNotice(null);
     setMagicLinkBusy(true);
     try {
+      const nextParam = readNextParam();
       const continueUrl =
-        typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined;
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/login${nextParam ? `?next=${encodeURIComponent(nextParam)}` : ''}`
+          : undefined;
       const res = await sendEmailSignInLink(magicEmail, continueUrl);
       if (!res.ok) {
         setError(res.error ?? 'Unable to send sign-in link.');
@@ -151,6 +175,7 @@ export default function LoginPage() {
     setInfoNotice(null);
     setConfirmBusy(true);
     try {
+      const nextParam = readNextParam();
       const res = await completeEmailLinkSignIn(confirmEmail);
       if (!res.ok) {
         setError(res.error ?? 'Unable to verify your email sign-in link.');
@@ -161,9 +186,11 @@ export default function LoginPage() {
       }
       setNeedsEmailConfirm(false);
       router.push(
-        res.role === 'zet_couple' || res.role === 'zet_priest'
-          ? '/'
-          : getDefaultRouteForRole(res.role ?? 'encountered_member')
+        resolvePostLoginRoute({
+          role: res.role ?? 'encountered_member',
+          mode: res.defaultEntryMode ?? readLocalEntryMode(),
+          nextParam,
+        })
       );
     } finally {
       setConfirmBusy(false);
@@ -188,9 +215,11 @@ export default function LoginPage() {
       if (fbRes.ok) {
         const resolvedRole = fbRes.role ?? 'encountered_member';
         router.push(
-          resolvedRole === 'zet_couple' || resolvedRole === 'zet_priest'
-            ? '/'
-            : getDefaultRouteForRole(resolvedRole)
+          resolvePostLoginRoute({
+            role: resolvedRole,
+            mode: fbRes.defaultEntryMode ?? readLocalEntryMode(),
+            nextParam: readNextParam(),
+          })
         );
         return;
       }
@@ -233,7 +262,13 @@ export default function LoginPage() {
               profileId: data.profileId ?? null,
             });
             await refreshPortalState();
-            router.push(getDefaultRouteForRole(verifiedRole));
+            router.push(
+              resolvePostLoginRoute({
+                role: verifiedRole,
+                mode: readLocalEntryMode(),
+                nextParam: readNextParam(),
+              })
+            );
             return;
           }
         } catch {

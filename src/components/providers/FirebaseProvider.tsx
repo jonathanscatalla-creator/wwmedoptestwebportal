@@ -51,8 +51,14 @@ import {
   syncPrayerVigilSlotToFirestore,
   syncProfileToFirestore,
   syncWeekendToFirestore,
+  updatePortalUserEntryMode,
   type PortalUserRecord,
 } from '@/lib/firebase-sync';
+import {
+  readLocalEntryMode,
+  writeLocalEntryMode,
+  type DefaultEntryMode,
+} from '@/lib/entry-mode';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import type {
   CommunityEvent,
@@ -72,11 +78,13 @@ interface EmailSignInCompleteResult {
   needsEmailConfirmation?: boolean;
   error?: string;
   role?: UserRole;
+  defaultEntryMode?: DefaultEntryMode;
 }
 
 interface EmailPasswordAuthResult {
   ok: boolean;
   role?: UserRole;
+  defaultEntryMode?: DefaultEntryMode;
   needsEmailVerification?: boolean;
   verificationEmailSent?: boolean;
   accountNotFound?: boolean;
@@ -88,7 +96,14 @@ interface FirebaseAuthContextValue {
   firebaseUser: User | null;
   portalUser: PortalUserRecord | null;
   authReady: boolean;
-  signInWithGoogle: () => Promise<{ ok: boolean; error?: string; role?: UserRole }>;
+  defaultEntryMode: DefaultEntryMode;
+  updateDefaultEntryMode: (mode: DefaultEntryMode) => Promise<void>;
+  signInWithGoogle: () => Promise<{
+    ok: boolean;
+    error?: string;
+    role?: UserRole;
+    defaultEntryMode?: DefaultEntryMode;
+  }>;
   signInWithEmailPassword: (
     email: string,
     password: string
@@ -116,6 +131,8 @@ const FirebaseAuthContext = createContext<FirebaseAuthContextValue>({
   firebaseUser: null,
   portalUser: null,
   authReady: false,
+  defaultEntryMode: 'ask',
+  updateDefaultEntryMode: async () => {},
   signInWithGoogle: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
   signInWithEmailPassword: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
   registerEmailPasswordAccount: async () => ({
@@ -148,6 +165,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [portalUser, setPortalUser] = useState<PortalUserRecord | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [defaultEntryMode, setDefaultEntryModeState] = useState<DefaultEntryMode>(() =>
+    readLocalEntryMode()
+  );
 
   const isApplyingRemoteRef = useRef(false);
   const prevSnapshotsRef = useRef<{
@@ -230,6 +250,12 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         if (!active) return;
 
         setPortalUser(record);
+        if (record.defaultEntryMode) {
+          writeLocalEntryMode(record.defaultEntryMode);
+          setDefaultEntryModeState(record.defaultEntryMode);
+        } else {
+          setDefaultEntryModeState(readLocalEntryMode());
+        }
         setAuthReady(true);
 
         // Reflect verified Firebase Auth session in the portal store without auto-claiming unclaimed placeholders
@@ -749,12 +775,17 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       const store = useCommunioStore.getState();
       const record = await ensurePortalUserRecord(user);
       setPortalUser(record);
+      const effectiveMode = record.defaultEntryMode ?? readLocalEntryMode();
+      if (record.defaultEntryMode) {
+        writeLocalEntryMode(record.defaultEntryMode);
+      }
+      setDefaultEntryModeState(effectiveMode);
       store.setAuthenticatedSession({
         email: record.email,
         role: record.role,
         profileId: record.profileId || null,
       });
-      return { ok: true, role: record.role };
+      return { ok: true, role: record.role, defaultEntryMode: effectiveMode };
     } catch (error) {
       const msg =
         error instanceof Error && error.message.includes('popup-closed-by-user')
@@ -864,12 +895,17 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         window.localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
         const record = await ensurePortalUserRecord(cred.user);
         setPortalUser(record);
+        const effectiveMode = record.defaultEntryMode ?? readLocalEntryMode();
+        if (record.defaultEntryMode) {
+          writeLocalEntryMode(record.defaultEntryMode);
+        }
+        setDefaultEntryModeState(effectiveMode);
         useCommunioStore.getState().setAuthenticatedSession({
           email: record.email,
           role: record.role,
           profileId: record.profileId || null,
         });
-        return { ok: true, role: record.role };
+        return { ok: true, role: record.role, defaultEntryMode: effectiveMode };
       } catch (error) {
         const code =
           typeof error === 'object' && error !== null && 'code' in error
@@ -946,12 +982,17 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
         const record = await ensurePortalUserRecord(user);
         setPortalUser(record);
+        const effectiveMode = record.defaultEntryMode ?? readLocalEntryMode();
+        if (record.defaultEntryMode) {
+          writeLocalEntryMode(record.defaultEntryMode);
+        }
+        setDefaultEntryModeState(effectiveMode);
         useCommunioStore.getState().setAuthenticatedSession({
           email: record.email,
           role: record.role,
           profileId: record.profileId || null,
         });
-        return { ok: true, role: record.role };
+        return { ok: true, role: record.role, defaultEntryMode: effectiveMode };
       } catch (error) {
         const code =
           typeof error === 'object' && error !== null && 'code' in error
@@ -1071,11 +1112,27 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updateDefaultEntryMode = useCallback(async (mode: DefaultEntryMode) => {
+    writeLocalEntryMode(mode);
+    setDefaultEntryModeState(mode);
+    setPortalUser((prev) => (prev ? { ...prev, defaultEntryMode: mode } : prev));
+    const current = auth.currentUser;
+    if (current && current.emailVerified) {
+      await updatePortalUserEntryMode(current.uid, mode).catch(() => {
+        // Local storage already persisted; Firestore sync will retry on next update
+      });
+    }
+  }, []);
+
   const refreshPortalUser = useCallback(async () => {
     const current = auth.currentUser;
     if (!current || !current.emailVerified) return null;
     const record = await ensurePortalUserRecord(current);
     setPortalUser(record);
+    if (record.defaultEntryMode) {
+      writeLocalEntryMode(record.defaultEntryMode);
+      setDefaultEntryModeState(record.defaultEntryMode);
+    }
     useCommunioStore.getState().setAuthenticatedSession({
       email: record.email,
       role: record.role,
@@ -1096,6 +1153,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         firebaseUser,
         portalUser,
         authReady,
+        defaultEntryMode,
+        updateDefaultEntryMode,
         signInWithGoogle,
         signInWithEmailPassword,
         registerEmailPasswordAccount,

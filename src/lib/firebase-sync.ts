@@ -19,6 +19,7 @@ import {
   isBootstrappedMasterZetEmail,
   sanitizeFirestoreId,
 } from '@/lib/firebase';
+import { isValidEntryMode, type DefaultEntryMode } from '@/lib/entry-mode';
 import type {
   CommunityEvent,
   CommunityProfile,
@@ -39,6 +40,7 @@ export interface PortalUserRecord {
   profileId: string;
   role: UserRole;
   status: 'active' | 'pending_verification' | 'suspended';
+  defaultEntryMode?: DefaultEntryMode;
 }
 
 const VALID_ROLES = new Set<UserRole>([
@@ -53,7 +55,7 @@ const VALID_ROLES = new Set<UserRole>([
 ]);
 
 /**
- * Loads or creates `/portalUsers/{uid}` upon verified Google Sign-In.
+ * Loads or creates `/portalUsers/{uid}` upon verified sign-in.
  * Non-admin users always start with `role: 'encountered_member'` and `status: 'active'`.
  */
 export async function ensurePortalUserRecord(
@@ -82,6 +84,9 @@ export async function ensurePortalUserRecord(
     const effectiveRole: UserRole = isBootstrappedMasterZet ? 'zet_couple' : storedRole;
     const effectiveProfileId =
       isBootstrappedMasterZet && !storedProfileId ? 'cp-master-zet' : storedProfileId;
+    const storedEntryMode = isValidEntryMode(data.defaultEntryMode)
+      ? data.defaultEntryMode
+      : undefined;
 
     // Ensure Master ZET record stays synced to zet_couple and cp-master-zet
     if (
@@ -112,6 +117,7 @@ export async function ensurePortalUserRecord(
       status: isBootstrappedMasterZet
         ? 'active'
         : ((data.status as PortalUserRecord['status']) ?? 'active'),
+      defaultEntryMode: storedEntryMode,
     };
   }
 
@@ -147,6 +153,27 @@ export async function ensurePortalUserRecord(
     role,
     status: 'active',
   };
+}
+
+/**
+ * Persists the user's preferred post-login entry mode (`'ask' | 'dialogue' | 'portal'`)
+ * to `/portalUsers/{uid}` so it follows them across devices.
+ */
+export async function updatePortalUserEntryMode(
+  uid: string,
+  mode: DefaultEntryMode
+): Promise<void> {
+  const safeUid = sanitizeFirestoreId(uid, 'usr');
+  const path = `portalUsers/${safeUid}`;
+  const ref = doc(db, 'portalUsers', safeUid);
+  try {
+    await updateDoc(ref, {
+      defaultEntryMode: mode,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
 }
 
 /**

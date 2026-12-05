@@ -150,7 +150,7 @@ service cloud.firestore {
 
     function isValidPortalUser(data) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'profileId', 'role', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'email', 'displayName', 'profileId', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'profileId', 'role', 'status', 'defaultEntryMode', 'createdAt', 'updatedAt'])
         && isValidId(data.uid)
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 140
@@ -171,6 +171,7 @@ service cloud.firestore {
           'zet_priest'
         ]
         && data.status in ['active', 'pending_verification', 'suspended']
+        && (!('defaultEntryMode' in data) || data.defaultEntryMode in ['ask', 'dialogue', 'portal'])
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -915,7 +916,7 @@ service cloud.firestore {
             && (
               (
                 incoming().profileId == existing().profileId
-                && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+                && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'defaultEntryMode', 'updatedAt'])
               )
               || (
                 existing().profileId == ''

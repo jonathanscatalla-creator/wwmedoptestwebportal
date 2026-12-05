@@ -55,6 +55,11 @@
           "enum": ["active", "pending_verification", "suspended"],
           "description": "Account verification status."
         },
+        "defaultEntryMode": {
+          "type": "string",
+          "enum": ["ask", "dialogue", "portal"],
+          "description": "Preferred post-login entry view (ask each time, standalone 10/10 Dialogue, or full portal)."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
