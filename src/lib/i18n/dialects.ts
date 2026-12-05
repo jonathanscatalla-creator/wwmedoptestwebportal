@@ -348,9 +348,108 @@ const LOCALIZED_DQ_BANK: Record<
 };
 
 /**
+ * Dialect translations for the 10 canonical WWME AO2019 Priest & Religious Dialogue Questions
+ * (preserving WWME terms: HDIF, WAMF, Dialogue, 10/10, Scripture, and Love Letter).
+ */
+const CANONICAL_PRIEST_RELIGIOUS_DIALECTS: Record<
+  Exclude<SupportedDialect, 'english'>,
+  Record<string, string>
+> = {
+  taglish: {
+    'pr-ao-1':
+      'Ano ang pinaka-naa-appreciate ko sa mga taong pinakamalapit sa akin (kasama sa rectory/community, katrabaho, pinaglilingkuran, o pamilya)? WAMF as I write this?',
+    'pr-ao-2':
+      'Sa anong bahagi ako pinakanahihirapang makinig sa mga taong pinakamalapit sa akin? WAMF about this area?',
+    'pr-ao-3':
+      'Magbanggit ng isang pagkakataon kung saan naranasan ko ang tunay na openness sa mga taong malapit sa akin. HDIF as I recall that time now?',
+    'pr-ao-4':
+      'Anong damdamin ang pinakamahirap kong i-share sa mga taong malapit sa akin dahil nagiging vulnerable ako? Ilarawan ito nang buo.',
+    'pr-ao-5':
+      'Ano ang pinaka-kailangan kong i-Dialogue ngayon upang lumago ang relasyon ko sa mga taong pinakamalapit sa akin? WAMF in this area?',
+    'pr-ao-6':
+      'Ano ang partikular kong gagawin upang gawing priority ang relasyon ko sa mga taong malapit sa akin? Anong ugali o gawi ang kailangan kong baguhin? HDIF about my answer?',
+    'pr-ao-7':
+      'Ano ang aking mga pangarap at pag-asa para sa relasyon ko sa aking parokya / komunidad ngayon? HDIF about my answer?',
+    'pr-ao-8':
+      'HDIF about my lifestyle of celibacy at kung paano ako tinatawag nitong bumuo ng tapat, malapit, at responsableng ugnayan sa mga pinaglilingkuran ko?',
+    'pr-ao-9':
+      'Anong mga "ordained single" attitudes (tulad ng pag-distansya o pagiging sobrang busy upang iwasan ang lungkot) ang nakakaapekto sa aking mga relasyon ngayon? HDIF noticing this?',
+    'pr-ao-10':
+      'Scripture Dialogue Option (kapag walang dialogue partner): Basahin ang Ebanghelyo ngayon o paboritong talata—ano ang pinakamalalim kong damdamin habang nangungusap ang Diyos sa akin ngayon?',
+  },
+  cebuano: {
+    'pr-ao-1':
+      'Unsa ang akong kinadak-ang gipabilhan sa mga tawo nga pinakaduol kanako (kauban sa rectory/komunidad, kauban sa trabaho, gialagaran, o pamilya)? WAMF samtang nagsulat ko niini?',
+    'pr-ao-2':
+      'Sa unsang bahin ako labing naglisod sa pagpaminaw sa mga tawo nga pinakaduol kanako? WAMF bahin niini?',
+    'pr-ao-3':
+      'Paghingalan og usa ka higayon diin nasinati nako ang tinuod nga openness uban sa mga tawo nga duol kanako. HDIF samtang gihinumdoman ko kini karon?',
+    'pr-ao-4':
+      'Unsang pagbati ang pinakalisod nakong i-share sa mga tawo nga duol kanako tungod kay makapahimo kini kanakong vulnerable? Ihulagway kini sa kinatibuk-an.',
+    'pr-ao-5':
+      'Unsa ang kinahanglan nakong i-Dialogue karon aron motubo ang akong relasyon sa mga tawo nga pinakaduol kanako? WAMF niining bahina?',
+    'pr-ao-6':
+      'Unsa gayod ang akong buhaton aron mahimong priority ang akong relasyon sa mga duol kanako? Unsang kinaiya ang angay nakong usbon? HDIF about my answer?',
+    'pr-ao-7':
+      'Unsa ang akong mga pangandoy ug paglaom alang sa akong relasyon sa akong katawhan / komunidad karon? HDIF about my answer?',
+    'pr-ao-8':
+      'HDIF bahin sa akong kinabuhi sa celibacy ug giunsa ako niini pagtawag sa pagtukod og suod ug responsable nga relasyon sa katawhang akong gialagaran?',
+    'pr-ao-9':
+      'Unsang mga "ordained single" attitudes (sama sa pagpalayo o pagpaka-busy aron malikayan ang kamingaw) ang nakababag sa akong mga relasyon karon? HDIF noticing this?',
+    'pr-ao-10':
+      'Scripture Dialogue Option (kung walay dialogue partner): Basaha ang Ebanghelyo karong adlawa o paboritong bersikulo—unsa ang kinakusgan nakong pagbati samtang nakigsulti ang Ginoo kanako karon?',
+  },
+  hiligaynon: {
+    'pr-ao-1':
+      'Ano ang pinaka-ginapasalamatan ko sa mga tawo nga pinakamalapit sa akon (kaupod sa balay/komunidad, kaupod sa obra, gina-alagaran, ukon pamilya)? WAMF samtang ginasulat ko ini?',
+    'pr-ao-2':
+      'Sa ano nga bahin ako pinakanabudlayan mamati sa mga tawo nga pinakamalapit sa akon? WAMF parte sini?',
+    'pr-ao-3':
+      'Maghingalan sang isa ka tion diin nabatyagan ko ang matuod nga openness upod ang mga tawo nga malapit sa akon. HDIF samtang ginadumdom ko ini subong?',
+    'pr-ao-4':
+      'Ano nga balatyagon ang pinakabudlay ko i-share sa mga tawo nga malapit sa akon bangod ginahimo ako sini nga vulnerable? Ilaragway ini sing bug-os.',
+    'pr-ao-5':
+      'Ano ang pinaka-kinahanglan ko i-Dialogue subong agod magtubo ang akon relasyon sa mga tawo nga pinakamalapit sa akon? WAMF sa sini nga bahin?',
+    'pr-ao-6':
+      'Ano gid ang akon himuon agod mangin priority ang akon relasyon sa mga malapit sa akon? Ano nga batasan ang kinahanglan ko bag-uhon? HDIF about my answer?',
+    'pr-ao-7':
+      'Ano ang akon mga handom kag paglaom para sa akon relasyon sa akon parokya / komunidad subong? HDIF about my answer?',
+    'pr-ao-8':
+      'HDIF parte sa akon pagkabuhi sa celibacy kag kon paano ini nagatawag sa akon nga magtukod sang suod kag responsable nga relasyon sa mga gina-alagaran ko?',
+    'pr-ao-9':
+      'Ano nga mga "ordained single" attitudes (pareho sang pagpalayo ukon pagpaka-busy agod likawan ang kamingaw) ang nagasablag sa akon mga relasyon subong? HDIF noticing this?',
+    'pr-ao-10':
+      'Scripture Dialogue Option (kon wala sing dialogue partner): Basaha ang Ebanghelyo subong nga adlaw ukon paborito nga bersikulo—ano ang pinakamabaskog ko nga balatyagon samtang nagahambal ang Diyos sa akon subong?',
+  },
+  bikol: {
+    'pr-ao-1':
+      'Ano an pinaka-pinapahalagahan ko sa mga tawong pinakaharani sakuya (kaibahan sa kumbento/komunidad, katrabaho, pinaglilingkodan, o pamilya)? WAMF mantang isinusurat ko ini?',
+    'pr-ao-2':
+      'Sa anong parte ako pinakanasasakitan maghinanyog sa mga tawong pinakaharani sakuya? WAMF manungod kaini?',
+    'pr-ao-3':
+      'Magsabi nin sarong pagkakataon kun sain namatean ko an tunay na openness kaiba an mga tawong harani sakuya. HDIF mantang ginigiromdom ko ini ngonyan?',
+    'pr-ao-4':
+      'Anong namamatean an pinakamasakit kong i-share sa mga tawong harani sakuya huli ta nagiging vulnerable ako? Iladawan ini nin bilog.',
+    'pr-ao-5':
+      'Ano an pinaka-kaipuhan kong i-Dialogue ngonyan tanganing magtalubo an relasyon ko sa mga tawong pinakaharani sakuya? WAMF sa parteng ini?',
+    'pr-ao-6':
+      'Ano talaga an gigibohon ko tanganing magin priority an relasyon ko sa mga harani sakuya? Anong gawi an kaipuhan kong bagohon? HDIF about my answer?',
+    'pr-ao-7':
+      'Ano an sakong mga pangarap asin paglaom para sa relasyon ko sa sakong parokya / komunidad ngonyan? HDIF about my answer?',
+    'pr-ao-8':
+      'HDIF manungod sa sakong buhay nin celibacy asin kun pano ako kaini inaapod na magtogdok nin harani asin responsableng relasyon sa mga pinaglilingkodan ko?',
+    'pr-ao-9':
+      'Anong mga "ordained single" attitudes (arog kan pagrayo o pagiging sobrang busy tanganing likayan an kapungawan) an nakakaulang sa sakong mga relasyon ngonyan? HDIF noticing this?',
+    'pr-ao-10':
+      'Scripture Dialogue Option (kun mayo nin dialogue partner): Basahon an Ebanghelyo ngonyan na aldaw o paboritong bersikulo—ano an pinakamakusog kong namamatean mantang nagtataram an Diyos sakuya ngonyan?',
+  },
+};
+
+/**
  * Returns the localized text for a 10/10 Dialogue Question.
  * For English, returns the exact original question.
- * For Philippine dialects, deterministically maps to a warm, gut-level translation
+ * For canonical AO2019 Priest & Religious prompts, returns their exact dialect translation.
+ * For other prompts, deterministically maps to a warm, gut-level translation
  * in that dialect (preserving HDIF / WAMF and the untranslatable WWME lexicon).
  */
 export function getLocalizedDialogueQuestion(
@@ -358,6 +457,8 @@ export function getLocalizedDialogueQuestion(
   dialect: SupportedDialect
 ): string {
   if (dialect === 'english') return question.question;
+  const canonicalMatch = CANONICAL_PRIEST_RELIGIOUS_DIALECTS[dialect]?.[question.id];
+  if (canonicalMatch) return canonicalMatch;
   const bank = LOCALIZED_DQ_BANK[dialect];
   if (!bank || bank.length === 0) return question.question;
   let hash = 0;

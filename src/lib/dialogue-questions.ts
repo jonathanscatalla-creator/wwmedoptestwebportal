@@ -1,3 +1,5 @@
+import type { CommunityProfile, UserRole } from '@/types/communio';
+
 export type DialogueVocation = 'couple' | 'religious';
 
 export type CoupleDialogueAspect =
@@ -11,18 +13,43 @@ export type CoupleDialogueAspect =
   | 'gratitude_joy';
 
 export type ReligiousDialogueAspect =
-  | 'shepherding_accompaniment'
-  | 'listening_to_flock'
-  | 'prayer_spiritual_intimacy'
-  | 'parish_community'
-  | 'mercy_healing'
-  | 'vocation_joy';
+  | 'ministry_apostolate'
+  | 'rectory_community'
+  | 'prayer_life'
+  | 'celibacy'
+  | 'finances_poverty'
+  | 'authority_obedience'
+  | 'rest_health'
+  | 'scripture_dialogue';
 
 export interface DialogueQuestion {
   id: string;
   vocation: DialogueVocation;
   aspect: CoupleDialogueAspect | ReligiousDialogueAspect;
   question: string;
+  /** Marks canonical WWME AO2019 Priest & Religious core prompts. */
+  isCanonicalAo2019?: boolean;
+}
+
+export const PASTORAL_DQ_DISCLAIMER: Record<DialogueVocation, string> = {
+  couple:
+    'This generator is simply a tool meant to prompt you to dialogue. Feel free to set this question aside and prioritize dialogue questions that resonate with your couple journey and what is happening between the two of you today.',
+  religious:
+    'This generator is simply a tool meant to prompt you to dialogue. Feel free to set this question aside and prioritize dialogue questions—or a Scripture passage—that resonate with your priestly/religious journey and your relationships with those closest to you today.',
+};
+
+/**
+ * Automatically determines whether the signed-in user should receive
+ * Priest & Religious Dialogue Questions or Married Couple Dialogue Questions.
+ */
+export function detectDefaultDialogueVocation(
+  profile?: CommunityProfile | null,
+  activeRole?: UserRole | null
+): DialogueVocation {
+  if (activeRole === 'zet_priest') return 'religious';
+  if (profile?.entityType === 'clergy_religious') return 'religious';
+  if (profile?.religiousTitle || profile?.religiousVocation) return 'religious';
+  return 'couple';
 }
 
 export const COUPLE_ASPECT_LABELS: Record<CoupleDialogueAspect, string> = {
@@ -37,12 +64,14 @@ export const COUPLE_ASPECT_LABELS: Record<CoupleDialogueAspect, string> = {
 };
 
 export const RELIGIOUS_ASPECT_LABELS: Record<ReligiousDialogueAspect, string> = {
-  shepherding_accompaniment: 'Shepherding & Accompaniment',
-  listening_to_flock: 'Listening to the Flock',
-  prayer_spiritual_intimacy: 'Prayer & Spiritual Intimacy',
-  parish_community: 'Parish Community & Fellowship',
-  mercy_healing: 'Mercy, Healing & Reconciliation',
-  vocation_joy: 'Joy & Fidelity in Vocation',
+  ministry_apostolate: 'Ministry & Apostolate',
+  rectory_community: 'Rectory / Community Atmosphere',
+  prayer_life: 'Prayer Life',
+  celibacy: 'Celibacy',
+  finances_poverty: 'Finances & Poverty',
+  authority_obedience: 'Authority & Obedience',
+  rest_health: 'Rest & Health',
+  scripture_dialogue: 'Scripture Dialogue',
 };
 
 export const DIALOGUE_QUESTIONS: DialogueQuestion[] = [
@@ -273,142 +302,185 @@ export const DIALOGUE_QUESTIONS: DialogueQuestion[] = [
       'If I could thank God for three gifts He has given me in you today, which gift moves me most deeply and how do I feel?',
   },
 
-  // ============== PRIESTS & CONSECRATED RELIGIOUS (PEOPLE OF GOD) ==============
-  // Shepherding & Accompaniment
+  // ============== PRIESTS & CONSECRATED RELIGIOUS (WWME AO2019) ==============
+  // Canonical AO2019 Priest & Religious Questions (1–10)
   {
-    id: 'rq-1',
+    id: 'pr-ao-1',
     vocation: 'religious',
-    aspect: 'shepherding_accompaniment',
+    aspect: 'rectory_community',
+    isCanonicalAo2019: true,
+    question:
+      'What do I appreciate most about the people closest to me (those I live with, work with, serve, or my family)? What are my feelings as I write this?',
+  },
+  {
+    id: 'pr-ao-2',
+    vocation: 'religious',
+    aspect: 'rectory_community',
+    isCanonicalAo2019: true,
+    question:
+      'In what area do I find it most difficult to listen to the people closest to me? What are my feelings about this area?',
+  },
+  {
+    id: 'pr-ao-3',
+    vocation: 'religious',
+    aspect: 'rectory_community',
+    isCanonicalAo2019: true,
+    question:
+      'Name a time when I experienced openness with persons close to me. How do I feel as I recall that time now?',
+  },
+  {
+    id: 'pr-ao-4',
+    vocation: 'religious',
+    aspect: 'rectory_community',
+    isCanonicalAo2019: true,
+    question:
+      'What feeling do I have that is most difficult for me to share with the people closest to me because it makes me vulnerable? Describe that feeling in full detail.',
+  },
+  {
+    id: 'pr-ao-5',
+    vocation: 'religious',
+    aspect: 'ministry_apostolate',
+    isCanonicalAo2019: true,
+    question:
+      'What do I most need to dialogue about today to grow in my relationship with the people closest to me? What are my feelings in this area?',
+  },
+  {
+    id: 'pr-ao-6',
+    vocation: 'religious',
+    aspect: 'ministry_apostolate',
+    isCanonicalAo2019: true,
+    question:
+      'What, specifically, am I going to do to make my relationship with those closest to me a priority? What attitudes or behaviors do I need to change? How do I feel about my answer?',
+  },
+  {
+    id: 'pr-ao-7',
+    vocation: 'religious',
+    aspect: 'ministry_apostolate',
+    isCanonicalAo2019: true,
+    question:
+      'What are my hopes and dreams for my relationship with my people / community right now? How do I feel about my answer?',
+  },
+  {
+    id: 'pr-ao-8',
+    vocation: 'religious',
+    aspect: 'celibacy',
+    isCanonicalAo2019: true,
+    question:
+      'How do I feel about my lifestyle of celibacy and how it calls me to build intimate, responsible relationships with the people I serve?',
+  },
+  {
+    id: 'pr-ao-9',
+    vocation: 'religious',
+    aspect: 'celibacy',
+    isCanonicalAo2019: true,
+    question:
+      'What "ordained single" attitudes (like keeping people at a distance or staying busy to avoid loneliness) are interfering with my relationships today? How do I feel noticing this?',
+  },
+  {
+    id: 'pr-ao-10',
+    vocation: 'religious',
+    aspect: 'scripture_dialogue',
+    isCanonicalAo2019: true,
+    question:
+      "Scripture Dialogue Option (when no dialogue partner is available): Read today's Gospel or a favorite passage—what is my strongest feeling as God speaks to me through this Word today?",
+  },
+
+  // Additional Priest & Religious Prompts Across Every Reflection Area
+  // Ministry & Apostolate
+  {
+    id: 'pr-min-1',
+    vocation: 'religious',
+    aspect: 'ministry_apostolate',
     question:
       'In my pastoral accompaniment of the People of God this week, which encounter touched my heart most deeply, and what feelings remain with me?',
   },
   {
-    id: 'rq-2',
+    id: 'pr-min-2',
     vocation: 'religious',
-    aspect: 'shepherding_accompaniment',
+    aspect: 'ministry_apostolate',
     question:
-      'When I feel stretched thin by the many needs of my parish or apostolate, what feelings arise in me as I shepherd the flock?',
-  },
-  {
-    id: 'rq-3',
-    vocation: 'religious',
-    aspect: 'shepherding_accompaniment',
-    question:
-      'How do I feel when I walk closely with married couples and families through both their joys and their struggles?',
+      'How do I feel when I walk closely with married couples and families in WWME as co-responsible witnesses of Christ’s love?',
   },
 
-  // Listening to the Flock
+  // Prayer Life
   {
-    id: 'rq-4',
+    id: 'pr-pray-1',
     vocation: 'religious',
-    aspect: 'listening_to_flock',
+    aspect: 'prayer_life',
     question:
-      'Recall a recent conversation where a parishioner or community member opened their heart to me. How did I feel listening deeply to them?',
+      'When I hold the people entrusted to me before the Lord in the Eucharist or the Liturgy of the Hours, what feelings fill my heart today?',
   },
   {
-    id: 'rq-5',
+    id: 'pr-pray-2',
     vocation: 'religious',
-    aspect: 'listening_to_flock',
+    aspect: 'prayer_life',
     question:
-      'When the People of God share honest feedback or unspoken pain with me, what feelings stir within me—defensiveness, compassion, or humility?',
-  },
-  {
-    id: 'rq-6',
-    vocation: 'religious',
-    aspect: 'listening_to_flock',
-    question:
-      'How do I feel about allowing the People of God to know my own humanity, gratitude, and need for their prayers?',
+      'How do I feel about the quiet space I protect for personal, unhurried prayer with God amidst my daily ministry?',
   },
 
-  // Prayer & Spiritual Intimacy
+  // Celibacy
   {
-    id: 'rq-7',
+    id: 'pr-cel-1',
     vocation: 'religious',
-    aspect: 'prayer_spiritual_intimacy',
+    aspect: 'celibacy',
     question:
-      'When I hold the People of God before the Lord in the Eucharist or Liturgy of the Hours, what feelings fill my heart today?',
-  },
-  {
-    id: 'rq-8',
-    vocation: 'religious',
-    aspect: 'prayer_spiritual_intimacy',
-    question:
-      'Where have I experienced Christ loving me through the faith and kindness of the lay faithful this week? How does that make me feel?',
-  },
-  {
-    id: 'rq-9',
-    vocation: 'religious',
-    aspect: 'prayer_spiritual_intimacy',
-    question:
-      'How do I feel about the quiet space I protect for personal prayer with God amidst my active ministry to His people?',
+      'Where have I experienced life-giving, healthy affection and belonging in my celibate vocation recently, and what feelings of gratitude or longing does it stir in me?',
   },
 
-  // Parish Community & Fellowship
+  // Finances & Poverty
   {
-    id: 'rq-10',
+    id: 'pr-fin-1',
     vocation: 'religious',
-    aspect: 'parish_community',
+    aspect: 'finances_poverty',
     question:
-      'What moment of fellowship with my parish or religious community recently made me feel truly at home, and what feelings did it awaken?',
+      'How do I feel about my relationship with material possessions, stewardship, and simplicity of life in my parish or religious community right now?',
   },
   {
-    id: 'rq-11',
+    id: 'pr-fin-2',
     vocation: 'religious',
-    aspect: 'parish_community',
+    aspect: 'finances_poverty',
     question:
-      'How do I feel about collaborating side by side with married couples in WWME as co-responsible witnesses of the Church?',
-  },
-  {
-    id: 'rq-12',
-    vocation: 'religious',
-    aspect: 'parish_community',
-    question:
-      'When I feel moments of loneliness in ministry, how do I feel reaching out to my community, brother priests, or sisters for companionship?',
+      'When financial concerns or administrative demands arise in my ministry, what feelings surface in me—trust, anxiety, detachment, or burden?',
   },
 
-  // Mercy, Healing & Reconciliation
+  // Authority & Obedience
   {
-    id: 'rq-13',
+    id: 'pr-auth-1',
     vocation: 'religious',
-    aspect: 'mercy_healing',
+    aspect: 'authority_obedience',
     question:
-      'When I witness God’s mercy healing a wounded family or soul among the People of God, what feelings move through my heart?',
+      'How do I feel about the way I exercise pastoral authority—or live obedience with my bishop, superior, and brother priests or sisters—in this season?',
   },
   {
-    id: 'rq-14',
+    id: 'pr-auth-2',
     vocation: 'religious',
-    aspect: 'mercy_healing',
+    aspect: 'authority_obedience',
     question:
-      'Is there a difficult pastoral relationship or misunderstanding in my community that weighs on me? How do I feel entrusting it to God’s mercy?',
-  },
-  {
-    id: 'rq-15',
-    vocation: 'religious',
-    aspect: 'mercy_healing',
-    question:
-      'How do I feel when I extend patience and tenderness to those who feel distant from the Church?',
+      'Recall a recent assignment, pastoral decision, or request that challenged my own plans. What feelings came up for me as I sought to listen and obey in love?',
   },
 
-  // Joy & Fidelity in Vocation
+  // Rest & Health
   {
-    id: 'rq-16',
+    id: 'pr-rest-1',
     vocation: 'religious',
-    aspect: 'vocation_joy',
+    aspect: 'rest_health',
     question:
-      'When I remember the day of my ordination or religious profession, what feelings of joy, awe, or renewed fidelity rise in me today?',
+      'How do I feel about the way I care for my physical rest, emotional renewal, and sabbath day so I can love my people from a full heart rather than exhaustion?',
   },
   {
-    id: 'rq-17',
+    id: 'pr-rest-2',
     vocation: 'religious',
-    aspect: 'vocation_joy',
+    aspect: 'rest_health',
     question:
-      'What simple sign of love or appreciation from the People of God recently reminded me why I said "yes" to God’s call? How did it make me feel?',
+      'What quiet sign of fatigue or stress is my body or spirit trying to tell me this week? How do I feel acknowledging my need for rest and care?',
   },
+
+  // Scripture Dialogue
   {
-    id: 'rq-18',
+    id: 'pr-scr-2',
     vocation: 'religious',
-    aspect: 'vocation_joy',
+    aspect: 'scripture_dialogue',
     question:
-      'How do I feel about the way Holy Orders / Consecrated Life and Holy Matrimony strengthen one another in our Diocese of Parañaque community?',
+      'In my personal Scripture dialogue today, which word or scene of Jesus with His disciples draws my heart most tenderly, and what feeling do I want to share with Him right now?',
   },
 ];

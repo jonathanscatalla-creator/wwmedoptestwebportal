@@ -14,6 +14,7 @@ import {
   MemberEventsCalendarModal,
   type MemberPortalEventItem,
 } from '@/components/calendar/MemberEventsCalendarModal';
+import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   formatWeekendName,
@@ -73,8 +74,25 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
     upcoming.forEach((w) => ensureSundayTwinEventsForWeekend(w.id));
   }, [weekends, ensureSundayTwinEventsForWeekend]);
 
-  const myProfile =
-    communityProfiles.find((p) => p.id === claimedProfileId) ?? communityProfiles[0] ?? null;
+  const { firebaseUser } = useFirebaseAuth();
+  const myProfile = useMemo(() => {
+    if (claimedProfileId) {
+      const found = communityProfiles.find((p) => p.id === claimedProfileId);
+      if (found) return found;
+    }
+    if (firebaseUser?.email) {
+      const lower = firebaseUser.email.toLowerCase();
+      const byEmail = communityProfiles.find(
+        (p) =>
+          p.husbandEmail?.toLowerCase() === lower ||
+          p.wifeEmail?.toLowerCase() === lower ||
+          p.clergyEmail?.toLowerCase() === lower ||
+          p.survivingSpouseEmail?.toLowerCase() === lower
+      );
+      if (byEmail) return byEmail;
+    }
+    return communityProfiles[0] ?? null;
+  }, [claimedProfileId, communityProfiles, firebaseUser]);
   const nextUpcoming = getNextUpcomingWeekend(weekends);
   const daysToNext = nextUpcoming ? getDaysUntilWeekend(nextUpcoming.startDate) : null;
 

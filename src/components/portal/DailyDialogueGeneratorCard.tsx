@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
+  BookOpen,
   Check,
   Church,
   Copy,
@@ -27,7 +28,9 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   COUPLE_ASPECT_LABELS,
   DIALOGUE_QUESTIONS,
+  PASTORAL_DQ_DISCLAIMER,
   RELIGIOUS_ASPECT_LABELS,
+  detectDefaultDialogueVocation,
   type CoupleDialogueAspect,
   type DialogueVocation,
   type ReligiousDialogueAspect,
@@ -63,14 +66,20 @@ interface DailyDialogueGeneratorCardProps {
 export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGeneratorCardProps) {
   const activeDialect = useCommunioStore((s) => s.activeDialect);
   const setActiveDialect = useCommunioStore((s) => s.setActiveDialect);
+  const activeRole = useCommunioStore((s) => s.activeRole);
   const dialectCopy = getDialectCopy(activeDialect);
+
+  // Automatic vocation detection from signed-in profile & active role, with optional manual toggle
+  const defaultVocation = useMemo(
+    () => detectDefaultDialogueVocation(myProfile, activeRole),
+    [myProfile, activeRole]
+  );
+  const [vocationOverride, setVocationOverride] = useState<DialogueVocation | null>(null);
+  const vocation: DialogueVocation = vocationOverride ?? defaultVocation;
 
   const [dqSourceTab, setDqSourceTab] = useState<DialogueSourceTab>('ninety_day');
   const [ninetyDayIndex, setNinetyDayIndex] = useState<number>(0);
   const [dqModalOpen, setDqModalOpen] = useState<boolean>(false);
-  const [vocation, setVocation] = useState<DialogueVocation>(
-    myProfile?.entityType === 'clergy_religious' ? 'religious' : 'couple'
-  );
   const [selectedAspect, setSelectedAspect] = useState<string>('all');
   const [questionIndex, setQuestionIndex] = useState<number>(0);
   const [copiedQuestion, setCopiedQuestion] = useState<boolean>(false);
@@ -107,13 +116,14 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
     return DIALOGUE_QUESTIONS.filter((q) => {
       if (q.vocation !== vocation) return false;
       if (selectedAspect !== 'all' && q.aspect !== selectedAspect) return false;
-      if (ninetyDayNormalizedSet.has(norm(q.question))) return false;
+      if (vocation === 'couple' && ninetyDayNormalizedSet.has(norm(q.question))) return false;
       return true;
     });
   }, [vocation, selectedAspect, ninetyDayNormalizedSet]);
 
   const activeQuestion =
     filteredQuestions[questionIndex % Math.max(1, filteredQuestions.length)] ??
+    DIALOGUE_QUESTIONS.find((q) => q.vocation === vocation) ??
     DIALOGUE_QUESTIONS[0];
 
   const currentNinetyDay =
@@ -121,10 +131,16 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
 
   const localizedRandomQuestion = getLocalizedDialogueQuestion(activeQuestion, activeDialect);
 
+  // Priests & Religious NEVER see couple-only 90-Day Guarantee marital prompts
+  const isShowingNinetyDay = vocation === 'couple' && dqSourceTab === 'ninety_day';
+
   const handleVocationSwitch = (next: DialogueVocation) => {
-    setVocation(next);
+    setVocationOverride(next);
     setSelectedAspect('all');
     setQuestionIndex(0);
+    if (next === 'religious') {
+      setDqSourceTab('random');
+    }
   };
 
   const handleGenerateNextQuestion = () => {
@@ -138,10 +154,9 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
 
   const handleCopyQuestion = async () => {
     try {
-      const textToCopy =
-        dqSourceTab === 'ninety_day'
-          ? `Day ${currentNinetyDay.day} of 90 — "${currentNinetyDay.question}"`
-          : `10/10 Daily Dialogue Question:\n"${localizedRandomQuestion}"`;
+      const textToCopy = isShowingNinetyDay
+        ? `Day ${currentNinetyDay.day} of 90 — "${currentNinetyDay.question}"`
+        : `10/10 Daily Dialogue Question (${vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}):\n"${localizedRandomQuestion}"`;
       await navigator.clipboard.writeText(textToCopy);
       setCopiedQuestion(true);
       window.setTimeout(() => setCopiedQuestion(false), 2000);
@@ -155,13 +170,20 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
 
   const currentAspectLabel =
     vocation === 'couple'
-      ? COUPLE_ASPECT_LABELS[activeQuestion.aspect as CoupleDialogueAspect]
-      : RELIGIOUS_ASPECT_LABELS[activeQuestion.aspect as ReligiousDialogueAspect];
+      ? COUPLE_ASPECT_LABELS[activeQuestion.aspect as CoupleDialogueAspect] ?? 'Couple Dialogue'
+      : RELIGIOUS_ASPECT_LABELS[activeQuestion.aspect as ReligiousDialogueAspect] ??
+        'Priestly & Religious Dialogue';
+
+  const pastoralDisclaimer = PASTORAL_DQ_DISCLAIMER[vocation];
+  const privacyBoundaryText =
+    vocation === 'couple'
+      ? 'Sacred Conjugal Boundary: Private reflections and love letters are never stored by the portal.'
+      : 'Sacred Pastoral Boundary: Private reflections and love letters are never stored by the portal.';
 
   return (
     <>
       <Card
-        accentStrip="red"
+        accentStrip={vocation === 'couple' ? 'red' : 'teal'}
         role="button"
         tabIndex={0}
         onClick={() => setDqModalOpen(true)}
@@ -200,106 +222,200 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               </select>
             </div>
           </div>
+
+          {/* Subtle Vocation Mode Indicator & Switcher (Auto-detected from profile, toggleable) */}
+          <div
+            className="mt-2 flex flex-wrap items-center justify-between gap-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              role="group"
+              aria-label="Select Dialogue Vocation Mode"
+              className="inline-flex shrink-0 rounded-lg border border-gray-200 bg-[#FAFAF8] p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => handleVocationSwitch('couple')}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                  vocation === 'couple'
+                    ? 'bg-[#CB333B] text-white shadow-2xs'
+                    : 'text-[#53565A] hover:text-[#CB333B]'
+                }`}
+              >
+                <Heart className="h-3 w-3 shrink-0" />
+                For Couples
+              </button>
+              <button
+                type="button"
+                onClick={() => handleVocationSwitch('religious')}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                  vocation === 'religious'
+                    ? 'bg-[#00A3AD] text-white shadow-2xs'
+                    : 'text-[#53565A] hover:text-[#007a82]'
+                }`}
+              >
+                <Church className="h-3 w-3 shrink-0" />
+                {myProfile?.maritalStatus === 'widowed'
+                  ? 'Personal & Scripture'
+                  : 'For Priests & Religious'}
+              </button>
+            </div>
+
+            <span className="text-[11px] font-montserrat-light text-[#53565A]/75">
+              {vocation === 'couple' ? '🕊️ For Couples' : '✝️ For Priests & Religious'}
+            </span>
+          </div>
         </CardHeader>
 
         <CardContent className="flex flex-1 flex-col gap-2.5 p-3.5 sm:p-4">
-          {/* Source Tabs: 90-Day Guarantee vs Random Question */}
-          <div
-            className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setDqSourceTab('ninety_day')}
-              className={`cursor-pointer rounded-lg px-2 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                dqSourceTab === 'ninety_day'
-                  ? 'bg-[#CB333B] text-white shadow-2xs'
-                  : 'text-[#53565A] hover:text-[#CB333B]'
-              }`}
-            >
-              90-Day Guarantee
-            </button>
-            <button
-              type="button"
-              onClick={() => setDqSourceTab('random')}
-              className={`cursor-pointer rounded-lg px-2 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                dqSourceTab === 'random'
-                  ? 'bg-[#00A3AD] text-white shadow-2xs'
-                  : 'text-[#53565A] hover:text-[#007a82]'
-              }`}
-            >
-              Random Question
-            </button>
-          </div>
+          {vocation === 'couple' ? (
+            <>
+              {/* Couples Source Tabs: 90-Day Guarantee vs By Topic / Random */}
+              <div
+                className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={() => setDqSourceTab('ninety_day')}
+                  className={`cursor-pointer rounded-lg px-2 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                    dqSourceTab === 'ninety_day'
+                      ? 'bg-[#CB333B] text-white shadow-2xs'
+                      : 'text-[#53565A] hover:text-[#CB333B]'
+                  }`}
+                >
+                  90-Day Guarantee
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDqSourceTab('random')}
+                  className={`cursor-pointer rounded-lg px-2 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                    dqSourceTab === 'random'
+                      ? 'bg-[#00A3AD] text-white shadow-2xs'
+                      : 'text-[#53565A] hover:text-[#007a82]'
+                  }`}
+                >
+                  Random Question
+                </button>
+              </div>
 
-          {dqSourceTab === 'ninety_day' ? (
-            <div
-              className="flex flex-wrap items-center gap-2"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <select
-                aria-label="Select 90-Day Guarantee Day"
-                value={ninetyDayIndex}
-                onChange={(e) => setNinetyDayIndex(Number(e.target.value))}
-                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] tabular-nums"
-              >
-                {NINETY_DAY_GUARANTEE_QUESTIONS.map((q, idx) => (
-                  <option key={q.id} value={idx}>
-                    Day {q.day} of 90
-                  </option>
-                ))}
-              </select>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setNinetyDayIndex((ninetyDayIndex + 1) % 90)}
-              >
-                Next Day
-              </Button>
-              <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
-                {copiedQuestion ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    Copy
-                  </>
-                )}
-              </Button>
-            </div>
+              {dqSourceTab === 'ninety_day' ? (
+                <div
+                  className="flex flex-wrap items-center gap-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <select
+                    aria-label="Select 90-Day Guarantee Day"
+                    value={ninetyDayIndex}
+                    onChange={(e) => setNinetyDayIndex(Number(e.target.value))}
+                    className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] tabular-nums"
+                  >
+                    {NINETY_DAY_GUARANTEE_QUESTIONS.map((q, idx) => (
+                      <option key={q.id} value={idx}>
+                        Day {q.day} of 90
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setNinetyDayIndex((ninetyDayIndex + 1) % 90)}
+                  >
+                    Next Day
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                    {copiedQuestion ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        Copied!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        Copy
+                      </>
+                    )}
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-[#53565A]/75">
+                      Couple Dialogue Aspects
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
+                        <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
+                        New
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                        {copiedQuestion ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAspect('all');
+                        setQuestionIndex(0);
+                      }}
+                      className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                        selectedAspect === 'all'
+                          ? 'bg-[#53565A] text-white'
+                          : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                      }`}
+                    >
+                      All Aspects
+                    </button>
+                    {Object.entries(aspectLabels).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          setSelectedAspect(key);
+                          setQuestionIndex(0);
+                        }}
+                        className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                          selectedAspect === key
+                            ? 'bg-[#CB333B] text-white'
+                            : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
+            /* Priest & Religious Mode: Areas to Reflect On + Scripture Dialogue shortcut */
             <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex shrink-0 rounded-lg border border-gray-200 bg-[#FAFAF8] p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => handleVocationSwitch('couple')}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                      vocation === 'couple'
-                        ? 'bg-[#CB333B] text-white shadow-xs'
-                        : 'text-[#53565A] hover:text-[#CB333B]'
-                    }`}
-                  >
-                    <Heart className="h-3 w-3" />
-                    Couple
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleVocationSwitch('religious')}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                      vocation === 'religious'
-                        ? 'bg-[#00A3AD] text-white shadow-xs'
-                        : 'text-[#53565A] hover:text-[#00A3AD]'
-                    }`}
-                  >
-                    <Church className="h-3 w-3" />
-                    {myProfile?.maritalStatus === 'widowed' ? 'Personal Prayer' : 'Priest/Religious'}
-                  </button>
-                </div>
+                <span className="text-[11px] font-semibold text-[#007a82]">
+                  Areas to Reflect On (AO2019)
+                </span>
                 <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant={selectedAspect === 'scripture_dialogue' ? 'teal' : 'outline'}
+                    size="sm"
+                    onClick={() => {
+                      setSelectedAspect(
+                        selectedAspect === 'scripture_dialogue' ? 'all' : 'scripture_dialogue'
+                      );
+                      setQuestionIndex(0);
+                    }}
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Scripture
+                  </Button>
                   <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
                     <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
                     New
@@ -324,12 +440,12 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
                   className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
                     selectedAspect === 'all'
                       ? 'bg-[#53565A] text-white'
-                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#00A3AD]/50'
                   }`}
                 >
-                  All Aspects
+                  All Areas
                 </button>
-                {Object.entries(aspectLabels).map(([key, label]) => (
+                {Object.entries(RELIGIOUS_ASPECT_LABELS).map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
@@ -339,10 +455,8 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
                     }}
                     className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
                       selectedAspect === key
-                        ? vocation === 'couple'
-                          ? 'bg-[#CB333B] text-white'
-                          : 'bg-[#00A3AD] text-white'
-                        : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                        ? 'bg-[#00A3AD] text-white'
+                        : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#00A3AD]/50'
                     }`}
                   >
                     {label}
@@ -355,7 +469,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
           {/* Dialogue Prompt Box */}
           <div className="flex-1 rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3.5 space-y-2.5 transition-colors hover:border-[#CB333B]/50">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              {dqSourceTab === 'ninety_day' ? (
+              {isShowingNinetyDay ? (
                 <EntityTagButton
                   variant="red"
                   showChevron
@@ -380,11 +494,11 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
                     category:
                       vocation === 'couple'
                         ? 'couple dialogue aspect'
-                        : 'religious dialogue aspect',
+                        : 'priest & religious dialogue area',
                     title: currentAspectLabel,
                     subtitle: dialectCopy.dqHeading,
                     summary: localizedRandomQuestion,
-                    notes: NINETY_DAY_PRAYER_INTRO,
+                    notes: pastoralDisclaimer,
                   }}
                 >
                   {currentAspectLabel}
@@ -397,7 +511,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
             </div>
 
             <blockquote className="font-heading text-sm font-medium leading-relaxed text-[#53565A] sm:text-[15px]">
-              {dqSourceTab === 'ninety_day' ? (
+              {isShowingNinetyDay ? (
                 <>
                   <span className="font-bold text-[#CB333B] tabular-nums">
                     Day {currentNinetyDay.day} of 90:
@@ -409,6 +523,11 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               )}
             </blockquote>
 
+            {/* Warm Pastoral Prompt Disclaimer (Montserrat Light, Soft Slate #53565A) */}
+            <p className="border-t border-[#F0B323]/30 pt-2 text-[11.5px] italic font-montserrat-light leading-relaxed text-[#53565A]/85">
+              {pastoralDisclaimer}
+            </p>
+
             {/* 10/10 Timer Row */}
             <div
               className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F0B323]/30 pt-2.5"
@@ -417,7 +536,12 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               <div className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs">
                 <Timer className="h-3.5 w-3.5 text-[#CB333B]" />
                 <span className="font-semibold text-[#53565A]">
-                  {timerPhase === 'writing' ? '10m Writing' : '10m Sharing'}:
+                  {timerPhase === 'writing'
+                    ? '10m Writing'
+                    : vocation === 'couple'
+                      ? '10m Sharing'
+                      : '10m Dialogue / Prayer'}
+                  :
                 </span>
                 <span className="font-mono font-bold text-[#CB333B] tabular-nums">
                   {formatTimer(secondsLeft)}
@@ -452,11 +576,15 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               </button>
             </div>
 
-            {/* Sacred Conjugal Boundary Note */}
+            {/* Sacred Conjugal / Pastoral Boundary Note */}
             <p className="flex items-start gap-1.5 border-t border-[#F0B323]/25 pt-2 text-[11px] leading-snug text-[#53565A]/75">
               <Lock className="mt-0.5 h-3 w-3 shrink-0 text-[#53565A]/60" aria-hidden="true" />
               <span>
-                <strong className="font-semibold text-[#53565A]">Sacred Conjugal Boundary:</strong>{' '}
+                <strong className="font-semibold text-[#53565A]">
+                  {vocation === 'couple'
+                    ? 'Sacred Conjugal Boundary:'
+                    : 'Sacred Pastoral Boundary:'}
+                </strong>{' '}
                 Private reflections and love letters are never stored by the portal.
               </span>
             </p>
@@ -501,7 +629,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
           setSecondsLeft(TEN_MINUTES_SECONDS);
         }}
         dqHeading={dialectCopy.dqHeading}
-        dqPrivacyNote="Sacred Conjugal Boundary: Private reflections and love letters are never stored by the portal."
+        dqPrivacyNote={privacyBoundaryText}
       />
     </>
   );

@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { OriginalWeekendBanner } from '@/components/weekend/OriginalWeekendBanner';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { DailyDialogueGeneratorCard } from '@/components/portal/DailyDialogueGeneratorCard';
+import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { SEED_WEEKENDS } from '@/lib/seed-data';
 import type { CommunityProfile, WeekendBatch } from '@/types/communio';
@@ -38,6 +39,7 @@ export function RoleDashboardHero({
   onOpenWeekendDetail,
   ariaLabel = 'Role Dashboard Hero',
 }: RoleDashboardHeroProps) {
+  const { firebaseUser } = useFirebaseAuth();
   const weekends = useCommunioStore((s) => s.weekends);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
@@ -56,8 +58,25 @@ export function RoleDashboardHero({
       const found = communityProfiles.find((p) => p.id === claimedProfileId);
       if (found) return found;
     }
+    if (firebaseUser?.email) {
+      const lower = firebaseUser.email.toLowerCase();
+      const byEmail = communityProfiles.find(
+        (p) =>
+          p.husbandEmail?.toLowerCase() === lower ||
+          p.wifeEmail?.toLowerCase() === lower ||
+          p.clergyEmail?.toLowerCase() === lower ||
+          p.survivingSpouseEmail?.toLowerCase() === lower
+      );
+      if (byEmail) return byEmail;
+    }
+    if (activeRole === 'zet_priest') {
+      const priestProfile = communityProfiles.find(
+        (p) => p.entityType === 'clergy_religious'
+      );
+      if (priestProfile) return priestProfile;
+    }
     return communityProfiles[0] ?? null;
-  }, [profileOverride, claimedProfileId, communityProfiles]);
+  }, [profileOverride, claimedProfileId, communityProfiles, firebaseUser, activeRole]);
 
   const myOriginalWeekend = useMemo(() => {
     if (weekendOverride !== undefined) return weekendOverride;

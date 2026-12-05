@@ -24,14 +24,18 @@ import {
   NINETY_DAY_GUARANTEE_QUESTIONS,
   NINETY_DAY_PRAYER_INTRO,
 } from '@/lib/ninety-day-guarantee';
-import type { DialogueVocation } from '@/lib/dialogue-questions';
+import {
+  PASTORAL_DQ_DISCLAIMER,
+  type DialogueVocation,
+} from '@/lib/dialogue-questions';
 
 export type DialogueSourceTab = 'ninety_day' | 'random';
 
 const DAILY_REFLECTION_SCRIPTURES = [
   {
     ref: '1 Corinthians 13:4–7',
-    verse: 'Love is patient, love is kind… It bears all things, believes all things, hopes all things, endures all things.',
+    verse:
+      'Love is patient, love is kind… It bears all things, believes all things, hopes all things, endures all things.',
   },
   {
     ref: 'Colossians 3:14',
@@ -39,23 +43,28 @@ const DAILY_REFLECTION_SCRIPTURES = [
   },
   {
     ref: 'Ephesians 4:2–3',
-    verse: 'With all humility and gentleness, with patience, bearing with one another through love, striving to preserve the unity of the spirit.',
+    verse:
+      'With all humility and gentleness, with patience, bearing with one another through love, striving to preserve the unity of the spirit.',
   },
   {
     ref: 'John 13:34',
-    verse: 'I give you a new commandment: love one another. As I have loved you, so you also should love one another.',
+    verse:
+      'I give you a new commandment: love one another. As I have loved you, so you also should love one another.',
   },
   {
-    ref: 'Song of Songs 8:6',
-    verse: 'Set me as a seal upon your heart, as a seal upon your arm; for stern as death is love.',
+    ref: 'John 15:9, 15',
+    verse:
+      'As the Father loves me, so I also love you. Remain in my love… I have called you friends, because I have told you everything I have heard from my Father.',
   },
   {
     ref: '1 Peter 4:8',
-    verse: 'Above all, let your love for one another be intense, because love covers a multitude of sins.',
+    verse:
+      'Above all, let your love for one another be intense, because love covers a multitude of sins.',
   },
   {
     ref: 'Philippians 1:3–5',
-    verse: 'I give thanks to my God at every remembrance of you, praying always with joy in my every prayer for all of you.',
+    verse:
+      'I give thanks to my God at every remembrance of you, praying always with joy in my every prayer for all of you.',
   },
 ];
 
@@ -138,6 +147,10 @@ export function DialogueGeneratorModal({
     onChangeNinetyDayIndex(next === ninetyDayIndex ? (next + 1) % 90 : next);
   };
 
+  // Priests & Religious NEVER see couple-only 90-Day Guarantee marital prompts
+  const isShowingNinetyDay = vocation === 'couple' && sourceTab === 'ninety_day';
+  const pastoralDisclaimer = PASTORAL_DQ_DISCLAIMER[vocation];
+
   return (
     <UniversalCardModal
       open={open}
@@ -145,40 +158,84 @@ export function DialogueGeneratorModal({
         if (!isOpen) onClose();
       }}
       modalType="dialogue"
-      entityId={sourceTab === 'ninety_day' ? `day-${currentNinetyDay.day}` : `random-${vocation}`}
-      entityCategory="10/10 Daily Dialogue Focus"
+      entityId={isShowingNinetyDay ? `day-${currentNinetyDay.day}` : `random-${vocation}`}
+      entityCategory={
+        vocation === 'couple'
+          ? '10/10 Daily Dialogue Focus · For Couples'
+          : '10/10 Daily Dialogue Focus · For Priests & Religious'
+      }
       title={dqHeading}
-      subtitle="10 minutes of love-letter writing, 10 minutes of tender dialogue sharing"
+      subtitle={
+        vocation === 'couple'
+          ? '10 minutes of love-letter writing, 10 minutes of tender dialogue sharing'
+          : '10 minutes of love-letter writing, 10 minutes of honest dialogue or Scripture prayer'
+      }
       maxWidthClass="max-w-3xl"
     >
       <div className="space-y-5">
-        {/* Source Tab Switcher: 90-Day Guarantee vs Random Question */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1.5">
-          <button
-            type="button"
-            onClick={() => onChangeSourceTab('ninety_day')}
-            className={`cursor-pointer rounded-xl py-2.5 px-3 text-sm font-montserrat-medium transition-all ${
-              sourceTab === 'ninety_day'
-                ? 'bg-[#CB333B] text-white shadow-xs'
-                : 'text-[#53565A] hover:text-[#CB333B]'
-            }`}
-          >
-            90-Day Guarantee
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeSourceTab('random')}
-            className={`cursor-pointer rounded-xl py-2.5 px-3 text-sm font-montserrat-medium transition-all ${
-              sourceTab === 'random'
-                ? 'bg-[#00A3AD] text-white shadow-xs'
-                : 'text-[#53565A] hover:text-[#007a82]'
-            }`}
-          >
-            Random Question
-          </button>
+        {/* Universal Vocation Mode Switcher (Always accessible at top of Focus view) */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-xl border border-gray-200 bg-[#FAFAF8] p-1">
+            <button
+              type="button"
+              onClick={() => onSwitchVocation('couple')}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                vocation === 'couple'
+                  ? 'bg-[#CB333B] text-white shadow-2xs'
+                  : 'text-[#53565A] hover:text-[#CB333B]'
+              }`}
+            >
+              <Heart className="h-3.5 w-3.5" />
+              🕊️ For Couples
+            </button>
+            <button
+              type="button"
+              onClick={() => onSwitchVocation('religious')}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                vocation === 'religious'
+                  ? 'bg-[#00A3AD] text-white shadow-2xs'
+                  : 'text-[#53565A] hover:text-[#007a82]'
+              }`}
+            >
+              <Church className="h-3.5 w-3.5" />
+              {isWidowed ? '✝️ Personal & Scripture Prayer' : '✝️ For Priests & Religious'}
+            </button>
+          </div>
+
+          <span className="text-xs font-montserrat-light text-[#53565A]/75">
+            WEDS · Write · Exchange · Dialogue · Share
+          </span>
         </div>
 
-        {sourceTab === 'ninety_day' ? (
+        {/* Couples-Only Source Tab Switcher: 90-Day Guarantee vs Random Question */}
+        {vocation === 'couple' && (
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1.5">
+            <button
+              type="button"
+              onClick={() => onChangeSourceTab('ninety_day')}
+              className={`cursor-pointer rounded-xl py-2.5 px-3 text-sm font-montserrat-medium transition-all ${
+                sourceTab === 'ninety_day'
+                  ? 'bg-[#CB333B] text-white shadow-xs'
+                  : 'text-[#53565A] hover:text-[#CB333B]'
+              }`}
+            >
+              90-Day Guarantee
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeSourceTab('random')}
+              className={`cursor-pointer rounded-xl py-2.5 px-3 text-sm font-montserrat-medium transition-all ${
+                sourceTab === 'random'
+                  ? 'bg-[#00A3AD] text-white shadow-xs'
+                  : 'text-[#53565A] hover:text-[#007a82]'
+              }`}
+            >
+              Random Question
+            </button>
+          </div>
+        )}
+
+        {isShowingNinetyDay ? (
           <>
             {/* 90-Day Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -197,7 +254,7 @@ export function DialogueGeneratorModal({
                   aria-label="Select 90-Day Guarantee Day"
                   value={ninetyDayIndex}
                   onChange={(e) => onChangeNinetyDayIndex(Number(e.target.value))}
-                  className="h-9 rounded-full border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-[#53565A]"
+                  className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-[#53565A] tabular-nums"
                 >
                   {NINETY_DAY_GUARANTEE_QUESTIONS.map((q, idx) => (
                     <option key={q.id} value={idx}>
@@ -262,13 +319,18 @@ export function DialogueGeneratorModal({
               </div>
 
               <blockquote className="font-heading text-lg sm:text-2xl font-montserrat-medium leading-relaxed text-[#53565A]">
-                <span className="font-bold text-[#CB333B]">
+                <span className="font-bold text-[#CB333B] tabular-nums">
                   Day {currentNinetyDay.day} of 90:
                 </span>{' '}
                 &ldquo;{currentNinetyDay.question}&rdquo;
               </blockquote>
 
-              <p className="text-xs sm:text-sm font-montserrat-light text-[#53565A]/85 leading-relaxed border-t border-[#F0B323]/30 pt-3">
+              {/* Warm Pastoral Prompt Disclaimer */}
+              <p className="border-t border-[#F0B323]/30 pt-3 text-xs sm:text-sm italic font-montserrat-light leading-relaxed text-[#53565A]/85">
+                {pastoralDisclaimer}
+              </p>
+
+              <p className="text-xs font-montserrat-light text-[#53565A]/75 leading-relaxed">
                 {NINETY_DAY_PRAYER_INTRO}
               </p>
             </div>
@@ -287,7 +349,9 @@ export function DialogueGeneratorModal({
                     onClick={() => onChangeNinetyDayIndex(idx)}
                     className="cursor-pointer rounded-xl border border-slate-200 bg-white p-2.5 text-left transition-all hover:border-[#CB333B]/45 hover:shadow-xs"
                   >
-                    <p className="text-[11px] font-bold text-[#CB333B]">Day {item.day} of 90</p>
+                    <p className="text-[11px] font-bold text-[#CB333B] tabular-nums">
+                      Day {item.day} of 90
+                    </p>
                     <p className="mt-1 text-[11px] text-[#53565A]/85 line-clamp-2">
                       &ldquo;{item.question}&rdquo;
                     </p>
@@ -310,39 +374,33 @@ export function DialogueGeneratorModal({
           </>
         ) : (
           <>
-            {/* Vocation Switcher */}
+            {/* Topic / Areas to Reflect On Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex rounded-full border border-gray-200 bg-[#FAFAF8] p-0.5">
-                <button
-                  type="button"
-                  onClick={() => onSwitchVocation('couple')}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    vocation === 'couple'
-                      ? 'bg-[#CB333B] text-white shadow-xs'
-                      : 'text-[#53565A] hover:text-[#CB333B]'
-                  }`}
-                >
-                  <Heart className="h-3.5 w-3.5" />
-                  Married Couple
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSwitchVocation('religious')}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    vocation === 'religious'
-                      ? 'bg-[#00A3AD] text-white shadow-xs'
-                      : 'text-[#53565A] hover:text-[#00A3AD]'
-                  }`}
-                >
-                  <Church className="h-3.5 w-3.5" />
-                  {isWidowed ? '🕊️ Scripture / Personal Prayer' : 'Priest / Religious'}
-                </button>
-              </div>
+              <span className="text-xs font-semibold text-[#53565A]">
+                {vocation === 'couple'
+                  ? 'Couple Dialogue Aspects'
+                  : 'Areas to Reflect On (WWME AO2019)'}
+              </span>
 
               <div className="flex items-center gap-1.5">
+                {vocation === 'religious' && (
+                  <Button
+                    type="button"
+                    variant={selectedAspect === 'scripture_dialogue' ? 'teal' : 'outline'}
+                    size="sm"
+                    onClick={() =>
+                      onSelectAspect(
+                        selectedAspect === 'scripture_dialogue' ? 'all' : 'scripture_dialogue'
+                      )
+                    }
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Scripture Option
+                  </Button>
+                )}
                 <Button type="button" variant="primary" size="sm" onClick={onNextRandomQuestion}>
                   <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
-                  New Random Question
+                  New Question
                 </Button>
                 <Button type="button" variant="outline" size="sm" onClick={onCopyQuestion}>
                   {copiedQuestion ? (
@@ -360,30 +418,30 @@ export function DialogueGeneratorModal({
               </div>
             </div>
 
-            {/* Aspect Filter Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            {/* Aspect / Areas to Reflect On Filter Chips */}
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => onSelectAspect('all')}
-                className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`shrink-0 cursor-pointer rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                   selectedAspect === 'all'
                     ? 'bg-[#53565A] text-white'
                     : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
                 }`}
               >
-                All Aspects
+                {vocation === 'couple' ? 'All Aspects' : 'All Areas'}
               </button>
               {Object.entries(aspectLabels).map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => onSelectAspect(key)}
-                  className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`shrink-0 cursor-pointer rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                     selectedAspect === key
                       ? vocation === 'couple'
                         ? 'bg-[#CB333B] text-white'
                         : 'bg-[#00A3AD] text-white'
-                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
+                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#00A3AD]/50'
                   }`}
                 >
                   {label}
@@ -391,8 +449,8 @@ export function DialogueGeneratorModal({
               ))}
             </div>
 
-            {/* Large Focused Random Question Box */}
-            <div className="rounded-2xl border-2 border-[#00A3AD]/40 bg-gradient-to-br from-[#F4FCFD] to-[#FFFDF7] p-5 sm:p-6 space-y-3">
+            {/* Large Focused Question Box */}
+            <div className="rounded-2xl border-2 border-[#00A3AD]/40 bg-gradient-to-br from-[#F4FCFD] to-[#FFFDF7] p-5 sm:p-6 space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <EntityTagButton
                   variant={vocation === 'couple' ? 'red' : 'teal'}
@@ -401,23 +459,31 @@ export function DialogueGeneratorModal({
                   showChevron
                   target={{
                     kind: 'info',
-                    category: vocation === 'couple' ? 'couple dialogue aspect' : 'religious dialogue aspect',
+                    category:
+                      vocation === 'couple'
+                        ? 'couple dialogue aspect'
+                        : 'priest & religious dialogue area',
                     title: currentAspectLabel,
                     subtitle: dqHeading,
                     summary: randomQuestionText,
-                    notes: NINETY_DAY_PRAYER_INTRO,
+                    notes: pastoralDisclaimer,
                   }}
                 >
                   {currentAspectLabel}
                 </EntityTagButton>
-                <span className="text-xs text-[#53565A]/75">
-                  {randomPoolCount} prompts in this aspect
+                <span className="text-xs text-[#53565A]/75 tabular-nums">
+                  {randomPoolCount} {randomPoolCount === 1 ? 'prompt' : 'prompts'} in this area
                 </span>
               </div>
 
               <blockquote className="font-heading text-lg sm:text-2xl font-montserrat-medium leading-relaxed text-[#53565A]">
                 &ldquo;{randomQuestionText}&rdquo;
               </blockquote>
+
+              {/* Warm Pastoral Prompt Disclaimer (Montserrat Light, Soft Slate #53565A) */}
+              <p className="border-t border-[#00A3AD]/20 pt-3 text-xs sm:text-sm italic font-montserrat-light leading-relaxed text-[#53565A]/85">
+                {pastoralDisclaimer}
+              </p>
             </div>
           </>
         )}
@@ -427,7 +493,7 @@ export function DialogueGeneratorModal({
           <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[#00A3AD]" />
           <div className="space-y-1 text-xs">
             <p className="font-semibold text-[#007a82]">
-              Reflection Scripture • {scripture.ref}
+              Reflection Scripture · {scripture.ref}
             </p>
             <p className="italic text-[#53565A]/90 leading-relaxed">
               &ldquo;{scripture.verse}&rdquo;
@@ -443,7 +509,9 @@ export function DialogueGeneratorModal({
               <p className="text-xs font-semibold text-[#53565A]">
                 {timerPhase === 'writing'
                   ? '10-Minute Love Letter Writing'
-                  : '10-Minute Couple Dialogue Sharing'}
+                  : vocation === 'couple'
+                    ? '10-Minute Couple Dialogue Sharing'
+                    : '10-Minute Dialogue or Prayer Sharing'}
               </p>
               <p className="font-mono text-2xl font-bold text-[#CB333B] tabular-nums leading-tight">
                 {formatTimer(secondsLeft)}
