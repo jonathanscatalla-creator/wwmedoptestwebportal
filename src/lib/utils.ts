@@ -123,6 +123,32 @@ export function formatWeekendTitleName(startDateStr: string): string {
   return `WWME DOP ${MONTH_TITLE[monthIdx]} '${yy}`;
 }
 
+export function formatWeekendDateRange(startDateStr: string, endDateStr?: string): string {
+  const startMatch = (startDateStr ?? '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!startMatch) {
+    return endDateStr ? `${startDateStr} to ${endDateStr}` : startDateStr;
+  }
+  const sYear = Number(startMatch[1]);
+  const sMonth = Math.max(0, Math.min(11, Number(startMatch[2]) - 1));
+  const sDay = Number(startMatch[3]);
+
+  const endMatch = (endDateStr ?? '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!endMatch) {
+    return `${MONTH_TITLE[sMonth]} ${sDay}, ${sYear}`;
+  }
+  const eYear = Number(endMatch[1]);
+  const eMonth = Math.max(0, Math.min(11, Number(endMatch[2]) - 1));
+  const eDay = Number(endMatch[3]);
+
+  if (sYear === eYear && sMonth === eMonth) {
+    return `${MONTH_TITLE[sMonth]} ${sDay}–${eDay}, ${sYear}`;
+  }
+  if (sYear === eYear) {
+    return `${MONTH_TITLE[sMonth]} ${sDay} – ${MONTH_TITLE[eMonth]} ${eDay}, ${sYear}`;
+  }
+  return `${MONTH_TITLE[sMonth]} ${sDay}, ${sYear} – ${MONTH_TITLE[eMonth]} ${eDay}, ${eYear}`;
+}
+
 export function getDaysUntilWeekend(startDateStr: string, now: Date = new Date()): number {
   const [y, m, d] = startDateStr.split('-').map(Number);
   const target = new Date(y, (m || 1) - 1, d || 1);

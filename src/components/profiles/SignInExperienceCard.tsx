@@ -30,20 +30,20 @@ const ENTRY_MODE_OPTIONS: {
 }[] = [
   {
     id: 'ask',
-    label: 'Ask me each time (Dialogue vs. Full Portal)',
-    hint: 'Shows the calm post-login choice screen every time you sign in.',
+    label: 'Ask me each time',
+    hint: 'Shows the calm 3-way post-login choice screen (10/10 Dialogue, Sustain the Next Weekend, or Full Portal).',
     icon: HelpCircle,
   },
   {
     id: 'dialogue',
-    label: 'Take me straight to 10/10 Dialogue (/dialogue)',
-    hint: 'Opens directly into the distraction-free Sacred Space.',
+    label: 'Straight to 10/10 Dialogue',
+    hint: 'Opens directly into the distraction-free Sacred Space (/dialogue).',
     icon: MessageCircleHeart,
   },
   {
     id: 'portal',
-    label: 'Take me straight to the Full Portal',
-    hint: 'Opens directly into your community or ministry dashboard.',
+    label: 'Straight to Full Portal',
+    hint: 'Opens directly into your community or ministry Hub.',
     icon: Compass,
   },
 ];

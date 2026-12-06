@@ -1,8 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowLeft,
+  ArrowRight,
   Bell,
   Calendar,
   Car,
@@ -13,6 +15,7 @@ import {
   HeartHandshake,
   MapPin,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { PassOnTheLightModal } from '@/components/sustain/PassOnTheLightModal';
 import { PrayerVigilModal } from '@/components/sustain/PrayerVigilModal';
@@ -40,6 +43,7 @@ import {
   type HydratedVigilHour,
 } from '@/lib/sustain-weekend-sync';
 import {
+  formatWeekendDateRange,
   formatWeekendName,
   getDaysUntilWeekend,
   getNextUpcomingWeekend,
@@ -59,17 +63,33 @@ interface SustainWeekendCardProps {
   weekendOverride?: WeekendBatch | null;
   /** Compact Bento Hub tile layout (uses 2-column action grid inside a lg:col-span-2 Bento tile). */
   bentoMode?: boolean;
+  /** Render solely as a direct 6-effort modal launcher (used from the 3-way Post-Login Choice Screen). */
+  modalOnly?: boolean;
+  /** Controls visibility of the direct 6-effort launcher modal when modalOnly is true. */
+  modalOpen?: boolean;
+  /** Called when the user closes the direct launcher modal (✕, Esc, backdrop, or ← Back to Choices). */
+  onCloseModal?: () => void;
+  /** Optional Portal Bridge action rendered at the bottom of the direct launcher modal. */
+  onOpenFullPortal?: () => void;
+  /** Loading state when bridging from the direct launcher modal into the Full Portal. */
+  openingPortal?: boolean;
 }
 
 /**
  * Universal "Sustain the Next Weekend" Card placed right below <RoleDashboardHero />
  * across every authenticated member and leadership home view:
  * Encountered Members, Presenting Teams & Priests, Pillar 1, Pillar 2, Pillar 3, Pillar 4, and ZET.
+ * Also powers the direct Post-Login 6-Effort Sustain Modal via `modalOnly`.
  */
 export function SustainWeekendCard({
   profile: profileProp,
   weekendOverride,
   bentoMode = false,
+  modalOnly = false,
+  modalOpen = false,
+  onCloseModal,
+  onOpenFullPortal,
+  openingPortal = false,
 }: SustainWeekendCardProps) {
   const { firebaseUser } = useFirebaseAuth();
 
@@ -109,6 +129,25 @@ export function SustainWeekendCard({
   const [clearTheWayOpen, setClearTheWayOpen] = useState(false);
   const [keepDreamAliveOpen, setKeepDreamAliveOpen] = useState(false);
   const [salubongOpen, setSalubongOpen] = useState(false);
+
+  const anySubModalOpen =
+    inviteOpen ||
+    vigilOpen ||
+    prayerCoupleOpen ||
+    clearTheWayOpen ||
+    keepDreamAliveOpen ||
+    salubongOpen;
+
+  useEffect(() => {
+    if (!modalOnly || !modalOpen || anySubModalOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCloseModal?.();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [modalOnly, modalOpen, anySubModalOpen, onCloseModal]);
 
   const myProfile = useMemo(() => {
     if (profileProp) return profileProp;
@@ -639,21 +678,23 @@ export function SustainWeekendCard({
     }
   };
 
-  const renderSixEffortsGrid = (closeGlanceFirst: boolean) => (
+  const renderSixEffortsGrid = (layout: 'mobile' | 'modal' | 'card') => (
     <div
       className={
-        closeGlanceFirst
+        layout === 'mobile'
           ? 'grid grid-cols-1 gap-2.5'
-          : bentoMode
-            ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2'
-            : 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'
+          : layout === 'modal'
+            ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+            : bentoMode
+              ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2'
+              : 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'
       }
     >
       {/* Effort 1: Pass on the Light */}
       <button
         type="button"
         onClick={() => {
-          if (closeGlanceFirst) setMobileGlanceOpen(false);
+          if (layout === 'mobile') setMobileGlanceOpen(false);
           setInviteOpen(true);
         }}
         className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
@@ -667,20 +708,28 @@ export function SustainWeekendCard({
             <span aria-hidden="true" className="shrink-0">🕯️</span>
             <span className="truncate">Pass on the Light</span>
           </p>
-          <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
+          <p
+            className={`mt-0.5 text-[11px] truncate ${
+              myReferrals.length > 0 ? 'font-semibold text-emerald-700' : 'text-[#53565A]/80'
+            }`}
+          >
             {myReferrals.length > 0
-              ? `${myReferrals.length} ${myReferrals.length === 1 ? 'invitation' : 'invitations'} shared · 2026 Flyer`
+              ? `${myReferrals.length} ${myReferrals.length === 1 ? 'invitation' : 'invitations'} shared ✓`
               : 'Invite a Couple, Priest, or Religious'}
           </p>
         </div>
-        <Sparkles className="h-4 w-4 shrink-0 text-[#D49A14]" />
+        {myReferrals.length > 0 ? (
+          <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+        ) : (
+          <Sparkles className="h-4 w-4 shrink-0 text-[#D49A14]" />
+        )}
       </button>
 
       {/* Effort 2: Pray for the Weekend */}
       <button
         type="button"
         onClick={() => {
-          if (closeGlanceFirst) setMobileGlanceOpen(false);
+          if (layout === 'mobile') setMobileGlanceOpen(false);
           setVigilOpen(true);
         }}
         className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
@@ -696,26 +745,34 @@ export function SustainWeekendCard({
             <span aria-hidden="true" className="shrink-0">🙏</span>
             <span className="truncate">Pray for the Weekend</span>
           </p>
-          <p className="mt-0.5 text-[11px] text-[#53565A]/80 tabular-nums truncate">
+          <p
+            className={`mt-0.5 text-[11px] tabular-nums truncate ${
+              myVigilHoursCount > 0 ? 'font-semibold text-emerald-700' : 'text-[#53565A]/80'
+            }`}
+          >
             {myVigilHoursCount > 0
-              ? `Praying (${myVigilHoursCount} hr) · ${openVigilHoursCount} open`
+              ? `Vigil Reserved ✓ (${myVigilHoursCount} hr) · ${openVigilHoursCount} open`
               : openVigilHoursCount > 0
                 ? `24-Hour Vigil · ${openVigilHoursCount} open ${openVigilHoursCount === 1 ? 'hour' : 'hours'}`
                 : '24-Hour Vigil · All 24 hours covered'}
           </p>
         </div>
-        <Flame
-          className={`h-4 w-4 shrink-0 ${
-            openVigilHoursCount > 0 ? 'text-[#D49A14]' : 'text-emerald-600'
-          }`}
-        />
+        {myVigilHoursCount > 0 ? (
+          <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+        ) : (
+          <Flame
+            className={`h-4 w-4 shrink-0 ${
+              openVigilHoursCount > 0 ? 'text-[#D49A14]' : 'text-emerald-600'
+            }`}
+          />
+        )}
       </button>
 
       {/* Effort 3: Pray for a Couple */}
       <button
         type="button"
         onClick={() => {
-          if (closeGlanceFirst) setMobileGlanceOpen(false);
+          if (layout === 'mobile') setMobileGlanceOpen(false);
           setPrayerCoupleOpen(true);
         }}
         className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
@@ -752,7 +809,7 @@ export function SustainWeekendCard({
       <button
         type="button"
         onClick={() => {
-          if (closeGlanceFirst) setMobileGlanceOpen(false);
+          if (layout === 'mobile') setMobileGlanceOpen(false);
           setClearTheWayOpen(true);
         }}
         className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
@@ -768,22 +825,30 @@ export function SustainWeekendCard({
             <span aria-hidden="true" className="shrink-0">🚗</span>
             <span className="truncate">Clear the Way</span>
           </p>
-          <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
+          <p
+            className={`mt-0.5 text-[11px] truncate ${
+              myLogisticsOffers.length > 0 ? 'font-semibold text-emerald-700' : 'text-[#53565A]/80'
+            }`}
+          >
             {myLogisticsOffers.length > 0
-              ? `${myLogisticsOffers.length} active ${myLogisticsOffers.length === 1 ? 'offer' : 'offers'} · Thank you!`
+              ? `${myLogisticsOffers.length} active ${myLogisticsOffers.length === 1 ? 'offer' : 'offers'} ✓`
               : openRideNeedsForWeekend.length > 0
                 ? `${openRideNeedsForWeekend.length} open ${openRideNeedsForWeekend.length === 1 ? 'ride need' : 'ride needs'} · Rides or Home Care`
                 : 'Offer a Ride, Logistics, or Home Care'}
           </p>
         </div>
-        <Car className="h-4 w-4 shrink-0 text-[#007a82]" />
+        {myLogisticsOffers.length > 0 ? (
+          <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+        ) : (
+          <Car className="h-4 w-4 shrink-0 text-[#007a82]" />
+        )}
       </button>
 
       {/* Effort 5: Keep the Dream Alive */}
       <button
         type="button"
         onClick={() => {
-          if (closeGlanceFirst) setMobileGlanceOpen(false);
+          if (layout === 'mobile') setMobileGlanceOpen(false);
           setKeepDreamAliveOpen(true);
         }}
         className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
@@ -797,20 +862,28 @@ export function SustainWeekendCard({
             <span aria-hidden="true" className="shrink-0">💛</span>
             <span className="truncate">Keep the Dream Alive</span>
           </p>
-          <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
+          <p
+            className={`mt-0.5 text-[11px] truncate ${
+              myGiftsForWeekend.length > 0 ? 'font-semibold text-emerald-700' : 'text-[#53565A]/80'
+            }`}
+          >
             {myGiftsForWeekend.length > 0
-              ? `${myGiftsForWeekend.length} ${myGiftsForWeekend.length === 1 ? 'gift pledged' : 'gifts pledged'} · Thank you!`
+              ? `${myGiftsForWeekend.length} ${myGiftsForWeekend.length === 1 ? 'gift pledged' : 'gifts pledged'} ✓`
               : 'Sponsor a Couple/Priest or Support'}
           </p>
         </div>
-        <Gift className="h-4 w-4 shrink-0 text-[#D49A14]" />
+        {myGiftsForWeekend.length > 0 ? (
+          <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+        ) : (
+          <Gift className="h-4 w-4 shrink-0 text-[#D49A14]" />
+        )}
       </button>
 
       {/* Effort 6: Join the Salubong */}
       <button
         type="button"
         onClick={() => {
-          if (closeGlanceFirst) setMobileGlanceOpen(false);
+          if (layout === 'mobile') setMobileGlanceOpen(false);
           void handleOneTapSalubongClick();
         }}
         className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
@@ -843,161 +916,295 @@ export function SustainWeekendCard({
     </div>
   );
 
+  const formattedDates = formatWeekendDateRange(nextWeekend.startDate, nextWeekend.endDate);
+
   return (
     <>
-      {/* Mobile (< md): Minimalist Icon + Title Launcher Card */}
-      <MobileLauncherCard
-        icon={<Flame className="h-5 w-5" />}
-        iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
-        title="Sustain the Next Weekend"
-        onClick={() => setMobileGlanceOpen(true)}
-      />
+      {modalOnly ? (
+        modalOpen && (
+          <div
+            className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-3 sm:p-5 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="post-login-sustain-modal-title"
+            onClick={() => {
+              if (!anySubModalOpen) onCloseModal?.();
+            }}
+          >
+            <div
+              className="relative flex w-full max-w-[95vw] sm:max-w-2xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                aria-hidden="true"
+                className="h-1.5 w-full shrink-0 bg-gradient-to-r from-[#CB333B] to-[#F0B323]"
+              />
 
-      {/* Desktop & Tablet (>= md): Status Quo Rich Sustain Card */}
-      <section
-        aria-label="Sustain the Next Weekend"
-        className={
-          bentoMode
-            ? 'app-desktop-only-flex hidden md:flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 space-y-4'
-            : 'app-desktop-only-block hidden md:block min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
-        }
-      >
-        {/* Row 1: Next Upcoming Weekend Context + Quiet Personal Continuity Counter */}
-        <div
-          className={
-            bentoMode
-              ? 'flex min-w-0 flex-col gap-2'
-              : 'flex min-w-0 flex-col gap-2.5 md:flex-row md:items-center md:justify-between'
-          }
-        >
-          <div className="min-w-0 space-y-1">
-            <p className="text-xs font-medium lowercase text-[#CB333B]">
-              paying forward the gift of the weekend · six ways to accompany
-            </p>
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <h2 className="font-heading text-base font-medium lowercase text-[#53565A] sm:text-lg break-words">
-                sustain {weekendName.toLowerCase()} weekend
-              </h2>
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#53565A]/75 tabular-nums">
-                <span>Batch #{nextWeekend.batchNumber}</span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="h-3 w-3 shrink-0 text-[#CB333B]" />
-                  {nextWeekend.startDate} to {nextWeekend.endDate}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex min-w-0 items-center gap-1">
-                  <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
-                  <span className="break-words">{nextWeekend.venueName}</span>
-                </span>
-                {daysUntil >= 0 && (
-                  <>
+              {/* Modal Header with Standardized Top-Right Close Button */}
+              <div className="flex items-start justify-between gap-3 border-b border-gray-100 bg-white px-4 py-4 sm:px-6">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-xs font-medium lowercase text-[#CB333B]">
+                    paying forward the gift of the weekend · six ways to accompany
+                  </p>
+                  <h2
+                    id="post-login-sustain-modal-title"
+                    className="font-heading text-lg font-medium lowercase text-[#53565A] sm:text-xl break-words"
+                  >
+                    sustain {weekendName.toLowerCase()} weekend
+                  </h2>
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-montserrat-light text-[#53565A]/80 tabular-nums">
+                    <span className="font-medium text-[#53565A]">
+                      Batch #{nextWeekend.batchNumber}
+                    </span>
                     <span aria-hidden="true">·</span>
-                    <strong className="text-[#53565A]">
-                      {daysUntil === 0 ? 'This Weekend' : `${daysUntil}d away`}
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                      {formattedDates}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex min-w-0 items-center gap-1">
+                      <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                      <span className="break-words">{nextWeekend.venueName}</span>
+                    </span>
+                    {daysUntil >= 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-medium text-[#53565A]">
+                          {daysUntil === 0 ? 'This Weekend' : `${daysUntil}d away`}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onCloseModal?.()}
+                  aria-label="Close Sustain the Next Weekend"
+                  className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-200/80 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/40 hover:bg-[#FFF5F5] hover:text-[#CB333B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]/40"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Scrollable Body: Quiet Continuity Note + All 6 Companioning Efforts */}
+              <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-montserrat-light text-[#53565A]/80 tabular-nums">
+                  <span>
+                    Choose any way to accompany our upcoming candidates and Presenting Team.
+                  </span>
+                  <span className="text-[#53565A]/75">
+                    You&apos;ve sustained{' '}
+                    <strong className="font-semibold text-[#53565A]">
+                      {continuityCounts.weekendsSustained}{' '}
+                      {continuityCounts.weekendsSustained === 1 ? 'Weekend' : 'Weekends'}
                     </strong>
-                  </>
+                    <span aria-hidden="true"> · </span>
+                    <strong className="font-semibold text-[#53565A]">
+                      {continuityCounts.salubongsAttended}{' '}
+                      {continuityCounts.salubongsAttended === 1 ? 'Salubong' : 'Salubongs'}
+                    </strong>
+                  </span>
+                </div>
+
+                {renderSixEffortsGrid('modal')}
+
+                {reminderAlerts.length > 0 && (
+                  <div className="flex items-start gap-2 border-t border-gray-100 pt-3 text-xs font-montserrat-light text-[#53565A]/80">
+                    <Bell className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D49A14]" />
+                    <p className="leading-snug">
+                      <strong className="font-semibold text-[#53565A]">
+                        {reminderAlerts[0].windowLabel}:
+                      </strong>{' '}
+                      {reminderAlerts[0].message}
+                    </p>
+                  </div>
                 )}
-              </span>
+              </div>
+
+              {/* Clean Exit & Portal Bridge Footer (Prevents any Dead End) */}
+              <div className="flex flex-col-reverse gap-2.5 border-t border-gray-100 bg-[#FAFAF8] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <button
+                  type="button"
+                  onClick={() => onCloseModal?.()}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B] whitespace-nowrap"
+                >
+                  <ArrowLeft className="h-4 w-4 shrink-0" />
+                  Back to Choices
+                </button>
+
+                {onOpenFullPortal && (
+                  <button
+                    type="button"
+                    disabled={openingPortal}
+                    onClick={onOpenFullPortal}
+                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#CB333B] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#B02A31] disabled:cursor-wait disabled:opacity-75 whitespace-nowrap"
+                  >
+                    {openingPortal ? 'Opening Full Portal...' : 'Open Full Portal'}
+                    <ArrowRight className="h-4 w-4 shrink-0" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
+        )
+      ) : (
+        <>
+          {/* Mobile (< md): Minimalist Icon + Title Launcher Card */}
+          <MobileLauncherCard
+            icon={<Flame className="h-5 w-5" />}
+            iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+            title="Sustain the Next Weekend"
+            onClick={() => setMobileGlanceOpen(true)}
+          />
 
-          {/* Quiet Personal Continuity Counter (private to signed-in member — never a leaderboard) */}
-          <p
+          {/* Desktop & Tablet (>= md): Status Quo Rich Sustain Card */}
+          <section
+            aria-label="Sustain the Next Weekend"
             className={
               bentoMode
-                ? 'text-xs text-[#53565A]/75 tabular-nums'
-                : 'shrink-0 text-xs text-[#53565A]/75 tabular-nums md:text-right'
+                ? 'app-desktop-only-flex hidden md:flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 space-y-4'
+                : 'app-desktop-only-block hidden md:block min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
             }
           >
-            You&apos;ve sustained{' '}
-            <strong className="font-semibold text-[#53565A]">
-              {continuityCounts.weekendsSustained}{' '}
-              {continuityCounts.weekendsSustained === 1 ? 'Weekend' : 'Weekends'}
-            </strong>
-            <span aria-hidden="true"> · </span>
-            <strong className="font-semibold text-[#53565A]">
-              {continuityCounts.salubongsAttended}{' '}
-              {continuityCounts.salubongsAttended === 1 ? 'Salubong' : 'Salubongs'}
-            </strong>{' '}
-            attended
-          </p>
-        </div>
+            {/* Row 1: Next Upcoming Weekend Context + Quiet Personal Continuity Counter */}
+            <div
+              className={
+                bentoMode
+                  ? 'flex min-w-0 flex-col gap-2'
+                  : 'flex min-w-0 flex-col gap-2.5 md:flex-row md:items-center md:justify-between'
+              }
+            >
+              <div className="min-w-0 space-y-1">
+                <p className="text-xs font-medium lowercase text-[#CB333B]">
+                  paying forward the gift of the weekend · six ways to accompany
+                </p>
+                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                  <h2 className="font-heading text-base font-medium lowercase text-[#53565A] sm:text-lg break-words">
+                    sustain {weekendName.toLowerCase()} weekend
+                  </h2>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#53565A]/75 tabular-nums">
+                    <span>Batch #{nextWeekend.batchNumber}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                      {formattedDates}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex min-w-0 items-center gap-1">
+                      <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                      <span className="break-words">{nextWeekend.venueName}</span>
+                    </span>
+                    {daysUntil >= 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <strong className="text-[#53565A]">
+                          {daysUntil === 0 ? 'This Weekend' : `${daysUntil}d away`}
+                        </strong>
+                      </>
+                    )}
+                  </span>
+                </div>
+              </div>
 
-        {/* Row 2: Six One-Tap Companioning Efforts (Couples, Priests, & Religious) */}
-        {renderSixEffortsGrid(false)}
-
-        {/* Optional Gentle T-7 / T-48 Reminder Strip (respects /notifications channel settings) */}
-        {reminderAlerts.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 text-xs text-[#53565A]/80">
-            <div className="flex items-start gap-2 min-w-0">
-              <Bell className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D49A14]" />
-              <p className="leading-snug">
-                <strong className="text-[#53565A]">{reminderAlerts[0].windowLabel}:</strong>{' '}
-                {reminderAlerts[0].message}
+              {/* Quiet Personal Continuity Counter (private to signed-in member — never a leaderboard) */}
+              <p
+                className={
+                  bentoMode
+                    ? 'text-xs text-[#53565A]/75 tabular-nums'
+                    : 'shrink-0 text-xs text-[#53565A]/75 tabular-nums md:text-right'
+                }
+              >
+                You&apos;ve sustained{' '}
+                <strong className="font-semibold text-[#53565A]">
+                  {continuityCounts.weekendsSustained}{' '}
+                  {continuityCounts.weekendsSustained === 1 ? 'Weekend' : 'Weekends'}
+                </strong>
+                <span aria-hidden="true"> · </span>
+                <strong className="font-semibold text-[#53565A]">
+                  {continuityCounts.salubongsAttended}{' '}
+                  {continuityCounts.salubongsAttended === 1 ? 'Salubong' : 'Salubongs'}
+                </strong>{' '}
+                attended
               </p>
             </div>
-            <Link
-              href="/notifications"
-              className="shrink-0 text-[11px] font-semibold text-[#007a82] hover:underline whitespace-nowrap"
-            >
-              Reminder settings →
-            </Link>
-          </div>
-        )}
-      </section>
 
-      {/* Mobile "Quick Glance" Modal containing all 6 Companioning Efforts */}
-      <MobileQuickGlanceModal
-        open={mobileGlanceOpen}
-        onOpenChange={setMobileGlanceOpen}
-        title={`Sustain ${weekendName} Weekend`}
-        category="Paying Forward the Gift · Six Ways to Accompany"
-        subtitle={`Batch #${nextWeekend.batchNumber} · ${nextWeekend.startDate} to ${nextWeekend.endDate} · ${nextWeekend.venueName}${
-          daysUntil >= 0
-            ? ` · ${daysUntil === 0 ? 'This Weekend' : `${daysUntil}d away`}`
-            : ''
-        }`}
-        icon={<Flame className="h-5 w-5" />}
-        iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
-      >
-        <div className="space-y-4">
-          <p className="text-xs text-[#53565A]/80 tabular-nums">
-            You&apos;ve sustained{' '}
-            <strong className="font-semibold text-[#53565A]">
-              {continuityCounts.weekendsSustained}{' '}
-              {continuityCounts.weekendsSustained === 1 ? 'Weekend' : 'Weekends'}
-            </strong>
-            <span aria-hidden="true"> · </span>
-            <strong className="font-semibold text-[#53565A]">
-              {continuityCounts.salubongsAttended}{' '}
-              {continuityCounts.salubongsAttended === 1 ? 'Salubong' : 'Salubongs'}
-            </strong>{' '}
-            attended
-          </p>
+            {/* Row 2: Six One-Tap Companioning Efforts (Couples, Priests, & Religious) */}
+            {renderSixEffortsGrid('card')}
 
-          {renderSixEffortsGrid(true)}
-
-          {reminderAlerts.length > 0 && (
-            <div className="flex flex-col gap-2 border-t border-gray-100 pt-3 text-xs text-[#53565A]/80">
-              <div className="flex items-start gap-2 min-w-0">
-                <Bell className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D49A14]" />
-                <p className="leading-snug">
-                  <strong className="text-[#53565A]">{reminderAlerts[0].windowLabel}:</strong>{' '}
-                  {reminderAlerts[0].message}
-                </p>
+            {/* Optional Gentle T-7 / T-48 Reminder Strip (respects /notifications channel settings) */}
+            {reminderAlerts.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 text-xs text-[#53565A]/80">
+                <div className="flex items-start gap-2 min-w-0">
+                  <Bell className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D49A14]" />
+                  <p className="leading-snug">
+                    <strong className="text-[#53565A]">{reminderAlerts[0].windowLabel}:</strong>{' '}
+                    {reminderAlerts[0].message}
+                  </p>
+                </div>
+                <Link
+                  href="/notifications"
+                  className="shrink-0 text-[11px] font-semibold text-[#007a82] hover:underline whitespace-nowrap"
+                >
+                  Reminder settings →
+                </Link>
               </div>
-              <Link
-                href="/notifications"
-                onClick={() => setMobileGlanceOpen(false)}
-                className="text-xs font-semibold text-[#007a82] hover:underline"
-              >
-                Reminder settings →
-              </Link>
+            )}
+          </section>
+
+          {/* Mobile "Quick Glance" Modal containing all 6 Companioning Efforts */}
+          <MobileQuickGlanceModal
+            open={mobileGlanceOpen}
+            onOpenChange={setMobileGlanceOpen}
+            title={`Sustain ${weekendName} Weekend`}
+            category="Paying Forward the Gift · Six Ways to Accompany"
+            subtitle={`Batch #${nextWeekend.batchNumber} · ${formattedDates} · ${nextWeekend.venueName}${
+              daysUntil >= 0
+                ? ` · ${daysUntil === 0 ? 'This Weekend' : `${daysUntil}d away`}`
+                : ''
+            }`}
+            icon={<Flame className="h-5 w-5" />}
+            iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+          >
+            <div className="space-y-4">
+              <p className="text-xs text-[#53565A]/80 tabular-nums">
+                You&apos;ve sustained{' '}
+                <strong className="font-semibold text-[#53565A]">
+                  {continuityCounts.weekendsSustained}{' '}
+                  {continuityCounts.weekendsSustained === 1 ? 'Weekend' : 'Weekends'}
+                </strong>
+                <span aria-hidden="true"> · </span>
+                <strong className="font-semibold text-[#53565A]">
+                  {continuityCounts.salubongsAttended}{' '}
+                  {continuityCounts.salubongsAttended === 1 ? 'Salubong' : 'Salubongs'}
+                </strong>{' '}
+                attended
+              </p>
+
+              {renderSixEffortsGrid('mobile')}
+
+              {reminderAlerts.length > 0 && (
+                <div className="flex flex-col gap-2 border-t border-gray-100 pt-3 text-xs text-[#53565A]/80">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <Bell className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D49A14]" />
+                    <p className="leading-snug">
+                      <strong className="text-[#53565A]">{reminderAlerts[0].windowLabel}:</strong>{' '}
+                      {reminderAlerts[0].message}
+                    </p>
+                  </div>
+                  <Link
+                    href="/notifications"
+                    onClick={() => setMobileGlanceOpen(false)}
+                    className="text-xs font-semibold text-[#007a82] hover:underline"
+                  >
+                    Reminder settings →
+                  </Link>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </MobileQuickGlanceModal>
+          </MobileQuickGlanceModal>
+        </>
+      )}
 
       {/* Six Frictionless Pop-Up Flows */}
       <PassOnTheLightModal
