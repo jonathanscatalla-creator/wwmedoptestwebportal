@@ -111,6 +111,14 @@ interface FirebaseAuthContextValue {
   signInWithGoogle: () => Promise<{
     ok: boolean;
     error?: string;
+    errorCode?: string;
+    popupIssue?: boolean;
+    role?: UserRole;
+    defaultEntryMode?: DefaultEntryMode;
+  }>;
+  resumeExistingSession: () => Promise<{
+    ok: boolean;
+    error?: string;
     role?: UserRole;
     defaultEntryMode?: DefaultEntryMode;
   }>;
@@ -147,6 +155,7 @@ const FirebaseAuthContext = createContext<FirebaseAuthContextValue>({
   dqJourneyDay: 1,
   updateDqPreferences: async () => {},
   signInWithGoogle: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
+  resumeExistingSession: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
   signInWithEmailPassword: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
   registerEmailPasswordAccount: async () => ({
     ok: false,
@@ -790,6 +799,48 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const finalizeVerifiedFirebaseUser = useCallback(async (user: User) => {
+    const store = useCommunioStore.getState();
+    const emailLower = (user.email ?? '').trim().toLowerCase();
+    let record: PortalUserRecord;
+    try {
+      record = await ensurePortalUserRecord(user);
+    } catch (syncError) {
+      console.error('ensurePortalUserRecord error after sign-in:', syncError);
+      const fallbackRole: UserRole = isBootstrappedMasterZetEmail(emailLower)
+        ? 'zet_couple'
+        : 'encountered_member';
+      record = {
+        uid: sanitizeFirestoreId(user.uid, 'usr'),
+        email: emailLower,
+        displayName: user.displayName || emailLower.split('@')[0] || 'WWME Member',
+        profileId: isBootstrappedMasterZetEmail(emailLower) ? 'cp-master-zet' : '',
+        role: fallbackRole,
+        status: 'active',
+      };
+    }
+    setPortalUser(record);
+    const effectiveMode = record.defaultEntryMode ?? readLocalEntryMode();
+    if (record.defaultEntryMode) {
+      writeLocalEntryMode(record.defaultEntryMode);
+    }
+    setDefaultEntryModeState(effectiveMode);
+    store.setAuthenticatedSession({
+      email: record.email,
+      role: record.role,
+      profileId: record.profileId || null,
+    });
+    return { ok: true as const, role: record.role, defaultEntryMode: effectiveMode };
+  }, []);
+
+  const resumeExistingSession = useCallback(async () => {
+    const current = auth.currentUser;
+    if (!current || !current.emailVerified) {
+      return { ok: false, error: 'No verified session found. Please sign in below.' };
+    }
+    return finalizeVerifiedFirebaseUser(current);
+  }, [finalizeVerifiedFirebaseUser]);
+
   const signInWithGoogle = useCallback(async () => {
     try {
       const cred = await signInWithPopup(auth, googleProvider);
@@ -801,28 +852,71 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           error: 'Please use a verified Google account email to access the WWME DOP Portal.',
         };
       }
-      const store = useCommunioStore.getState();
-      const record = await ensurePortalUserRecord(user);
-      setPortalUser(record);
-      const effectiveMode = record.defaultEntryMode ?? readLocalEntryMode();
-      if (record.defaultEntryMode) {
-        writeLocalEntryMode(record.defaultEntryMode);
-      }
-      setDefaultEntryModeState(effectiveMode);
-      store.setAuthenticatedSession({
-        email: record.email,
-        role: record.role,
-        profileId: record.profileId || null,
-      });
-      return { ok: true, role: record.role, defaultEntryMode: effectiveMode };
+      return await finalizeVerifiedFirebaseUser(user);
     } catch (error) {
-      const msg =
-        error instanceof Error && error.message.includes('popup-closed-by-user')
-          ? 'Google sign-in window was closed before completing.'
-          : 'Unable to sign in with Google right now. Please try again.';
-      return { ok: false, error: msg };
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      console.error('Google sign-in error:', code || error);
+
+      if (code === 'auth/popup-closed-by-user') {
+        return {
+          ok: false,
+          errorCode: code,
+          popupIssue: true,
+          error:
+            'The Google sign-in window closed before finishing. In embedded preview panels, browsers sometimes restrict popups—try opening the portal in a full browser tab or signing in with Email & Password below.',
+        };
+      }
+      if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request') {
+        return {
+          ok: false,
+          errorCode: code,
+          popupIssue: true,
+          error:
+            'Your browser blocked the Google sign-in popup inside the preview panel. Allow popups for this site, open the portal in a full browser tab, or use Email & Password below.',
+        };
+      }
+      if (code === 'auth/unauthorized-domain') {
+        const host =
+          typeof window !== 'undefined' ? window.location.hostname : 'this preview domain';
+        return {
+          ok: false,
+          errorCode: code,
+          popupIssue: true,
+          error: `Google Sign-In is not yet authorized for "${host}" in Firebase Console (Authentication → Settings → Authorized domains). You can add this domain in Firebase Console or open the authorized portal URL.`,
+        };
+      }
+      if (
+        code === 'auth/operation-not-supported-in-this-environment' ||
+        code === 'auth/web-storage-unsupported'
+      ) {
+        return {
+          ok: false,
+          errorCode: code,
+          popupIssue: true,
+          error:
+            'This embedded preview frame has restricted browser storage for Google popups. Open the portal in a full browser tab to sign in with Google, or use Email & Password below.',
+        };
+      }
+      if (code === 'auth/network-request-failed') {
+        return {
+          ok: false,
+          errorCode: code,
+          error: 'Network error while reaching Google Sign-In. Please check your connection and try again.',
+        };
+      }
+      return {
+        ok: false,
+        errorCode: code || undefined,
+        popupIssue: true,
+        error: code
+          ? `Unable to sign in with Google (${code}). If you are inside the side panel preview, try opening the portal in a new tab or using Email & Password.`
+          : 'Unable to sign in with Google right now. If you are inside the side panel preview, try opening the portal in a new tab or using Email & Password.',
+      };
     }
-  }, []);
+  }, [finalizeVerifiedFirebaseUser]);
 
   const sendEmailSignInLink = useCallback(
     async (email: string, continueUrl?: string) => {
@@ -844,7 +938,11 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       try {
         await sendSignInLinkToEmail(auth, cleanEmail, actionCodeSettings);
         if (typeof window !== 'undefined') {
-          window.localStorage.setItem(EMAIL_LINK_STORAGE_KEY, cleanEmail);
+          try {
+            window.localStorage.setItem(EMAIL_LINK_STORAGE_KEY, cleanEmail);
+          } catch {
+            // Ignore restricted iframe storage errors
+          }
         }
         return { ok: true };
       } catch (error) {
@@ -894,7 +992,11 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
   const getStoredEmailLinkAddress = useCallback(() => {
     if (typeof window === 'undefined') return '';
-    return (window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY) ?? '').trim().toLowerCase();
+    try {
+      return (window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY) ?? '').trim().toLowerCase();
+    } catch {
+      return '';
+    }
   }, []);
 
   const completeEmailLinkSignIn = useCallback(
@@ -907,13 +1009,14 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: 'This URL is not a valid email sign-in link.' };
       }
 
-      const resolvedEmail = (
-        emailOverride ??
-        window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY) ??
-        ''
-      )
-        .trim()
-        .toLowerCase();
+      let storedEmail = '';
+      try {
+        storedEmail = window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY) ?? '';
+      } catch {
+        storedEmail = '';
+      }
+
+      const resolvedEmail = (emailOverride ?? storedEmail).trim().toLowerCase();
 
       if (!resolvedEmail) {
         return { ok: false, needsEmailConfirmation: true };
@@ -921,20 +1024,12 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
       try {
         const cred = await signInWithEmailLink(auth, resolvedEmail, linkUrl);
-        window.localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
-        const record = await ensurePortalUserRecord(cred.user);
-        setPortalUser(record);
-        const effectiveMode = record.defaultEntryMode ?? readLocalEntryMode();
-        if (record.defaultEntryMode) {
-          writeLocalEntryMode(record.defaultEntryMode);
+        try {
+          window.localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
+        } catch {
+          // Ignore storage errors
         }
-        setDefaultEntryModeState(effectiveMode);
-        useCommunioStore.getState().setAuthenticatedSession({
-          email: record.email,
-          role: record.role,
-          profileId: record.profileId || null,
-        });
-        return { ok: true, role: record.role, defaultEntryMode: effectiveMode };
+        return await finalizeVerifiedFirebaseUser(cred.user);
       } catch (error) {
         const code =
           typeof error === 'object' && error !== null && 'code' in error
@@ -968,7 +1063,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         };
       }
     },
-    []
+    [finalizeVerifiedFirebaseUser]
   );
 
   const signInWithEmailPassword = useCallback(
@@ -1009,24 +1104,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           };
         }
 
-        const record = await ensurePortalUserRecord(user);
-        setPortalUser(record);
-        const effectiveMode = record.defaultEntryMode ?? readLocalEntryMode();
-        if (record.defaultEntryMode) {
-          writeLocalEntryMode(record.defaultEntryMode);
-        }
-        setDefaultEntryModeState(effectiveMode);
-        useCommunioStore.getState().setAuthenticatedSession({
-          email: record.email,
-          role: record.role,
-          profileId: record.profileId || null,
-        });
-        return { ok: true, role: record.role, defaultEntryMode: effectiveMode };
+        return await finalizeVerifiedFirebaseUser(user);
       } catch (error) {
         const code =
           typeof error === 'object' && error !== null && 'code' in error
             ? String((error as { code?: unknown }).code)
             : '';
+        console.error('Email/password sign-in error:', code || error);
         if (code === 'auth/too-many-requests') {
           return {
             ok: false,
@@ -1037,6 +1121,12 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           return {
             ok: false,
             error: 'Email & Password sign-in is not enabled in Firebase Console yet.',
+          };
+        }
+        if (code === 'auth/network-request-failed') {
+          return {
+            ok: false,
+            error: 'Network error while reaching Firebase Auth. Please check your connection and try again.',
           };
         }
         if (
@@ -1053,11 +1143,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         }
         return {
           ok: false,
-          error: 'Unable to sign in with email and password right now. Please try again.',
+          error: code
+            ? `Unable to sign in with email and password (${code}). Please try again.`
+            : 'Unable to sign in with email and password right now. Please try again.',
         };
       }
     },
-    []
+    [finalizeVerifiedFirebaseUser]
   );
 
   const registerEmailPasswordAccount = useCallback(
@@ -1230,6 +1322,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         dqJourneyDay,
         updateDqPreferences,
         signInWithGoogle,
+        resumeExistingSession,
         signInWithEmailPassword,
         registerEmailPasswordAccount,
         sendPasswordReset,

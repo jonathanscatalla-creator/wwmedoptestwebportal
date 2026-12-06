@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
   Crown,
+  ExternalLink,
   KeyRound,
   Lock,
   LogIn,
@@ -46,7 +47,9 @@ export default function LoginPage() {
   const [emailMethod, setEmailMethod] = useState<'password' | 'magic'>('password');
   const [loginEmail, setLoginEmail] = useState('');
   const {
+    firebaseUser,
     signInWithGoogle,
+    resumeExistingSession,
     signInWithEmailPassword,
     registerEmailPasswordAccount,
     sendPasswordReset,
@@ -55,7 +58,21 @@ export default function LoginPage() {
     completeEmailLinkSignIn,
   } = useFirebaseAuth();
 
+  const isEmbeddedPreview = useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        return window.self !== window.top;
+      } catch {
+        return true;
+      }
+    },
+    () => false
+  );
+
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
+  const [resumingSession, setResumingSession] = useState(false);
+  const [googlePopupIssue, setGooglePopupIssue] = useState(false);
   const [magicEmail, setMagicEmail] = useState('');
   const [magicLinkBusy, setMagicLinkBusy] = useState(false);
   const [magicLinkSentTo, setMagicLinkSentTo] = useState<string | null>(null);
@@ -128,10 +145,14 @@ export default function LoginPage() {
   const handleGoogleSignIn = async () => {
     setError(null);
     setInfoNotice(null);
+    setGooglePopupIssue(false);
     setGoogleSubmitting(true);
     try {
       const res = await signInWithGoogle();
       if (!res.ok) {
+        if (res.popupIssue) {
+          setGooglePopupIssue(true);
+        }
         setError(res.error ?? 'Unable to sign in with Google.');
         return;
       }
@@ -144,6 +165,28 @@ export default function LoginPage() {
       );
     } finally {
       setGoogleSubmitting(false);
+    }
+  };
+
+  const handleResumeExistingSession = async () => {
+    setError(null);
+    setInfoNotice(null);
+    setResumingSession(true);
+    try {
+      const res = await resumeExistingSession();
+      if (!res.ok) {
+        setError(res.error ?? 'Please sign in below to continue.');
+        return;
+      }
+      router.push(
+        resolvePostLoginRoute({
+          role: res.role ?? 'encountered_member',
+          mode: res.defaultEntryMode ?? readLocalEntryMode(),
+          nextParam: readNextParam(),
+        })
+      );
+    } finally {
+      setResumingSession(false);
     }
   };
 
@@ -418,9 +461,24 @@ export default function LoginPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {error && (
-              <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#CB333B]">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{error}</span>
+              <div className="space-y-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#CB333B]">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+                {(googlePopupIssue || isEmbeddedPreview) && (
+                  <div className="flex flex-wrap items-center gap-2 pl-6">
+                    <a
+                      href="/login"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#CB333B] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#B02A31]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Open Sign-In in New Tab
+                    </a>
+                  </div>
+                )}
               </div>
             )}
 
@@ -428,6 +486,26 @@ export default function LoginPage() {
               <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 <span>{infoNotice}</span>
+              </div>
+            )}
+
+            {firebaseUser?.emailVerified && firebaseUser.email && (
+              <div className="flex flex-col gap-2.5 rounded-xl border border-[#00A3AD]/30 bg-[#00A3AD]/[0.06] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 text-xs text-[#005960]">
+                  <p className="font-semibold">Already signed in as</p>
+                  <p className="truncate font-montserrat-light">{firebaseUser.email}</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="teal"
+                  size="sm"
+                  disabled={resumingSession}
+                  onClick={() => void handleResumeExistingSession()}
+                  className="shrink-0"
+                >
+                  {resumingSession ? 'Entering Portal...' : 'Continue to Portal'}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
               </div>
             )}
 
@@ -488,6 +566,21 @@ export default function LoginPage() {
                   </svg>
                   {googleSubmitting ? 'Signing in with Google…' : 'Continue with Google'}
                 </button>
+
+                {isEmbeddedPreview && (
+                  <p className="text-center text-[11px] font-montserrat-light text-[#53565A]/75">
+                    Viewing in a side panel? If your browser restricts Google popups here,{' '}
+                    <a
+                      href="/login"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#007a82] underline underline-offset-2 hover:text-[#CB333B]"
+                    >
+                      open in a new tab
+                    </a>{' '}
+                    or use Email &amp; Password below.
+                  </p>
+                )}
 
                 <div className="relative flex items-center py-1">
                   <div className="flex-grow border-t border-slate-200" />

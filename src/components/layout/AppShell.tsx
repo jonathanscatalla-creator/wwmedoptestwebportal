@@ -168,7 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const portalNotifications = useCommunioStore((s) => s.portalNotifications);
 
-  const { authReady, signOutFirebase } = useFirebaseAuth();
+  const { authReady, firebaseUser, signOutFirebase } = useFirebaseAuth();
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
 
   const isSplashScreen =
@@ -211,22 +211,26 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileDrawerOpen]);
 
-  // On every new commit/deploy, default back to the splash page
+  // On every new production commit/deploy, default back to the splash page
   useEffect(() => {
     if (!hasHydrated) return;
 
     const currentBuildId = process.env.NEXT_PUBLIC_BUILD_ID || '';
-    if (currentBuildId && typeof window !== 'undefined') {
-      const lastSeenBuildId = window.localStorage.getItem('wwme_last_seen_build_id');
-      if (lastSeenBuildId !== currentBuildId) {
-        window.localStorage.setItem('wwme_last_seen_build_id', currentBuildId);
-        if (isAuthenticated) {
-          logout();
+    if (currentBuildId && typeof window !== 'undefined' && !isPublicAuthRoute) {
+      try {
+        const lastSeenBuildId = window.localStorage.getItem('wwme_last_seen_build_id');
+        if (lastSeenBuildId !== currentBuildId) {
+          window.localStorage.setItem('wwme_last_seen_build_id', currentBuildId);
+          if (isAuthenticated && !firebaseUser) {
+            logout();
+          }
+          if (pathname !== '/' && !firebaseUser) {
+            router.replace('/');
+            return;
+          }
         }
-        if (pathname !== '/') {
-          router.replace('/');
-        }
-        return;
+      } catch {
+        // Ignore storage SecurityError in cross-site preview iframes
       }
     }
 
@@ -244,6 +248,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [
     authReady,
+    firebaseUser,
     hasHydrated,
     isAuthenticated,
     isDistractionFreeRoute,

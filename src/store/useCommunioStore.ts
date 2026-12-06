@@ -1,7 +1,35 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
+
+const memoryStorageFallback = new Map<string, string>();
+const safePortalStorage: StateStorage = {
+  getItem: (name) => {
+    if (typeof window === 'undefined') return null;
+    try {
+      return window.localStorage.getItem(name);
+    } catch {
+      return memoryStorageFallback.get(name) ?? null;
+    }
+  },
+  setItem: (name, value) => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(name, value);
+    } catch {
+      memoryStorageFallback.set(name, value);
+    }
+  },
+  removeItem: (name) => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.removeItem(name);
+    } catch {
+      memoryStorageFallback.delete(name);
+    }
+  },
+};
 import type {
   BoardAccountClaim,
   BoardActionItem,
@@ -7413,6 +7441,7 @@ export const useCommunioStore = create<CommunioState>()(
     {
       name: 'wwme-ph-portal-live-v1',
       version: 2,
+      storage: createJSONStorage(() => safePortalStorage),
       partialize: (state) => {
         if (!isCloudSyncActive()) return state;
         // When cloud sync is active, avoid storing sensitive community records in browser localStorage
