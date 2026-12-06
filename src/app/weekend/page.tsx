@@ -49,6 +49,7 @@ import {
   computeRegistrationFeeSummary,
 } from '@/components/weekend/OperationalFinanceModal';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
+import { PastWeekendsDirectory } from '@/components/weekend/PastWeekendsDirectory';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { isBootstrappedMasterZetEmail } from '@/lib/firebase';
@@ -1410,7 +1411,7 @@ export default function WeekendPillarWorkspacePage() {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 text-xs">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
             <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
               <p className="text-[11px] text-[#53565A]/70">Enrichment Presenter</p>
               <p className="mt-1 font-semibold text-[#53565A] truncate">
@@ -1512,7 +1513,7 @@ export default function WeekendPillarWorkspacePage() {
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 text-xs">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
             <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
               <p className="text-[11px] text-[#53565A]/70">Fees Collected</p>
               <p className="mt-1 font-mono font-bold text-emerald-700 tabular-nums">
@@ -1685,7 +1686,7 @@ export default function WeekendPillarWorkspacePage() {
                     )}
 
                     {canEdit && registrations.length > 0 && (
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex w-full sm:w-auto flex-wrap items-center gap-1.5">
                         <Select
                           aria-label={`Select candidate for ${offer.prayerCoupleName}`}
                           value={selectedRegId}
@@ -1695,7 +1696,7 @@ export default function WeekendPillarWorkspacePage() {
                               [offer.id]: e.target.value,
                             }))
                           }
-                          className="h-8 min-w-[175px] text-xs"
+                          className="h-9 min-w-0 flex-1 sm:min-w-[175px] text-xs"
                         >
                           <option value="">Choose candidate...</option>
                           {registrations.map((reg) => (
@@ -1722,6 +1723,14 @@ export default function WeekendPillarWorkspacePage() {
           </div>
         )}
       </section>
+
+      {/* ===================================================================== */}
+      {/* PAST WEEKENDS ARCHIVE (GRID / LIST VIEW TOGGLE)                       */}
+      {/* ===================================================================== */}
+      <PastWeekendsDirectory
+        canEdit={canEdit}
+        onSelectWeekend={(id) => setBannerDetailWeekendId(id)}
+      />
 
       {/* ===================================================================== */}
       {/* CROSS-PILLAR INTERCONNECTION (READ-ONLY)                               */}

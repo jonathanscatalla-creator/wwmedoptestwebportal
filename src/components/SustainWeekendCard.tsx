@@ -640,41 +640,41 @@ export function SustainWeekendCard({
         aria-label="Sustain the Next Weekend"
         className={
           bentoMode
-            ? 'flex h-full flex-col justify-between rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6 space-y-4'
-            : 'rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
+            ? 'flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 space-y-4'
+            : 'min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
         }
       >
         {/* Row 1: Next Upcoming Weekend Context + Quiet Personal Continuity Counter */}
         <div
           className={
             bentoMode
-              ? 'flex flex-col gap-2'
-              : 'flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between'
+              ? 'flex min-w-0 flex-col gap-2'
+              : 'flex min-w-0 flex-col gap-2.5 md:flex-row md:items-center md:justify-between'
           }
         >
           <div className="min-w-0 space-y-1">
             <p className="text-xs font-medium lowercase text-[#CB333B]">
               paying forward the gift of the weekend · six ways to accompany
             </p>
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <h2 className="font-heading text-base font-medium lowercase text-[#53565A] sm:text-lg">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <h2 className="font-heading text-base font-medium lowercase text-[#53565A] sm:text-lg break-words">
                 sustain {weekendName.toLowerCase()} weekend
               </h2>
-              <span className="text-xs text-[#53565A]/75 tabular-nums">
-                Batch #{nextWeekend.batchNumber}
-                <span aria-hidden="true"> · </span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#53565A]/75 tabular-nums">
+                <span>Batch #{nextWeekend.batchNumber}</span>
+                <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1">
-                  <Calendar className="h-3 w-3 text-[#CB333B]" />
+                  <Calendar className="h-3 w-3 shrink-0 text-[#CB333B]" />
                   {nextWeekend.startDate} to {nextWeekend.endDate}
                 </span>
-                <span aria-hidden="true"> · </span>
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3 w-3 text-[#CB333B]" />
-                  {nextWeekend.venueName}
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex min-w-0 items-center gap-1">
+                  <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                  <span className="break-words">{nextWeekend.venueName}</span>
                 </span>
                 {daysUntil >= 0 && (
                   <>
-                    <span aria-hidden="true"> · </span>
+                    <span aria-hidden="true">·</span>
                     <strong className="text-[#53565A]">
                       {daysUntil === 0 ? 'This Weekend' : `${daysUntil}d away`}
                     </strong>
@@ -718,16 +718,16 @@ export function SustainWeekendCard({
           <button
             type="button"
             onClick={() => setInviteOpen(true)}
-            className={`group flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+            className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
               myReferrals.length > 0
                 ? 'border-emerald-300 bg-emerald-50/45 hover:border-emerald-400'
                 : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
             }`}
           >
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm whitespace-nowrap">
-                <span aria-hidden="true">🕯️</span>
-                <span>Pass on the Light</span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+                <span aria-hidden="true" className="shrink-0">🕯️</span>
+                <span className="truncate">Pass on the Light</span>
               </p>
               <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
                 {myReferrals.length > 0
@@ -742,7 +742,7 @@ export function SustainWeekendCard({
           <button
             type="button"
             onClick={() => setVigilOpen(true)}
-            className={`group flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+            className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
               myVigilHoursCount > 0
                 ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
                 : openVigilHoursCount > 0
@@ -750,10 +750,10 @@ export function SustainWeekendCard({
                   : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/40'
             }`}
           >
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm whitespace-nowrap">
-                <span aria-hidden="true">🙏</span>
-                <span>Pray for the Weekend</span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+                <span aria-hidden="true" className="shrink-0">🙏</span>
+                <span className="truncate">Pray for the Weekend</span>
               </p>
               <p className="mt-0.5 text-[11px] text-[#53565A]/80 tabular-nums truncate">
                 {myVigilHoursCount > 0
@@ -774,7 +774,7 @@ export function SustainWeekendCard({
           <button
             type="button"
             onClick={() => setPrayerCoupleOpen(true)}
-            className={`group flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+            className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
               myOffer?.loveLetterMode && myOffer.loveLetterMode !== 'none'
                 ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
                 : myOffer?.matchedCandidateFirstNames?.trim()
@@ -782,10 +782,10 @@ export function SustainWeekendCard({
                   : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
             }`}
           >
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm whitespace-nowrap">
-                <span aria-hidden="true">💌</span>
-                <span>Pray for a Couple</span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+                <span aria-hidden="true" className="shrink-0">💌</span>
+                <span className="truncate">Pray for a Couple</span>
               </p>
               <p
                 className={`mt-0.5 text-[11px] truncate ${
@@ -808,7 +808,7 @@ export function SustainWeekendCard({
           <button
             type="button"
             onClick={() => setClearTheWayOpen(true)}
-            className={`group flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+            className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
               myLogisticsOffers.length > 0
                 ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
                 : openRideNeedsForWeekend.length > 0
@@ -816,10 +816,10 @@ export function SustainWeekendCard({
                   : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
             }`}
           >
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm whitespace-nowrap">
-                <span aria-hidden="true">🚗</span>
-                <span>Clear the Way</span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+                <span aria-hidden="true" className="shrink-0">🚗</span>
+                <span className="truncate">Clear the Way</span>
               </p>
               <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
                 {myLogisticsOffers.length > 0
@@ -836,16 +836,16 @@ export function SustainWeekendCard({
           <button
             type="button"
             onClick={() => setKeepDreamAliveOpen(true)}
-            className={`group flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+            className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
               myGiftsForWeekend.length > 0
                 ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
                 : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
             }`}
           >
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm whitespace-nowrap">
-                <span aria-hidden="true">💛</span>
-                <span>Keep the Dream Alive</span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+                <span aria-hidden="true" className="shrink-0">💛</span>
+                <span className="truncate">Keep the Dream Alive</span>
               </p>
               <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
                 {myGiftsForWeekend.length > 0
@@ -860,16 +860,16 @@ export function SustainWeekendCard({
           <button
             type="button"
             onClick={() => void handleOneTapSalubongClick()}
-            className={`group flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+            className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
               isSalubongGoing
                 ? 'border-emerald-400 bg-emerald-50/75 hover:bg-emerald-50'
                 : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
             }`}
           >
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm whitespace-nowrap">
-                <span aria-hidden="true">🕊️</span>
-                <span>Join the Salubong</span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+                <span aria-hidden="true" className="shrink-0">🕊️</span>
+                <span className="truncate">Join the Salubong</span>
               </p>
               <p
                 className={`mt-0.5 text-[11px] truncate ${

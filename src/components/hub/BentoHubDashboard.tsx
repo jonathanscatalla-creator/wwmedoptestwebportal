@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { OriginalWeekendBanner } from '@/components/weekend/OriginalWeekendBanner';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
+import { PastWeekendsDirectory } from '@/components/weekend/PastWeekendsDirectory';
 import { DailyDialogueGeneratorCard } from '@/components/portal/DailyDialogueGeneratorCard';
 import { SustainWeekendCard } from '@/components/SustainWeekendCard';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
@@ -522,7 +523,7 @@ export function BentoHubDashboard() {
               three-couple stewardship home
             </h2>
           </div>
-          <div className="grid grid-cols-3 gap-2 border-t border-gray-100 pt-3 text-[11px] tabular-nums">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2 border-t border-gray-100 pt-3 text-[11px] tabular-nums">
             <div className={canSec ? 'font-semibold text-[#53565A]' : 'text-[#53565A]/75'}>
               <p className="text-[#A6780D]">Secretariat</p>
               <p className="mt-0.5">{live.unclaimedProfilesCount} claim links</p>
@@ -601,7 +602,7 @@ export function BentoHubDashboard() {
   // Render an individual Spoke Bento Tile by ID
   const renderSpokeTile = (tileId: HubSpokeTileId) => {
     const baseTileClass =
-      'group flex h-full flex-col justify-between rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/45 hover:shadow-sm';
+      'group flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/45 hover:shadow-sm';
 
     switch (tileId) {
       case 'zet_shepherd':
@@ -1243,7 +1244,7 @@ export function BentoHubDashboard() {
         {/* Hero Tile 1 (Left, lg:col-span-2): Original Weekend Banner + Edit Profile + Role Welcome */}
         <section
           aria-label="Original Weekend and Role Welcome"
-          className="flex flex-col justify-between gap-4 rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6 md:col-span-2 lg:col-span-2"
+          className="flex min-w-0 flex-col justify-between gap-4 overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 md:col-span-2 lg:col-span-2"
         >
           {myOriginalWeekend && (
             <OriginalWeekendBanner
@@ -1258,7 +1259,7 @@ export function BentoHubDashboard() {
         {/* Hero Tile 2 (Right, lg:col-span-2): Fixed 10/10 Dialogue Question Generator */}
         <section
           aria-label="Daily 10/10 Dialogue Question Generator"
-          className="md:col-span-2 lg:col-span-2"
+          className="min-w-0 md:col-span-2 lg:col-span-2"
         >
           <DailyDialogueGeneratorCard myProfile={myProfile} />
         </section>
@@ -1266,7 +1267,7 @@ export function BentoHubDashboard() {
         {/* ================================================================= */}
         {/* B. UNIVERSAL "SUSTAIN THE NEXT WEEKEND" BENTO TILE (lg:col-span-2) */}
         {/* ================================================================= */}
-        <div className="md:col-span-2 lg:col-span-2">
+        <div className="min-w-0 md:col-span-2 lg:col-span-2">
           <SustainWeekendCard profile={myProfile} bentoMode />
         </div>
 
@@ -1275,6 +1276,14 @@ export function BentoHubDashboard() {
         {/* ================================================================= */}
         {permittedTileIds.map((tileId) => renderSpokeTile(tileId))}
       </div>
+
+      {/* ================================================================= */}
+      {/* D. PAST WEEKENDS ARCHIVE (GRID / LIST VIEW TOGGLE)                */}
+      {/* ================================================================= */}
+      <PastWeekendsDirectory
+        canEdit={canEditWeekend}
+        onSelectWeekend={(id) => setDetailWeekendId(id)}
+      />
 
       {/* Original Weekend Detail Pop-Up (standardized top-right X, Esc & backdrop dismissible) */}
       <WeekendDetailModal

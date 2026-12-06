@@ -2,16 +2,35 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Bell,
+  BookOpen,
+  Building2,
+  CalendarClock,
+  CalendarDays,
+  CalendarHeart,
+  Camera,
+  ClipboardCheck,
+  Compass,
+  Crown,
   Eye,
+  FileText,
+  Flame,
   Globe,
+  HeartHandshake,
+  History,
   Home,
   LogOut,
+  Menu,
   MessageCircleHeart,
+  PanelLeftClose,
+  PanelLeftOpen,
   ShieldCheck,
+  Sparkles,
   UserCog,
+  Users,
+  X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCommunioStore } from '@/store/useCommunioStore';
@@ -21,6 +40,11 @@ import {
   getSwitchableRolesForAuthenticatedRole,
   ROLE_METADATA,
 } from '@/lib/rbac';
+import {
+  getSidebarNavGroups,
+  isSidebarItemActive,
+  type SidebarIconKey,
+} from '@/lib/sidebar-nav';
 import { SpokeHeader } from '@/components/SpokeHeader';
 import { BoardInvitationModal } from '@/components/zet/BoardInvitationModal';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
@@ -31,10 +55,68 @@ import {
 } from '@/components/providers/ScreenAdaptationProvider';
 import type { BoardNotificationRoleKey, SupportedDialect, UserRole } from '@/types/communio';
 
+const SIDEBAR_COLLAPSED_KEY = 'wwme_sidebar_collapsed';
+
+function renderSidebarIcon(icon: SidebarIconKey, className = 'h-[18px] w-[18px] shrink-0') {
+  switch (icon) {
+    case 'home':
+      return <Home className={className} />;
+    case 'dialogue':
+      return <MessageCircleHeart className={className} />;
+    case 'crown':
+      return <Crown className={className} />;
+    case 'approvals':
+      return <ClipboardCheck className={className} />;
+    case 'history':
+      return <History className={className} />;
+    case 'weekend':
+      return <CalendarHeart className={className} />;
+    case 'weekend_scheduler':
+      return <CalendarClock className={className} />;
+    case 'admin_report':
+      return <FileText className={className} />;
+    case 'teams':
+      return <Flame className={className} />;
+    case 'pre_teams':
+      return <Sparkles className={className} />;
+    case 'deeper':
+      return <Compass className={className} />;
+    case 'library':
+      return <BookOpen className={className} />;
+    case 'community':
+      return <HeartHandshake className={className} />;
+    case 'structure':
+      return <Building2 className={className} />;
+    case 'team_portal':
+      return <HeartHandshake className={className} />;
+    case 'roster':
+      return <Users className={className} />;
+    case 'scheduler':
+      return <CalendarDays className={className} />;
+    case 'photos':
+      return <Camera className={className} />;
+    case 'notifications':
+      return <Bell className={className} />;
+    case 'profile':
+      return <UserCog className={className} />;
+  }
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [hasHydrated, setHasHydrated] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
   const [textScale, setTextScale] = useState<TextScalePreference>(() => {
     if (typeof window === 'undefined') return 'normal';
     try {
@@ -45,6 +127,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     return 'normal';
   });
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      } catch {
+        // Ignore storage access errors
+      }
+      return next;
+    });
+  };
 
   const cycleTextScale = () => {
     const next: TextScalePreference =
@@ -107,6 +201,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Dismiss mobile drawer on Escape
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileDrawerOpen]);
+
   // On every new commit/deploy, default back to the splash page
   useEffect(() => {
     if (!hasHydrated) return;
@@ -160,6 +264,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     activeRole === 'zet_priest' || currentClaimedProfile?.entityType === 'clergy_religious';
   const roleMeta = ROLE_METADATA[activeRole];
 
+  const navGroups = useMemo(
+    () => getSidebarNavGroups(activeRole, isClergyReligious),
+    [activeRole, isClergyReligious]
+  );
+
   const unreadCount = portalNotifications.filter(
     (n) =>
       n.recipientRoles.includes(activeRole as BoardNotificationRoleKey) &&
@@ -167,6 +276,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   ).length;
 
   const handleLogout = async () => {
+    setMobileDrawerOpen(false);
     await signOutFirebase();
     logout();
     router.replace('/');
@@ -174,10 +284,54 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const showPortalChrome = hasHydrated && isAuthenticated && !isPublicAuthRoute;
 
+  const renderRoleSelectOptions = () => (
+    <>
+      {authenticatedTier === 'zet' && (
+        <optgroup label="Zone Ecclesial Team (ZET)">
+          {(['zet_couple', 'zet_priest'] as UserRole[])
+            .filter((r) => switchableRoles.includes(r))
+            .map((r) => (
+              <option key={r} value={r}>
+                {ROLE_METADATA[r].label}
+              </option>
+            ))}
+        </optgroup>
+      )}
+      <optgroup label="The Four Pillars">
+        {(
+          [
+            'pillar_weekend',
+            'pillar_teams',
+            'pillar_community',
+            'pillar_structure_secretariat',
+            'pillar_structure_finance',
+            'pillar_structure_governance',
+            'pillar_structure',
+          ] as UserRole[]
+        )
+          .filter((r) => switchableRoles.includes(r))
+          .map((r) => (
+            <option key={r} value={r}>
+              {ROLE_METADATA[r].label}
+            </option>
+          ))}
+      </optgroup>
+      <optgroup label="Community Views">
+        {(['presenting_team', 'encountered_member'] as UserRole[])
+          .filter((r) => switchableRoles.includes(r))
+          .map((r) => (
+            <option key={r} value={r}>
+              {r === 'presenting_team' ? 'Presenting Team' : 'Encountered Member'}
+            </option>
+          ))}
+      </optgroup>
+    </>
+  );
+
   // Distraction-free Sacred Space (/dialogue) and Post-Login Choice (/choose-view)
   if (isDistractionFreeRoute) {
     return (
-      <div className="min-h-dvh overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
+      <div className="min-h-dvh overflow-x-hidden bg-[#FAF9F6] text-[#53565A]">
         {!hasHydrated || !isAuthenticated ? (
           <div className="flex min-h-dvh items-center justify-center px-4 text-xs font-montserrat-light text-[#53565A]/70">
             Preparing your calm space...
@@ -192,11 +346,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Public / Splash routes render without authenticated Hub/Spoke chrome
   if (!showPortalChrome) {
     return (
-      <div className="flex min-h-dvh flex-col overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
+      <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#FAF9F6] text-[#53565A]">
         {!isSplashScreen && (
           <header className="sticky top-0 z-30 border-b border-gray-200/75 bg-white/95 backdrop-blur-md">
-            <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6">
-              <Link href="/" className="inline-flex items-center px-2 py-1 shrink-0">
+            <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
+              <Link href="/" className="inline-flex shrink-0 items-center px-2 py-1">
                 <img
                   src="/logos/WWME_Horizontal_Logo_RGB_1.png"
                   alt="Worldwide Marriage Encounter"
@@ -217,7 +371,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <main
           className={
-            isSplashScreen ? 'flex-1 w-full' : 'flex-1 px-4 py-5 sm:px-6 sm:py-6'
+            isSplashScreen ? 'flex-1 w-full' : 'flex-1 min-w-0 overflow-x-hidden px-4 py-5 sm:px-6 sm:py-6'
           }
         >
           <div className={isSplashScreen ? 'w-full' : 'mx-auto max-w-7xl min-w-0'}>
@@ -270,110 +424,155 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  // Authenticated Hub-and-Spoke Portal Shell (Zero Persistent Sidebar!)
+  // Authenticated Hub-and-Spoke Portal Shell with Collapsible Left Navigation & Mobile Slide-Over Drawer
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAF9F6] text-[#53565A]">
-      {isHubRoute ? (
-        /* Hub Top Bar: High-contrast white surface with official horizontal WWME logo & clear space >= 2x cross width */
-        <header className="sticky top-0 z-30 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
-          <div className="mx-auto flex min-h-16 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-4 px-3 py-2 sm:px-5 lg:px-6">
-            {/* Official Full-Color Horizontal WWME Logo — clean, unboxed, generous clear space */}
+    <div className="flex min-h-dvh w-full overflow-x-hidden bg-[#FAF9F6] text-[#53565A]">
+      {/* ===================================================================== */}
+      {/* DESKTOP & TABLET COLLAPSIBLE LEFT SIDEBAR (w-64 expanded / w-20 icon) */}
+      {/* ===================================================================== */}
+      <aside
+        aria-label="Portal Navigation Sidebar"
+        className={cn(
+          'app-desktop-sidebar hidden md:flex shrink-0 flex-col sticky top-0 h-dvh border-r border-gray-200/80 bg-white transition-[width] duration-200 ease-out z-30',
+          sidebarCollapsed ? 'w-[76px]' : 'w-64'
+        )}
+      >
+        {/* Sidebar Top: Official WWME Logo + Collapse/Expand Toggle */}
+        <div
+          className={cn(
+            'flex h-16 shrink-0 items-center border-b border-gray-200/75',
+            sidebarCollapsed ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+          )}
+        >
+          {!sidebarCollapsed && (
             <Link
               href="/member-portal"
               aria-label="WWME Philippines Community Hub"
-              className="inline-flex shrink-0 items-center px-3 py-1.5"
+              className="inline-flex min-w-0 items-center px-2 py-1"
             >
               <img
                 src="/logos/WWME_Horizontal_Logo_RGB_1.png"
                 alt="Worldwide Marriage Encounter"
-                width={176}
-                height={46}
-                className="h-8 w-auto object-contain sm:h-9"
+                width={156}
+                height={40}
+                className="h-8 w-auto object-contain"
               />
             </Link>
+          )}
+          <button
+            type="button"
+            onClick={toggleSidebarCollapsed}
+            title={sidebarCollapsed ? 'Expand navigation menu' : 'Collapse navigation menu'}
+            aria-label={sidebarCollapsed ? 'Expand navigation menu' : 'Collapse navigation menu'}
+            aria-expanded={!sidebarCollapsed}
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/80 bg-[#FAF9F6] text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-white hover:text-[#CB333B]"
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="h-[18px] w-[18px]" />
+            ) : (
+              <PanelLeftClose className="h-[18px] w-[18px]" />
+            )}
+          </button>
+        </div>
 
-            {/* Right Utility Actions */}
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              {canSwitchViews && (
-                <select
-                  aria-label="Switch leadership view"
-                  value={activeRole}
-                  onChange={(e) => {
-                    const nextRole = e.target.value as UserRole;
-                    if (!switchableRoles.includes(nextRole)) return;
-                    setActiveRole(nextRole);
-                  }}
-                  className={cn(
-                    'hidden md:block h-10 max-w-[190px] truncate cursor-pointer rounded-xl border px-3 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
-                    isPreviewingOtherView
-                      ? 'border-[#F0B323] bg-[#FFFDF4] font-semibold text-[#7A5800]'
-                      : 'border-gray-200 bg-[#FAF9F6] hover:border-[#CB333B]/45 hover:bg-white'
-                  )}
-                >
-                  {authenticatedTier === 'zet' && (
-                    <optgroup label="Zone Ecclesial Team (ZET)">
-                      {(['zet_couple', 'zet_priest'] as UserRole[])
-                        .filter((r) => switchableRoles.includes(r))
-                        .map((r) => (
-                          <option key={r} value={r}>
-                            {ROLE_METADATA[r].label}
-                          </option>
-                        ))}
-                    </optgroup>
-                  )}
-                  <optgroup label="The Four Pillars">
-                    {(
-                      [
-                        'pillar_weekend',
-                        'pillar_teams',
-                        'pillar_community',
-                        'pillar_structure_secretariat',
-                        'pillar_structure_finance',
-                        'pillar_structure_governance',
-                        'pillar_structure',
-                      ] as UserRole[]
-                    )
-                      .filter((r) => switchableRoles.includes(r))
-                      .map((r) => (
-                        <option key={r} value={r}>
-                          {ROLE_METADATA[r].label}
-                        </option>
-                      ))}
-                  </optgroup>
-                  <optgroup label="Community Views">
-                    {(['presenting_team', 'encountered_member'] as UserRole[])
-                      .filter((r) => switchableRoles.includes(r))
-                      .map((r) => (
-                        <option key={r} value={r}>
-                          {r === 'presenting_team' ? 'Presenting Team' : 'Encountered Member'}
-                        </option>
-                      ))}
-                  </optgroup>
-                </select>
+        {/* Sidebar Navigation Groups (Role-Permitted Hub & Spoke Links) */}
+        <nav
+          aria-label="Hub and Spoke Links"
+          className="flex-1 overflow-y-auto px-2.5 py-4 space-y-5"
+        >
+          {navGroups.map((group) => (
+            <div key={group.id} className="space-y-1">
+              {!sidebarCollapsed && (
+                <p className="px-2.5 pb-1 text-[11px] font-medium lowercase text-[#53565A]/60">
+                  {group.label}
+                </p>
               )}
+              <ul className="space-y-1">
+                {group.items.map((item) => {
+                  const active = isSidebarItemActive(pathname, item.href);
+                  const showBadge = item.badgeType === 'unread_notifications' && unreadCount > 0;
+                  return (
+                    <li key={item.id}>
+                      <Link
+                        href={item.href}
+                        title={sidebarCollapsed ? item.label : undefined}
+                        aria-label={item.label}
+                        className={cn(
+                          'relative flex min-h-[40px] items-center rounded-xl text-xs transition-colors',
+                          sidebarCollapsed
+                            ? 'justify-center px-2 py-2'
+                            : 'justify-between gap-2.5 px-3 py-2',
+                          active
+                            ? 'bg-[#FFF5F5] font-semibold text-[#CB333B]'
+                            : 'font-medium text-[#53565A] hover:bg-[#FAF9F6] hover:text-[#CB333B]'
+                        )}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span className={active ? 'text-[#CB333B]' : 'text-[#53565A]/75'}>
+                            {renderSidebarIcon(item.icon)}
+                          </span>
+                          {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                        </span>
 
-              <button
-                type="button"
-                onClick={cycleTextScale}
-                title="Adjust text size"
-                aria-label={`Text size: ${textScale}. Tap to change.`}
-                className={cn(
-                  'hidden sm:inline-flex h-10 min-w-[40px] cursor-pointer items-center justify-center rounded-xl border px-2 text-xs font-semibold transition-colors',
-                  textScale === 'normal'
-                    ? 'border-gray-200 bg-[#FAF9F6] text-[#53565A] hover:border-[#CB333B]/45 hover:bg-white'
-                    : 'border-[#CB333B]/40 bg-[#FFF5F5] text-[#CB333B]'
-                )}
-              >
-                {textScale === 'normal' ? 'A' : textScale === 'lg' ? 'A+' : 'A++'}
-              </button>
+                        {showBadge &&
+                          (sidebarCollapsed ? (
+                            <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[9px] font-bold text-white tabular-nums">
+                              {unreadCount > 9 ? '9+' : unreadCount}
+                            </span>
+                          ) : (
+                            <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#CB333B] px-1.5 text-[10px] font-bold text-white tabular-nums">
+                              {unreadCount > 99 ? '99+' : unreadCount}
+                            </span>
+                          ))}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
 
-              <label className="hidden lg:inline-flex h-10 items-center gap-1.5 rounded-xl border border-gray-200 bg-[#FAF9F6] px-2.5 text-xs font-montserrat-light text-[#53565A] hover:border-[#00A3AD]/50">
+        {/* Sidebar Footer: Role Context, Dialect, Text Size, Sign Out */}
+        <div className="shrink-0 border-t border-gray-200/75 p-2.5 space-y-2">
+          {!sidebarCollapsed && (
+            <div className="px-2 py-1 text-[11px] text-[#53565A]/75">
+              <p className="truncate font-semibold text-[#53565A]">{roleMeta.shortLabel}</p>
+              {currentClaimedProfile?.displayName && (
+                <p className="truncate font-montserrat-light">{currentClaimedProfile.displayName}</p>
+              )}
+            </div>
+          )}
+
+          {!sidebarCollapsed && canSwitchViews && (
+            <select
+              aria-label="Switch leadership view"
+              value={activeRole}
+              onChange={(e) => {
+                const nextRole = e.target.value as UserRole;
+                if (!switchableRoles.includes(nextRole)) return;
+                setActiveRole(nextRole);
+              }}
+              className={cn(
+                'h-9 w-full truncate cursor-pointer rounded-xl border px-2.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
+                isPreviewingOtherView
+                  ? 'border-[#F0B323] bg-[#FFFDF4] font-semibold text-[#7A5800]'
+                  : 'border-gray-200 bg-[#FAF9F6] hover:border-[#CB333B]/45 hover:bg-white'
+              )}
+            >
+              {renderRoleSelectOptions()}
+            </select>
+          )}
+
+          {!sidebarCollapsed && (
+            <div className="flex items-center gap-1.5">
+              <label className="inline-flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-gray-200 bg-[#FAF9F6] px-2.5 text-xs font-montserrat-light text-[#53565A]">
                 <Globe className="h-3.5 w-3.5 text-[#00A3AD] shrink-0" />
                 <select
                   aria-label="Select portal dialect"
                   value={activeDialect}
                   onChange={(e) => setActiveDialect(e.target.value as SupportedDialect)}
-                  className="bg-transparent pr-1 text-xs font-montserrat-light text-[#53565A] focus:outline-none cursor-pointer"
+                  className="min-w-0 flex-1 bg-transparent text-xs font-montserrat-light text-[#53565A] focus:outline-none cursor-pointer"
                 >
                   {SUPPORTED_DIALECTS.map((d) => (
                     <option key={d.code} value={d.code}>
@@ -383,164 +582,370 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </select>
               </label>
 
-              <Link
-                href="/dialogue"
-                title="Tonight's 10/10 Dialogue (Sacred Space)"
-                aria-label="Open 10/10 Dialogue Sacred Space"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
-              >
-                <MessageCircleHeart className="h-[18px] w-[18px]" />
-              </Link>
-
-              <Link
-                href="/notifications"
-                title="Notifications & Reminders"
-                aria-label={
-                  unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'
-                }
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
-              >
-                <Bell className="h-[18px] w-[18px]" />
-                {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[10px] font-bold text-white tabular-nums">
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </span>
-                )}
-              </Link>
-
-              <Link
-                href="/my-profile"
-                title={isClergyReligious ? 'My Profile' : 'Our Profile'}
-                aria-label={isClergyReligious ? 'My Profile' : 'Our Profile'}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
-              >
-                <UserCog className="h-[18px] w-[18px]" />
-              </Link>
-
               <button
                 type="button"
-                onClick={() => void handleLogout()}
-                title="Sign Out"
-                aria-label="Sign Out"
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200/90 bg-white px-3 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-[#FFF5F5] hover:text-[#CB333B] whitespace-nowrap"
+                onClick={cycleTextScale}
+                title="Adjust text size"
+                aria-label={`Text size: ${textScale}. Tap to change.`}
+                className={cn(
+                  'inline-flex h-9 min-w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-xl border px-2 text-xs font-semibold transition-colors',
+                  textScale === 'normal'
+                    ? 'border-gray-200 bg-[#FAF9F6] text-[#53565A] hover:border-[#CB333B]/45 hover:bg-white'
+                    : 'border-[#CB333B]/40 bg-[#FFF5F5] text-[#CB333B]'
+                )}
               >
-                <LogOut className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">Sign Out</span>
+                {textScale === 'normal' ? 'A' : textScale === 'lg' ? 'A+' : 'A++'}
               </button>
-            </div>
-          </div>
-
-          {/* Mobile Role Switcher Row (only for ZET/Pillar leaders on narrow screens) */}
-          {canSwitchViews && (
-            <div className="border-t border-gray-100 bg-[#FAF9F6] px-3 py-2 md:hidden">
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="mobile-hub-role-switcher"
-                  className="text-[11px] font-medium text-[#53565A]/80 whitespace-nowrap"
-                >
-                  Stewardship View:
-                </label>
-                <select
-                  id="mobile-hub-role-switcher"
-                  value={activeRole}
-                  onChange={(e) => {
-                    const nextRole = e.target.value as UserRole;
-                    if (!switchableRoles.includes(nextRole)) return;
-                    setActiveRole(nextRole);
-                  }}
-                  className="h-9 min-w-0 flex-1 truncate rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none"
-                >
-                  {switchableRoles.map((r) => (
-                    <option key={r} value={r}>
-                      {ROLE_METADATA[r].label}
-                    </option>
-                  ))}
-                </select>
-              </div>
             </div>
           )}
 
-          {/* Gentle Preview Banner when ZET/Pillar is viewing another role */}
-          {isPreviewingOtherView && (
-            <div className="border-t border-[#F0B323]/45 bg-[#FFFDF4]">
-              <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs text-[#7A5800] sm:px-5 lg:px-6">
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Eye className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
-                  <span>
-                    Previewing <strong>{roleMeta.label}</strong>
-                  </span>
-                </span>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            title="Sign Out"
+            aria-label="Sign Out"
+            className={cn(
+              'flex h-10 w-full cursor-pointer items-center rounded-xl border border-gray-200/85 bg-white text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-[#FFF5F5] hover:text-[#CB333B]',
+              sidebarCollapsed ? 'justify-center px-2' : 'justify-center gap-2 px-3'
+            )}
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!sidebarCollapsed && <span>Sign Out</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* ===================================================================== */}
+      {/* MOBILE SLIDE-OVER LEFT DRAWER (< md, triggered by hamburger button)   */}
+      {/* ===================================================================== */}
+      {mobileDrawerOpen && (
+        <div
+          className="app-mobile-drawer fixed inset-0 z-50 flex md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileDrawerOpen(false)}
+            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+          />
+          <div className="relative z-10 flex h-dvh w-[288px] max-w-[86vw] flex-col bg-white shadow-2xl">
+            {/* Drawer Header: Official WWME Logo + Top-Right X Close Button */}
+            <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-gray-200/80 px-4">
+              <Link
+                href="/member-portal"
+                onClick={() => setMobileDrawerOpen(false)}
+                aria-label="WWME Philippines Community Hub"
+                className="inline-flex min-w-0 items-center py-1"
+              >
+                <img
+                  src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+                  alt="Worldwide Marriage Encounter"
+                  width={156}
+                  height={40}
+                  className="h-8 w-auto object-contain"
+                />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(false)}
+                aria-label="Close navigation menu"
+                className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#53565A] transition-colors hover:bg-gray-100 hover:text-[#CB333B]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Drawer Navigation Groups */}
+            <nav
+              aria-label="Mobile Hub and Spoke Links"
+              className="flex-1 overflow-y-auto px-3 py-4 space-y-5"
+            >
+              {navGroups.map((group) => (
+                <div key={group.id} className="space-y-1">
+                  <p className="px-3 pb-1 text-[11px] font-medium lowercase text-[#53565A]/60">
+                    {group.label}
+                  </p>
+                  <ul className="space-y-1">
+                    {group.items.map((item) => {
+                      const active = isSidebarItemActive(pathname, item.href);
+                      const showBadge =
+                        item.badgeType === 'unread_notifications' && unreadCount > 0;
+                      return (
+                        <li key={item.id}>
+                          <Link
+                            href={item.href}
+                            onClick={() => setMobileDrawerOpen(false)}
+                            className={cn(
+                              'flex min-h-[44px] items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors',
+                              active
+                                ? 'bg-[#FFF5F5] font-semibold text-[#CB333B]'
+                                : 'font-medium text-[#53565A] hover:bg-[#FAF9F6] hover:text-[#CB333B]'
+                            )}
+                          >
+                            <span className="flex min-w-0 items-center gap-3">
+                              <span className={active ? 'text-[#CB333B]' : 'text-[#53565A]/75'}>
+                                {renderSidebarIcon(item.icon)}
+                              </span>
+                              <span className="truncate">{item.label}</span>
+                            </span>
+                            {showBadge && (
+                              <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#CB333B] px-1.5 text-[10px] font-bold text-white tabular-nums">
+                                {unreadCount > 99 ? '99+' : unreadCount}
+                              </span>
+                            )}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+
+            {/* Drawer Footer: View Switcher (authorized), Dialect, Text Size, Privacy & Sign Out */}
+            <div className="shrink-0 border-t border-gray-200/80 bg-[#FAF9F6]/70 p-3.5 space-y-2.5 safe-pb">
+              {canSwitchViews && (
+                <div className="space-y-1">
+                  <label
+                    htmlFor="drawer-role-switcher"
+                    className="block text-[11px] font-medium text-[#53565A]/75"
+                  >
+                    Stewardship View
+                  </label>
+                  <select
+                    id="drawer-role-switcher"
+                    value={activeRole}
+                    onChange={(e) => {
+                      const nextRole = e.target.value as UserRole;
+                      if (!switchableRoles.includes(nextRole)) return;
+                      setActiveRole(nextRole);
+                      setMobileDrawerOpen(false);
+                    }}
+                    className="h-10 w-full truncate rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none"
+                  >
+                    {renderRoleSelectOptions()}
+                  </select>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2">
+                <label className="inline-flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 text-xs text-[#53565A]">
+                  <Globe className="h-3.5 w-3.5 text-[#00A3AD] shrink-0" />
+                  <select
+                    aria-label="Select portal dialect"
+                    value={activeDialect}
+                    onChange={(e) => setActiveDialect(e.target.value as SupportedDialect)}
+                    className="min-w-0 flex-1 bg-transparent text-xs text-[#53565A] focus:outline-none"
+                  >
+                    {SUPPORTED_DIALECTS.map((d) => (
+                      <option key={d.code} value={d.code}>
+                        {d.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
                 <button
                   type="button"
-                  onClick={() => resetActiveRoleToAuthenticated()}
-                  className="shrink-0 cursor-pointer rounded-lg bg-[#CB333B] px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#B02A31]"
+                  onClick={cycleTextScale}
+                  aria-label={`Text size: ${textScale}. Tap to change.`}
+                  className={cn(
+                    'inline-flex h-10 min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border px-2.5 text-xs font-semibold',
+                    textScale === 'normal'
+                      ? 'border-gray-200 bg-white text-[#53565A]'
+                      : 'border-[#CB333B]/40 bg-[#FFF5F5] text-[#CB333B]'
+                  )}
                 >
-                  Return to {ROLE_METADATA[authenticatedRole].shortLabel}
+                  {textScale === 'normal' ? 'A' : textScale === 'lg' ? 'A+' : 'A++'}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileDrawerOpen(false);
+                    openPrivacyModal();
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[#53565A]/80 hover:text-[#CB333B]"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#CB333B]" />
+                  RA 10173 Privacy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/45 hover:text-[#CB333B]"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out
                 </button>
               </div>
             </div>
-          )}
-        </header>
-      ) : (
-        /* Spoke Top Bar on every focused sub-page */
-        <SpokeHeader textScale={textScale} onCycleTextScale={cycleTextScale} />
+          </div>
+        </div>
       )}
 
-      {/* Main Content Canvas (full-width Hub Bento Grid or focused Spoke workspace) */}
-      <main className="flex-1 px-3 py-5 pb-24 sm:px-5 sm:py-6 md:pb-8 lg:px-6">
-        <div
-          key={isHubRoute ? 'hub' : pathname}
-          className={cn(
-            'mx-auto max-w-7xl 2xl:max-w-[1440px] min-w-0',
-            !isHubRoute && 'spoke-view-enter'
-          )}
-        >
-          {children}
-        </div>
-      </main>
+      {/* ===================================================================== */}
+      {/* RIGHT WORKSPACE COLUMN (Lightweight Top Header + Scrollable Canvas)   */}
+      {/* ===================================================================== */}
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+        {isHubRoute ? (
+          /* Lightweight Hub Top Header */
+          <header className="sticky top-0 z-30 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
+            <div className="mx-auto flex h-14 sm:h-16 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5 lg:px-6">
+              {/* Left: Mobile Hamburger + Official Full-Color Horizontal WWME Logo */}
+              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawerOpen(true)}
+                  aria-label="Open navigation menu"
+                  className="app-mobile-menu-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B] md:hidden"
+                >
+                  <Menu className="h-5 w-5" />
+                </button>
 
-      {/* Quiet Footer */}
-      <footer className="hidden md:block border-t border-gray-200/75 bg-white py-4">
-        <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 lg:px-6 text-xs text-[#53565A]/75">
-          <div className="flex flex-wrap items-center gap-3">
-            <img
-              src="/logos/WWME_Primary_Logo_BW_English.png"
-              alt="WWME Official Monochrome Mark"
-              width={48}
-              height={24}
-              className="h-5 w-auto opacity-70 object-contain"
-            />
-            <p className="text-[11px] sm:text-xs">
-              © 2026 WWME Philippines – Diocese of Parañaque. All rights reserved.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={openPrivacyModal}
-              className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#53565A] hover:text-[#CB333B] underline underline-offset-2 transition-colors"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#CB333B]" />
-              Data Privacy Notice
-            </button>
-            <span className="text-gray-300">·</span>
-            <a
-              href="https://privacy.gov.ph/data-privacy-act/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#53565A] hover:text-[#00A3AD] underline underline-offset-2 transition-colors"
-            >
-              Data Privacy Act (RA 10173) ↗
-            </a>
-            {isAdminTier && (
-              <>
-                <span className="text-gray-300">·</span>
-                <span className="text-[#53565A]/80">{roleMeta.shortLabel}</span>
-              </>
+                <Link
+                  href="/member-portal"
+                  aria-label="WWME Philippines Community Hub"
+                  className="inline-flex min-w-0 shrink items-center px-1.5 py-1 sm:px-2.5"
+                >
+                  <img
+                    src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+                    alt="Worldwide Marriage Encounter"
+                    width={176}
+                    height={46}
+                    className="h-7 w-auto max-w-[145px] object-contain sm:h-9 sm:max-w-none"
+                  />
+                </Link>
+              </div>
+
+              {/* Right: Quick-Access Icons (/dialogue, /notifications, /my-profile) */}
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <Link
+                  href="/dialogue"
+                  title="Tonight's 10/10 Dialogue (Sacred Space)"
+                  aria-label="Open 10/10 Dialogue Sacred Space"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
+                >
+                  <MessageCircleHeart className="h-[18px] w-[18px]" />
+                </Link>
+
+                <Link
+                  href="/notifications"
+                  title="Notifications & Reminders"
+                  aria-label={
+                    unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'
+                  }
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
+                >
+                  <Bell className="h-[18px] w-[18px]" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[10px] font-bold text-white tabular-nums">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </Link>
+
+                <Link
+                  href="/my-profile"
+                  title={isClergyReligious ? 'My Profile' : 'Our Profile'}
+                  aria-label={isClergyReligious ? 'My Profile' : 'Our Profile'}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
+                >
+                  <UserCog className="h-[18px] w-[18px]" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Gentle Preview Banner when ZET/Pillar is viewing another role */}
+            {isPreviewingOtherView && (
+              <div className="border-t border-[#F0B323]/45 bg-[#FFFDF4]">
+                <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-[#7A5800] sm:px-6">
+                  <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
+                    <Eye className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                    <span className="truncate">
+                      Previewing <strong>{roleMeta.label}</strong>
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => resetActiveRoleToAuthenticated()}
+                    className="shrink-0 cursor-pointer rounded-lg bg-[#CB333B] px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#B02A31]"
+                  >
+                    Return to {ROLE_METADATA[authenticatedRole].shortLabel}
+                  </button>
+                </div>
+              </div>
             )}
+          </header>
+        ) : (
+          /* Lightweight Spoke Top Bar on every focused sub-page */
+          <SpokeHeader
+            textScale={textScale}
+            onCycleTextScale={cycleTextScale}
+            onOpenMobileMenu={() => setMobileDrawerOpen(true)}
+          />
+        )}
+
+        {/* Main Content Canvas (overflow-x-hidden + uniform px-4 outer padding on mobile) */}
+        <main className="flex-1 min-w-0 overflow-x-hidden px-4 py-5 pb-24 sm:px-6 sm:py-6 md:pb-8">
+          <div
+            key={isHubRoute ? 'hub' : pathname}
+            className={cn(
+              'mx-auto max-w-7xl 2xl:max-w-[1440px] min-w-0',
+              !isHubRoute && 'spoke-view-enter'
+            )}
+          >
+            {children}
           </div>
-        </div>
-      </footer>
+        </main>
+
+        {/* Quiet Footer */}
+        <footer className="hidden md:block border-t border-gray-200/75 bg-white py-4">
+          <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-6 text-xs text-[#53565A]/75">
+            <div className="flex flex-wrap items-center gap-3">
+              <img
+                src="/logos/WWME_Primary_Logo_BW_English.png"
+                alt="WWME Official Monochrome Mark"
+                width={48}
+                height={24}
+                className="h-5 w-auto opacity-70 object-contain"
+              />
+              <p className="text-[11px] sm:text-xs">
+                © 2026 WWME Philippines – Diocese of Parañaque. All rights reserved.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={openPrivacyModal}
+                className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#53565A] hover:text-[#CB333B] underline underline-offset-2 transition-colors"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-[#CB333B]" />
+                Data Privacy Notice
+              </button>
+              <span className="text-gray-300">·</span>
+              <a
+                href="https://privacy.gov.ph/data-privacy-act/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#53565A] hover:text-[#00A3AD] underline underline-offset-2 transition-colors"
+              >
+                Data Privacy Act (RA 10173) ↗
+              </a>
+              {isAdminTier && (
+                <>
+                  <span className="text-gray-300">·</span>
+                  <span className="text-[#53565A]/80">{roleMeta.shortLabel}</span>
+                </>
+              )}
+            </div>
+          </div>
+        </footer>
+      </div>
 
       {/* Mobile PWA Thumb-Friendly Bottom Bar (compact <= 56px to respect 15% sticky budget) */}
       <nav

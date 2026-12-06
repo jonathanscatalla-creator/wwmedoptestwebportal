@@ -138,34 +138,34 @@ export function UniversalCardModal({
           data-universal-modal="true"
           className={cn(
             'fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2',
-            'flex max-h-[92dvh] w-[calc(100%-1rem)] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
+            'flex max-h-[90dvh] w-[95vw] sm:w-[calc(100%-2rem)] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
             maxWidthClass
           )}
         >
           {/* Standardized Sticky Header with Fixed Top-Right Close (✕) Button */}
-          <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white pl-5 pr-16 py-4 sm:pl-6 sm:pr-16 sm:py-5">
+          <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white pl-4 pr-14 py-4 sm:pl-6 sm:pr-16 sm:py-5">
             <Dialog.Close asChild>
               <button
                 type="button"
                 aria-label="Close modal"
-                className="absolute right-4 top-4 sm:right-5 sm:top-5 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
+                className="absolute right-3 top-3 sm:right-5 sm:top-5 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
               >
                 <X className="h-6 w-6" />
               </button>
             </Dialog.Close>
 
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
+              <div className="min-w-0 flex-1 space-y-1">
                 {entityCategory && (
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
                     {entityCategory}
                   </p>
                 )}
-                <Dialog.Title className="font-heading text-xl sm:text-2xl font-montserrat-medium lowercase text-[#53565A] leading-snug">
+                <Dialog.Title className="font-heading text-lg sm:text-2xl font-montserrat-medium lowercase text-[#53565A] leading-snug break-words">
                   {title}
                 </Dialog.Title>
                 {subtitle && (
-                  <Dialog.Description className="text-xs sm:text-sm font-montserrat-light text-[#53565A]/80">
+                  <Dialog.Description className="text-xs sm:text-sm font-montserrat-light text-[#53565A]/80 break-words">
                     {subtitle}
                   </Dialog.Description>
                 )}
@@ -188,7 +188,7 @@ export function UniversalCardModal({
           </div>
 
           {/* Scrollable Body */}
-          <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5 safe-pb">
+          <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5 safe-pb">
             {children}
           </div>
         </Dialog.Content>

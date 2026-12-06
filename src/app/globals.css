@@ -429,3 +429,14 @@ html[data-device="foldable-unfolded"] .grid[class*="grid-cols-4"]:not([class*="g
   width: 1.5rem;
   height: 1.5rem;
 }
+
+/* Mobile portrait modal safety net (320px-639px viewports including emulated narrow screens) */
+@media (max-width: 639px) {
+  div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) {
+    padding: 0.5rem;
+  }
+  div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) > div:not(.fixed) {
+    max-width: 95vw !important;
+    max-height: 90dvh !important;
+  }
+}

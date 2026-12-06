@@ -1131,48 +1131,50 @@ export function CrossPillarHandoffs({
               }
             }}
             className={cn(
-              'group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-200 bg-white p-5 text-left',
+              'group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 text-left',
               CLICKABLE_CARD_CLASS
             )}
           >
             <div className={cn('absolute inset-x-0 top-0 h-1', item.accentBarClass)} />
 
-            <div className="space-y-3.5">
-              <div className="flex items-start justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#53565A]/75">
+            <div className="min-w-0 space-y-3.5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-[#53565A]/75">
                   <span
                     className={cn(
-                      'inline-flex h-6 w-6 items-center justify-center rounded-lg',
+                      'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg',
                       item.iconBgClass
                     )}
                   >
                     {item.icon}
                   </span>
-                  {item.sourcePillarLabel}
+                  <span className="truncate">{item.sourcePillarLabel}</span>
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-[#FAFAF8] px-2 py-0.5 text-[10px] font-medium text-[#53565A]/75">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-gray-200 bg-[#FAFAF8] px-2 py-0.5 text-[10px] font-medium text-[#53565A]/75">
                   <Eye className="h-3 w-3" />
                   Read-Only
                 </span>
               </div>
 
-              <div>
-                <h3 className="font-heading text-sm font-semibold text-[#53565A]">
+              <div className="min-w-0">
+                <h3 className="font-heading text-sm font-semibold text-[#53565A] break-words">
                   {item.title}
                 </h3>
-                <p className="mt-1 font-heading text-xl font-bold text-[#53565A] tabular-nums">
+                <p className="mt-1 font-heading text-xl font-bold text-[#53565A] tabular-nums break-words">
                   {item.headlineMetric}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#53565A]/70">{item.headlineSubtext}</p>
+                <p className="mt-0.5 text-[11px] text-[#53565A]/70 break-words">
+                  {item.headlineSubtext}
+                </p>
               </div>
 
               <dl className="space-y-1.5 border-t border-gray-100 pt-3 text-[11px]">
                 {item.highlights.map((h) => (
-                  <div key={h.label} className="flex items-baseline justify-between gap-2">
-                    <dt className="text-[#53565A]/70">{h.label}</dt>
+                  <div key={h.label} className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                    <dt className="min-w-0 text-[#53565A]/70">{h.label}</dt>
                     <dd
                       className={cn(
-                        'text-right font-semibold tabular-nums',
+                        'min-w-0 text-right font-semibold tabular-nums break-words',
                         h.tone === 'emerald'
                           ? 'text-emerald-700'
                           : h.tone === 'amber'
@@ -1189,7 +1191,7 @@ export function CrossPillarHandoffs({
               </dl>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
               <span className="text-[11px] text-[#53565A]/65">Read-only summary</span>
               <CardViewDetailsCue label="Open summary" />
             </div>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import {
   Award,
   CheckCircle2,
@@ -43,6 +43,7 @@ import { RosterProfileDetailModal } from '@/components/roster/RosterProfileDetai
 import { ClaimInviteModal } from '@/components/profiles/ClaimInviteModal';
 import { ProfileAvatar } from '@/components/photos/ProfilePhotoControl';
 import { CommunityProfileApprovalsQueue } from '@/components/roster/CommunityProfileApprovalsQueue';
+import { ViewModeToggle, useViewModePreference } from '@/components/ui/ViewModeToggle';
 import { formatProfileDirectoryName, formatWeekendName, fuzzyMatch } from '@/lib/utils';
 import type { CommunityProfile, EcclesialMandate } from '@/types/communio';
 
@@ -51,11 +52,15 @@ type EntityFilter = 'all' | 'couple' | 'clergy_religious';
 
 function MemberRosterVerificationContent() {
   const searchParams = useSearchParams();
-  const initialTab = searchParams.get('tab') === 'pending' ? 'pending' : 'approved';
-  const [tab, setTab] = useState<'approved' | 'pending'>(initialTab);
+  const urlTab: 'approved' | 'pending' =
+    searchParams.get('tab') === 'pending' ? 'pending' : 'approved';
+  const [tabOverride, setTabOverride] = useState<'approved' | 'pending' | null>(null);
+  const tab = tabOverride ?? urlTab;
+  const setTab = (next: 'approved' | 'pending') => setTabOverride(next);
   const [entityFilter, setEntityFilter] = useState<EntityFilter>('all');
   const [leadershipFilter, setLeadershipFilter] = useState<LeadershipFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useViewModePreference('wwme_roster_view_mode', 'grid');
 
   const [selectedProfileId, setSelectedProfileId] = useUrlModalState('profile');
   const [dossierProfile, setDossierProfile] = useState<CommunityProfile | null>(null);
@@ -64,10 +69,6 @@ function MemberRosterVerificationContent() {
   const [editingProfile, setEditingProfile] = useState<CommunityProfile | null>(null);
   const [claimInviteProfile, setClaimInviteProfile] = useState<CommunityProfile | null>(null);
   const [approvalBanner, setApprovalBanner] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (searchParams.get('tab') === 'pending') setTab('pending');
-  }, [searchParams]);
 
   const { isZET, canManageProfiles, canIssueClaimInvites, role } = usePermissions();
   const activeRole = useCommunioStore((s) => s.activeRole);
@@ -370,9 +371,16 @@ function MemberRosterVerificationContent() {
                 </button>
               ))}
             </div>
-            <span className="text-[11px] text-[#53565A]/70">
-              Showing <strong>{approvedProfiles.length}</strong> of {totalApprovedCount} Master Directory entries
-            </span>
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <span className="text-[11px] text-[#53565A]/75 tabular-nums">
+                Showing <strong>{approvedProfiles.length}</strong> of {totalApprovedCount} directory entries
+              </span>
+              <ViewModeToggle
+                value={viewMode}
+                onChange={setViewMode}
+                ariaLabel="Switch Member Roster view between Grid and List"
+              />
+            </div>
           </div>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -515,6 +523,223 @@ function MemberRosterVerificationContent() {
             No verified members match this leadership filter or search.
           </p>
         </Card>
+      ) : viewMode === 'list' ? (
+        <div className="min-w-0">
+          {/* Desktop Responsive List Table */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-gray-200/90 bg-white">
+            <table className="w-full min-w-[740px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-gray-100 bg-[#FAF9F6] text-[11px] font-semibold text-[#53565A]/75">
+                  <th className="px-4 py-3">Name</th>
+                  <th className="px-3 py-3">Vocation</th>
+                  <th className="px-3 py-3">Original Weekend</th>
+                  <th className="px-3 py-3">Parish / Love Circle</th>
+                  <th className="px-3 py-3">Claim Status</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {approvedProfiles.map((p) => {
+                  const mandates = getMandatesForProfile(p);
+                  const canonicalName = formatProfileDirectoryName(p);
+                  const primaryMandate =
+                    mandates.find((m) => isMandateCurrentlyActive(m)) ?? mandates[0] ?? null;
+                  const loveCircle = p.loveCircleId
+                    ? loveCircles.find((lc) => lc.id === p.loveCircleId)
+                    : undefined;
+                  const isClaimed = Boolean(p.isClaimed || p.claimedByUid);
+                  const weekendLabel = p.weekendDate
+                    ? formatWeekendName(p.weekendDate)
+                    : p.batchNumber
+                      ? `Batch ${p.batchNumber}`
+                      : '—';
+
+                  return (
+                    <tr
+                      key={p.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSelectedProfileId(p.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedProfileId(p.id);
+                        }
+                      }}
+                      className="group cursor-pointer transition-colors hover:bg-[#FAF9F6]/90 focus:bg-[#FFF7F7] focus:outline-none"
+                    >
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <ProfileAvatar
+                            displayName={canonicalName}
+                            photoPath={p.photoPath}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-heading text-sm font-semibold text-[#53565A] group-hover:text-[#CB333B] transition-colors truncate">
+                              {canonicalName}
+                            </p>
+                            {primaryMandate && (
+                              <p className="text-[11px] text-[#53565A]/70 truncate">
+                                {ECCLESIAL_POSITION_META[primaryMandate.position].shortLabel}
+                                {p.maritalStatus === 'widowed' ? ' · Solo' : ''}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-[#53565A]/85 whitespace-nowrap">
+                        {p.entityType === 'clergy_religious' ? 'Priest / Religious' : 'Married Couple'}
+                      </td>
+                      <td className="px-3 py-3 font-medium text-[#007a82] tabular-nums whitespace-nowrap">
+                        {weekendLabel}
+                      </td>
+                      <td className="px-3 py-3">
+                        <p className="text-[#53565A] truncate max-w-[220px]">
+                          {p.homeParish || 'Diocese of Parañaque'}
+                        </p>
+                        {loveCircle && (
+                          <p className="text-[11px] font-medium text-[#CB333B]/85 truncate max-w-[220px]">
+                            {loveCircle.name}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                            isClaimed ? 'text-emerald-700' : 'text-[#A6780D]'
+                          }`}
+                        >
+                          {isClaimed ? 'Claimed' : 'Unclaimed'}
+                        </span>
+                      </td>
+                      <td
+                        className="px-4 py-3 text-right whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {canIssueClaimInvites && !isClaimed && (
+                            <button
+                              type="button"
+                              onClick={() => setClaimInviteProfile(p)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#F0B323] bg-[#F0B323]/15 px-2.5 py-1 text-[11px] font-semibold text-[#7A5800] hover:bg-[#F0B323]/30 transition-colors"
+                            >
+                              <KeyRound className="h-3 w-3" />
+                              Claim Link
+                            </button>
+                          )}
+                          {(canEditRoster || claimedProfileId === p.id) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingProfile(p);
+                                setMemberModalOpen(true);
+                              }}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:border-[#00A3AD] hover:text-[#007a82] transition-colors"
+                            >
+                              <Edit3 className="h-3 w-3" />
+                              Edit
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Stacked Scannable List Rows */}
+          <div className="md:hidden divide-y divide-gray-100 rounded-2xl border border-gray-200/90 bg-white overflow-hidden">
+            {approvedProfiles.map((p) => {
+              const canonicalName = formatProfileDirectoryName(p);
+              const loveCircle = p.loveCircleId
+                ? loveCircles.find((lc) => lc.id === p.loveCircleId)
+                : undefined;
+              const isClaimed = Boolean(p.isClaimed || p.claimedByUid);
+              const weekendLabel = p.weekendDate
+                ? formatWeekendName(p.weekendDate)
+                : p.batchNumber
+                  ? `Batch ${p.batchNumber}`
+                  : null;
+
+              return (
+                <div
+                  key={p.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedProfileId(p.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedProfileId(p.id);
+                    }
+                  }}
+                  className="flex flex-col gap-2 p-4 cursor-pointer transition-colors hover:bg-[#FAF9F6]"
+                >
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <ProfileAvatar
+                        displayName={canonicalName}
+                        photoPath={p.photoPath}
+                        size="sm"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-heading text-sm font-semibold text-[#53565A] truncate">
+                          {canonicalName}
+                        </p>
+                        <p className="text-[11px] text-[#53565A]/75 truncate">
+                          {p.entityType === 'clergy_religious' ? 'Priest / Religious' : 'Married Couple'}
+                          {weekendLabel ? ` · ${weekendLabel}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 text-[11px] font-semibold ${
+                        isClaimed ? 'text-emerald-700' : 'text-[#A6780D]'
+                      }`}
+                    >
+                      {isClaimed ? 'Claimed' : 'Unclaimed'}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pl-10 text-[11px] text-[#53565A]/80">
+                    <span className="min-w-0 truncate">
+                      {p.homeParish || 'Diocese of Parañaque'}
+                      {loveCircle ? ` · ${loveCircle.name}` : ''}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      {canIssueClaimInvites && !isClaimed && (
+                        <button
+                          type="button"
+                          onClick={() => setClaimInviteProfile(p)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#F0B323] bg-[#F0B323]/15 px-2 py-1 text-[11px] font-semibold text-[#7A5800]"
+                        >
+                          <KeyRound className="h-3 w-3" />
+                          Claim Link
+                        </button>
+                      )}
+                      {(canEditRoster || claimedProfileId === p.id) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingProfile(p);
+                            setMemberModalOpen(true);
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-[#53565A]"
+                        >
+                          <Edit3 className="h-3 w-3" />
+                          Edit
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {approvedProfiles.map((p) => {

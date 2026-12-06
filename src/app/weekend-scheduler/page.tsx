@@ -29,6 +29,10 @@ import { getDefaultRouteForRole } from '@/lib/rbac';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import { cn, formatWeekendName, formatWeekendTitleName } from '@/lib/utils';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
+import {
+  ViewModeToggle,
+  useViewModePreference,
+} from '@/components/ui/ViewModeToggle';
 import type { WeekendBatch, WeekendMode } from '@/types/communio';
 
 const ORDERED_MODES: WeekendMode[] = [
@@ -44,7 +48,6 @@ export default function WeekendSchedulerPage() {
   const activeRole = useCommunioStore((s) => s.activeRole);
   const weekends = useCommunioStore((s) => s.weekends);
   const weekendAdminReports = useCommunioStore((s) => s.weekendAdminReports);
-  const setActiveWeekendId = useCommunioStore((s) => s.setActiveWeekendId);
   const updateWeekendModeConfig = useCommunioStore((s) => s.updateWeekendModeConfig);
   const updateWeekendStatus = useCommunioStore((s) => s.updateWeekendStatus);
 
@@ -54,6 +57,10 @@ export default function WeekendSchedulerPage() {
 
   const [statusFilter, setStatusFilter] = useState<'all' | WeekendBatch['status']>('all');
   const [modeFilter, setModeFilter] = useState<'all' | WeekendMode>('all');
+  const [viewMode, setViewMode] = useViewModePreference(
+    'wwme_scheduler_weekends_view_mode',
+    'list'
+  );
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
   const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
 
@@ -198,25 +205,32 @@ export default function WeekendSchedulerPage() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-[#53565A]/75">Mode:</span>
-          <Select
-            aria-label="Filter scheduled Weekends by Mode"
-            value={modeFilter}
-            onChange={(e) => setModeFilter(e.target.value as 'all' | WeekendMode)}
-            className="w-auto min-w-[200px] text-xs"
-          >
-            <option value="all">All 6 Conducted Modes</option>
-            {ORDERED_MODES.map((m) => (
-              <option key={m} value={m}>
-                {WEEKEND_MODE_META[m].badgeLabel}
-              </option>
-            ))}
-          </Select>
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <span className="shrink-0 text-xs font-medium text-[#53565A]/75">Mode:</span>
+            <Select
+              aria-label="Filter scheduled Weekends by Mode"
+              value={modeFilter}
+              onChange={(e) => setModeFilter(e.target.value as 'all' | WeekendMode)}
+              className="w-full sm:w-auto sm:min-w-[200px] text-xs"
+            >
+              <option value="all">All 6 Conducted Modes</option>
+              {ORDERED_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {WEEKEND_MODE_META[m].badgeLabel}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <ViewModeToggle
+            value={viewMode}
+            onChange={setViewMode}
+            ariaLabel="Switch Scheduled Weekends view between Grid and List"
+          />
         </div>
       </Card>
 
-      {/* Master Scheduled Weekends List */}
+      {/* Master Scheduled Weekends List / Grid */}
       <Card accentStrip="red">
         <CardHeader>
           <CardTitle>Scheduled &amp; Historical Weekends ({sortedWeekends.length})</CardTitle>
@@ -224,10 +238,121 @@ export default function WeekendSchedulerPage() {
             ZET &amp; Pillar 1 controls for setting Conducted Mode, Weekend status, and Weekend Program setup
           </CardDescription>
         </CardHeader>
-        <CardContent className="divide-y divide-gray-100 p-0">
+        <CardContent className={viewMode === 'grid' ? 'p-4 sm:p-5' : 'divide-y divide-gray-100 p-0'}>
           {sortedWeekends.length === 0 ? (
             <div className="p-8 text-center text-sm text-[#53565A]/70">
               No Weekends match the selected filters.
+            </div>
+          ) : viewMode === 'grid' ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {sortedWeekends.map((w) => {
+                const mode = resolveWeekendMode(w);
+                const meta = WEEKEND_MODE_META[mode];
+                const existingReport = weekendAdminReports.find((r) => r.weekendId === w.id);
+                const isReportStarted = Boolean(existingReport);
+
+                return (
+                  <div
+                    key={w.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setDetailWeekendId(w.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setDetailWeekendId(w.id);
+                      }
+                    }}
+                    className="flex min-w-0 cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-gray-200/85 bg-[#FAF9F6]/65 p-4 transition-all hover:border-[#CB333B]/45 hover:bg-white hover:shadow-xs"
+                  >
+                    <div className="min-w-0 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                          Batch #{w.batchNumber}
+                        </span>
+                        <span
+                          className={cn(
+                            'rounded-full px-2.5 py-0.5 text-[10px] font-semibold capitalize',
+                            w.status === 'active'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : w.status === 'completed'
+                              ? 'bg-gray-100 text-[#53565A]'
+                              : 'bg-amber-50 text-amber-800'
+                          )}
+                        >
+                          {w.status === 'active' ? 'Upcoming / Active' : w.status}
+                        </span>
+                      </div>
+
+                      <h3 className="font-heading text-base font-semibold text-[#53565A] truncate">
+                        {formatWeekendName(w.startDate)}
+                      </h3>
+
+                      <div className="space-y-1 text-xs text-[#53565A]/80">
+                        <p className="font-mono text-[11px] font-semibold text-[#CB333B]">
+                          {w.startDate} to {w.endDate}
+                        </p>
+                        <p className="flex items-center gap-1.5 truncate">
+                          {meta.isVirtual ? (
+                            <Video className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+                          ) : (
+                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
+                          )}
+                          <span className="truncate">
+                            {meta.isVirtual ? 'Virtual Video Conference' : w.venueName}
+                          </span>
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {meta.badgeLabel}
+                          {isReportStarted ? ' · Mode Locked' : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div
+                      className="flex flex-col gap-2 border-t border-gray-200/70 pt-3"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Select
+                        aria-label={`Conducted Mode for ${formatWeekendName(w.startDate)}`}
+                        value={mode}
+                        onChange={(e) => handleModeChange(w, e.target.value as WeekendMode)}
+                        className="w-full text-xs font-semibold"
+                      >
+                        {ORDERED_MODES.map((m) => (
+                          <option key={m} value={m}>
+                            {WEEKEND_MODE_META[m].badgeLabel}
+                          </option>
+                        ))}
+                      </Select>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Select
+                          aria-label={`Status for ${formatWeekendName(w.startDate)}`}
+                          value={w.status}
+                          onChange={(e) =>
+                            updateWeekendStatus(w.id, e.target.value as WeekendBatch['status'])
+                          }
+                          className="flex-1 text-xs font-semibold"
+                        >
+                          <option value="planning">Planning</option>
+                          <option value="active">Active / Upcoming</option>
+                          <option value="completed">Completed</option>
+                        </Select>
+
+                        {isZet && (
+                          <Link
+                            href={`/weekend-admin-report?weekendId=${w.id}`}
+                            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-[#F0B323] bg-[#F0B323]/20 px-3 text-xs font-bold text-amber-950 hover:bg-[#F0B323]/35"
+                          >
+                            Admin Report
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ) : (
             sortedWeekends.map((w) => {
@@ -338,7 +463,7 @@ export default function WeekendSchedulerPage() {
                       aria-label={`Conducted Mode for ${formatWeekendName(w.startDate)}`}
                       value={mode}
                       onChange={(e) => handleModeChange(w, e.target.value as WeekendMode)}
-                      className="w-auto min-w-[205px] text-xs font-semibold"
+                      className="w-full sm:w-auto sm:min-w-[205px] text-xs font-semibold"
                     >
                       {ORDERED_MODES.map((m) => (
                         <option key={m} value={m}>
@@ -353,7 +478,7 @@ export default function WeekendSchedulerPage() {
                       onChange={(e) =>
                         updateWeekendStatus(w.id, e.target.value as WeekendBatch['status'])
                       }
-                      className="w-auto min-w-[125px] text-xs font-semibold"
+                      className="w-full sm:w-auto sm:min-w-[125px] text-xs font-semibold"
                     >
                       <option value="planning">Planning</option>
                       <option value="active">Active / Upcoming</option>

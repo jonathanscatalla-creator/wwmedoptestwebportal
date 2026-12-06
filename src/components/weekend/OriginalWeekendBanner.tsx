@@ -40,8 +40,8 @@ export function OriginalWeekendBanner({
       />
       <div className="absolute inset-0 bg-gradient-to-r from-slate-950/88 via-slate-900/60 to-slate-950/70" />
       <div className="relative flex min-h-[124px] sm:h-full flex-col items-start justify-end gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-5 text-white">
-        <div className="min-w-0 w-full sm:w-auto space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 w-full sm:flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <EntityTagButton
               variant="gold"
               icon={<Heart className="h-3 w-3 text-[#CB333B]" />}
@@ -51,13 +51,13 @@ export function OriginalWeekendBanner({
             >
               {isClergy ? 'My Original Weekend' : 'Our Original Weekend'}
             </EntityTagButton>
-            <span className="text-[11px] font-medium text-white/85 tabular-nums">
+            <span className="text-[11px] font-medium text-white/85 tabular-nums break-words">
               {[batchLabel, originalWeekend.startDate, originalWeekend.venueName]
                 .filter(Boolean)
                 .join(' • ')}
             </span>
           </div>
-          <h1 className="font-heading text-sm min-[380px]:text-base font-semibold tracking-tight text-white line-clamp-2 sm:truncate sm:text-xl">
+          <h1 className="font-heading text-sm min-[380px]:text-base font-medium tracking-tight text-white line-clamp-2 sm:truncate sm:text-xl">
             {formatWeekendTitleName(originalWeekend.startDate)} Weekend — Live Your Best Life in Love
           </h1>
         </div>

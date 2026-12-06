@@ -117,7 +117,7 @@ export function RoleDashboardHero({
   };
 
   return (
-    <section aria-label={ariaLabel} className="space-y-5">
+    <section aria-label={ariaLabel} className="min-w-0 space-y-4 sm:space-y-5">
       {/* Zone 1: Original Weekend Banner */}
       {myOriginalWeekend && (
         <OriginalWeekendBanner
@@ -128,7 +128,7 @@ export function RoleDashboardHero({
       )}
 
       {/* Zone 2: Universal 2-Column Hero Grid (7/5 Desktop Split, Stacked Mobile) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 min-w-0 space-y-4">
           {leftSlot ?? children}
         </div>

@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Bell,
   Eye,
+  Menu,
   MessageCircleHeart,
   UserCog,
 } from 'lucide-react';
@@ -27,6 +28,8 @@ interface SpokeHeaderProps {
   /** Optional text scale controls passed from AppShell. */
   textScale?: TextScalePreference;
   onCycleTextScale?: () => void;
+  /** Mobile hamburger trigger opening the left slide-over drawer. */
+  onOpenMobileMenu?: () => void;
 }
 
 interface SpokeMeta {
@@ -107,7 +110,7 @@ export function resolveSpokeMeta(pathname: string, isClergyOrReligious = false):
 /**
  * Lightweight sticky Spoke top bar rendered across every non-Hub workspace page.
  * Features:
- *  1. Clear "← Back to Hub" button returning to /member-portal
+ *  1. Mobile hamburger drawer trigger + Clear "← Back to Hub" button returning to /member-portal
  *  2. Current Spoke title (Montserrat Medium, lowercase) + subtle role/stewardship context
  *  3. Quick-access icons for 10/10 Dialogue (/dialogue), Notifications (/notifications), and My Profile (/my-profile)
  */
@@ -116,6 +119,7 @@ export function SpokeHeader({
   stewardshipLabel,
   textScale,
   onCycleTextScale,
+  onOpenMobileMenu,
 }: SpokeHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -150,18 +154,31 @@ export function SpokeHeader({
 
   return (
     <header className="sticky top-0 z-30 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-3 px-3 sm:px-5 lg:px-6">
-        {/* Zone 1: Back to Hub + Lowercase Spoke Title & Quiet Role Context */}
-        <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3.5">
+      <div className="mx-auto flex h-14 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
+        {/* Zone 1: Mobile Hamburger + Back to Hub + Lowercase Spoke Title */}
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+          {onOpenMobileMenu && (
+            <button
+              type="button"
+              onClick={onOpenMobileMenu}
+              aria-label="Open navigation menu"
+              className="app-mobile-menu-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B] md:hidden"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          )}
+
           <Link
             href="/member-portal"
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-gray-200/90 bg-[#FAF9F6] px-3 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-white hover:text-[#CB333B] whitespace-nowrap"
+            aria-label="Back to Hub"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-gray-200/90 bg-[#FAF9F6] px-2.5 sm:px-3 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-white hover:text-[#CB333B] whitespace-nowrap"
           >
             <ArrowLeft className="h-4 w-4 shrink-0 text-[#CB333B]" />
-            <span>Back to Hub</span>
+            <span className="hidden min-[400px]:inline">Back to Hub</span>
+            <span className="min-[400px]:hidden">Hub</span>
           </Link>
 
-          <span aria-hidden="true" className="hidden h-5 w-px bg-gray-200 sm:block" />
+          <span aria-hidden="true" className="hidden h-5 w-px bg-gray-200 sm:block shrink-0" />
 
           <div className="min-w-0 flex flex-col justify-center">
             <span className="truncate font-heading text-sm font-medium lowercase text-[#53565A] sm:text-base">
@@ -187,7 +204,7 @@ export function SpokeHeader({
                 setActiveRole(nextRole);
               }}
               className={cn(
-                'hidden lg:block h-9 max-w-[175px] truncate cursor-pointer rounded-xl border px-2.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
+                'hidden xl:block h-9 max-w-[175px] truncate cursor-pointer rounded-xl border px-2.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
                 isPreviewingOtherView
                   ? 'border-[#F0B323] bg-[#FFFDF4] font-semibold text-[#7A5800]'
                   : 'border-gray-200 bg-[#FAF9F6] hover:border-[#CB333B]/40 hover:bg-white'
@@ -256,9 +273,7 @@ export function SpokeHeader({
             href="/dialogue"
             title="Tonight's 10/10 Dialogue"
             aria-label="Open 10/10 Dialogue Sacred Space"
-            className={cn(
-              'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]'
-            )}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
           >
             <MessageCircleHeart className="h-[18px] w-[18px]" />
           </Link>
@@ -304,9 +319,9 @@ export function SpokeHeader({
       {isPreviewingOtherView && (
         <div className="border-t border-[#F0B323]/45 bg-[#FFFDF4]">
           <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs text-[#7A5800] sm:px-5 lg:px-6">
-            <span className="inline-flex items-center gap-1.5 font-medium">
+            <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
               <Eye className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
-              <span>
+              <span className="truncate">
                 Viewing as <strong>{roleMeta.label}</strong>
               </span>
             </span>
