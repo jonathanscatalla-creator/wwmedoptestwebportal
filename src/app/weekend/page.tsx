@@ -32,6 +32,7 @@ import { Button, Input, Select } from '@/components/ui/primitives';
 import { ReadOnlyBadge } from '@/components/auth/PermissionGate';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { PillarFlaggedEffortsStrip } from '@/components/sustain/PillarFlaggedEffortsStrip';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { AttendeeRegistrationModal } from '@/components/weekend/AttendeeRegistrationModal';
 import {
@@ -885,6 +886,8 @@ export default function WeekendPillarWorkspacePage() {
         canEdit={canEdit}
         onClose={() => setBannerDetailWeekendId(null)}
       />
+
+      <PillarFlaggedEffortsStrip pillar="pillar_weekend" weekendId={activeWeekend.id} />
 
       {/* ===================================================================== */}
       {/* SECTION 2: Prospective Attendees Table & Editable Pop-Up Dossier       */}

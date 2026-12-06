@@ -1328,6 +1328,7 @@ export interface CandidateReferral {
   targetWeekendId?: string;
   notes?: string;
   status: 'submitted_to_pillar_1' | 'contacted' | 'registered';
+  flaggedPillars?: SustainFlaggedPillar[];
   createdAt: string;
 }
 
@@ -1854,8 +1855,14 @@ export interface PastoralCareNote {
 }
 
 // ==============================================================================
-// Universal "Sustain the Next Weekend" Collections (Prayer Vigil, 1:1 Prayer Couple, Salubong)
+// Universal "Sustain the Next Weekend" Collections (6 Efforts, Pillar Flagging & ZET-Only Gifts)
 // ==============================================================================
+export type SustainFlaggedPillar =
+  | 'pillar_weekend'
+  | 'pillar_community'
+  | 'pillar_structure_finance'
+  | 'zet';
+
 export type PrayerCoupleLoveLetterMode = 'none' | 'in_app' | 'handwritten';
 
 export interface PrayerCoupleOffer {
@@ -1872,6 +1879,7 @@ export interface PrayerCoupleOffer {
   loveLetterText?: string;
   loveLetterSubmittedAt?: string;
   postWeekendCallDone: boolean;
+  flaggedPillars?: SustainFlaggedPillar[];
   createdAt: string;
   updatedAt: string;
 }
@@ -1885,7 +1893,77 @@ export interface SalubongRsvpRecord {
   isPrayerCouple: boolean;
   attending: boolean;
   headcount: number;
+  flaggedPillars?: SustainFlaggedPillar[];
   updatedAt: string;
+}
+
+export type WeekendLogisticsOfferType =
+  | 'ride_to_venue'
+  | 'ride_home'
+  | 'ride_both'
+  | 'childcare_homecare';
+
+export interface WeekendLogisticsOffer {
+  id: string;
+  weekendId: string;
+  userUid?: string;
+  profileId: string;
+  displayName: string;
+  /** RA 10173 Privacy Guardrail: General barangay/parish only (never street address) */
+  generalArea: string;
+  offerType: WeekendLogisticsOfferType;
+  seats: number;
+  notes?: string;
+  matchedCandidateId?: string;
+  flaggedPillars: SustainFlaggedPillar[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WeekendRideNeed {
+  id: string;
+  weekendId: string;
+  /** RA 10173 Privacy Guardrail: General barangay/parish only — never names, addresses, or phone numbers */
+  generalArea: string;
+  direction: 'ride_to_venue' | 'ride_home' | 'ride_both';
+  seatsNeeded: number;
+  note: string;
+  fulfilledByOfferId?: string;
+}
+
+export type WeekendGiftType = 'sponsor_couple' | 'support_weekend';
+
+export interface WeekendGift {
+  id: string;
+  weekendId: string;
+  userUid?: string;
+  giftType: WeekendGiftType;
+  amountOrScope: string;
+  estimatedAmountPhp?: number;
+  /** Strict ZET-Only Rule: When true, flaggedPillars MUST be ['zet'] only and donor identity is hidden from all other pillars */
+  isAnonymous: boolean;
+  donorProfileId: string;
+  donorDisplayName: string;
+  notes?: string;
+  status: 'pledged' | 'confirmed';
+  flaggedPillars: SustainFlaggedPillar[];
+  confirmedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Unattributed ZET-confirmed accounting line item visible to Pillar 4 Finance and Pillar 1
+ * so the Weekend benefits and books balance without ever exposing anonymous donor identity.
+ */
+export interface WeekendAnonymousGiftSummary {
+  id: string;
+  weekendId: string;
+  giftType: WeekendGiftType;
+  summaryLabel: string;
+  amountOrScope: string;
+  estimatedAmountPhp?: number;
+  confirmedAt: string;
 }
 
 export interface MemberNotificationChannels {

@@ -57,6 +57,8 @@ export default function BoardNotificationsPage() {
   const prayerVigilSlots = useCommunioStore((s) => s.prayerVigilSlots);
   const prayerCoupleOffers = useCommunioStore((s) => s.prayerCoupleOffers);
   const salubongRsvps = useCommunioStore((s) => s.salubongRsvps);
+  const weekendRideNeeds = useCommunioStore((s) => s.weekendRideNeeds);
+  const weekendLogisticsOffers = useCommunioStore((s) => s.weekendLogisticsOffers);
   const candidates = useCommunioStore((s) => s.candidates);
   const candidatePrayerMatches = useCommunioStore((s) => s.candidatePrayerMatches);
 
@@ -133,12 +135,23 @@ export default function BoardNotificationsPage() {
           ((uid && r.userUid === uid) || (profileId && r.profileId === profileId))
       ) ?? null;
 
+    const openRideNeedsCount = (weekendRideNeeds ?? []).filter(
+      (n) => n.weekendId === nextWeekend.id && !n.fulfilledByOfferId
+    ).length;
+    const myLogisticsOffers = (weekendLogisticsOffers ?? []).filter(
+      (o) =>
+        o.weekendId === nextWeekend.id &&
+        ((uid && o.userUid === uid) || (profileId && o.profileId === profileId))
+    );
+
     const alerts = buildSustainReminderAlerts({
       weekend: nextWeekend,
       daysUntil: daysUntil ?? 0,
       openVigilHours: openVigilHoursCount,
       unmatchedCandidatesCount: openPrayerCouplesNeeded,
+      openRideNeedsCount,
       myOffer,
+      myLogisticsOffers,
       mySalubongAttending: Boolean(mySalubongRsvp?.attending),
       memberChannels: memberNotificationChannels,
       hasSavedPhone,
@@ -153,6 +166,7 @@ export default function BoardNotificationsPage() {
     return {
       openVigilHoursCount,
       openPrayerCouplesNeeded,
+      openRideNeedsCount,
       myOffer,
       mySalubongRsvp,
       alerts,
@@ -166,6 +180,8 @@ export default function BoardNotificationsPage() {
     prayerCoupleOffers,
     candidatePrayerMatches,
     salubongRsvps,
+    weekendRideNeeds,
+    weekendLogisticsOffers,
     activeProfile,
     firebaseUser,
     memberNotificationChannels,
@@ -287,16 +303,17 @@ export default function BoardNotificationsPage() {
                   <p className="font-semibold text-[#53565A]">T-7 Days (1 Week Before)</p>
                   <p className="mt-1 text-[11px] leading-relaxed text-[#53565A]/80">
                     Sends a warm invitation to the community if any 24-Hour Prayer Vigil slots (
-                    <strong>{sustainReminderData.openVigilHoursCount} open</strong>) or 1:1 Prayer
-                    Couple companions are still needed.
+                    <strong>{sustainReminderData.openVigilHoursCount} open</strong>), 1:1 Prayer
+                    Couples, or Clear the Way rides (
+                    <strong>{sustainReminderData.openRideNeedsCount} open</strong>) are still needed.
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
                   <p className="font-semibold text-[#53565A]">T-48 Hours (Wed / Thu Before)</p>
                   <p className="mt-1 text-[11px] leading-relaxed text-[#53565A]/80">
                     Gently reminds matched 1:1 Prayer Couples to submit their Sunday Love Letter
-                    before Friday night, and shares Sunday Salubong venue &amp; time details with
-                    confirmed attendees.
+                    before Friday night, checks in with committed ride drivers, and shares Sunday
+                    Salubong venue &amp; time details with confirmed attendees.
                   </p>
                 </div>
               </div>

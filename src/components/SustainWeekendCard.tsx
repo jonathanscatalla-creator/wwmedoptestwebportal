@@ -2,20 +2,37 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Bell, Calendar, Check, Flame, Heart, HeartHandshake, MapPin } from 'lucide-react';
+import {
+  Bell,
+  Calendar,
+  Car,
+  Check,
+  Flame,
+  Gift,
+  Heart,
+  HeartHandshake,
+  MapPin,
+  Sparkles,
+} from 'lucide-react';
+import { PassOnTheLightModal } from '@/components/sustain/PassOnTheLightModal';
 import { PrayerVigilModal } from '@/components/sustain/PrayerVigilModal';
 import { PrayerCoupleModal } from '@/components/sustain/PrayerCoupleModal';
+import { ClearTheWayModal } from '@/components/sustain/ClearTheWayModal';
+import { KeepTheDreamAliveModal } from '@/components/sustain/KeepTheDreamAliveModal';
 import { SalubongRsvpModal } from '@/components/sustain/SalubongRsvpModal';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   buildHydratedVigilGrid,
   buildSustainReminderAlerts,
+  deleteLogisticsOfferInFirestore,
   deletePrayerCoupleOfferInFirestore,
   deletePrayerVigilSignupInFirestore,
+  upsertLogisticsOfferInFirestore,
   upsertPrayerCoupleOfferInFirestore,
   upsertPrayerVigilSignupInFirestore,
   upsertSalubongRsvpInFirestore,
+  upsertWeekendGiftInFirestore,
   type HydratedVigilHour,
 } from '@/lib/sustain-weekend-sync';
 import {
@@ -27,6 +44,8 @@ import type {
   CommunityProfile,
   PrayerCoupleLoveLetterMode,
   WeekendBatch,
+  WeekendGiftType,
+  WeekendLogisticsOfferType,
 } from '@/types/communio';
 
 interface SustainWeekendCardProps {
@@ -52,23 +71,35 @@ export function SustainWeekendCard({
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const activeRole = useCommunioStore((s) => s.activeRole);
   const candidates = useCommunioStore((s) => s.candidates);
+  const candidateReferrals = useCommunioStore((s) => s.candidateReferrals);
   const candidatePrayerMatches = useCommunioStore((s) => s.candidatePrayerMatches);
   const prayerVigilSlots = useCommunioStore((s) => s.prayerVigilSlots);
   const prayerCoupleOffers = useCommunioStore((s) => s.prayerCoupleOffers);
   const salubongRsvps = useCommunioStore((s) => s.salubongRsvps);
   const sundayCommunityRsvps = useCommunioStore((s) => s.sundayCommunityRsvps);
+  const weekendLogisticsOffers = useCommunioStore((s) => s.weekendLogisticsOffers);
+  const weekendRideNeeds = useCommunioStore((s) => s.weekendRideNeeds);
+  const weekendGifts = useCommunioStore((s) => s.weekendGifts);
   const loveCircles = useCommunioStore((s) => s.loveCircles);
   const memberNotificationChannels = useCommunioStore((s) => s.memberNotificationChannels);
 
+  const submitCandidateReferral = useCommunioStore((s) => s.submitCandidateReferral);
   const togglePrayerVigilHour = useCommunioStore((s) => s.togglePrayerVigilHour);
   const upsertPrayerCoupleOffer = useCommunioStore((s) => s.upsertPrayerCoupleOffer);
   const deletePrayerCoupleOffer = useCommunioStore((s) => s.deletePrayerCoupleOffer);
   const submitPrayerCoupleLoveLetter = useCommunioStore((s) => s.submitPrayerCoupleLoveLetter);
   const togglePrayerCoupleWelcomeCall = useCommunioStore((s) => s.togglePrayerCoupleWelcomeCall);
   const toggleSalubongRsvp = useCommunioStore((s) => s.toggleSalubongRsvp);
+  const upsertLogisticsOffer = useCommunioStore((s) => s.upsertLogisticsOffer);
+  const deleteLogisticsOffer = useCommunioStore((s) => s.deleteLogisticsOffer);
+  const createWeekendGift = useCommunioStore((s) => s.createWeekendGift);
+  const deleteWeekendGift = useCommunioStore((s) => s.deleteWeekendGift);
 
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [vigilOpen, setVigilOpen] = useState(false);
   const [prayerCoupleOpen, setPrayerCoupleOpen] = useState(false);
+  const [clearTheWayOpen, setClearTheWayOpen] = useState(false);
+  const [keepDreamAliveOpen, setKeepDreamAliveOpen] = useState(false);
   const [salubongOpen, setSalubongOpen] = useState(false);
 
   const myProfile = useMemo(() => {
@@ -131,6 +162,46 @@ export function SustainWeekendCard({
       ) ?? null
     );
   }, [nextWeekend, prayerCoupleOffers, profileId, displayName]);
+
+  const myReferrals = useMemo(() => {
+    const nameLower = displayName.trim().toLowerCase();
+    return (candidateReferrals ?? []).filter(
+      (r) =>
+        r.referringProfileId === profileId ||
+        r.referringName.trim().toLowerCase() === nameLower
+    );
+  }, [candidateReferrals, profileId, displayName]);
+
+  const openRideNeedsForWeekend = useMemo(() => {
+    if (!nextWeekend) return [];
+    return (weekendRideNeeds ?? []).filter(
+      (n) => n.weekendId === nextWeekend.id && !n.fulfilledByOfferId
+    );
+  }, [weekendRideNeeds, nextWeekend]);
+
+  const myLogisticsOffers = useMemo(() => {
+    if (!nextWeekend) return [];
+    const nameLower = displayName.trim().toLowerCase();
+    return (weekendLogisticsOffers ?? []).filter(
+      (o) =>
+        o.weekendId === nextWeekend.id &&
+        (o.profileId === profileId ||
+          (firebaseUser?.uid && o.userUid === firebaseUser.uid) ||
+          o.displayName.trim().toLowerCase() === nameLower)
+    );
+  }, [weekendLogisticsOffers, nextWeekend, profileId, firebaseUser?.uid, displayName]);
+
+  const myGiftsForWeekend = useMemo(() => {
+    if (!nextWeekend) return [];
+    const nameLower = displayName.trim().toLowerCase();
+    return (weekendGifts ?? []).filter(
+      (g) =>
+        g.weekendId === nextWeekend.id &&
+        (g.donorProfileId === profileId ||
+          (firebaseUser?.uid && g.userUid === firebaseUser.uid) ||
+          g.donorDisplayName.trim().toLowerCase() === nameLower)
+    );
+  }, [weekendGifts, nextWeekend, profileId, firebaseUser?.uid, displayName]);
 
   const mySalubongRsvp = useMemo(() => {
     if (!nextWeekend) return null;
@@ -200,6 +271,25 @@ export function SustainWeekendCard({
         sustainedWeekends.add(o.weekendId);
       }
     }
+    for (const r of candidateReferrals ?? []) {
+      if (
+        r.referringProfileId === profileId ||
+        r.referringName.trim().toLowerCase() === nameLower
+      ) {
+        sustainedWeekends.add(r.targetWeekendId || nextWeekend?.id || 'referral');
+      }
+    }
+    for (const l of weekendLogisticsOffers ?? []) {
+      if (l.profileId === profileId || l.displayName.trim().toLowerCase() === nameLower) {
+        sustainedWeekends.add(l.weekendId);
+      }
+    }
+    for (const g of weekendGifts ?? []) {
+      if (g.donorProfileId === profileId || g.donorDisplayName.trim().toLowerCase() === nameLower) {
+        sustainedWeekends.add(g.weekendId);
+      }
+    }
+
     const salubongWeekends = new Set<string>();
     for (const r of sundayCommunityRsvps) {
       if (r.attendingSalubong && r.coupleOrMemberName.trim().toLowerCase() === nameLower) {
@@ -212,14 +302,25 @@ export function SustainWeekendCard({
       }
     }
 
-    // Include historical baseline for encountered members so continuity feels warm and encouraging
     const pastBaseline = myProfile?.batchNumber && myProfile.batchNumber < 120 ? 2 : 0;
     const salubongBaseline = myProfile?.batchNumber && myProfile.batchNumber < 120 ? 3 : 0;
     return {
       weekendsSustained: sustainedWeekends.size + pastBaseline,
       salubongsAttended: salubongWeekends.size + salubongBaseline,
     };
-  }, [prayerVigilSlots, prayerCoupleOffers, sundayCommunityRsvps, salubongRsvps, profileId, displayName, myProfile]);
+  }, [
+    prayerVigilSlots,
+    prayerCoupleOffers,
+    candidateReferrals,
+    weekendLogisticsOffers,
+    weekendGifts,
+    sundayCommunityRsvps,
+    salubongRsvps,
+    profileId,
+    displayName,
+    myProfile,
+    nextWeekend?.id,
+  ]);
 
   const reminderAlerts = useMemo(() => {
     if (!nextWeekend) return [];
@@ -250,7 +351,9 @@ export function SustainWeekendCard({
       daysUntil,
       openVigilHours: openVigilHoursCount,
       unmatchedCandidatesCount,
+      openRideNeedsCount: openRideNeedsForWeekend.length,
       myOffer,
+      myLogisticsOffers,
       mySalubongAttending: isSalubongGoing,
       memberChannels: memberNotificationChannels ?? {
         in_app: true,
@@ -266,7 +369,9 @@ export function SustainWeekendCard({
     candidatePrayerMatches,
     prayerCoupleOffers,
     openVigilHoursCount,
+    openRideNeedsForWeekend.length,
     myOffer,
+    myLogisticsOffers,
     isSalubongGoing,
     memberNotificationChannels,
     myProfile,
@@ -278,14 +383,31 @@ export function SustainWeekendCard({
   const daysUntil = getDaysUntilWeekend(nextWeekend.startDate);
 
   const prayerCoupleStatusLabel = !myOffer
-    ? 'Sign Up'
+    ? 'Offer'
     : myOffer.loveLetterMode !== 'none'
-      ? 'Love Letter Submitted'
+      ? 'Love Letter Sent'
       : myOffer.matchedCandidateFirstNames?.trim()
         ? 'Matched'
         : 'Offered · Awaiting Match';
 
   // Handlers with Firestore sync when signed in & verified
+  const handleSubmitReferral = (entry: {
+    prospectType: 'couple' | 'clergy_religious';
+    husbandName?: string;
+    wifeName?: string;
+    clergyName?: string;
+    contactNumber?: string;
+    email?: string;
+    targetWeekendId?: string;
+    notes?: string;
+  }) => {
+    submitCandidateReferral({
+      referringProfileId: profileId,
+      referringName: displayName,
+      ...entry,
+    });
+  };
+
   const handleToggleVigilHour = async (hour: HydratedVigilHour): Promise<boolean> => {
     const result = togglePrayerVigilHour({
       weekendId: nextWeekend.id,
@@ -410,6 +532,62 @@ export function SustainWeekendCard({
     }
   };
 
+  const handleSaveLogisticsOffer = async (payload: {
+    generalArea: string;
+    offerType: WeekendLogisticsOfferType;
+    seats: number;
+    notes?: string;
+  }) => {
+    const saved = upsertLogisticsOffer({
+      weekendId: nextWeekend.id,
+      userUid: firebaseUser?.uid,
+      profileId,
+      displayName,
+      ...payload,
+    });
+    if (firebaseUser?.emailVerified) {
+      try {
+        await upsertLogisticsOfferInFirestore(nextWeekend, saved, firebaseUser.uid);
+      } catch {
+        // Optimistic store state preserved
+      }
+    }
+  };
+
+  const handleDeleteLogisticsOffer = async (offerId: string) => {
+    deleteLogisticsOffer(offerId);
+    if (firebaseUser?.emailVerified) {
+      try {
+        await deleteLogisticsOfferInFirestore(offerId);
+      } catch {
+        // Ignore if seed-only
+      }
+    }
+  };
+
+  const handleCreateWeekendGift = async (payload: {
+    giftType: WeekendGiftType;
+    amountOrScope: string;
+    estimatedAmountPhp?: number;
+    isAnonymous: boolean;
+    notes?: string;
+  }) => {
+    const saved = createWeekendGift({
+      weekendId: nextWeekend.id,
+      userUid: firebaseUser?.uid,
+      donorProfileId: profileId,
+      donorDisplayName: displayName,
+      ...payload,
+    });
+    if (firebaseUser?.emailVerified) {
+      try {
+        await upsertWeekendGiftInFirestore(nextWeekend, saved, firebaseUser.uid);
+      } catch {
+        // Optimistic store state preserved
+      }
+    }
+  };
+
   const handleOneTapSalubongClick = async () => {
     if (!isSalubongGoing) {
       const saved = toggleSalubongRsvp({
@@ -463,7 +641,7 @@ export function SustainWeekendCard({
         <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0 space-y-1">
             <p className="text-xs font-medium lowercase text-[#CB333B]">
-              paying forward the gift of the weekend
+              paying forward the gift of the weekend · six ways to accompany
             </p>
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
               <h2 className="font-heading text-base font-medium lowercase text-[#53565A] sm:text-lg">
@@ -509,13 +687,37 @@ export function SustainWeekendCard({
           </p>
         </div>
 
-        {/* Row 2: Three One-Tap Companioning Action Buttons */}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          {/* Action 1: Join Prayer Vigil */}
+        {/* Row 2: Six One-Tap Companioning Efforts (Couples, Priests, & Religious) */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Effort 1: Pass on the Light */}
+          <button
+            type="button"
+            onClick={() => setInviteOpen(true)}
+            className={`group flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+              myReferrals.length > 0
+                ? 'border-emerald-300 bg-emerald-50/45 hover:border-emerald-400'
+                : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm whitespace-nowrap">
+                <span aria-hidden="true">🕯️</span>
+                <span>Pass on the Light</span>
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
+                {myReferrals.length > 0
+                  ? `${myReferrals.length} ${myReferrals.length === 1 ? 'invitation' : 'invitations'} shared · 2026 Flyer`
+                  : 'Invite a Couple, Priest, or Religious'}
+              </p>
+            </div>
+            <Sparkles className="h-4 w-4 shrink-0 text-[#D49A14]" />
+          </button>
+
+          {/* Effort 2: Pray for the Weekend */}
           <button
             type="button"
             onClick={() => setVigilOpen(true)}
-            className={`group flex min-h-[58px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+            className={`group flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
               myVigilHoursCount > 0
                 ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
                 : openVigilHoursCount > 0
@@ -526,14 +728,14 @@ export function SustainWeekendCard({
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm whitespace-nowrap">
                 <span aria-hidden="true">🙏</span>
-                <span>Join Prayer Vigil</span>
+                <span>Pray for the Weekend</span>
               </p>
               <p className="mt-0.5 text-[11px] text-[#53565A]/80 tabular-nums truncate">
                 {myVigilHoursCount > 0
                   ? `Praying (${myVigilHoursCount} hr) · ${openVigilHoursCount} open`
                   : openVigilHoursCount > 0
-                    ? `${openVigilHoursCount} open ${openVigilHoursCount === 1 ? 'hour' : 'hours'}`
-                    : 'All 24 hours covered'}
+                    ? `24-Hour Vigil · ${openVigilHoursCount} open ${openVigilHoursCount === 1 ? 'hour' : 'hours'}`
+                    : '24-Hour Vigil · All 24 hours covered'}
               </p>
             </div>
             <Flame
@@ -543,11 +745,11 @@ export function SustainWeekendCard({
             />
           </button>
 
-          {/* Action 2: Be a 1:1 Prayer Couple */}
+          {/* Effort 3: Pray for a Couple */}
           <button
             type="button"
             onClick={() => setPrayerCoupleOpen(true)}
-            className={`group flex min-h-[58px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+            className={`group flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
               myOffer?.loveLetterMode && myOffer.loveLetterMode !== 'none'
                 ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
                 : myOffer?.matchedCandidateFirstNames?.trim()
@@ -558,9 +760,7 @@ export function SustainWeekendCard({
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm whitespace-nowrap">
                 <span aria-hidden="true">💌</span>
-                <span>
-                  {isClergyOrReligious ? 'Be a 1:1 Prayer Companion' : 'Be a 1:1 Prayer Couple'}
-                </span>
+                <span>Pray for a Couple</span>
               </p>
               <p
                 className={`mt-0.5 text-[11px] truncate ${
@@ -573,17 +773,69 @@ export function SustainWeekendCard({
               >
                 {myOffer?.matchedCandidateFirstNames?.trim()
                   ? `${prayerCoupleStatusLabel} · ${myOffer.matchedCandidateFirstNames}`
-                  : prayerCoupleStatusLabel}
+                  : `1:1 Prayer Couple · ${prayerCoupleStatusLabel}`}
               </p>
             </div>
             <HeartHandshake className="h-4 w-4 shrink-0 text-[#CB333B]" />
           </button>
 
-          {/* Action 3: One-Tap Attend Sunday Salubong */}
+          {/* Effort 4: Clear the Way */}
+          <button
+            type="button"
+            onClick={() => setClearTheWayOpen(true)}
+            className={`group flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+              myLogisticsOffers.length > 0
+                ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
+                : openRideNeedsForWeekend.length > 0
+                  ? 'border-[#F0B323]/80 bg-[#FFFDF4] hover:border-[#CB333B]/45'
+                  : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm whitespace-nowrap">
+                <span aria-hidden="true">🚗</span>
+                <span>Clear the Way</span>
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
+                {myLogisticsOffers.length > 0
+                  ? `${myLogisticsOffers.length} active ${myLogisticsOffers.length === 1 ? 'offer' : 'offers'} · Thank you!`
+                  : openRideNeedsForWeekend.length > 0
+                    ? `${openRideNeedsForWeekend.length} open ${openRideNeedsForWeekend.length === 1 ? 'ride need' : 'ride needs'} · Rides or Home Care`
+                    : 'Offer a Ride, Logistics, or Home Care'}
+              </p>
+            </div>
+            <Car className="h-4 w-4 shrink-0 text-[#007a82]" />
+          </button>
+
+          {/* Effort 5: Keep the Dream Alive */}
+          <button
+            type="button"
+            onClick={() => setKeepDreamAliveOpen(true)}
+            className={`group flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+              myGiftsForWeekend.length > 0
+                ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
+                : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm whitespace-nowrap">
+                <span aria-hidden="true">💛</span>
+                <span>Keep the Dream Alive</span>
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
+                {myGiftsForWeekend.length > 0
+                  ? `${myGiftsForWeekend.length} ${myGiftsForWeekend.length === 1 ? 'gift pledged' : 'gifts pledged'} · Thank you!`
+                  : 'Sponsor a Couple/Priest or Support'}
+              </p>
+            </div>
+            <Gift className="h-4 w-4 shrink-0 text-[#D49A14]" />
+          </button>
+
+          {/* Effort 6: Join the Salubong */}
           <button
             type="button"
             onClick={() => void handleOneTapSalubongClick()}
-            className={`group flex min-h-[58px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+            className={`group flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
               isSalubongGoing
                 ? 'border-emerald-400 bg-emerald-50/75 hover:bg-emerald-50'
                 : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
@@ -591,8 +843,8 @@ export function SustainWeekendCard({
           >
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm whitespace-nowrap">
-                <span aria-hidden="true">🕯️</span>
-                <span>Attend Sunday Salubong</span>
+                <span aria-hidden="true">🕊️</span>
+                <span>Join the Salubong</span>
               </p>
               <p
                 className={`mt-0.5 text-[11px] truncate ${
@@ -632,7 +884,18 @@ export function SustainWeekendCard({
         )}
       </section>
 
-      {/* Three Frictionless Pop-Up Flows */}
+      {/* Six Frictionless Pop-Up Flows */}
+      <PassOnTheLightModal
+        open={inviteOpen}
+        weekend={nextWeekend}
+        allWeekends={weekends}
+        profileId={profileId}
+        displayName={displayName}
+        myReferrals={myReferrals}
+        onClose={() => setInviteOpen(false)}
+        onSubmitReferral={handleSubmitReferral}
+      />
+
       <PrayerVigilModal
         open={vigilOpen}
         weekend={nextWeekend}
@@ -654,6 +917,25 @@ export function SustainWeekendCard({
         onWithdrawOffer={handleWithdrawOffer}
         onSubmitLoveLetter={handleSubmitLoveLetter}
         onToggleWelcomeCall={handleToggleWelcomeCall}
+      />
+
+      <ClearTheWayModal
+        open={clearTheWayOpen}
+        weekend={nextWeekend}
+        openRideNeeds={openRideNeedsForWeekend}
+        myOffers={myLogisticsOffers}
+        onClose={() => setClearTheWayOpen(false)}
+        onSaveOffer={handleSaveLogisticsOffer}
+        onDeleteOffer={handleDeleteLogisticsOffer}
+      />
+
+      <KeepTheDreamAliveModal
+        open={keepDreamAliveOpen}
+        weekend={nextWeekend}
+        myGifts={myGiftsForWeekend}
+        onClose={() => setKeepDreamAliveOpen(false)}
+        onCreateGift={handleCreateWeekendGift}
+        onDeleteGift={deleteWeekendGift}
       />
 
       <SalubongRsvpModal

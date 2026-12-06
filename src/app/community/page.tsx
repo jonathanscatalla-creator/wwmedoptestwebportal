@@ -33,6 +33,7 @@ import {
   Textarea,
 } from '@/components/ui/primitives';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { PillarFlaggedEffortsStrip } from '@/components/sustain/PillarFlaggedEffortsStrip';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { CommunityProfileApprovalsQueue } from '@/components/roster/CommunityProfileApprovalsQueue';
 import { GraduateWelcomeModal } from '@/components/community/GraduateWelcomeModal';
@@ -817,6 +818,9 @@ export default function PillarCommunityHomePage() {
           </div>
         }
       />
+
+      {/* Flagged Sustaining Efforts for Pillar 3 Community */}
+      <PillarFlaggedEffortsStrip pillar="pillar_community" weekendId={upcomingWeekend?.id} />
 
       {/* Pending Profile Updates Queue (Visible only to Pillar 3 & ZET when items exist) */}
       <CommunityProfileApprovalsQueue />

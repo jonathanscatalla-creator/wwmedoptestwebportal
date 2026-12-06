@@ -60,6 +60,7 @@ import { AssignBoardModal } from '@/components/zet/AssignBoardModal';
 import { BoardNotificationSettingsCard } from '@/components/zet/BoardNotificationSettingsCard';
 import { CloudReadinessCard } from '@/components/zet/CloudReadinessCard';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { PillarFlaggedEffortsStrip } from '@/components/sustain/PillarFlaggedEffortsStrip';
 import { isMandateCurrentlyActive } from '@/lib/leadership-seed';
 import {
   ZONE_BOARD_PORTFOLIOS,
@@ -487,6 +488,9 @@ export function ZoneBoardDashboardView() {
           </div>
         }
       />
+
+      {/* Flagged Sustaining Efforts & Strictly ZET-Only Anonymous Gifts Inbox */}
+      <PillarFlaggedEffortsStrip pillar="zet" />
 
       {/* =================================================================== */}
       {/* 2. MIDDLE — "SHEPHERD'S GLANCE" (4 CALM PILLAR CARDS)               */}

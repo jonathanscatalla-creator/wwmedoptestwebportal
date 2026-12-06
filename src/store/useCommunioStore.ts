@@ -144,6 +144,12 @@ import type {
   PrayerCoupleOffer,
   SalubongRsvpRecord,
   MemberNotificationChannels,
+  WeekendLogisticsOffer,
+  WeekendLogisticsOfferType,
+  WeekendRideNeed,
+  WeekendGift,
+  WeekendGiftType,
+  WeekendAnonymousGiftSummary,
 } from '@/types/communio';
 import { formatWidowedDisplayName } from '@/lib/utils';
 import {
@@ -806,6 +812,36 @@ interface CommunioState {
     headcount?: number;
     loveCircleName?: string;
   }) => SalubongRsvpRecord;
+  weekendLogisticsOffers: WeekendLogisticsOffer[];
+  weekendRideNeeds: WeekendRideNeed[];
+  weekendGifts: WeekendGift[];
+  weekendAnonymousGiftSummaries: WeekendAnonymousGiftSummary[];
+  upsertLogisticsOffer: (payload: {
+    id?: string;
+    weekendId: string;
+    userUid?: string;
+    profileId: string;
+    displayName: string;
+    generalArea: string;
+    offerType: WeekendLogisticsOfferType;
+    seats: number;
+    notes?: string;
+  }) => WeekendLogisticsOffer;
+  deleteLogisticsOffer: (offerId: string) => void;
+  matchLogisticsOffer: (offerId: string, candidateId: string, rideNeedId?: string) => void;
+  createWeekendGift: (payload: {
+    weekendId: string;
+    userUid?: string;
+    giftType: WeekendGiftType;
+    amountOrScope: string;
+    estimatedAmountPhp?: number;
+    isAnonymous: boolean;
+    donorProfileId: string;
+    donorDisplayName: string;
+    notes?: string;
+  }) => WeekendGift;
+  confirmWeekendGift: (giftId: string) => WeekendAnonymousGiftSummary | null;
+  deleteWeekendGift: (giftId: string) => void;
 
   satelliteUnits: SatelliteUnit[];
   addSatelliteUnit: (
@@ -4571,18 +4607,24 @@ export const useCommunioStore = create<CommunioState>()(
           : undefined;
         set((state) => ({
           candidateReferrals: [
-            { ...entry, id, status: 'submitted_to_pillar_1', createdAt: nowIso },
+            {
+              ...entry,
+              id,
+              status: 'submitted_to_pillar_1',
+              flaggedPillars: ['pillar_weekend', 'pillar_community'],
+              createdAt: nowIso,
+            },
             ...(state.candidateReferrals ?? []),
           ],
           portalNotifications: [
             {
               id: `notif-ref-${Date.now()}`,
-              recipientRoles: ['zet_couple', 'zet_priest', 'pillar_weekend'] as BoardNotificationRoleKey[],
+              recipientRoles: ['zet_couple', 'zet_priest', 'pillar_weekend', 'pillar_community'] as BoardNotificationRoleKey[],
               eventType: 'weekend_registration' as const,
-              title: `New Weekend Referral: ${prospectName}`,
-              message: `${entry.referringName} invited/referred ${prospectName}${
+              title: `Pass on the Light Referral: ${prospectName}`,
+              message: `${entry.referringName} invited ${prospectName}${
                 wk ? ` for ${wk.title || wk.startDate}` : ''
-              }. Please follow up with a warm pastoral invitation.`,
+              }. Flagged for Pillar 1 (follow-up) and Pillar 3 (inviting momentum).`,
               applicantName: prospectName,
               href: '/weekend',
               channelsDispatched: ['in_app'] as BoardNotificationChannel[],
@@ -6672,6 +6714,285 @@ export const useCommunioStore = create<CommunioState>()(
 
         return saved;
       },
+      weekendLogisticsOffers: [
+        {
+          id: 'wlo-seed-1',
+          weekendId: 'wknd-feb-27',
+          profileId: 'cp-benjie-chita',
+          displayName: 'Benjie❤️Chita Datoc',
+          generalArea: 'BF Homes / Sucat, Parañaque',
+          offerType: 'ride_both',
+          seats: 3,
+          notes: 'Leaving BF Homes Friday at 5:30 PM; happy to bring a couple up and back Sunday after Salubong.',
+          flaggedPillars: ['pillar_weekend', 'pillar_community'],
+          createdAt: '2026-12-01T08:00:00.000Z',
+          updatedAt: '2026-12-01T08:00:00.000Z',
+        },
+        {
+          id: 'wlo-seed-2',
+          weekendId: 'wknd-feb-27',
+          profileId: 'cp-rolly-joyce',
+          displayName: 'Rolly❤️Joyce Delos Reyes',
+          generalArea: 'San Antonio Valley / Parañaque',
+          offerType: 'childcare_homecare',
+          seats: 0,
+          notes: 'Happy to help watch school-age children or drop off Sunday lunch for grandparents watching the kids.',
+          flaggedPillars: ['pillar_weekend', 'pillar_community'],
+          createdAt: '2026-12-02T10:15:00.000Z',
+          updatedAt: '2026-12-02T10:15:00.000Z',
+        },
+      ],
+      weekendRideNeeds: [
+        {
+          id: 'wrn-seed-1',
+          weekendId: 'wknd-feb-27',
+          generalArea: 'BF Homes / Sucat',
+          direction: 'ride_both',
+          seatsNeeded: 2,
+          note: 'Couple attending their Original Weekend — needs ride Friday evening & Sunday return.',
+        },
+        {
+          id: 'wrn-seed-2',
+          weekendId: 'wknd-feb-27',
+          generalArea: 'Better Living / Bicutan',
+          direction: 'ride_to_venue',
+          seatsNeeded: 2,
+          note: 'Needs Friday evening lift to retreat house (family will pick up Sunday after Salubong).',
+        },
+      ],
+      weekendGifts: [
+        {
+          id: 'wgift-seed-named',
+          weekendId: 'wknd-feb-27',
+          giftType: 'support_weekend',
+          amountOrScope: 'Weekend Meals & Supplies Support (₱3,500)',
+          estimatedAmountPhp: 3500,
+          isAnonymous: false,
+          donorProfileId: 'cp-benjie-chita',
+          donorDisplayName: 'Benjie❤️Chita Datoc',
+          notes: 'With joy and gratitude for our own Original Weekend!',
+          status: 'pledged',
+          flaggedPillars: ['pillar_structure_finance', 'pillar_weekend'],
+          createdAt: '2026-12-02T09:00:00.000Z',
+          updatedAt: '2026-12-02T09:00:00.000Z',
+        },
+        {
+          id: 'wgift-seed-anon',
+          weekendId: 'wknd-feb-27',
+          giftType: 'sponsor_couple',
+          amountOrScope: '1 Couple Slot Sponsored (₱8,500)',
+          estimatedAmountPhp: 8500,
+          isAnonymous: true,
+          donorProfileId: 'cp-rolly-joyce',
+          donorDisplayName: 'Rolly❤️Joyce Delos Reyes',
+          notes: 'Please keep completely confidential — for a couple who would love to attend.',
+          status: 'pledged',
+          flaggedPillars: ['zet'],
+          createdAt: '2026-12-03T11:20:00.000Z',
+          updatedAt: '2026-12-03T11:20:00.000Z',
+        },
+      ],
+      weekendAnonymousGiftSummaries: [],
+      upsertLogisticsOffer: (payload) => {
+        const nowIso = new Date().toISOString();
+        const state = get();
+        const list = state.weekendLogisticsOffers ?? [];
+        const existing = payload.id ? list.find((o) => o.id === payload.id) : undefined;
+        const saved: WeekendLogisticsOffer = existing
+          ? {
+              ...existing,
+              displayName: payload.displayName,
+              generalArea: payload.generalArea,
+              offerType: payload.offerType,
+              seats: payload.seats,
+              notes: payload.notes,
+              updatedAt: nowIso,
+            }
+          : {
+              id: `wlo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              weekendId: payload.weekendId,
+              userUid: payload.userUid,
+              profileId: payload.profileId,
+              displayName: payload.displayName,
+              generalArea: payload.generalArea,
+              offerType: payload.offerType,
+              seats: payload.seats,
+              notes: payload.notes,
+              matchedCandidateId: '',
+              flaggedPillars: ['pillar_weekend', 'pillar_community'],
+              createdAt: nowIso,
+              updatedAt: nowIso,
+            };
+
+        const actionLabel =
+          saved.offerType === 'childcare_homecare'
+            ? 'Home / Childcare Support'
+            : `Ride Offer (${saved.generalArea})`;
+
+        set((prev) => ({
+          weekendLogisticsOffers: existing
+            ? (prev.weekendLogisticsOffers ?? []).map((o) => (o.id === existing.id ? saved : o))
+            : [saved, ...(prev.weekendLogisticsOffers ?? [])],
+          portalNotifications: existing
+            ? prev.portalNotifications
+            : [
+                {
+                  id: `notif-wlo-${Date.now()}`,
+                  recipientRoles: ['pillar_weekend', 'pillar_community', 'zet_couple', 'zet_priest'] as BoardNotificationRoleKey[],
+                  eventType: 'sustain_reminder' as const,
+                  title: `Clear the Way: ${actionLabel}`,
+                  message: `${saved.displayName} offered ${actionLabel} (${saved.generalArea}). Flagged for Pillar 1 & Pillar 3 coordination.`,
+                  href: '/weekend',
+                  channelsDispatched: ['in_app'] as BoardNotificationChannel[],
+                  readByRoles: [],
+                  createdAt: nowIso,
+                },
+                ...prev.portalNotifications,
+              ].slice(0, 100),
+        }));
+        return saved;
+      },
+      deleteLogisticsOffer: (offerId) =>
+        set((state) => ({
+          weekendLogisticsOffers: (state.weekendLogisticsOffers ?? []).filter((o) => o.id !== offerId),
+          weekendRideNeeds: (state.weekendRideNeeds ?? []).map((n) =>
+            n.fulfilledByOfferId === offerId ? { ...n, fulfilledByOfferId: undefined } : n
+          ),
+        })),
+      matchLogisticsOffer: (offerId, candidateId, rideNeedId) =>
+        set((state) => ({
+          weekendLogisticsOffers: (state.weekendLogisticsOffers ?? []).map((o) =>
+            o.id === offerId
+              ? { ...o, matchedCandidateId: candidateId, updatedAt: new Date().toISOString() }
+              : o
+          ),
+          weekendRideNeeds: rideNeedId
+            ? (state.weekendRideNeeds ?? []).map((n) =>
+                n.id === rideNeedId ? { ...n, fulfilledByOfferId: offerId } : n
+              )
+            : state.weekendRideNeeds ?? [],
+        })),
+      createWeekendGift: (payload) => {
+        const nowIso = new Date().toISOString();
+        const isAnonymous = Boolean(payload.isAnonymous);
+        // STRICT ZET-ONLY RULE: Anonymous gifts flag ONLY ['zet'] and NEVER notify Pillar 1, 3, or 4.
+        const flaggedPillars: WeekendGift['flaggedPillars'] = isAnonymous
+          ? ['zet']
+          : ['pillar_structure_finance', 'pillar_weekend'];
+
+        const saved: WeekendGift = {
+          id: `wgift-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          weekendId: payload.weekendId,
+          userUid: payload.userUid,
+          giftType: payload.giftType,
+          amountOrScope: payload.amountOrScope,
+          estimatedAmountPhp: payload.estimatedAmountPhp,
+          isAnonymous,
+          donorProfileId: payload.donorProfileId,
+          donorDisplayName: payload.donorDisplayName,
+          notes: payload.notes,
+          status: 'pledged',
+          flaggedPillars,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+
+        const notifRecipients: BoardNotificationRoleKey[] = isAnonymous
+          ? ['zet_couple', 'zet_priest']
+          : ['pillar_structure', 'pillar_weekend', 'zet_couple', 'zet_priest'];
+
+        set((prev) => ({
+          weekendGifts: [saved, ...(prev.weekendGifts ?? [])],
+          portalNotifications: [
+            {
+              id: `notif-gift-${Date.now()}`,
+              recipientRoles: notifRecipients,
+              eventType: 'sustain_reminder' as const,
+              title: isAnonymous
+                ? 'ZET-Only: New Anonymous Weekend Gift Awaiting Confirmation'
+                : `Keep the Dream Alive: ${saved.amountOrScope}`,
+              message: isAnonymous
+                ? `An anonymous gift (${saved.amountOrScope}) was pledged for the upcoming Weekend. Visible exclusively to ZET for private confirmation.`
+                : `${saved.donorDisplayName} pledged ${saved.amountOrScope}. Flagged for Pillar 4 Finance and Pillar 1.`,
+              href: isAnonymous ? '/zet' : '/structure',
+              channelsDispatched: ['in_app'] as BoardNotificationChannel[],
+              readByRoles: [],
+              createdAt: nowIso,
+            },
+            ...prev.portalNotifications,
+          ].slice(0, 100),
+        }));
+
+        return saved;
+      },
+      confirmWeekendGift: (giftId) => {
+        const state = get();
+        const target = (state.weekendGifts ?? []).find((g) => g.id === giftId);
+        if (!target) return null;
+        const nowIso = new Date().toISOString();
+
+        let publishedSummary: WeekendAnonymousGiftSummary | null = null;
+        if (target.isAnonymous) {
+          const summaryLabel =
+            target.giftType === 'sponsor_couple'
+              ? `Anonymous Gift: ${target.amountOrScope} (Couple / Priest Slot Sponsored)`
+              : `Anonymous Weekend Support: ${target.amountOrScope}`;
+          publishedSummary = {
+            id: `agiftsum-${target.id}`,
+            weekendId: target.weekendId,
+            giftType: target.giftType,
+            summaryLabel,
+            amountOrScope: target.amountOrScope,
+            estimatedAmountPhp: target.estimatedAmountPhp,
+            confirmedAt: nowIso,
+          };
+        }
+
+        set((prev) => {
+          const nextSummaries = publishedSummary
+            ? [
+                publishedSummary,
+                ...(prev.weekendAnonymousGiftSummaries ?? []).filter(
+                  (s) => s.id !== publishedSummary!.id
+                ),
+              ]
+            : prev.weekendAnonymousGiftSummaries ?? [];
+
+          return {
+            weekendGifts: (prev.weekendGifts ?? []).map((g) =>
+              g.id === giftId
+                ? { ...g, status: 'confirmed', confirmedAt: nowIso, updatedAt: nowIso }
+                : g
+            ),
+            weekendAnonymousGiftSummaries: nextSummaries,
+            portalNotifications: publishedSummary
+              ? [
+                  {
+                    id: `notif-ags-${Date.now()}`,
+                    recipientRoles: ['pillar_structure_finance', 'pillar_structure', 'pillar_weekend'] as BoardNotificationRoleKey[],
+                    eventType: 'sustain_reminder' as const,
+                    title: 'ZET Confirmed an Anonymous Weekend Gift',
+                    message: `${publishedSummary.summaryLabel} — confirmed by ZET and ready for Weekend & Finance accounting (donor identity remains strictly confidential).`,
+                    href: '/structure',
+                    channelsDispatched: ['in_app'] as BoardNotificationChannel[],
+                    readByRoles: [],
+                    createdAt: nowIso,
+                  },
+                  ...prev.portalNotifications,
+                ].slice(0, 100)
+              : prev.portalNotifications,
+          };
+        });
+
+        return publishedSummary;
+      },
+      deleteWeekendGift: (giftId) =>
+        set((state) => ({
+          weekendGifts: (state.weekendGifts ?? []).filter((g) => g.id !== giftId),
+          weekendAnonymousGiftSummaries: (state.weekendAnonymousGiftSummaries ?? []).filter(
+            (s) => s.id !== `agiftsum-${giftId}`
+          ),
+        })),
       deleteWeekendVolunteerSignup: (id) =>
         set((state) => ({
           weekendVolunteerSignups: (state.weekendVolunteerSignups ?? []).filter((v) => v.id !== id),
@@ -7117,6 +7438,7 @@ export const useCommunioStore = create<CommunioState>()(
           'candidates',
           'portalNotifications',
           'prayerCoupleOffers',
+          'weekendGifts',
         ]);
         for (const [k, v] of Object.entries(state)) {
           if (typeof v === 'function') continue;

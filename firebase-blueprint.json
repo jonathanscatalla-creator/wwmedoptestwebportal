@@ -416,6 +416,7 @@
         "volunteerCouple": { "type": "string", "minLength": 1, "maxLength": 140 },
         "parishOrCircle": { "type": "string", "maxLength": 140 },
         "confirmed": { "type": "boolean" },
+        "flaggedPillars": { "type": "array", "description": "Routed pillars: ['pillar_weekend', 'pillar_community']." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -438,6 +439,7 @@
         "loveLetterText": { "type": "string", "maxLength": 5000 },
         "loveLetterSubmittedAt": { "type": "string", "format": "date-time" },
         "postWeekendCallDone": { "type": "boolean" },
+        "flaggedPillars": { "type": "array", "description": "Routed pillars: ['pillar_weekend', 'pillar_community']." },
         "authorizedUids": { "type": "array", "description": "Bounded list (max 20) of Weekend Pillar / Presenting Team / ZET UIDs authorized to read this offer and Love Letter." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -457,10 +459,75 @@
         "isPrayerCouple": { "type": "boolean" },
         "attending": { "type": "boolean" },
         "headcount": { "type": "number" },
+        "flaggedPillars": { "type": "array", "description": "Routed pillars: ['pillar_weekend', 'pillar_community']." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "weekendId", "userUid", "profileId", "displayName", "isPrayerCouple", "attending", "createdAt", "updatedAt"]
+    },
+    "WeekendLogisticsOffer": {
+      "title": "WeekendLogisticsOffer",
+      "description": "Clear the Way member offer for a ride to/from the Weekend venue (general parish/barangay only per RA 10173) or home/childcare support, flagging Pillar 1 and Pillar 3.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "profileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "generalArea": { "type": "string", "minLength": 1, "maxLength": 140, "description": "General parish or barangay only (never residential street address)." },
+        "offerType": { "type": "string", "enum": ["ride_to_venue", "ride_home", "ride_both", "childcare_homecare"] },
+        "seats": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "matchedCandidateId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "flaggedPillars": { "type": "array", "description": "Always ['pillar_weekend', 'pillar_community']." },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "weekendId", "userUid", "profileId", "displayName", "generalArea", "offerType", "seats", "flaggedPillars", "authorizedUids", "createdAt", "updatedAt"]
+    },
+    "WeekendGift": {
+      "title": "WeekendGift",
+      "description": "Keep the Dream Alive sponsorship or Weekend support pledge. Named gifts flag Pillar 4 Finance and Pillar 1; anonymous gifts are strictly ZET-only (flaggedPillars: ['zet']).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "giftType": { "type": "string", "enum": ["sponsor_couple", "support_weekend"] },
+        "amountOrScope": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "estimatedAmountPhp": { "type": "number" },
+        "isAnonymous": { "type": "boolean" },
+        "donorProfileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "donorDisplayName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pledged", "confirmed"] },
+        "flaggedPillars": { "type": "array", "description": "Strictly ['zet'] if isAnonymous === true; ['pillar_structure_finance', 'pillar_weekend'] if false." },
+        "authorizedUids": { "type": "array" },
+        "confirmedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "weekendId", "userUid", "giftType", "amountOrScope", "isAnonymous", "donorProfileId", "donorDisplayName", "status", "flaggedPillars", "authorizedUids", "createdAt", "updatedAt"]
+    },
+    "WeekendAnonymousGiftSummary": {
+      "title": "WeekendAnonymousGiftSummary",
+      "description": "Unattributed ZET-confirmed accounting line item published for Pillar 4 Finance and Pillar 1 so the Weekend benefits and books balance without exposing anonymous donor identity.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "giftType": { "type": "string", "enum": ["sponsor_couple", "support_weekend"] },
+        "summaryLabel": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "amountOrScope": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "estimatedAmountPhp": { "type": "number" },
+        "confirmedByZetUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "weekendId", "giftType", "summaryLabel", "amountOrScope", "confirmedByZetUid", "authorizedUids", "createdAt", "updatedAt"]
     },
     "PortalModuleState": {
       "title": "PortalModuleState",
@@ -1012,6 +1079,18 @@
     "/salubongRsvps/{rsvpId}": {
       "schema": { "$ref": "#/entities/SalubongRsvp" },
       "description": "One-tap member Sunday Salubong RSVPs synced with Pillar 1 and Pillar 3."
+    },
+    "/weekendLogisticsOffers/{offerId}": {
+      "schema": { "$ref": "#/entities/WeekendLogisticsOffer" },
+      "description": "Clear the Way rides (general area only) and home/childcare offers flagging Pillar 1 and Pillar 3."
+    },
+    "/weekendGifts/{giftId}": {
+      "schema": { "$ref": "#/entities/WeekendGift" },
+      "description": "Keep the Dream Alive sponsorships and Weekend support gifts; anonymous gifts are strictly ZET-only."
+    },
+    "/weekendAnonymousGiftSummaries/{summaryId}": {
+      "schema": { "$ref": "#/entities/WeekendAnonymousGiftSummary" },
+      "description": "Sanitized, unattributed ZET-confirmed anonymous gift summaries for Pillar 4 Finance and Pillar 1 accounting."
     },
     "/portalModules/{moduleId}": {
       "schema": { "$ref": "#/entities/PortalModuleState" },

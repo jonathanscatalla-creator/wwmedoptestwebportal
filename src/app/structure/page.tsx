@@ -31,6 +31,7 @@ import {
   UniversalCardModal,
 } from '@/components/ui/UniversalCardModal';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { PillarFlaggedEffortsStrip } from '@/components/sustain/PillarFlaggedEffortsStrip';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { HistoricalMandatesCsvImportCard } from '@/components/leadership/HistoricalMandatesCsvImportCard';
 import { GovernanceSatellitesAndReportCard } from '@/components/structure/GovernanceSatellitesAndReportCard';
@@ -1373,6 +1374,10 @@ export default function PillarStructurePage() {
           </div>
         }
       />
+
+      {(canEditFinance || isZET) && (
+        <PillarFlaggedEffortsStrip pillar="pillar_structure_finance" />
+      )}
 
       {/* Three Distinct Portfolios — Own Stewardship FIRST, Siblings Read-Only Below */}
       <div className="space-y-6">
