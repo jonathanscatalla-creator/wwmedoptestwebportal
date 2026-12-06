@@ -1,4 +1,3 @@
-import { getDefaultRouteForRole } from '@/lib/rbac';
 import type { UserRole } from '@/types/communio';
 
 export type DefaultEntryMode = 'ask' | 'dialogue' | 'portal';
@@ -107,13 +106,11 @@ export function sanitizeNextPath(nextParam: string | null | undefined): string |
 }
 
 /**
- * Returns the full portal landing route for a given role without triggering `/choose-view`.
+ * Returns the unified Central Hub route when entering the full portal without triggering `/choose-view`.
  */
-export function getPortalHomeRoute(role: UserRole): string {
-  if (role === 'zet_couple' || role === 'zet_priest') {
-    return '/';
-  }
-  return getDefaultRouteForRole(role);
+export function getPortalHomeRoute(_role?: UserRole): string {
+  void _role;
+  return '/member-portal';
 }
 
 /**

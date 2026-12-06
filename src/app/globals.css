@@ -9,10 +9,10 @@
   --wwme-gray: #53565A;
   --wwme-teal: #00A3AD;
   --wwme-orange: #F68D2E;
-  --surface-page: #FAFAF8;
-  --surface-tint: #F5F5F3;
+  --surface-page: #FAF9F6;
+  --surface-tint: #F4F3EF;
   --surface-card: #FFFFFF;
-  --border-muted: rgba(83, 86, 90, 0.15);
+  --border-muted: rgba(83, 86, 90, 0.12);
 }
 
 @theme inline {
@@ -79,6 +79,27 @@ h1 {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+@keyframes spokeViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.spoke-view-enter {
+  animation: spokeViewEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spoke-view-enter {
+    animation: none;
+  }
 }
 
 .safe-pt {

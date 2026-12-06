@@ -40,9 +40,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={montserrat.variable}>
-      <body className="min-h-dvh overflow-x-clip bg-[#FAFAF8] text-[#53565A] antialiased">
+      <body className="min-h-dvh overflow-x-clip bg-[#FAF9F6] text-[#53565A] antialiased">
         <AppProviders>
-          <Suspense fallback={<div className="min-h-screen bg-[#FAFAF8]" />}>
+          <Suspense fallback={<div className="min-h-screen bg-[#FAF9F6]" />}>
             <AppShell>{children}</AppShell>
           </Suspense>
           <PrivacyNoticeModal />

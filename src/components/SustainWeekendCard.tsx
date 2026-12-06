@@ -53,6 +53,8 @@ interface SustainWeekendCardProps {
   profile?: CommunityProfile | null;
   /** Optional explicit Weekend override; defaults to next upcoming Diocesan Weekend. */
   weekendOverride?: WeekendBatch | null;
+  /** Compact Bento Hub tile layout (uses 2-column action grid inside a lg:col-span-2 Bento tile). */
+  bentoMode?: boolean;
 }
 
 /**
@@ -63,6 +65,7 @@ interface SustainWeekendCardProps {
 export function SustainWeekendCard({
   profile: profileProp,
   weekendOverride,
+  bentoMode = false,
 }: SustainWeekendCardProps) {
   const { firebaseUser } = useFirebaseAuth();
 
@@ -635,10 +638,20 @@ export function SustainWeekendCard({
     <>
       <section
         aria-label="Sustain the Next Weekend"
-        className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4"
+        className={
+          bentoMode
+            ? 'flex h-full flex-col justify-between rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6 space-y-4'
+            : 'rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
+        }
       >
         {/* Row 1: Next Upcoming Weekend Context + Quiet Personal Continuity Counter */}
-        <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
+        <div
+          className={
+            bentoMode
+              ? 'flex flex-col gap-2'
+              : 'flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between'
+          }
+        >
           <div className="min-w-0 space-y-1">
             <p className="text-xs font-medium lowercase text-[#CB333B]">
               paying forward the gift of the weekend · six ways to accompany
@@ -672,7 +685,13 @@ export function SustainWeekendCard({
           </div>
 
           {/* Quiet Personal Continuity Counter (private to signed-in member — never a leaderboard) */}
-          <p className="shrink-0 text-xs text-[#53565A]/75 tabular-nums md:text-right">
+          <p
+            className={
+              bentoMode
+                ? 'text-xs text-[#53565A]/75 tabular-nums'
+                : 'shrink-0 text-xs text-[#53565A]/75 tabular-nums md:text-right'
+            }
+          >
             You&apos;ve sustained{' '}
             <strong className="font-semibold text-[#53565A]">
               {continuityCounts.weekendsSustained}{' '}
@@ -688,7 +707,13 @@ export function SustainWeekendCard({
         </div>
 
         {/* Row 2: Six One-Tap Companioning Efforts (Couples, Priests, & Religious) */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          className={
+            bentoMode
+              ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2'
+              : 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'
+          }
+        >
           {/* Effort 1: Pass on the Light */}
           <button
             type="button"
