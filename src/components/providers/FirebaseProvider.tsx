@@ -276,7 +276,23 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         const emailLower = (user.email ?? '').trim().toLowerCase();
         const store = useCommunioStore.getState();
 
-        const record = await ensurePortalUserRecord(user);
+        let record: PortalUserRecord;
+        try {
+          record = await ensurePortalUserRecord(user);
+        } catch (syncErr) {
+          console.error('onAuthStateChanged ensurePortalUserRecord fallback:', syncErr);
+          const fallbackRole: UserRole = isBootstrappedMasterZetEmail(emailLower)
+            ? 'zet_couple'
+            : 'encountered_member';
+          record = {
+            uid: sanitizeFirestoreId(user.uid, 'usr'),
+            email: emailLower,
+            displayName: user.displayName || emailLower.split('@')[0] || 'WWME Member',
+            profileId: isBootstrappedMasterZetEmail(emailLower) ? 'cp-master-zet' : '',
+            role: fallbackRole,
+            status: 'active',
+          };
+        }
         if (!active) return;
 
         setPortalUser(record);
@@ -294,9 +310,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           writeLocalDqJourneyDay(record.dqJourneyDay);
           setDqJourneyDayState(record.dqJourneyDay);
         }
-        setAuthReady(true);
 
-        // Reflect verified Firebase Auth session in the portal store without auto-claiming unclaimed placeholders
+        // Reflect verified Firebase Auth session in the portal store BEFORE marking authReady
         isApplyingRemoteRef.current = true;
         try {
           store.setAuthenticatedSession({
@@ -307,6 +322,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         } finally {
           isApplyingRemoteRef.current = false;
         }
+        setAuthReady(true);
 
         const isBootstrappedZet = isBootstrappedMasterZetEmail(emailLower);
         const isZet = ZET_ROLES.has(record.role) || isBootstrappedZet;

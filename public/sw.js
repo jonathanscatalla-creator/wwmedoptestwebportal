@@ -1,5 +1,5 @@
-const CACHE_NAME = 'wwme-ph-portal-v2';
-const OFFLINE_URLS = ['/', '/weekend', '/scheduler', '/continuity', '/finance', '/secretariat', '/messenger', '/safeguarding', '/manifest.json', '/icon.svg'];
+const CACHE_NAME = 'wwme-ph-portal-v3';
+const OFFLINE_URLS = ['/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -25,7 +25,10 @@ self.addEventListener('fetch', (event) => {
   if (
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next/') ||
-    pathname.startsWith('/__/auth/')
+    pathname.startsWith('/__/auth/') ||
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/choose-view') ||
+    pathname.startsWith('/dialogue')
   ) {
     return;
   }
@@ -38,6 +41,6 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/')))
+      .catch(() => caches.match(event.request))
   );
 });

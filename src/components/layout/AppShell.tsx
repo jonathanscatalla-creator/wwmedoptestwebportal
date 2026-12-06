@@ -170,9 +170,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const { authReady, firebaseUser, signOutFirebase } = useFirebaseAuth();
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
+  const effectivelyAuthenticated = isAuthenticated || Boolean(firebaseUser?.emailVerified);
 
   const isSplashScreen =
-    (pathname === '/' && (!hasHydrated || !isAuthenticated)) ||
+    (pathname === '/' && (!hasHydrated || !effectivelyAuthenticated)) ||
     pathname === '/welcome';
 
   const isDistractionFreeRoute =
@@ -234,8 +235,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
     }
 
-    if (!isAuthenticated && !isPublicAuthRoute) {
-      if (isDistractionFreeRoute && !authReady) {
+    if (!effectivelyAuthenticated && !isPublicAuthRoute) {
+      if (!authReady) {
         return;
       }
       if (pathname === '/dialogue') {
@@ -248,10 +249,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [
     authReady,
+    effectivelyAuthenticated,
     firebaseUser,
     hasHydrated,
     isAuthenticated,
-    isDistractionFreeRoute,
     isPublicAuthRoute,
     logout,
     pathname,
@@ -287,7 +288,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     router.replace('/');
   };
 
-  const showPortalChrome = hasHydrated && isAuthenticated && !isPublicAuthRoute;
+  const showPortalChrome = hasHydrated && effectivelyAuthenticated && !isPublicAuthRoute;
 
   const renderRoleSelectOptions = () => (
     <>
@@ -337,7 +338,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (isDistractionFreeRoute) {
     return (
       <div className="min-h-dvh overflow-x-hidden bg-[#FAF9F6] text-[#53565A]">
-        {!hasHydrated || !isAuthenticated ? (
+        {!hasHydrated || !effectivelyAuthenticated ? (
           <div className="flex min-h-dvh items-center justify-center px-4 text-xs font-montserrat-light text-[#53565A]/70">
             Preparing your calm space...
           </div>
@@ -380,7 +381,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           }
         >
           <div className={isSplashScreen ? 'w-full' : 'mx-auto max-w-7xl min-w-0'}>
-            {(!hasHydrated || !isAuthenticated) && !isPublicAuthRoute ? (
+            {(!hasHydrated || !effectivelyAuthenticated) && !isPublicAuthRoute ? (
               <div className="flex min-h-[40vh] items-center justify-center text-xs text-[#53565A]/70">
                 Redirecting...
               </div>

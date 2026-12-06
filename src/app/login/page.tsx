@@ -38,6 +38,16 @@ import {
 } from '@/lib/entry-mode';
 import type { UserRole } from '@/types/communio';
 
+const subscribeNoop = () => () => {};
+const getEmbeddedPreviewSnapshot = () => {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+};
+const getServerEmbeddedPreviewSnapshot = () => false;
+
 export default function LoginPage() {
   const router = useRouter();
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
@@ -59,15 +69,9 @@ export default function LoginPage() {
   } = useFirebaseAuth();
 
   const isEmbeddedPreview = useSyncExternalStore(
-    () => () => {},
-    () => {
-      try {
-        return window.self !== window.top;
-      } catch {
-        return true;
-      }
-    },
-    () => false
+    subscribeNoop,
+    getEmbeddedPreviewSnapshot,
+    getServerEmbeddedPreviewSnapshot
   );
 
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
