@@ -19,6 +19,17 @@ let topZ = 1000;
 function isLayer(el: Element): boolean {
   if (!(el instanceof HTMLElement)) return false;
   if (!el.matches(LAYER_SELECTOR)) return false;
+  // Never stomp on internal layering (e.g. a backdrop child) inside an already-fixed layer.
+  let ancestor = el.parentElement;
+  while (ancestor && ancestor !== document.body) {
+    if (
+      ancestor.matches('[role="dialog"], [data-modal-overlay], [data-universal-modal], .fixed.inset-0') &&
+      window.getComputedStyle(ancestor).position === 'fixed'
+    ) {
+      return false;
+    }
+    ancestor = ancestor.parentElement;
+  }
   // Only fixed-position layers participate (skips inline role="dialog" markup).
   const pos = window.getComputedStyle(el).position;
   return pos === 'fixed' || el.hasAttribute('data-radix-portal') || el.parentElement === document.body;

@@ -628,7 +628,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div
             aria-hidden="true"
             onClick={() => setMobileDrawerOpen(false)}
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+            className="absolute inset-0 z-0 bg-slate-900/45 backdrop-blur-xs"
           />
           <div className="relative z-10 flex h-dvh w-[288px] max-w-[86vw] flex-col bg-white shadow-2xl">
             {/* Drawer Header: Official WWME Logo + Top-Right X Close Button */}
