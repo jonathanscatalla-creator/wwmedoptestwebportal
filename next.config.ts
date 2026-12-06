@@ -2,6 +2,14 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  allowedDevOrigins: [
+    'ais-dev-iazgzs4zagk2tyokhwoogh-30679614461.asia-east1.run.app',
+    'ais-pre-iazgzs4zagk2tyokhwoogh-30679614461.asia-east1.run.app',
+    '**.run.app',
+    '**.googleusercontent.com',
+    'localhost',
+    '127.0.0.1',
+  ],
   /* config options here */
   env: {
     NEXT_PUBLIC_BUILD_ID:

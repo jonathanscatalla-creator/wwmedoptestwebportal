@@ -50,6 +50,7 @@ interface PortalStateResponse {
  */
 export function PortalCloudSyncProvider() {
   const cloudEnabledRef = useRef(false);
+  const disabledRef = useRef(false);
   const lastVersionRef = useRef<number>(0);
   const lastScopeRef = useRef<'public' | 'member' | null>(null);
   const isApplyingRemoteRef = useRef(false);
@@ -60,7 +61,7 @@ export function PortalCloudSyncProvider() {
     let active = true;
 
     const pushStateToCloud = async () => {
-      if (auth.currentUser) return;
+      if (disabledRef.current || auth.currentUser) return;
       if (!cloudEnabledRef.current || isApplyingRemoteRef.current) return;
       const full = useCommunioStore.getState() as unknown as Record<string, unknown>;
       const shared = extractSharedState(full);
@@ -123,6 +124,7 @@ export function PortalCloudSyncProvider() {
 
     const pullStateFromCloud = async (isInitial = false, force = false) => {
       if (auth.currentUser) return;
+      if (disabledRef.current && !force) return;
       try {
         const res = await fetch('/api/portal-state', {
           cache: 'no-store',
@@ -133,14 +135,20 @@ export function PortalCloudSyncProvider() {
 
         if (!data.configured || data.tableMissing) {
           cloudEnabledRef.current = false;
+          disabledRef.current = true;
           return;
         }
 
         cloudEnabledRef.current = true;
+        disabledRef.current = false;
 
         if (data.scope === 'public') {
-          // Not signed in on the server (or session expired)
-          if (useCommunioStore.getState().isAuthenticated && !auth.currentUser) {
+          // Only clear a legacy server-cookie session that was previously verified as 'member'
+          if (
+            lastScopeRef.current === 'member' &&
+            useCommunioStore.getState().isAuthenticated &&
+            !auth.currentUser
+          ) {
             useCommunioStore.getState().logout();
             return;
           }

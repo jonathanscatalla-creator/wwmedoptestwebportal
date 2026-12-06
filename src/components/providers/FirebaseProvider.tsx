@@ -835,6 +835,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         status: 'active',
       };
     }
+    setFirebaseUser(user);
     setPortalUser(record);
     const effectiveMode = record.defaultEntryMode ?? readLocalEntryMode();
     if (record.defaultEntryMode) {
@@ -846,6 +847,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       role: record.role,
       profileId: record.profileId || null,
     });
+    setAuthReady(true);
     return { ok: true as const, role: record.role, defaultEntryMode: effectiveMode };
   }, []);
 
