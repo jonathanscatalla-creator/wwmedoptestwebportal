@@ -20,6 +20,7 @@ import {
   CardViewDetailsCue,
   UniversalCardModal,
 } from '@/components/ui/UniversalCardModal';
+import { MobileLauncherCard } from '@/components/ui/MobileQuickGlanceModal';
 
 export type CrossPillarKey = 'weekend' | 'teams' | 'community' | 'structure';
 
@@ -1117,7 +1118,25 @@ export function CrossPillarHandoffs({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      {/* Mobile (< md): Minimalist "View Pillar X Status" Launcher Rows */}
+      <div className="flex flex-col gap-2.5 md:hidden">
+        {cards.map((item) => {
+          const pillarMatch = item.sourcePillarLabel.match(/Pillar\s+\d+/i);
+          const pillarName = pillarMatch ? pillarMatch[0] : item.sourcePillarLabel;
+          return (
+            <MobileLauncherCard
+              key={`${item.id}-mobile`}
+              icon={item.icon}
+              iconContainerClass={item.iconBgClass}
+              title={`View ${pillarName} Status`}
+              onClick={() => setSelectedHandoffId(item.id)}
+            />
+          );
+        })}
+      </div>
+
+      {/* Desktop & Tablet (>= md): Status Quo 3-Column Read-Only Handoff Cards */}
+      <div className="hidden md:grid gap-4 md:grid-cols-3">
         {cards.map((item) => (
           <div
             key={item.id}
@@ -1216,7 +1235,46 @@ export function CrossPillarHandoffs({
           </span>
         }
       >
-        {activeModalItem?.modalBody}
+        {activeModalItem && (
+          <div className="space-y-4">
+            {/* Key Metric Highlights (ensures mobile modal displays all desktop surface summaries) */}
+            <div className="md:hidden rounded-xl border border-gray-200 bg-[#FAF9F6] p-3.5 space-y-2.5">
+              <div>
+                <p className="font-heading text-lg font-bold text-[#53565A] tabular-nums">
+                  {activeModalItem.headlineMetric}
+                </p>
+                <p className="text-xs font-montserrat-light text-[#53565A]/80">
+                  {activeModalItem.headlineSubtext}
+                </p>
+              </div>
+              <dl className="space-y-1.5 border-t border-gray-200/70 pt-2.5 text-xs">
+                {activeModalItem.highlights.map((h) => (
+                  <div
+                    key={h.label}
+                    className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5"
+                  >
+                    <dt className="text-[#53565A]/70">{h.label}</dt>
+                    <dd
+                      className={cn(
+                        'font-semibold tabular-nums text-right',
+                        h.tone === 'emerald'
+                          ? 'text-emerald-700'
+                          : h.tone === 'amber'
+                            ? 'text-amber-700'
+                            : h.tone === 'crimson'
+                              ? 'text-[#CB333B]'
+                              : 'text-[#53565A]'
+                      )}
+                    >
+                      {h.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            {activeModalItem.modalBody}
+          </div>
+        )}
       </UniversalCardModal>
     </section>
   );

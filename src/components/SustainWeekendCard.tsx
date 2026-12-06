@@ -20,6 +20,10 @@ import { PrayerCoupleModal } from '@/components/sustain/PrayerCoupleModal';
 import { ClearTheWayModal } from '@/components/sustain/ClearTheWayModal';
 import { KeepTheDreamAliveModal } from '@/components/sustain/KeepTheDreamAliveModal';
 import { SalubongRsvpModal } from '@/components/sustain/SalubongRsvpModal';
+import {
+  MobileLauncherCard,
+  MobileQuickGlanceModal,
+} from '@/components/ui/MobileQuickGlanceModal';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
@@ -98,6 +102,7 @@ export function SustainWeekendCard({
   const createWeekendGift = useCommunioStore((s) => s.createWeekendGift);
   const deleteWeekendGift = useCommunioStore((s) => s.deleteWeekendGift);
 
+  const [mobileGlanceOpen, setMobileGlanceOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [vigilOpen, setVigilOpen] = useState(false);
   const [prayerCoupleOpen, setPrayerCoupleOpen] = useState(false);
@@ -634,14 +639,227 @@ export function SustainWeekendCard({
     }
   };
 
+  const renderSixEffortsGrid = (closeGlanceFirst: boolean) => (
+    <div
+      className={
+        closeGlanceFirst
+          ? 'grid grid-cols-1 gap-2.5'
+          : bentoMode
+            ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2'
+            : 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'
+      }
+    >
+      {/* Effort 1: Pass on the Light */}
+      <button
+        type="button"
+        onClick={() => {
+          if (closeGlanceFirst) setMobileGlanceOpen(false);
+          setInviteOpen(true);
+        }}
+        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
+          myReferrals.length > 0
+            ? 'border-emerald-300 bg-emerald-50/45 hover:border-emerald-400'
+            : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
+        }`}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+            <span aria-hidden="true" className="shrink-0">🕯️</span>
+            <span className="truncate">Pass on the Light</span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
+            {myReferrals.length > 0
+              ? `${myReferrals.length} ${myReferrals.length === 1 ? 'invitation' : 'invitations'} shared · 2026 Flyer`
+              : 'Invite a Couple, Priest, or Religious'}
+          </p>
+        </div>
+        <Sparkles className="h-4 w-4 shrink-0 text-[#D49A14]" />
+      </button>
+
+      {/* Effort 2: Pray for the Weekend */}
+      <button
+        type="button"
+        onClick={() => {
+          if (closeGlanceFirst) setMobileGlanceOpen(false);
+          setVigilOpen(true);
+        }}
+        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
+          myVigilHoursCount > 0
+            ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
+            : openVigilHoursCount > 0
+              ? 'border-[#F0B323] bg-[#FFFDF4] hover:bg-[#FEF6D6]/70'
+              : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/40'
+        }`}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+            <span aria-hidden="true" className="shrink-0">🙏</span>
+            <span className="truncate">Pray for the Weekend</span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#53565A]/80 tabular-nums truncate">
+            {myVigilHoursCount > 0
+              ? `Praying (${myVigilHoursCount} hr) · ${openVigilHoursCount} open`
+              : openVigilHoursCount > 0
+                ? `24-Hour Vigil · ${openVigilHoursCount} open ${openVigilHoursCount === 1 ? 'hour' : 'hours'}`
+                : '24-Hour Vigil · All 24 hours covered'}
+          </p>
+        </div>
+        <Flame
+          className={`h-4 w-4 shrink-0 ${
+            openVigilHoursCount > 0 ? 'text-[#D49A14]' : 'text-emerald-600'
+          }`}
+        />
+      </button>
+
+      {/* Effort 3: Pray for a Couple */}
+      <button
+        type="button"
+        onClick={() => {
+          if (closeGlanceFirst) setMobileGlanceOpen(false);
+          setPrayerCoupleOpen(true);
+        }}
+        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
+          myOffer?.loveLetterMode && myOffer.loveLetterMode !== 'none'
+            ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
+            : myOffer?.matchedCandidateFirstNames?.trim()
+              ? 'border-[#CB333B]/45 bg-[#FFF7F7] hover:border-[#CB333B]'
+              : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
+        }`}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+            <span aria-hidden="true" className="shrink-0">💌</span>
+            <span className="truncate">Pray for a Couple</span>
+          </p>
+          <p
+            className={`mt-0.5 text-[11px] truncate ${
+              myOffer?.loveLetterMode && myOffer.loveLetterMode !== 'none'
+                ? 'font-semibold text-emerald-700'
+                : myOffer?.matchedCandidateFirstNames?.trim()
+                  ? 'font-semibold text-[#CB333B]'
+                  : 'text-[#53565A]/80'
+            }`}
+          >
+            {myOffer?.matchedCandidateFirstNames?.trim()
+              ? `${prayerCoupleStatusLabel} · ${myOffer.matchedCandidateFirstNames}`
+              : `1:1 Prayer Couple · ${prayerCoupleStatusLabel}`}
+          </p>
+        </div>
+        <HeartHandshake className="h-4 w-4 shrink-0 text-[#CB333B]" />
+      </button>
+
+      {/* Effort 4: Clear the Way */}
+      <button
+        type="button"
+        onClick={() => {
+          if (closeGlanceFirst) setMobileGlanceOpen(false);
+          setClearTheWayOpen(true);
+        }}
+        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
+          myLogisticsOffers.length > 0
+            ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
+            : openRideNeedsForWeekend.length > 0
+              ? 'border-[#F0B323]/80 bg-[#FFFDF4] hover:border-[#CB333B]/45'
+              : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
+        }`}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+            <span aria-hidden="true" className="shrink-0">🚗</span>
+            <span className="truncate">Clear the Way</span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
+            {myLogisticsOffers.length > 0
+              ? `${myLogisticsOffers.length} active ${myLogisticsOffers.length === 1 ? 'offer' : 'offers'} · Thank you!`
+              : openRideNeedsForWeekend.length > 0
+                ? `${openRideNeedsForWeekend.length} open ${openRideNeedsForWeekend.length === 1 ? 'ride need' : 'ride needs'} · Rides or Home Care`
+                : 'Offer a Ride, Logistics, or Home Care'}
+          </p>
+        </div>
+        <Car className="h-4 w-4 shrink-0 text-[#007a82]" />
+      </button>
+
+      {/* Effort 5: Keep the Dream Alive */}
+      <button
+        type="button"
+        onClick={() => {
+          if (closeGlanceFirst) setMobileGlanceOpen(false);
+          setKeepDreamAliveOpen(true);
+        }}
+        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
+          myGiftsForWeekend.length > 0
+            ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
+            : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
+        }`}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+            <span aria-hidden="true" className="shrink-0">💛</span>
+            <span className="truncate">Keep the Dream Alive</span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
+            {myGiftsForWeekend.length > 0
+              ? `${myGiftsForWeekend.length} ${myGiftsForWeekend.length === 1 ? 'gift pledged' : 'gifts pledged'} · Thank you!`
+              : 'Sponsor a Couple/Priest or Support'}
+          </p>
+        </div>
+        <Gift className="h-4 w-4 shrink-0 text-[#D49A14]" />
+      </button>
+
+      {/* Effort 6: Join the Salubong */}
+      <button
+        type="button"
+        onClick={() => {
+          if (closeGlanceFirst) setMobileGlanceOpen(false);
+          void handleOneTapSalubongClick();
+        }}
+        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
+          isSalubongGoing
+            ? 'border-emerald-400 bg-emerald-50/75 hover:bg-emerald-50'
+            : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
+        }`}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+            <span aria-hidden="true" className="shrink-0">🕊️</span>
+            <span className="truncate">Join the Salubong</span>
+          </p>
+          <p
+            className={`mt-0.5 text-[11px] truncate ${
+              isSalubongGoing ? 'font-semibold text-emerald-700' : 'text-[#53565A]/80'
+            }`}
+          >
+            {isSalubongGoing
+              ? `Going ✓ · Sun 3:30 PM (${totalSalubongFamilies} families)`
+              : `I'll Be There · Sun 3:30 PM`}
+          </p>
+        </div>
+        {isSalubongGoing ? (
+          <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+        ) : (
+          <Heart className="h-4 w-4 shrink-0 text-[#CB333B]" />
+        )}
+      </button>
+    </div>
+  );
+
   return (
     <>
+      {/* Mobile (< md): Minimalist Icon + Title Launcher Card */}
+      <MobileLauncherCard
+        icon={<Flame className="h-5 w-5" />}
+        iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+        title="Sustain the Next Weekend"
+        onClick={() => setMobileGlanceOpen(true)}
+      />
+
+      {/* Desktop & Tablet (>= md): Status Quo Rich Sustain Card */}
       <section
         aria-label="Sustain the Next Weekend"
         className={
           bentoMode
-            ? 'flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 space-y-4'
-            : 'min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
+            ? 'hidden md:flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 space-y-4'
+            : 'hidden md:block min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
         }
       >
         {/* Row 1: Next Upcoming Weekend Context + Quiet Personal Continuity Counter */}
@@ -707,187 +925,7 @@ export function SustainWeekendCard({
         </div>
 
         {/* Row 2: Six One-Tap Companioning Efforts (Couples, Priests, & Religious) */}
-        <div
-          className={
-            bentoMode
-              ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2'
-              : 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'
-          }
-        >
-          {/* Effort 1: Pass on the Light */}
-          <button
-            type="button"
-            onClick={() => setInviteOpen(true)}
-            className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
-              myReferrals.length > 0
-                ? 'border-emerald-300 bg-emerald-50/45 hover:border-emerald-400'
-                : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
-            }`}
-          >
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
-                <span aria-hidden="true" className="shrink-0">🕯️</span>
-                <span className="truncate">Pass on the Light</span>
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
-                {myReferrals.length > 0
-                  ? `${myReferrals.length} ${myReferrals.length === 1 ? 'invitation' : 'invitations'} shared · 2026 Flyer`
-                  : 'Invite a Couple, Priest, or Religious'}
-              </p>
-            </div>
-            <Sparkles className="h-4 w-4 shrink-0 text-[#D49A14]" />
-          </button>
-
-          {/* Effort 2: Pray for the Weekend */}
-          <button
-            type="button"
-            onClick={() => setVigilOpen(true)}
-            className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
-              myVigilHoursCount > 0
-                ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
-                : openVigilHoursCount > 0
-                  ? 'border-[#F0B323] bg-[#FFFDF4] hover:bg-[#FEF6D6]/70'
-                  : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/40'
-            }`}
-          >
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
-                <span aria-hidden="true" className="shrink-0">🙏</span>
-                <span className="truncate">Pray for the Weekend</span>
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#53565A]/80 tabular-nums truncate">
-                {myVigilHoursCount > 0
-                  ? `Praying (${myVigilHoursCount} hr) · ${openVigilHoursCount} open`
-                  : openVigilHoursCount > 0
-                    ? `24-Hour Vigil · ${openVigilHoursCount} open ${openVigilHoursCount === 1 ? 'hour' : 'hours'}`
-                    : '24-Hour Vigil · All 24 hours covered'}
-              </p>
-            </div>
-            <Flame
-              className={`h-4 w-4 shrink-0 ${
-                openVigilHoursCount > 0 ? 'text-[#D49A14]' : 'text-emerald-600'
-              }`}
-            />
-          </button>
-
-          {/* Effort 3: Pray for a Couple */}
-          <button
-            type="button"
-            onClick={() => setPrayerCoupleOpen(true)}
-            className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
-              myOffer?.loveLetterMode && myOffer.loveLetterMode !== 'none'
-                ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
-                : myOffer?.matchedCandidateFirstNames?.trim()
-                  ? 'border-[#CB333B]/45 bg-[#FFF7F7] hover:border-[#CB333B]'
-                  : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
-            }`}
-          >
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
-                <span aria-hidden="true" className="shrink-0">💌</span>
-                <span className="truncate">Pray for a Couple</span>
-              </p>
-              <p
-                className={`mt-0.5 text-[11px] truncate ${
-                  myOffer?.loveLetterMode && myOffer.loveLetterMode !== 'none'
-                    ? 'font-semibold text-emerald-700'
-                    : myOffer?.matchedCandidateFirstNames?.trim()
-                      ? 'font-semibold text-[#CB333B]'
-                      : 'text-[#53565A]/80'
-                }`}
-              >
-                {myOffer?.matchedCandidateFirstNames?.trim()
-                  ? `${prayerCoupleStatusLabel} · ${myOffer.matchedCandidateFirstNames}`
-                  : `1:1 Prayer Couple · ${prayerCoupleStatusLabel}`}
-              </p>
-            </div>
-            <HeartHandshake className="h-4 w-4 shrink-0 text-[#CB333B]" />
-          </button>
-
-          {/* Effort 4: Clear the Way */}
-          <button
-            type="button"
-            onClick={() => setClearTheWayOpen(true)}
-            className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
-              myLogisticsOffers.length > 0
-                ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
-                : openRideNeedsForWeekend.length > 0
-                  ? 'border-[#F0B323]/80 bg-[#FFFDF4] hover:border-[#CB333B]/45'
-                  : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
-            }`}
-          >
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
-                <span aria-hidden="true" className="shrink-0">🚗</span>
-                <span className="truncate">Clear the Way</span>
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
-                {myLogisticsOffers.length > 0
-                  ? `${myLogisticsOffers.length} active ${myLogisticsOffers.length === 1 ? 'offer' : 'offers'} · Thank you!`
-                  : openRideNeedsForWeekend.length > 0
-                    ? `${openRideNeedsForWeekend.length} open ${openRideNeedsForWeekend.length === 1 ? 'ride need' : 'ride needs'} · Rides or Home Care`
-                    : 'Offer a Ride, Logistics, or Home Care'}
-              </p>
-            </div>
-            <Car className="h-4 w-4 shrink-0 text-[#007a82]" />
-          </button>
-
-          {/* Effort 5: Keep the Dream Alive */}
-          <button
-            type="button"
-            onClick={() => setKeepDreamAliveOpen(true)}
-            className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
-              myGiftsForWeekend.length > 0
-                ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
-                : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
-            }`}
-          >
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
-                <span aria-hidden="true" className="shrink-0">💛</span>
-                <span className="truncate">Keep the Dream Alive</span>
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#53565A]/80 truncate">
-                {myGiftsForWeekend.length > 0
-                  ? `${myGiftsForWeekend.length} ${myGiftsForWeekend.length === 1 ? 'gift pledged' : 'gifts pledged'} · Thank you!`
-                  : 'Sponsor a Couple/Priest or Support'}
-              </p>
-            </div>
-            <Gift className="h-4 w-4 shrink-0 text-[#D49A14]" />
-          </button>
-
-          {/* Effort 6: Join the Salubong */}
-          <button
-            type="button"
-            onClick={() => void handleOneTapSalubongClick()}
-            className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
-              isSalubongGoing
-                ? 'border-emerald-400 bg-emerald-50/75 hover:bg-emerald-50'
-                : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
-            }`}
-          >
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
-                <span aria-hidden="true" className="shrink-0">🕊️</span>
-                <span className="truncate">Join the Salubong</span>
-              </p>
-              <p
-                className={`mt-0.5 text-[11px] truncate ${
-                  isSalubongGoing ? 'font-semibold text-emerald-700' : 'text-[#53565A]/80'
-                }`}
-              >
-                {isSalubongGoing
-                  ? `Going ✓ · Sun 3:30 PM (${totalSalubongFamilies} families)`
-                  : `I'll Be There · Sun 3:30 PM`}
-              </p>
-            </div>
-            {isSalubongGoing ? (
-              <Check className="h-4 w-4 shrink-0 text-emerald-600" />
-            ) : (
-              <Heart className="h-4 w-4 shrink-0 text-[#CB333B]" />
-            )}
-          </button>
-        </div>
+        {renderSixEffortsGrid(false)}
 
         {/* Optional Gentle T-7 / T-48 Reminder Strip (respects /notifications channel settings) */}
         {reminderAlerts.length > 0 && (
@@ -908,6 +946,58 @@ export function SustainWeekendCard({
           </div>
         )}
       </section>
+
+      {/* Mobile "Quick Glance" Modal containing all 6 Companioning Efforts */}
+      <MobileQuickGlanceModal
+        open={mobileGlanceOpen}
+        onOpenChange={setMobileGlanceOpen}
+        title={`Sustain ${weekendName} Weekend`}
+        category="Paying Forward the Gift · Six Ways to Accompany"
+        subtitle={`Batch #${nextWeekend.batchNumber} · ${nextWeekend.startDate} to ${nextWeekend.endDate} · ${nextWeekend.venueName}${
+          daysUntil >= 0
+            ? ` · ${daysUntil === 0 ? 'This Weekend' : `${daysUntil}d away`}`
+            : ''
+        }`}
+        icon={<Flame className="h-5 w-5" />}
+        iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-[#53565A]/80 tabular-nums">
+            You&apos;ve sustained{' '}
+            <strong className="font-semibold text-[#53565A]">
+              {continuityCounts.weekendsSustained}{' '}
+              {continuityCounts.weekendsSustained === 1 ? 'Weekend' : 'Weekends'}
+            </strong>
+            <span aria-hidden="true"> · </span>
+            <strong className="font-semibold text-[#53565A]">
+              {continuityCounts.salubongsAttended}{' '}
+              {continuityCounts.salubongsAttended === 1 ? 'Salubong' : 'Salubongs'}
+            </strong>{' '}
+            attended
+          </p>
+
+          {renderSixEffortsGrid(true)}
+
+          {reminderAlerts.length > 0 && (
+            <div className="flex flex-col gap-2 border-t border-gray-100 pt-3 text-xs text-[#53565A]/80">
+              <div className="flex items-start gap-2 min-w-0">
+                <Bell className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D49A14]" />
+                <p className="leading-snug">
+                  <strong className="text-[#53565A]">{reminderAlerts[0].windowLabel}:</strong>{' '}
+                  {reminderAlerts[0].message}
+                </p>
+              </div>
+              <Link
+                href="/notifications"
+                onClick={() => setMobileGlanceOpen(false)}
+                className="text-xs font-semibold text-[#007a82] hover:underline"
+              >
+                Reminder settings →
+              </Link>
+            </div>
+          )}
+        </div>
+      </MobileQuickGlanceModal>
 
       {/* Six Frictionless Pop-Up Flows */}
       <PassOnTheLightModal

@@ -29,6 +29,10 @@ import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { PastWeekendsDirectory } from '@/components/weekend/PastWeekendsDirectory';
 import { DailyDialogueGeneratorCard } from '@/components/portal/DailyDialogueGeneratorCard';
 import { SustainWeekendCard } from '@/components/SustainWeekendCard';
+import {
+  MobileLauncherCard,
+  MobileQuickGlanceModal,
+} from '@/components/ui/MobileQuickGlanceModal';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { SEED_WEEKENDS } from '@/lib/seed-data';
@@ -99,6 +103,7 @@ export function BentoHubDashboard() {
   const weekendGifts = useCommunioStore((s) => s.weekendGifts);
 
   const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
+  const [activeMobileTileId, setActiveMobileTileId] = useState<HubSpokeTileId | null>(null);
 
   const accessTier = getAccessTier(activeRole);
   const roleMeta = ROLE_METADATA[activeRole];
@@ -599,14 +604,459 @@ export function BentoHubDashboard() {
     );
   };
 
-  // Render an individual Spoke Bento Tile by ID
+  // Structured descriptor per Hub Spoke tile so Desktop (hidden md:flex) and
+  // Mobile Quick Glance Modal share identical live micro-widgets and RBAC/privacy logic
+  const getSpokeTileMeta = (tileId: HubSpokeTileId) => {
+    switch (tileId) {
+      case 'zet_shepherd':
+        return {
+          mobileTitle: "Shepherd's Glance",
+          category: 'Zone Ecclesial Team · Four Pillars Overview',
+          icon: <Crown className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#F0B323]/20 text-[#A6780D]',
+          primaryHref: '/zet',
+          primaryCtaLabel: "Open Shepherd's Dashboard",
+          body: (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 text-xs tabular-nums">
+                <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3">
+                  <p className="text-[11px] text-[#53565A]/70">Pillar 1 · Weekend</p>
+                  <p className="mt-0.5 font-semibold text-[#53565A]">
+                    {live.confirmedCandidates}/{TARGET_COUPLES_CAPACITY} couples
+                  </p>
+                </div>
+                <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3">
+                  <p className="text-[11px] text-[#53565A]/70">Pillar 2 · Teams</p>
+                  <p className="mt-0.5 font-semibold text-[#53565A]">
+                    {live.activeTeamsCount} active · {live.workshoppingCount} writing
+                  </p>
+                </div>
+                <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3">
+                  <p className="text-[11px] text-[#53565A]/70">Pillar 3 · Community</p>
+                  <p className="mt-0.5 font-semibold text-[#53565A]">
+                    {loveCircles.length} circles · {live.unbridgedGraduates} new
+                  </p>
+                </div>
+                <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3">
+                  <p className="text-[11px] text-[#53565A]/70">Pillar 4 · Structure</p>
+                  <p className="mt-0.5 font-semibold text-emerald-700">
+                    {formatPHP(live.netBalance)}
+                  </p>
+                </div>
+              </div>
+              {live.pendingAnonymousGiftsForZet > 0 && (
+                <p className="flex items-center gap-1.5 rounded-xl bg-[#FFFDF4] px-3 py-2 text-xs text-[#A6780D]">
+                  <EyeOff className="h-3.5 w-3.5 shrink-0 text-[#D49A14]" />
+                  <span>
+                    <strong>{live.pendingAnonymousGiftsForZet}</strong> confidential ZET-only anonymous{' '}
+                    {live.pendingAnonymousGiftsForZet === 1 ? 'gift' : 'gifts'} awaiting your private confirmation.
+                  </span>
+                </p>
+              )}
+            </div>
+          ),
+        };
+
+      case 'zet_approvals':
+        return {
+          mobileTitle: 'ZET Approvals',
+          category: 'ZET Discernment',
+          icon: <ClipboardCheck className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#CB333B]/10 text-[#CB333B]',
+          primaryHref: '/zet-approvals',
+          primaryCtaLabel: 'Review ZET Approvals',
+          body: (
+            <div className="space-y-2">
+              <p className="font-heading text-3xl font-semibold text-[#53565A] tabular-nums">
+                {live.pendingZetApprovals}
+              </p>
+              <p className="text-sm font-montserrat-light text-[#53565A]/80">
+                {live.pendingZetApprovals === 0
+                  ? 'All Board claims and Pillar items are settled.'
+                  : 'Board claims & Pillar submissions awaiting your sign-off.'}
+              </p>
+            </div>
+          ),
+        };
+
+      case 'zet_growth_tools':
+        return {
+          mobileTitle: 'Diocesan Growth',
+          category: 'How Our Community Is Growing',
+          icon: <Sparkles className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#F0B323]/20 text-[#A6780D]',
+          primaryHref: '/zet',
+          primaryCtaLabel: 'Open Growth Overview',
+          secondaryHref: '/audit-log',
+          secondaryCtaLabel: 'View Change History',
+          body: (
+            <div className="space-y-2 text-sm text-[#53565A]/85 tabular-nums">
+              <p>
+                <strong className="font-semibold text-[#53565A]">{live.distinctParishes}</strong>{' '}
+                parishes · <strong className="font-semibold text-[#53565A]">{live.activeSatellitesCount}</strong>{' '}
+                Satellites walking together
+              </p>
+              <p>
+                <strong className="font-semibold text-[#CB333B]">{live.invitingMomentumCount}</strong>{' '}
+                community invitations shared across our diocese
+              </p>
+            </div>
+          ),
+        };
+
+      case 'pillar_weekend': {
+        const pct = Math.min(
+          100,
+          Math.round((live.confirmedCandidates / TARGET_COUPLES_CAPACITY) * 100)
+        );
+        return {
+          mobileTitle: 'The Weekend Workspace',
+          category: 'Pillar 1 · The Weekend',
+          icon: <CalendarHeart className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#CB333B]/10 text-[#CB333B]',
+          primaryHref: '/weekend',
+          primaryCtaLabel: 'Enter Weekend Workspace',
+          secondaryHref: '/weekend-admin-report',
+          secondaryCtaLabel: 'Admin & Financial Reports',
+          body: (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs tabular-nums">
+                <span className="text-[#53565A]/80">
+                  {nextWeekend
+                    ? `${formatWeekendName(nextWeekend.startDate)} · Batch #${nextWeekend.batchNumber}`
+                    : 'Upcoming Diocesan Weekend'}
+                </span>
+                <strong className="font-semibold text-[#53565A]">
+                  {live.confirmedCandidates} / {TARGET_COUPLES_CAPACITY} Confirmed
+                </strong>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
+                <div
+                  className="h-full rounded-full bg-[#CB333B] transition-all"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#53565A]/80 tabular-nums">
+                <span>{live.pendingPrayerPairings} pending Prayer Couple pairings</span>
+                <span aria-hidden="true" className="text-gray-300">·</span>
+                <span>
+                  Admin report:{' '}
+                  <strong className="font-medium text-[#53565A]">
+                    {live.latestAdminReport?.status
+                      ? live.latestAdminReport.status.replace(/_/g, ' ')
+                      : 'ready to draft'}
+                  </strong>
+                </span>
+              </div>
+            </div>
+          ),
+        };
+      }
+
+      case 'presenting_team_home':
+        return {
+          mobileTitle: 'Presenting Team Home',
+          category: 'Assigned Ministry',
+          icon: <HeartHandshake className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#00A3AD]/12 text-[#007a82]',
+          primaryHref: '/team-portal',
+          primaryCtaLabel: 'Open Presenting Team Home',
+          body: (
+            <p className="text-sm font-montserrat-light leading-relaxed text-[#53565A]/85">
+              View your assigned Weekend companions, talk schedules, volunteering opportunities, and team check-ins.
+            </p>
+          ),
+        };
+
+      case 'pillar_teams':
+        return {
+          mobileTitle: 'Teams & Formation',
+          category: 'Pillar 2 · Teams & Formation',
+          icon: <Flame className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#F0B323]/20 text-[#A6780D]',
+          primaryHref: '/teams',
+          primaryCtaLabel: 'Open Teams & Formation',
+          secondaryHref: '/library',
+          secondaryCtaLabel: `AO2019 Talk Outlines (${live.outlineDocsCount})`,
+          body: (
+            <div className="grid grid-cols-3 gap-3 tabular-nums">
+              <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3">
+                <p className="text-[11px] text-[#53565A]/70">Pre-Teams</p>
+                <p className="mt-0.5 font-heading text-xl font-semibold text-[#53565A]">
+                  {live.preTeamsCount}
+                </p>
+              </div>
+              <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3">
+                <p className="text-[11px] text-[#53565A]/70">Workshopping</p>
+                <p className="mt-0.5 font-heading text-xl font-semibold text-[#A6780D]">
+                  {live.workshoppingCount}
+                </p>
+              </div>
+              <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3">
+                <p className="text-[11px] text-[#53565A]/70">Active Teams</p>
+                <p className="mt-0.5 font-heading text-xl font-semibold text-[#007a82]">
+                  {live.activeTeamsCount}
+                </p>
+              </div>
+            </div>
+          ),
+        };
+
+      case 'pillar_community':
+        return {
+          mobileTitle: 'Community Home',
+          category: 'Pillar 3 · Community Home',
+          icon: <HeartHandshake className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#00A3AD]/12 text-[#007a82]',
+          primaryHref: '/community',
+          primaryCtaLabel: 'Enter Community Home',
+          body: (
+            <div className="grid grid-cols-2 gap-3 text-xs tabular-nums">
+              <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3">
+                <p className="text-[11px] text-[#53565A]/70">New Graduates</p>
+                <p className="mt-0.5 font-semibold text-[#CB333B]">
+                  {live.unbridgedGraduates} to welcome
+                </p>
+              </div>
+              <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3">
+                <p className="text-[11px] text-[#53565A]/70">Love Circles</p>
+                <p className="mt-0.5 font-semibold text-[#53565A]">
+                  {loveCircles.length} active
+                </p>
+              </div>
+              <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3">
+                <p className="text-[11px] text-[#53565A]/70">24-Hr Vigil</p>
+                <p className="mt-0.5 font-semibold text-[#A6780D]">
+                  {live.openVigilHours} open hrs
+                </p>
+              </div>
+              <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3">
+                <p className="text-[11px] text-[#53565A]/70">Jubilees &amp; Care</p>
+                <p className="mt-0.5 font-semibold text-[#53565A]">
+                  {live.upcomingJubilees} · {live.activeCareAlerts} notes
+                </p>
+              </div>
+            </div>
+          ),
+        };
+
+      case 'pillar_structure': {
+        const canEditSec = canEditStructurePortfolioOnHub(activeRole, 'secretariat');
+        const canEditFin = canEditStructurePortfolioOnHub(activeRole, 'finance');
+        const canEditGov = canEditStructurePortfolioOnHub(activeRole, 'governance');
+        const canSeeVault = canAccessConfidentialVault(activeRole);
+        return {
+          mobileTitle: 'Structure & Stewardship',
+          category: 'Pillar 4 · Shared 3-Couple Home',
+          icon: <Building2 className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#F0B323]/20 text-[#A6780D]',
+          primaryHref: '/structure',
+          primaryCtaLabel: 'Open Pillar 4 Home',
+          secondaryHref: '/audit-log',
+          secondaryCtaLabel: 'View Change History',
+          body: (
+            <div className="space-y-2.5 text-xs tabular-nums">
+              <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3 space-y-0.5">
+                <p className="font-semibold text-[#A6780D]">
+                  Secretariat {canEditSec ? '· Your Care' : '· View'}
+                </p>
+                <p className="text-[#53565A]">
+                  {live.unclaimedProfilesCount} unclaimed 7-day links ·{' '}
+                  {live.nextBoardMeeting ? live.nextBoardMeeting.title : 'Minutes current'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3 space-y-0.5">
+                <p className="font-semibold text-emerald-700">
+                  Finance {canEditFin ? '· Your Care' : '· Summary'}
+                </p>
+                <p className="text-[#53565A]">
+                  {canEditFin ? formatPHP(live.netBalance) : live.treasuryHealthLabel} ·{' '}
+                  {live.auditedReportsCount} audited Weekend reports
+                </p>
+              </div>
+              <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3 space-y-0.5">
+                <p className="font-semibold text-[#CB333B]">
+                  Governance {canEditGov ? '· Your Care' : '· Status'}
+                </p>
+                <p className="text-[#53565A]">
+                  {live.compliantAuditsCount}/{live.totalAuditsCount} Safe Env checks ·{' '}
+                  {canSeeVault ? 'RA 10173 & Care File ready' : 'RA 10173 compliant'}
+                </p>
+              </div>
+            </div>
+          ),
+        };
+      }
+
+      case 'roster':
+        return {
+          mobileTitle: 'Community Roster',
+          category: 'Diocesan Directory',
+          icon: <Users className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#00A3AD]/12 text-[#007a82]',
+          primaryHref: '/roster',
+          primaryCtaLabel: 'Go to Community Roster',
+          body: (
+            <div className="space-y-2">
+              <p className="font-heading text-2xl font-semibold text-[#53565A] tabular-nums">
+                {live.claimedProfilesCount}{' '}
+                <span className="text-sm font-normal text-[#53565A]/70">
+                  / {live.totalProfiles} claimed
+                </span>
+              </p>
+              <p className="text-sm font-montserrat-light text-[#53565A]/80">
+                Encountered couples, priests, and religious across {live.distinctParishes} Parañaque parishes.
+              </p>
+            </div>
+          ),
+        };
+
+      case 'community_love_circle':
+        return {
+          mobileTitle: 'Love Circles',
+          category: 'Community Life',
+          icon: <Heart className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#CB333B]/10 text-[#CB333B]',
+          primaryHref: '/community',
+          primaryCtaLabel: 'Explore Love Circles',
+          body: live.myLoveCircle ? (
+            <div className="space-y-2 text-sm text-[#53565A]/85">
+              <p className="font-heading font-semibold text-[#53565A]">
+                {live.myLoveCircle.name}
+              </p>
+              <p className="text-xs font-montserrat-light text-[#53565A]/80">
+                LCDJ: {live.myLoveCircle.currentLcdjTopic}
+              </p>
+              {live.myLoveCircle.nextGatheringDate && (
+                <p className="text-xs font-medium text-emerald-700 tabular-nums">
+                  Next gathering · {live.myLoveCircle.nextGatheringDate}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm font-montserrat-light text-[#53565A]/80">
+              {loveCircles.length} active parish Love Circles walking together in daily dialogue and fellowship.
+            </p>
+          ),
+        };
+
+      case 'scheduler': {
+        const eventDateLabel = live.nextCommunityEvent?.startDatetime
+          ? live.nextCommunityEvent.startDatetime.slice(0, 10)
+          : nextWeekend?.startDate ?? 'Upcoming';
+        const daysAway = nextWeekend ? getDaysUntilWeekend(nextWeekend.startDate) : null;
+        return {
+          mobileTitle: 'Diocesan Scheduler',
+          category: 'Diocesan Calendar',
+          icon: <CalendarDays className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#F0B323]/20 text-[#A6780D]',
+          primaryHref: '/scheduler',
+          primaryCtaLabel: 'Open Diocesan Scheduler',
+          body: (
+            <div className="space-y-2 text-sm">
+              <p className="font-heading font-semibold text-[#53565A]">
+                {live.nextCommunityEvent?.title ??
+                  (nextWeekend
+                    ? `${formatWeekendName(nextWeekend.startDate)} Weekend`
+                    : 'Diocesan Gatherings')}
+              </p>
+              <p className="flex items-center gap-1.5 text-xs text-[#53565A]/80 tabular-nums">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                <span>
+                  {eventDateLabel}
+                  {live.nextCommunityEvent?.venueName
+                    ? ` · ${live.nextCommunityEvent.venueName}`
+                    : nextWeekend
+                      ? ` · ${nextWeekend.venueName}`
+                      : ''}
+                </span>
+              </p>
+              {daysAway !== null && daysAway >= 0 && (
+                <p className="text-xs font-medium text-[#A6780D] tabular-nums">
+                  Next Weekend in {daysAway} {daysAway === 1 ? 'day' : 'days'}
+                </p>
+              )}
+            </div>
+          ),
+        };
+      }
+
+      case 'photos':
+        return {
+          mobileTitle: 'Photo Gallery',
+          category: 'Shared Memories',
+          icon: <Camera className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#F68D2E]/15 text-[#C8640B]',
+          primaryHref: '/photos',
+          primaryCtaLabel: 'Open Photo Albums',
+          body: (
+            <div className="space-y-2">
+              <p className="font-heading text-2xl font-semibold text-[#53565A] tabular-nums">
+                {eventPhotos.length}{' '}
+                <span className="text-sm font-normal text-[#53565A]/70">
+                  {eventPhotos.length === 1 ? 'photo' : 'photos'}
+                </span>
+              </p>
+              <p className="text-sm font-montserrat-light text-[#53565A]/80">
+                {live.latestPhoto
+                  ? `Latest album: ${live.latestPhoto.eventLabel}`
+                  : 'Weekend class photos, Salubong celebrations, and community reunions.'}
+              </p>
+            </div>
+          ),
+        };
+
+      case 'my_profile':
+        return {
+          mobileTitle: isClergyOrReligious ? 'My Profile & Privacy' : 'Our Profile & Privacy',
+          category: 'RA 10173 Controls',
+          icon: <UserCog className="h-5 w-5" />,
+          iconContainerClass: 'bg-[#53565A]/10 text-[#53565A]',
+          primaryHref: '/my-profile',
+          primaryCtaLabel: 'Manage Profile & Privacy',
+          body: (
+            <div className="space-y-2">
+              <p className="font-heading text-2xl font-semibold text-[#53565A] tabular-nums">
+                {live.profileCompletenessPct}%{' '}
+                <span className="text-sm font-normal text-[#53565A]/70">complete</span>
+              </p>
+              <p className="flex items-center gap-1.5 text-xs text-[#007a82]">
+                <ShieldCheck className="h-4 w-4 shrink-0" />
+                <span>
+                  {live.hasVoluntaryPhone
+                    ? 'Opt-in mobile saved · Instant RA 10173 erasure ready'
+                    : 'Data minimized · Email & In-App notifications only'}
+                </span>
+              </p>
+            </div>
+          ),
+        };
+    }
+  };
+
+  // Render an individual Spoke Bento Tile by ID:
+  // - Desktop (>= md): rich Bento card with full micro-widgets (status quo)
+  // - Mobile (< md): minimalist Icon + Title launcher deploying Quick Glance modal
   const renderSpokeTile = (tileId: HubSpokeTileId) => {
     const baseTileClass =
-      'group flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/45 hover:shadow-sm';
+      'group hidden md:flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/45 hover:shadow-sm';
+    const meta = getSpokeTileMeta(tileId);
+
+    const mobileLauncher = (
+      <MobileLauncherCard
+        key={`${tileId}-mobile`}
+        icon={meta.icon}
+        iconContainerClass={meta.iconContainerClass}
+        title={meta.mobileTitle}
+        onClick={() => setActiveMobileTileId(tileId)}
+      />
+    );
+
+    let desktopCard: React.ReactNode = null;
 
     switch (tileId) {
       case 'zet_shepherd':
-        return (
+        desktopCard = (
           <Link
             key={tileId}
             href="/zet"
@@ -669,9 +1119,10 @@ export function BentoHubDashboard() {
             </div>
           </Link>
         );
+        break;
 
       case 'zet_approvals':
-        return (
+        desktopCard = (
           <Link key={tileId} href="/zet-approvals" className={baseTileClass}>
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
@@ -698,9 +1149,10 @@ export function BentoHubDashboard() {
             </div>
           </Link>
         );
+        break;
 
       case 'zet_growth_tools':
-        return (
+        desktopCard = (
           <div key={tileId} className={baseTileClass}>
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
@@ -738,16 +1190,17 @@ export function BentoHubDashboard() {
             </div>
           </div>
         );
+        break;
 
       case 'pillar_weekend': {
         const pct = Math.min(
           100,
           Math.round((live.confirmedCandidates / TARGET_COUPLES_CAPACITY) * 100)
         );
-        return (
+        desktopCard = (
           <div
             key={tileId}
-            className={`${baseTileClass} md:col-span-2 lg:col-span-2`}
+            className={`${baseTileClass} @[620px]:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -815,10 +1268,11 @@ export function BentoHubDashboard() {
             </div>
           </div>
         );
+        break;
       }
 
       case 'presenting_team_home':
-        return (
+        desktopCard = (
           <Link key={tileId} href="/team-portal" className={baseTileClass}>
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
@@ -840,12 +1294,13 @@ export function BentoHubDashboard() {
             </div>
           </Link>
         );
+        break;
 
       case 'pillar_teams':
-        return (
+        desktopCard = (
           <div
             key={tileId}
-            className={`${baseTileClass} md:col-span-2 lg:col-span-2`}
+            className={`${baseTileClass} @[620px]:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -903,13 +1358,14 @@ export function BentoHubDashboard() {
             </div>
           </div>
         );
+        break;
 
       case 'pillar_community':
-        return (
+        desktopCard = (
           <Link
             key={tileId}
             href="/community"
-            className={`${baseTileClass} md:col-span-2 lg:col-span-2`}
+            className={`${baseTileClass} @[620px]:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -958,6 +1414,7 @@ export function BentoHubDashboard() {
             </div>
           </Link>
         );
+        break;
 
       case 'pillar_structure': {
         const canEditSec = canEditStructurePortfolioOnHub(activeRole, 'secretariat');
@@ -965,10 +1422,10 @@ export function BentoHubDashboard() {
         const canEditGov = canEditStructurePortfolioOnHub(activeRole, 'governance');
         const canSeeVault = canAccessConfidentialVault(activeRole);
 
-        return (
+        desktopCard = (
           <div
             key={tileId}
-            className={`${baseTileClass} md:col-span-2 lg:col-span-2`}
+            className={`${baseTileClass} @[620px]:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -1043,10 +1500,11 @@ export function BentoHubDashboard() {
             </div>
           </div>
         );
+        break;
       }
 
       case 'roster':
-        return (
+        desktopCard = (
           <Link key={tileId} href="/roster" className={baseTileClass}>
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
@@ -1077,9 +1535,10 @@ export function BentoHubDashboard() {
             </div>
           </Link>
         );
+        break;
 
       case 'community_love_circle':
-        return (
+        desktopCard = (
           <Link key={tileId} href="/community" className={baseTileClass}>
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
@@ -1117,13 +1576,14 @@ export function BentoHubDashboard() {
             </div>
           </Link>
         );
+        break;
 
       case 'scheduler': {
         const eventDateLabel = live.nextCommunityEvent?.startDatetime
           ? live.nextCommunityEvent.startDatetime.slice(0, 10)
           : nextWeekend?.startDate ?? 'Upcoming';
         const daysAway = nextWeekend ? getDaysUntilWeekend(nextWeekend.startDate) : null;
-        return (
+        desktopCard = (
           <Link key={tileId} href="/scheduler" className={baseTileClass}>
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
@@ -1164,10 +1624,11 @@ export function BentoHubDashboard() {
             </div>
           </Link>
         );
+        break;
       }
 
       case 'photos':
-        return (
+        desktopCard = (
           <Link key={tileId} href="/photos" className={baseTileClass}>
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
@@ -1197,9 +1658,10 @@ export function BentoHubDashboard() {
             </div>
           </Link>
         );
+        break;
 
       case 'my_profile':
-        return (
+        desktopCard = (
           <Link key={tileId} href="/my-profile" className={baseTileClass}>
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
@@ -1230,8 +1692,31 @@ export function BentoHubDashboard() {
             </div>
           </Link>
         );
+        break;
     }
+
+    return (
+      <div
+        key={tileId}
+        className={
+          tileId === 'zet_shepherd' ||
+          tileId === 'pillar_weekend' ||
+          tileId === 'pillar_teams' ||
+          tileId === 'pillar_community' ||
+          tileId === 'pillar_structure'
+            ? 'h-full min-w-0 md:@[620px]:col-span-2'
+            : 'h-full min-w-0'
+        }
+      >
+        {mobileLauncher}
+        {desktopCard}
+      </div>
+    );
   };
+
+  const activeMobileTileMeta = activeMobileTileId
+    ? getSpokeTileMeta(activeMobileTileId)
+    : null;
 
   return (
     <div className="@container min-w-0 space-y-5 lg:space-y-6">
@@ -1269,8 +1754,8 @@ export function BentoHubDashboard() {
       {/* ================================================================= */}
       {/* B & C. UNIVERSAL SUSTAIN CARD + ROLE-SCOPED BENTO SPOKE GRID      */}
       {/* ================================================================= */}
-      <div className="grid grid-cols-1 gap-4 @[620px]:grid-cols-2 @[940px]:grid-cols-4 lg:gap-6">
-        <div className="min-w-0 @[620px]:col-span-2">
+      <div className="grid grid-cols-1 gap-3 md:gap-4 md:@[620px]:grid-cols-2 md:@[940px]:grid-cols-4 lg:gap-6">
+        <div className="h-full min-w-0 md:@[620px]:col-span-2">
           <SustainWeekendCard profile={myProfile} bentoMode />
         </div>
         {permittedTileIds.map((tileId) => renderSpokeTile(tileId))}
@@ -1283,6 +1768,24 @@ export function BentoHubDashboard() {
         canEdit={canEditWeekend}
         onSelectWeekend={(id) => setDetailWeekendId(id)}
       />
+
+      {/* Mobile "Quick Glance" Modal for Hub Spoke Launchers */}
+      <MobileQuickGlanceModal
+        open={Boolean(activeMobileTileMeta)}
+        onOpenChange={(open) => {
+          if (!open) setActiveMobileTileId(null);
+        }}
+        title={activeMobileTileMeta?.mobileTitle ?? ''}
+        category={activeMobileTileMeta?.category}
+        icon={activeMobileTileMeta?.icon}
+        iconContainerClass={activeMobileTileMeta?.iconContainerClass}
+        primaryHref={activeMobileTileMeta?.primaryHref}
+        primaryCtaLabel={activeMobileTileMeta?.primaryCtaLabel}
+        secondaryHref={activeMobileTileMeta?.secondaryHref}
+        secondaryCtaLabel={activeMobileTileMeta?.secondaryCtaLabel}
+      >
+        {activeMobileTileMeta?.body}
+      </MobileQuickGlanceModal>
 
       {/* Original Weekend Detail Pop-Up (standardized top-right X, Esc & backdrop dismissible) */}
       <WeekendDetailModal

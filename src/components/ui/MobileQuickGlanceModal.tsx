@@ -1,0 +1,197 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import Link from 'next/link';
+import * as Dialog from '@radix-ui/react-dialog';
+import { ArrowRight, ChevronRight, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export interface MobileLauncherCardProps {
+  /** Prominent icon rendered inside a styled WWME badge */
+  icon: ReactNode;
+  /** Exact Spoke or Action title rendered in Montserrat Medium */
+  title: string;
+  /** Tailwind classes for the icon container background & text color */
+  iconContainerClass?: string;
+  /** Click handler (typically deploys a MobileQuickGlanceModal) */
+  onClick: () => void;
+  /** Optional className overrides */
+  className?: string;
+  /** Optional accessible label */
+  ariaLabel?: string;
+}
+
+/**
+ * Mobile-only (< md) minimalist app-like launcher card.
+ * Displays ONLY a prominent styled WWME icon, the exact Spoke/Action title in
+ * Montserrat Medium, and a subtle right chevron cue.
+ */
+export function MobileLauncherCard({
+  icon,
+  title,
+  iconContainerClass = 'bg-[#CB333B]/10 text-[#CB333B]',
+  onClick,
+  className,
+  ariaLabel,
+}: MobileLauncherCardProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={ariaLabel ?? `Open ${title} quick glance`}
+      className={cn(
+        'group flex md:hidden w-full min-h-[68px] min-w-0 cursor-pointer items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4 text-left shadow-sm transition-all duration-150 hover:border-[#CB333B]/35 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
+        className
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
+          iconContainerClass
+        )}
+      >
+        {icon}
+      </span>
+
+      <span className="min-w-0 flex-1 font-heading text-[15px] font-medium leading-snug text-[#53565A] break-words group-hover:text-[#CB333B] transition-colors">
+        {title}
+      </span>
+
+      <ChevronRight
+        aria-hidden="true"
+        className="h-5 w-5 shrink-0 text-[#53565A]/45 transition-transform group-hover:translate-x-0.5 group-hover:text-[#CB333B]"
+      />
+    </button>
+  );
+}
+
+export interface MobileQuickGlanceModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  category?: string;
+  subtitle?: string;
+  icon?: ReactNode;
+  iconContainerClass?: string;
+  /** Optional primary navigation button pinned to the bottom of the modal */
+  primaryHref?: string;
+  primaryCtaLabel?: string;
+  /** Optional secondary navigation link rendered above or beside primary CTA */
+  secondaryHref?: string;
+  secondaryCtaLabel?: string;
+  children: ReactNode;
+}
+
+/**
+ * Mobile "Quick Glance" Pop-Up Modal.
+ * - Slides/fades in centrally within max-w-[95vw] max-h-[90vh] overflow-y-auto
+ * - Standardized top-right ✕ close button, Esc & backdrop dismissible
+ * - Montserrat Medium modal title + Montserrat Light body prose
+ * - Optional full-width primary navigation button to enter the full Spoke workspace
+ */
+export function MobileQuickGlanceModal({
+  open,
+  onOpenChange,
+  title,
+  category,
+  subtitle,
+  icon,
+  iconContainerClass = 'bg-[#CB333B]/10 text-[#CB333B]',
+  primaryHref,
+  primaryCtaLabel,
+  secondaryHref,
+  secondaryCtaLabel,
+  children,
+}: MobileQuickGlanceModalProps) {
+  return (
+    <Dialog.Root modal={false} open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <div
+          data-modal-overlay="true"
+          aria-hidden="true"
+          onClick={() => onOpenChange(false)}
+          className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity"
+        />
+        <Dialog.Content
+          onInteractOutside={(e) => e.preventDefault()}
+          data-universal-modal="true"
+          className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[95vw] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl"
+        >
+          {/* Standardized Sticky Header with Fixed Top-Right ✕ Button */}
+          <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white py-4 pl-4 pr-14 sm:py-5 sm:pl-6 sm:pr-16">
+            <Dialog.Close asChild>
+              <button
+                type="button"
+                aria-label="Close quick glance"
+                className="absolute right-3 top-3 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B] sm:right-4 sm:top-4"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </Dialog.Close>
+
+            <div className="flex min-w-0 items-start gap-3">
+              {icon && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                    iconContainerClass
+                  )}
+                >
+                  {icon}
+                </span>
+              )}
+              <div className="min-w-0 flex-1 space-y-0.5">
+                {category && (
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                    {category}
+                  </p>
+                )}
+                <Dialog.Title className="font-heading text-lg font-medium leading-snug text-[#53565A] break-words">
+                  {title}
+                </Dialog.Title>
+                {subtitle && (
+                  <Dialog.Description className="text-xs font-montserrat-light leading-relaxed text-[#53565A]/80 break-words">
+                    {subtitle}
+                  </Dialog.Description>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Scrollable Body (Full Features matching Desktop Card) */}
+          <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 font-montserrat-light text-[#53565A] sm:px-6 sm:py-5">
+            {children}
+          </div>
+
+          {/* Optional Sticky Footer with Full-Width Primary Workspace CTA */}
+          {(primaryHref || secondaryHref) && (
+            <div className="shrink-0 space-y-2 border-t border-gray-100 bg-[#FAF9F6] px-4 py-3.5 sm:px-6 safe-pb">
+              {primaryHref && primaryCtaLabel && (
+                <Link
+                  href={primaryHref}
+                  onClick={() => onOpenChange(false)}
+                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#CB333B] px-5 py-2.5 font-heading text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#B02A31] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B] focus-visible:ring-offset-2"
+                >
+                  <span>{primaryCtaLabel}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </Link>
+              )}
+              {secondaryHref && secondaryCtaLabel && (
+                <Link
+                  href={secondaryHref}
+                  onClick={() => onOpenChange(false)}
+                  className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/40 hover:text-[#CB333B]"
+                >
+                  <span>{secondaryCtaLabel}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </Link>
+              )}
+            </div>
+          )}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
