@@ -610,7 +610,7 @@ export function BentoHubDashboard() {
           <Link
             key={tileId}
             href="/zet"
-            className={`${baseTileClass} md:col-span-2 lg:col-span-2`}
+            className={`${baseTileClass} @[620px]:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -1234,18 +1234,14 @@ export function BentoHubDashboard() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Main Responsive Asymmetric Bento Grid */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-        {/* ================================================================= */}
-        {/* A. TOP HERO BENTO ROW (Full Width — 2 Asymmetric Hero Tiles)      */}
-        {/* ================================================================= */}
-
-        {/* Hero Tile 1 (Left, lg:col-span-2): Original Weekend Banner + Edit Profile + Role Welcome */}
-        <section
-          aria-label="Original Weekend and Role Welcome"
-          className="flex min-w-0 flex-col justify-between gap-4 overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 md:col-span-2 lg:col-span-2"
-        >
+    <div className="@container min-w-0 space-y-5 lg:space-y-6">
+      {/* ================================================================= */}
+      {/* A. TOP HERO ROW (Container-aware: 1 col below 880px, 7/5 above)   */}
+      {/* Stacked Left Column (Banner + Role Welcome) + Right 10/10 DQ Card */}
+      {/* ================================================================= */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:gap-6 @[880px]:grid-cols-12">
+        {/* Left Hero Column: Original Weekend Banner + Role Welcome Card stacked vertically */}
+        <div className="flex min-w-0 flex-col gap-4 @[880px]:col-span-7">
           {myOriginalWeekend && (
             <OriginalWeekendBanner
               originalWeekend={myOriginalWeekend}
@@ -1253,27 +1249,30 @@ export function BentoHubDashboard() {
               onOpenWeekendDetail={(id) => setDetailWeekendId(id)}
             />
           )}
-          {renderRoleWelcomeSummary()}
-        </section>
+          <section
+            aria-label="Role Welcome and Snapshot"
+            className="min-w-0 overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6"
+          >
+            {renderRoleWelcomeSummary()}
+          </section>
+        </div>
 
-        {/* Hero Tile 2 (Right, lg:col-span-2): Fixed 10/10 Dialogue Question Generator */}
+        {/* Right Hero Column: Fixed 10/10 Dialogue Question Generator */}
         <section
           aria-label="Daily 10/10 Dialogue Question Generator"
-          className="min-w-0 md:col-span-2 lg:col-span-2"
+          className="min-w-0 @[880px]:col-span-5"
         >
           <DailyDialogueGeneratorCard myProfile={myProfile} />
         </section>
+      </div>
 
-        {/* ================================================================= */}
-        {/* B. UNIVERSAL "SUSTAIN THE NEXT WEEKEND" BENTO TILE (lg:col-span-2) */}
-        {/* ================================================================= */}
-        <div className="min-w-0 md:col-span-2 lg:col-span-2">
+      {/* ================================================================= */}
+      {/* B & C. UNIVERSAL SUSTAIN CARD + ROLE-SCOPED BENTO SPOKE GRID      */}
+      {/* ================================================================= */}
+      <div className="grid grid-cols-1 gap-4 @[620px]:grid-cols-2 @[940px]:grid-cols-4 lg:gap-6">
+        <div className="min-w-0 @[620px]:col-span-2">
           <SustainWeekendCard profile={myProfile} bentoMode />
         </div>
-
-        {/* ================================================================= */}
-        {/* C. ROLE-SCOPED SPOKE TILES WITH LIVE MICRO-WIDGETS                */}
-        {/* ================================================================= */}
         {permittedTileIds.map((tileId) => renderSpokeTile(tileId))}
       </div>
 

@@ -45,9 +45,53 @@ import {
   formatProfileDirectoryName,
   formatWeekendName,
 } from '@/lib/utils';
+import { OriginalWeekendBanner } from '@/components/weekend/OriginalWeekendBanner';
+import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
+import { SEED_WEEKENDS } from '@/lib/seed-data';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
 import { getDialectCopy, SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
-import type { PersonalCalendarProvider, SupportedDialect } from '@/types/communio';
+import type {
+  CommunityProfile,
+  PersonalCalendarProvider,
+  SupportedDialect,
+  WeekendBatch,
+} from '@/types/communio';
+
+function resolveOriginalWeekendForProfile(
+  profile: CommunityProfile | null,
+  weekends: WeekendBatch[]
+): WeekendBatch | null {
+  if (!profile) return null;
+  const allKnown = [
+    ...weekends,
+    ...SEED_WEEKENDS.filter((sw) => !weekends.some((w) => w.id === sw.id)),
+  ];
+  if (profile.id === 'cp-master-zet') {
+    const mar19 = allKnown.find((w) => w.id === 'wknd-mar-19');
+    if (mar19) return mar19;
+  }
+  if (profile.batchNumber) {
+    const byBatch = allKnown.find((w) => w.batchNumber === profile.batchNumber);
+    if (byBatch) return byBatch;
+  }
+  if (profile.weekendDate) {
+    const targetDate = profile.weekendDate;
+    const byDate = allKnown.find(
+      (w) =>
+        w.startDate === targetDate ||
+        w.startDate.slice(0, 7) === targetDate.slice(0, 7) ||
+        formatWeekendName(w.startDate).toLowerCase() ===
+          formatWeekendName(targetDate).toLowerCase()
+    );
+    if (byDate) return byDate;
+  }
+  return (
+    allKnown.find((w) => w.id === 'wknd-mar-19') ??
+    allKnown.find((w) => w.status === 'completed') ??
+    allKnown[0] ??
+    null
+  );
+}
 
 export default function MyProfileSelfServicePage() {
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
@@ -67,6 +111,10 @@ export default function MyProfileSelfServicePage() {
     communityProfiles.find((p) => p.id === claimedProfileId && p.isClaimed) ??
     (isZET ? claimedProfiles[0] : null) ??
     null;
+
+  const [detailWeekendId, setDetailWeekendId] = useState<string | null>(null);
+  const canEditWeekend = isZET || role === 'pillar_weekend';
+  const myOriginalWeekend = resolveOriginalWeekendForProfile(activeProfile, weekends);
 
   // Couple Name & Contact Fields (ONLY nicknames are required; everything else is optional)
   const [husbandFirstName, setHusbandFirstName] = useState('');
@@ -371,9 +419,19 @@ export default function MyProfileSelfServicePage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl min-w-0 space-y-6">
+      {/* Shared Original Weekend Banner (unified component; hides redundant Edit button on /my-profile) */}
+      {myOriginalWeekend && (
+        <OriginalWeekendBanner
+          originalWeekend={myOriginalWeekend}
+          profile={activeProfile}
+          showEditProfileButton={false}
+          onOpenWeekendDetail={(id) => setDetailWeekendId(id)}
+        />
+      )}
+
       {/* Warm Welcome Banner */}
-      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
+      <Card className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7">
         <WwmeWatermark className="absolute -right-6 -top-8 h-52 w-52" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -1283,6 +1341,13 @@ export default function MyProfileSelfServicePage() {
         open={bereavementModalOpen}
         onClose={() => setBereavementModalOpen(false)}
         profile={activeProfile}
+      />
+
+      {/* Original Weekend Detail Pop-Up */}
+      <WeekendDetailModal
+        weekendId={detailWeekendId}
+        canEdit={canEditWeekend}
+        onClose={() => setDetailWeekendId(null)}
       />
     </div>
   );
