@@ -80,6 +80,22 @@ import type {
 
 const EMAIL_LINK_STORAGE_KEY = 'wwme_email_link_signin_address';
 
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 interface EmailSignInCompleteResult {
   ok: boolean;
   needsEmailConfirmation?: boolean;
@@ -278,9 +294,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
         let record: PortalUserRecord;
         try {
-          record = await ensurePortalUserRecord(user);
+          record = await withTimeout(
+            ensurePortalUserRecord(user),
+            4500,
+            'ensurePortalUserRecord'
+          );
         } catch (syncErr) {
-          console.error('onAuthStateChanged ensurePortalUserRecord fallback:', syncErr);
+          console.warn('onAuthStateChanged ensurePortalUserRecord fallback:', syncErr);
           const fallbackRole: UserRole = isBootstrappedMasterZetEmail(emailLower)
             ? 'zet_couple'
             : 'encountered_member';
@@ -820,9 +840,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     const emailLower = (user.email ?? '').trim().toLowerCase();
     let record: PortalUserRecord;
     try {
-      record = await ensurePortalUserRecord(user);
+      record = await withTimeout(
+        ensurePortalUserRecord(user),
+        4500,
+        'ensurePortalUserRecord'
+      );
     } catch (syncError) {
-      console.error('ensurePortalUserRecord error after sign-in:', syncError);
+      console.warn('ensurePortalUserRecord fallback after sign-in:', syncError);
       const fallbackRole: UserRole = isBootstrappedMasterZetEmail(emailLower)
         ? 'zet_couple'
         : 'encountered_member';
@@ -876,7 +900,14 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         typeof error === 'object' && error !== null && 'code' in error
           ? String((error as { code?: unknown }).code)
           : '';
-      console.error('Google sign-in error:', code || error);
+      if (
+        code &&
+        code !== 'auth/popup-closed-by-user' &&
+        code !== 'auth/cancelled-popup-request' &&
+        code !== 'auth/popup-blocked'
+      ) {
+        console.warn('Google sign-in handled:', code);
+      }
 
       if (code === 'auth/popup-closed-by-user') {
         return {
@@ -1095,7 +1126,11 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+        const cred = await withTimeout(
+          signInWithEmailAndPassword(auth, cleanEmail, password),
+          8000,
+          'signInWithEmailAndPassword'
+        );
         const user = cred.user;
 
         if (!user.emailVerified) {
@@ -1128,7 +1163,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           typeof error === 'object' && error !== null && 'code' in error
             ? String((error as { code?: unknown }).code)
             : '';
-        console.error('Email/password sign-in error:', code || error);
+        if (error instanceof Error && error.message.includes('timed out')) {
+          return {
+            ok: false,
+            error:
+              'Sign-in took too long to reach Firebase. Please try again or open the portal in a new browser tab.',
+          };
+        }
         if (code === 'auth/too-many-requests') {
           return {
             ok: false,
@@ -1150,15 +1191,17 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         if (
           code === 'auth/invalid-credential' ||
           code === 'auth/user-not-found' ||
-          code === 'auth/wrong-password'
+          code === 'auth/wrong-password' ||
+          code === 'auth/invalid-email'
         ) {
           return {
             ok: false,
             accountNotFound: true,
             error:
-              'Email or password not recognized yet. If this is your first time signing in with this password on the new Firebase portal, click "Activate Email & Password" below (or "Forgot / Set Password").',
+              'We could not match that email and password yet. If you normally sign in with Google, use "Continue with Google" above—or click "Forgot / Set Password?" or "First time? Activate Email & Password" below.',
           };
         }
+        console.warn('Email/password sign-in handled:', code || error);
         return {
           ok: false,
           error: code
@@ -1213,9 +1256,18 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         if (code === 'auth/invalid-email') {
           return { ok: false, error: 'Please enter a valid email address.' };
         }
+        if (code === 'auth/operation-not-allowed') {
+          return {
+            ok: false,
+            error:
+              'Email & Password sign-in is not turned on yet in Firebase Console (Authentication → Sign-in method → Email/Password).',
+          };
+        }
         return {
           ok: false,
-          error: 'Unable to activate Email & Password right now. Please try again.',
+          error: code
+            ? `Unable to activate Email & Password right now (${code}). Please try again.`
+            : 'Unable to activate Email & Password right now. Please try again.',
         };
       }
     },

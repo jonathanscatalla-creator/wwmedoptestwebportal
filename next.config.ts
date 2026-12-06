@@ -17,8 +17,6 @@ const nextConfig: NextConfig = {
       process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA ||
       '',
   },
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {

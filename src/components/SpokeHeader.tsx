@@ -17,8 +17,12 @@ import {
   ROLE_METADATA,
 } from '@/lib/rbac';
 import { cn } from '@/lib/utils';
+import { ViewModeSelector } from '@/components/layout/ViewModeSelector';
 import type { BoardNotificationRoleKey, UserRole } from '@/types/communio';
-import type { TextScalePreference } from '@/components/providers/ScreenAdaptationProvider';
+import type {
+  TextScalePreference,
+  ViewportViewMode,
+} from '@/components/providers/ScreenAdaptationProvider';
 
 interface SpokeHeaderProps {
   /** Optional explicit Spoke title override (lowercase Montserrat Medium). */
@@ -28,8 +32,11 @@ interface SpokeHeaderProps {
   /** Optional text scale controls passed from AppShell. */
   textScale?: TextScalePreference;
   onCycleTextScale?: () => void;
-  /** Mobile hamburger trigger opening the left slide-over drawer. */
+  /** Trigger opening or toggling the collapsible navigation pane. */
   onOpenMobileMenu?: () => void;
+  /** Active Desktop / Tablet / Phone layout mode. */
+  viewMode?: ViewportViewMode;
+  onChangeViewMode?: (mode: ViewportViewMode) => void;
 }
 
 interface SpokeMeta {
@@ -120,6 +127,8 @@ export function SpokeHeader({
   textScale,
   onCycleTextScale,
   onOpenMobileMenu,
+  viewMode = 'desktop',
+  onChangeViewMode,
 }: SpokeHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -153,19 +162,24 @@ export function SpokeHeader({
   const authenticatedTier = getAccessTier(authenticatedRole);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
-        {/* Zone 1: Mobile Hamburger + Back to Hub + Lowercase Spoke Title */}
-        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+    <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-14 sm:h-16 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
+        {/* Zone 1: Fixed 3-Line Menu Trigger + Desktop/Tablet/Phone Selector + Back to Hub + Spoke Title */}
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5">
           {onOpenMobileMenu && (
             <button
               type="button"
               onClick={onOpenMobileMenu}
-              aria-label="Open navigation menu"
-              className="app-mobile-menu-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B] md:hidden"
+              title="Toggle navigation menu"
+              aria-label="Open or toggle navigation menu"
+              className="app-mobile-menu-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
             >
               <Menu className="h-5 w-5" />
             </button>
+          )}
+
+          {onChangeViewMode && (
+            <ViewModeSelector value={viewMode} onChange={onChangeViewMode} />
           )}
 
           <Link
@@ -174,17 +188,17 @@ export function SpokeHeader({
             className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-gray-200/90 bg-[#FAF9F6] px-2.5 sm:px-3 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-white hover:text-[#CB333B] whitespace-nowrap"
           >
             <ArrowLeft className="h-4 w-4 shrink-0 text-[#CB333B]" />
-            <span className="hidden min-[400px]:inline">Back to Hub</span>
-            <span className="min-[400px]:hidden">Hub</span>
+            <span className="hidden md:inline">Back to Hub</span>
+            <span className="hidden min-[440px]:inline md:hidden">Hub</span>
           </Link>
 
-          <span aria-hidden="true" className="hidden h-5 w-px bg-gray-200 sm:block shrink-0" />
+          <span aria-hidden="true" className="hidden h-5 w-px bg-gray-200 lg:block shrink-0" />
 
-          <div className="min-w-0 flex flex-col justify-center">
+          <div className="hidden min-w-0 flex-col justify-center sm:flex">
             <span className="truncate font-heading text-sm font-medium lowercase text-[#53565A] sm:text-base">
               {spokeTitle}
             </span>
-            <span className="hidden truncate text-[11px] font-montserrat-light text-[#53565A]/70 sm:block">
+            <span className="hidden truncate text-[11px] font-montserrat-light text-[#53565A]/70 lg:block">
               {stewardshipText}
               <span aria-hidden="true"> · </span>
               <span className="font-medium text-[#CB333B]/90">{roleMeta.shortLabel}</span>

@@ -130,9 +130,22 @@ export function checkRateLimit(
   return { allowed: true, retryAfterSeconds: 0 };
 }
 
+const LOOPBACK_HOSTS = new Set(['localhost', 'localhost:3000', '127.0.0.1', '127.0.0.1:3000']);
+const AI_STUDIO_PREVIEW_HOST_RE = /^ais-(?:dev|pre)-[a-z0-9-]+\.[a-z0-9-]+\.run\.app$/i;
+
+function getConfiguredAppHost(): string | null {
+  const raw = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (!raw) return null;
+  try {
+    return new URL(raw).host.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Validates that state-changing requests originate from the same host (CSRF protection
- * for cookie-authenticated endpoints).
+ * for cookie-authenticated endpoints), including reverse-proxied preview environments.
  */
 export function verifySameOrigin(request: Request): boolean {
   const originHeader = request.headers.get('origin');
@@ -156,8 +169,38 @@ export function verifySameOrigin(request: Request): boolean {
   if (!expectedHost) return true;
 
   try {
-    const parsed = new URL(rawSource);
-    return parsed.host.toLowerCase() === expectedHost;
+    const parsedOrigin = new URL(rawSource);
+    const sourceHost = parsedOrigin.host.toLowerCase();
+    if (sourceHost === expectedHost) {
+      return true;
+    }
+
+    // If both Origin and Referer are present, require them to agree on host
+    if (originHeader && refererHeader) {
+      const refHost = new URL(refererHeader).host.toLowerCase();
+      if (refHost !== sourceHost) {
+        return false;
+      }
+    }
+
+    // Browser-enforced Fetch Metadata header guarantees true same-origin requests behind proxies
+    const secFetchSite = request.headers.get('sec-fetch-site')?.trim().toLowerCase();
+    if (secFetchSite === 'same-origin') {
+      return true;
+    }
+
+    // When reverse-proxied to loopback dev server, allow configured app host or AI Studio preview hosts
+    if (LOOPBACK_HOSTS.has(expectedHost)) {
+      const configuredHost = getConfiguredAppHost();
+      if (configuredHost && sourceHost === configuredHost) {
+        return true;
+      }
+      if (AI_STUDIO_PREVIEW_HOST_RE.test(parsedOrigin.hostname)) {
+        return true;
+      }
+    }
+
+    return false;
   } catch {
     return false;
   }

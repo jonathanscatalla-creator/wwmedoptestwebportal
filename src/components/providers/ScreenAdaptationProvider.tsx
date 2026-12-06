@@ -10,6 +10,49 @@ export type DeviceFormFactor =
   | 'tablet'
   | 'desktop';
 
+export type TextScalePreference = 'normal' | 'lg' | 'xl';
+export const TEXT_SCALE_STORAGE_KEY = 'wwme_text_scale';
+
+export type ViewportViewMode = 'desktop' | 'tablet' | 'phone';
+export const VIEWPORT_MODE_STORAGE_KEY = 'wwme_viewport_view_mode';
+export const VIEWPORT_MODE_EVENT = 'wwme-viewport-mode-change';
+
+export function isValidViewportViewMode(value: unknown): value is ViewportViewMode {
+  return value === 'desktop' || value === 'tablet' || value === 'phone';
+}
+
+export function readSavedViewportMode(): ViewportViewMode | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const saved = window.localStorage.getItem(VIEWPORT_MODE_STORAGE_KEY);
+    if (isValidViewportViewMode(saved)) return saved;
+  } catch {
+    // Ignore storage access errors in restricted iframes
+  }
+  return null;
+}
+
+export function detectDefaultViewportMode(): ViewportViewMode {
+  if (typeof window === 'undefined') return 'desktop';
+  const w = window.innerWidth;
+  if (w < 640) return 'phone';
+  if (w < 1024) return 'tablet';
+  return 'desktop';
+}
+
+export function applyViewportViewMode(mode: ViewportViewMode, persist = true): void {
+  if (typeof window === 'undefined') return;
+  document.documentElement.dataset.viewMode = mode;
+  if (persist) {
+    try {
+      window.localStorage.setItem(VIEWPORT_MODE_STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage access errors in restricted iframes
+    }
+  }
+  window.dispatchEvent(new CustomEvent<ViewportViewMode>(VIEWPORT_MODE_EVENT, { detail: mode }));
+}
+
 function detectDeviceFormFactor(): {
   device: DeviceFormFactor;
   orientation: 'portrait' | 'landscape';
@@ -60,14 +103,10 @@ function detectDeviceFormFactor(): {
   return { device: 'tablet', orientation };
 }
 
-export type TextScalePreference = 'normal' | 'lg' | 'xl';
-export const TEXT_SCALE_STORAGE_KEY = 'wwme_text_scale';
-
 /**
  * Automatically detects the user's active screen form factor (bar phone,
  * foldable cover screen, unfolded foldable in portrait/landscape, tablet, or desktop)
- * and sets `data-device` & `data-orientation` on `<html>` so CSS typography,
- * spacing, and layout self-adjust in real time (including fold/unfold & rotation).
+ * and syncs manual Desktop / Tablet / Phone view mode selections on `<html>`.
  */
 export function ScreenAdaptationProvider() {
   useEffect(() => {
@@ -76,6 +115,9 @@ export function ScreenAdaptationProvider() {
       const root = document.documentElement;
       root.dataset.device = device;
       root.dataset.orientation = orientation;
+
+      const savedViewMode = readSavedViewportMode();
+      root.dataset.viewMode = savedViewMode ?? detectDefaultViewportMode();
     };
 
     try {

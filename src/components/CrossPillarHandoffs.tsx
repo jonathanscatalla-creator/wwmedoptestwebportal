@@ -1119,7 +1119,7 @@ export function CrossPillarHandoffs({
       </div>
 
       {/* Mobile (< md): Minimalist "View Pillar X Status" Launcher Rows */}
-      <div className="flex flex-col gap-2.5 md:hidden">
+      <div className="app-mobile-only-group flex flex-col gap-2.5 md:hidden">
         {cards.map((item) => {
           const pillarMatch = item.sourcePillarLabel.match(/Pillar\s+\d+/i);
           const pillarName = pillarMatch ? pillarMatch[0] : item.sourcePillarLabel;
@@ -1136,7 +1136,7 @@ export function CrossPillarHandoffs({
       </div>
 
       {/* Desktop & Tablet (>= md): Status Quo 3-Column Read-Only Handoff Cards */}
-      <div className="hidden md:grid gap-4 md:grid-cols-3">
+      <div className="app-desktop-only-grid hidden md:grid gap-4 md:grid-cols-3">
         {cards.map((item) => (
           <div
             key={item.id}

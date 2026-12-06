@@ -74,8 +74,10 @@ export function getSessionFromRequest(request: Request): PortalSession | null {
 
 function isSecureContext(request?: Request): boolean {
   if (request) {
+    const origin = request.headers.get('origin') || request.headers.get('referer') || '';
+    if (origin.startsWith('https://')) return true;
     const proto = request.headers.get('x-forwarded-proto');
-    if (proto) return proto.split(',')[0]?.trim().toLowerCase() === 'https';
+    if (proto && proto.split(',')[0]?.trim().toLowerCase() === 'https') return true;
     if (request.url.startsWith('https://')) return true;
     if (request.url.startsWith('http://localhost') || request.url.startsWith('http://127.0.0.1')) {
       return false;

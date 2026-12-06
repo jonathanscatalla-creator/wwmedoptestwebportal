@@ -51,11 +51,15 @@ const getServerEmbeddedPreviewSnapshot = () => false;
 export default function LoginPage() {
   const router = useRouter();
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
+  const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
+  const authEmail = useCommunioStore((s) => s.authEmail);
+  const activeRole = useCommunioStore((s) => s.activeRole);
   const setAuthenticatedSession = useCommunioStore((s) => s.setAuthenticatedSession);
 
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
   const [emailMethod, setEmailMethod] = useState<'password' | 'magic'>('password');
   const [loginEmail, setLoginEmail] = useState('');
+  const [signedInDestination, setSignedInDestination] = useState<string | null>(null);
   const {
     firebaseUser,
     signInWithGoogle,
@@ -93,6 +97,21 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
 
   const handledEmailLinkRef = useRef(false);
+  const passwordFormRef = useRef<HTMLFormElement | null>(null);
+  const passwordFeedbackRef = useRef<HTMLDivElement | null>(null);
+
+  // Pre-warm post-login destinations so soft navigation completes instantly
+  useEffect(() => {
+    router.prefetch('/choose-view');
+    router.prefetch('/member-portal');
+  }, [router]);
+
+  // Keep error/status banners visible inside narrow side-panel viewports
+  useEffect(() => {
+    if ((error || infoNotice) && passwordFeedbackRef.current) {
+      passwordFeedbackRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [error, infoNotice]);
 
   useEffect(() => {
     if (handledEmailLinkRef.current) return;
@@ -146,6 +165,14 @@ export default function LoginPage() {
     return sanitizeNextPath(new URLSearchParams(window.location.search).get('next'));
   };
 
+  const navigateAfterSignIn = (destination: string) => {
+    setSignedInDestination(destination);
+    setInfoNotice('Sign-in verified! Opening your portal...');
+    // Soft client navigation preserves in-memory Zustand auth even when an embedded iframe
+    // blocks third-party cookies and localStorage.
+    router.replace(destination);
+  };
+
   const handleGoogleSignIn = async () => {
     setError(null);
     setInfoNotice(null);
@@ -160,7 +187,7 @@ export default function LoginPage() {
         setError(res.error ?? 'Unable to sign in with Google.');
         return;
       }
-      router.push(
+      navigateAfterSignIn(
         resolvePostLoginRoute({
           role: res.role ?? 'encountered_member',
           mode: res.defaultEntryMode ?? readLocalEntryMode(),
@@ -177,18 +204,30 @@ export default function LoginPage() {
     setInfoNotice(null);
     setResumingSession(true);
     try {
-      const res = await resumeExistingSession();
-      if (!res.ok) {
-        setError(res.error ?? 'Please sign in below to continue.');
+      if (firebaseUser?.emailVerified) {
+        const res = await resumeExistingSession();
+        if (!res.ok) {
+          setError(res.error ?? 'Please sign in below to continue.');
+          return;
+        }
+        navigateAfterSignIn(
+          resolvePostLoginRoute({
+            role: res.role ?? 'encountered_member',
+            mode: res.defaultEntryMode ?? readLocalEntryMode(),
+            nextParam: readNextParam(),
+          })
+        );
         return;
       }
-      router.push(
-        resolvePostLoginRoute({
-          role: res.role ?? 'encountered_member',
-          mode: res.defaultEntryMode ?? readLocalEntryMode(),
-          nextParam: readNextParam(),
-        })
-      );
+      if (isAuthenticated && authEmail) {
+        navigateAfterSignIn(
+          resolvePostLoginRoute({
+            role: activeRole ?? 'encountered_member',
+            mode: readLocalEntryMode(),
+            nextParam: readNextParam(),
+          })
+        );
+      }
     } finally {
       setResumingSession(false);
     }
@@ -244,24 +283,94 @@ export default function LoginPage() {
     }
   };
 
-  const handleSignInSubmit = async (e: FormEvent) => {
+  const handleSignInSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setInfoNotice(null);
+    setSignedInDestination(null);
     setSubmitting(true);
 
     try {
-      const resolvedEmail = loginEmail.trim().toLowerCase();
+      const formData = new FormData(e.currentTarget);
+      const rawEmail = loginEmail || String(formData.get('email') ?? '');
+      const rawPassword = password || String(formData.get('password') ?? '');
+      const resolvedEmail = rawEmail.trim().toLowerCase();
+
       if (!resolvedEmail.includes('@')) {
         setError('Please enter a valid email address.');
         return;
       }
+      if (!rawPassword) {
+        setError('Please enter your password.');
+        return;
+      }
 
-      // 1. Primary path: Firebase Auth Email & Password (grants full cloud Firestore & ZET access)
-      const fbRes = await signInWithEmailPassword(resolvedEmail, password);
+      // 1. Server-verified Master ZET & portal credentials (/api/auth/login)
+      // Checked first so Master ZET logins succeed immediately even if Firebase Auth is rate-limited
+      // or does not store the server environment password.
+      let serverErrorMessage: string | null = null;
+      let serverRateLimited = false;
+      try {
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), 8_000);
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          signal: controller.signal,
+          body: JSON.stringify({
+            email: resolvedEmail,
+            password: rawPassword,
+          }),
+        }).finally(() => window.clearTimeout(timeoutId));
+
+        const contentType = response.headers.get('content-type') ?? '';
+        const data = contentType.includes('application/json')
+          ? ((await response.json()) as {
+              ok?: boolean;
+              verified?: boolean;
+              isMasterZet?: boolean;
+              role?: UserRole;
+              email?: string;
+              profileId?: string;
+              error?: string;
+            })
+          : null;
+
+        if (response.ok && data?.ok && data.verified) {
+          const verifiedRole: UserRole =
+            data.role ?? (data.isMasterZet ? 'zet_couple' : 'encountered_member');
+          setAuthenticatedSession({
+            email: data.email ?? resolvedEmail,
+            role: verifiedRole,
+            profileId: data.profileId ?? null,
+          });
+          void refreshPortalState();
+          navigateAfterSignIn(
+            resolvePostLoginRoute({
+              role: verifiedRole,
+              mode: readLocalEntryMode(),
+              nextParam: readNextParam(),
+            })
+          );
+          return;
+        }
+
+        if (response.status === 429 && data?.error) {
+          serverRateLimited = true;
+          serverErrorMessage = data.error;
+        } else if (!response.ok && data?.error) {
+          serverErrorMessage = data.error;
+        }
+      } catch {
+        // Server auth unreachable or timed out — continue to Firebase Auth & local fallback
+      }
+
+      // 2. Firebase Auth Email & Password (grants full cloud Firestore & ZET access)
+      const fbRes = await signInWithEmailPassword(resolvedEmail, rawPassword);
       if (fbRes.ok) {
         const resolvedRole = fbRes.role ?? 'encountered_member';
-        router.push(
+        navigateAfterSignIn(
           resolvePostLoginRoute({
             role: resolvedRole,
             mode: fbRes.defaultEntryMode ?? readLocalEntryMode(),
@@ -279,53 +388,42 @@ export default function LoginPage() {
         return;
       }
 
-      // 2. Optional server-verified fallback (if server env secrets / Supabase are configured)
-      if (fbRes.accountNotFound) {
-        try {
-          const response = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
-            body: JSON.stringify({
-              email: resolvedEmail,
-              password,
-            }),
-          });
-          const data = (await response.json()) as {
-            ok?: boolean;
-            verified?: boolean;
-            isMasterZet?: boolean;
-            role?: UserRole;
-            email?: string;
-            profileId?: string;
-          };
-
-          if (response.ok && data.ok && data.verified) {
-            const verifiedRole: UserRole =
-              data.role ?? (data.isMasterZet ? 'zet_couple' : 'encountered_member');
-            setAuthenticatedSession({
-              email: data.email ?? resolvedEmail,
-              role: verifiedRole,
-              profileId: data.profileId ?? null,
-            });
-            await refreshPortalState();
-            router.push(
-              resolvePostLoginRoute({
-                role: verifiedRole,
-                mode: readLocalEntryMode(),
-                nextParam: readNextParam(),
-              })
-            );
-            return;
-          }
-        } catch {
-          // Ignore server fallback errors and show Firebase guidance below
-        }
+      // 3. Local browser-registered account fallback (preserves previously claimed local accounts)
+      const localRes = useCommunioStore
+        .getState()
+        .verifyLocalRegisteredAccount(resolvedEmail, rawPassword);
+      if (localRes.found && localRes.ok) {
+        navigateAfterSignIn(
+          resolvePostLoginRoute({
+            role: localRes.role ?? 'encountered_member',
+            mode: readLocalEntryMode(),
+            nextParam: readNextParam(),
+          })
+        );
+        return;
+      }
+      if (localRes.found && localRes.error) {
+        setError(localRes.error);
+        return;
       }
 
+      // Show the most accurate error message
+      const isMasterZetMismatch =
+        serverErrorMessage !== null && /incorrect password for the master zet/i.test(serverErrorMessage);
+      const preferServerMsg =
+        serverRateLimited ||
+        (serverErrorMessage &&
+          (/incorrect password/i.test(serverErrorMessage) ||
+            /pending verification/i.test(serverErrorMessage) ||
+            /too many/i.test(serverErrorMessage)));
+
       setError(
-        fbRes.error ??
-          'Email or password not recognized. Click "First time? Activate Email & Password" below to register this password.'
+        isMasterZetMismatch
+          ? 'That password did not match the server MASTER_ZET_INITIAL_PASSWORD secret or an active Firebase Email & Password login for this email. Click "First time? Activate Email & Password" (or "Forgot / Set Password?") below to link this password in Firebase, or update MASTER_ZET_INITIAL_PASSWORD in your app secrets.'
+          : (preferServerMsg ? serverErrorMessage : null) ??
+              fbRes.error ??
+              serverErrorMessage ??
+              'Email or password not recognized. Click "Forgot / Set Password?" or "First time? Activate Email & Password" below.'
       );
     } catch {
       setError('Unable to reach authentication service. Please try again.');
@@ -334,22 +432,32 @@ export default function LoginPage() {
     }
   };
 
+  const readFormCredentials = () => {
+    const formData = passwordFormRef.current ? new FormData(passwordFormRef.current) : null;
+    const rawEmail = loginEmail || String(formData?.get('email') ?? '');
+    const rawPassword = password || String(formData?.get('password') ?? '');
+    return {
+      resolvedEmail: rawEmail.trim().toLowerCase(),
+      resolvedPassword: rawPassword,
+    };
+  };
+
   const handleActivateEmailPassword = async () => {
     setError(null);
     setInfoNotice(null);
-    const resolvedEmail = loginEmail.trim().toLowerCase();
+    const { resolvedEmail, resolvedPassword } = readFormCredentials();
     if (!resolvedEmail.includes('@')) {
       setError('Enter your email address in the Email box above first.');
       return;
     }
-    if (password.length < 6) {
+    if (resolvedPassword.length < 6) {
       setError('Enter the password you want to use (at least 6 characters) in the Password box above first.');
       return;
     }
 
     setActivatingPassword(true);
     try {
-      const res = await registerEmailPasswordAccount(resolvedEmail, password);
+      const res = await registerEmailPasswordAccount(resolvedEmail, resolvedPassword);
       if (res.ok) {
         setInfoNotice(
           `Password activated for ${resolvedEmail}! We sent a one-time verification email to your inbox (check Spam just in case). Click that verification link once, then come back and click Sign In.`
@@ -365,7 +473,7 @@ export default function LoginPage() {
   const handleResetPassword = async () => {
     setError(null);
     setInfoNotice(null);
-    const resolvedEmail = loginEmail.trim().toLowerCase();
+    const { resolvedEmail } = readFormCredentials();
     if (!resolvedEmail.includes('@')) {
       setError('Enter your email address in the Email box above first, then click Forgot / Set Password.');
       return;
@@ -456,7 +564,7 @@ export default function LoginPage() {
       </div>
 
       {mode === 'signin' ? (
-        <Card accentStrip="red">
+        <Card accentStrip="red" disablePopup>
           <CardHeader>
             <CardTitle>Portal Sign In</CardTitle>
             <CardDescription>
@@ -487,17 +595,31 @@ export default function LoginPage() {
             )}
 
             {infoNotice && (
-              <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                <span>{infoNotice}</span>
+              <div className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>{infoNotice}</span>
+                </div>
+                {signedInDestination && (
+                  <Link
+                    href={signedInDestination}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-800"
+                  >
+                    Enter Portal
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
               </div>
             )}
 
-            {firebaseUser?.emailVerified && firebaseUser.email && (
+            {((firebaseUser?.emailVerified && firebaseUser.email) ||
+              (isAuthenticated && authEmail)) && (
               <div className="flex flex-col gap-2.5 rounded-xl border border-[#00A3AD]/30 bg-[#00A3AD]/[0.06] p-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 text-xs text-[#005960]">
                   <p className="font-semibold">Already signed in as</p>
-                  <p className="truncate font-montserrat-light">{firebaseUser.email}</p>
+                  <p className="truncate font-montserrat-light">
+                    {firebaseUser?.email || authEmail}
+                  </p>
                 </div>
                 <Button
                   type="button"
@@ -631,7 +753,9 @@ export default function LoginPage() {
 
                 {emailMethod === 'password' ? (
                   <form
+                    ref={passwordFormRef}
                     onSubmit={handleSignInSubmit}
+                    noValidate
                     className="space-y-3 rounded-xl border border-slate-200 bg-[#FAFAF8] p-4"
                   >
                     <div className="space-y-1.5">
@@ -639,7 +763,9 @@ export default function LoginPage() {
                         Email Address
                       </label>
                       <Input
+                        name="email"
                         type="email"
+                        autoComplete="email"
                         required
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
@@ -650,13 +776,43 @@ export default function LoginPage() {
                     <div className="space-y-1.5">
                       <label className="text-xs font-semibold text-[#53565A]">Password</label>
                       <Input
+                        name="password"
                         type="password"
+                        autoComplete="current-password"
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
                       />
                     </div>
+
+                    {(error || infoNotice) && (
+                      <div ref={passwordFeedbackRef} role="status" aria-live="polite">
+                        {error && (
+                          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#CB333B]">
+                            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                            <span>{error}</span>
+                          </div>
+                        )}
+                        {infoNotice && (
+                          <div className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-start gap-2">
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                              <span>{infoNotice}</span>
+                            </div>
+                            {signedInDestination && (
+                              <Link
+                                href={signedInDestination}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-800"
+                              >
+                                Enter Portal
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              </Link>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     <Button
                       type="submit"
@@ -665,7 +821,11 @@ export default function LoginPage() {
                       className="w-full"
                     >
                       <LogIn className="h-4 w-4" />
-                      {submitting ? 'Signing In...' : 'Sign In with Email & Password'}
+                      {submitting
+                        ? 'Signing In...'
+                        : signedInDestination
+                          ? 'Opening Portal...'
+                          : 'Sign In with Email & Password'}
                     </Button>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
@@ -773,7 +933,7 @@ export default function LoginPage() {
           </CardContent>
         </Card>
       ) : (
-        <Card accentStrip="teal">
+        <Card accentStrip="teal" disablePopup>
           <CardHeader>
             <CardTitle>Register or Claim Your Profile</CardTitle>
             <CardDescription>

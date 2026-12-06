@@ -858,8 +858,8 @@ export function SustainWeekendCard({
         aria-label="Sustain the Next Weekend"
         className={
           bentoMode
-            ? 'hidden md:flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 space-y-4'
-            : 'hidden md:block min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
+            ? 'app-desktop-only-flex hidden md:flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 space-y-4'
+            : 'app-desktop-only-block hidden md:block min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
         }
       >
         {/* Row 1: Next Upcoming Weekend Context + Quiet Personal Continuity Counter */}

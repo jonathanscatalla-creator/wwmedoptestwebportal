@@ -46,12 +46,18 @@ import {
   type SidebarIconKey,
 } from '@/lib/sidebar-nav';
 import { SpokeHeader } from '@/components/SpokeHeader';
+import { ViewModeSelector } from '@/components/layout/ViewModeSelector';
 import { BoardInvitationModal } from '@/components/zet/BoardInvitationModal';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
 import {
+  applyViewportViewMode,
+  detectDefaultViewportMode,
+  readSavedViewportMode,
   TEXT_SCALE_STORAGE_KEY,
+  VIEWPORT_MODE_EVENT,
   type TextScalePreference,
+  type ViewportViewMode,
 } from '@/components/providers/ScreenAdaptationProvider';
 import type { BoardNotificationRoleKey, SupportedDialect, UserRole } from '@/types/communio';
 
@@ -106,6 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [hasHydrated, setHasHydrated] = useState(false);
+  const [serverSessionChecked, setServerSessionChecked] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -128,6 +135,35 @@ export function AppShell({ children }: { children: ReactNode }) {
     return 'normal';
   });
 
+  const [viewMode, setViewMode] = useState<ViewportViewMode>('desktop');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncMode = () => {
+      const resolved = readSavedViewportMode() ?? detectDefaultViewportMode();
+      setViewMode(resolved);
+    };
+    queueMicrotask(syncMode);
+    const onModeChange = (event: Event) => {
+      const custom = event as CustomEvent<ViewportViewMode>;
+      if (custom.detail === 'desktop' || custom.detail === 'tablet' || custom.detail === 'phone') {
+        setViewMode(custom.detail);
+      }
+    };
+    window.addEventListener(VIEWPORT_MODE_EVENT, onModeChange);
+    window.addEventListener('resize', syncMode, { passive: true });
+    return () => {
+      window.removeEventListener(VIEWPORT_MODE_EVENT, onModeChange);
+      window.removeEventListener('resize', syncMode);
+    };
+  }, []);
+
+  const handleViewModeChange = (nextMode: ViewportViewMode) => {
+    setViewMode(nextMode);
+    applyViewportViewMode(nextMode, true);
+    setMobileDrawerOpen(false);
+  };
+
   const toggleSidebarCollapsed = () => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
@@ -138,6 +174,23 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
       return next;
     });
+  };
+
+  const handleNavigationMenuTrigger = () => {
+    const sidebarEl =
+      typeof document !== 'undefined'
+        ? document.querySelector<HTMLElement>('.app-desktop-sidebar')
+        : null;
+    const isDockedSidebarVisible =
+      Boolean(sidebarEl) &&
+      typeof window !== 'undefined' &&
+      window.getComputedStyle(sidebarEl!).display !== 'none';
+
+    if (isDockedSidebarVisible) {
+      toggleSidebarCollapsed();
+    } else {
+      setMobileDrawerOpen((prev) => !prev);
+    }
   };
 
   const cycleTextScale = () => {
@@ -163,6 +216,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setActiveRole = useCommunioStore((s) => s.setActiveRole);
   const resetActiveRoleToAuthenticated = useCommunioStore((s) => s.resetActiveRoleToAuthenticated);
   const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
+  const setAuthenticatedSession = useCommunioStore((s) => s.setAuthenticatedSession);
   const logout = useCommunioStore((s) => s.logout);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
@@ -202,6 +256,39 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Hydrate server-signed HttpOnly session cookie (supports iframe reloads when localStorage is restricted)
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            authenticated?: boolean;
+            session?: { email: string; role: UserRole; profileId: string | null } | null;
+          } | null
+        ) => {
+          if (!active) return;
+          if (data?.authenticated && data.session?.email && !useCommunioStore.getState().isAuthenticated) {
+            setAuthenticatedSession({
+              email: data.session.email,
+              role: data.session.role,
+              profileId: data.session.profileId ?? null,
+            });
+          }
+        }
+      )
+      .catch(() => {
+        // Ignore transient network errors
+      })
+      .finally(() => {
+        if (active) setServerSessionChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [setAuthenticatedSession]);
+
   // Dismiss mobile drawer on Escape
   useEffect(() => {
     if (!mobileDrawerOpen) return;
@@ -236,7 +323,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
 
     if (!effectivelyAuthenticated && !isPublicAuthRoute) {
-      if (!authReady) {
+      if (!authReady || !serverSessionChecked) {
         return;
       }
       if (pathname === '/dialogue') {
@@ -257,6 +344,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     logout,
     pathname,
     router,
+    serverSessionChecked,
   ]);
 
   const accessTier = getAccessTier(activeRole);
@@ -337,7 +425,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Distraction-free Sacred Space (/dialogue) and Post-Login Choice (/choose-view)
   if (isDistractionFreeRoute) {
     return (
-      <div className="min-h-dvh overflow-x-hidden bg-[#FAF9F6] text-[#53565A]">
+      <div className="min-h-dvh overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
         {!hasHydrated || !effectivelyAuthenticated ? (
           <div className="flex min-h-dvh items-center justify-center px-4 text-xs font-montserrat-light text-[#53565A]/70">
             Preparing your calm space...
@@ -352,9 +440,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Public / Splash routes render without authenticated Hub/Spoke chrome
   if (!showPortalChrome) {
     return (
-      <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#FAF9F6] text-[#53565A]">
+      <div className="flex min-h-dvh flex-col overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
         {!isSplashScreen && (
-          <header className="sticky top-0 z-30 border-b border-gray-200/75 bg-white/95 backdrop-blur-md">
+          <header className="sticky top-0 z-40 border-b border-gray-200/75 bg-white/95 backdrop-blur-md">
             <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
               <Link href="/" className="inline-flex shrink-0 items-center px-2 py-1">
                 <img
@@ -377,7 +465,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <main
           className={
-            isSplashScreen ? 'flex-1 w-full' : 'flex-1 min-w-0 overflow-x-hidden px-4 py-5 sm:px-6 sm:py-6'
+            isSplashScreen ? 'flex-1 w-full' : 'flex-1 min-w-0 overflow-x-clip px-4 py-5 sm:px-6 sm:py-6'
           }
         >
           <div className={isSplashScreen ? 'w-full' : 'mx-auto max-w-7xl min-w-0'}>
@@ -430,11 +518,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  // Authenticated Hub-and-Spoke Portal Shell with Collapsible Left Navigation & Mobile Slide-Over Drawer
+  // Authenticated Hub-and-Spoke Portal Shell with Collapsible Left Navigation & Slide-Over Drawer
   return (
-    <div className="flex min-h-dvh w-full overflow-x-hidden bg-[#FAF9F6] text-[#53565A]">
+    <div
+      className={cn(
+        'flex min-h-dvh w-full overflow-x-clip bg-[#FAF9F6] text-[#53565A]',
+        viewMode !== 'desktop' && 'justify-center bg-[#F1F0EC]'
+      )}
+    >
       {/* ===================================================================== */}
-      {/* DESKTOP & TABLET COLLAPSIBLE LEFT SIDEBAR (w-64 expanded / w-20 icon) */}
+      {/* DESKTOP COLLAPSIBLE LEFT SIDEBAR (w-64 expanded / w-[76px] collapsed) */}
       {/* ===================================================================== */}
       <aside
         aria-label="Portal Navigation Sidebar"
@@ -622,11 +715,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* ===================================================================== */}
-      {/* MOBILE SLIDE-OVER LEFT DRAWER (< md, triggered by hamburger button)   */}
+      {/* SLIDE-OVER LEFT NAVIGATION DRAWER (Phone, Tablet & Narrow Screens)    */}
       {/* ===================================================================== */}
       {mobileDrawerOpen && (
         <div
-          className="app-mobile-drawer fixed inset-0 z-50 flex md:hidden"
+          className="app-mobile-drawer fixed inset-0 z-50 flex"
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
@@ -795,35 +888,49 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* ===================================================================== */}
-      {/* RIGHT WORKSPACE COLUMN (Lightweight Top Header + Scrollable Canvas)   */}
+      {/* RIGHT WORKSPACE COLUMN (Fixed Top Header + Scrollable Canvas)         */}
       {/* ===================================================================== */}
-      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+      <div
+        className={cn(
+          'app-workspace-canvas flex min-h-dvh min-w-0 flex-1 flex-col bg-[#FAF9F6]',
+          viewMode === 'phone' &&
+            'mx-auto w-full max-w-[430px] flex-none border-x border-gray-200/80 shadow-sm',
+          viewMode === 'tablet' &&
+            'mx-auto w-full max-w-[860px] flex-none border-x border-gray-200/80 shadow-sm'
+        )}
+      >
         {isHubRoute ? (
-          /* Lightweight Hub Top Header */
-          <header className="sticky top-0 z-30 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
-            <div className="mx-auto flex h-14 sm:h-16 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5 lg:px-6">
-              {/* Left: Mobile Hamburger + Official Full-Color Horizontal WWME Logo */}
-              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          /* Sticky Hub Top Header — remains fixed while scrolling to the bottom */
+          <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
+            <div className="mx-auto flex h-14 sm:h-16 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
+              {/* Left: Fixed 3-Line Menu Trigger + Desktop/Tablet/Phone Selector + Official WWME Logo */}
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setMobileDrawerOpen(true)}
-                  aria-label="Open navigation menu"
-                  className="app-mobile-menu-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B] md:hidden"
+                  onClick={handleNavigationMenuTrigger}
+                  title="Toggle navigation menu"
+                  aria-label="Open or toggle navigation menu"
+                  className="app-mobile-menu-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
                 >
                   <Menu className="h-5 w-5" />
                 </button>
 
+                <ViewModeSelector value={viewMode} onChange={handleViewModeChange} />
+
                 <Link
                   href="/member-portal"
                   aria-label="WWME Philippines Community Hub"
-                  className="inline-flex min-w-0 shrink items-center px-1.5 py-1 sm:px-2.5"
+                  className={cn(
+                    'min-w-0 shrink items-center px-1 py-1 sm:px-2',
+                    viewMode === 'phone' ? 'hidden' : 'hidden min-[480px]:inline-flex'
+                  )}
                 >
                   <img
                     src="/logos/WWME_Horizontal_Logo_RGB_1.png"
                     alt="Worldwide Marriage Encounter"
                     width={176}
                     height={46}
-                    className="h-7 w-auto max-w-[145px] object-contain sm:h-9 sm:max-w-none"
+                    className="h-7 w-auto max-w-[132px] object-contain sm:h-8 sm:max-w-[168px]"
                   />
                 </Link>
               </div>
@@ -888,16 +995,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </header>
         ) : (
-          /* Lightweight Spoke Top Bar on every focused sub-page */
+          /* Sticky Spoke Top Bar on every focused sub-page */
           <SpokeHeader
             textScale={textScale}
             onCycleTextScale={cycleTextScale}
-            onOpenMobileMenu={() => setMobileDrawerOpen(true)}
+            onOpenMobileMenu={handleNavigationMenuTrigger}
+            viewMode={viewMode}
+            onChangeViewMode={handleViewModeChange}
           />
         )}
 
-        {/* Main Content Canvas (overflow-x-hidden + uniform px-4 outer padding on mobile) */}
-        <main className="flex-1 min-w-0 overflow-x-hidden px-4 py-5 pb-24 sm:px-6 sm:py-6 md:pb-8">
+        {/* Main Content Canvas (overflow-x-clip keeps sticky header intact) */}
+        <main className="flex-1 min-w-0 overflow-x-clip px-4 py-5 pb-24 sm:px-6 sm:py-6 md:pb-8">
           <div
             key={isHubRoute ? 'hub' : pathname}
             className={cn(
@@ -910,7 +1019,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
 
         {/* Quiet Footer */}
-        <footer className="hidden md:block border-t border-gray-200/75 bg-white py-4">
+        <footer className="app-desktop-footer hidden md:block border-t border-gray-200/75 bg-white py-4">
           <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-6 text-xs text-[#53565A]/75">
             <div className="flex flex-wrap items-center gap-3">
               <img
@@ -956,7 +1065,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile PWA Thumb-Friendly Bottom Bar (compact <= 56px to respect 15% sticky budget) */}
       <nav
         aria-label="Primary Mobile Navigation"
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-gray-200/85 bg-white/95 backdrop-blur-md md:hidden safe-pb"
+        className={cn(
+          'app-mobile-bottom-nav fixed bottom-0 left-0 right-0 z-30 border-t border-gray-200/85 bg-white/95 backdrop-blur-md md:hidden safe-pb',
+          viewMode === 'phone' && 'mx-auto max-w-[430px] border-x border-gray-200/80'
+        )}
       >
         <div className="grid h-14 grid-cols-4 items-center">
           <Link

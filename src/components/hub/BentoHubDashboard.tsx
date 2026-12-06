@@ -1039,7 +1039,7 @@ export function BentoHubDashboard() {
   // - Mobile (< md): minimalist Icon + Title launcher deploying Quick Glance modal
   const renderSpokeTile = (tileId: HubSpokeTileId) => {
     const baseTileClass =
-      'group hidden md:flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/45 hover:shadow-sm';
+      'app-desktop-only-flex group hidden md:flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/45 hover:shadow-sm';
     const meta = getSpokeTileMeta(tileId);
 
     const mobileLauncher = (

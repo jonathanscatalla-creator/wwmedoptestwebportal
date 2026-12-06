@@ -19,14 +19,22 @@ function createResilientAuth(): Auth {
   if (typeof window === 'undefined') {
     return getAuth(app);
   }
+  let isEmbeddedIframe = false;
+  try {
+    isEmbeddedIframe = window.self !== window.top;
+  } catch {
+    isEmbeddedIframe = true;
+  }
   try {
     return initializeAuth(app, {
-      persistence: [
-        indexedDBLocalPersistence,
-        browserLocalPersistence,
-        browserSessionPersistence,
-        inMemoryPersistence,
-      ],
+      persistence: isEmbeddedIframe
+        ? [browserLocalPersistence, browserSessionPersistence, inMemoryPersistence]
+        : [
+            indexedDBLocalPersistence,
+            browserLocalPersistence,
+            browserSessionPersistence,
+            inMemoryPersistence,
+          ],
       popupRedirectResolver: browserPopupRedirectResolver,
     });
   } catch {

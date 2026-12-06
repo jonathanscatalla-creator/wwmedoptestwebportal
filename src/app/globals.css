@@ -440,3 +440,79 @@ html[data-device="foldable-unfolded"] .grid[class*="grid-cols-4"]:not([class*="g
     max-height: 90dvh !important;
   }
 }
+
+/* ============================================================================
+   User-Selectable Viewport View Mode (Desktop / Tablet / Phone)
+   Controlled by the top-bar ViewModeSelector beside the 3-line menu button.
+   ============================================================================ */
+
+/* Phone View: minimalist launcher cards, single-column grids, slide-over drawer & thumb bottom bar */
+html[data-view-mode="phone"] .app-desktop-sidebar,
+html[data-view-mode="phone"] .app-desktop-footer,
+html[data-view-mode="phone"] .app-desktop-only-flex,
+html[data-view-mode="phone"] .app-desktop-only-block,
+html[data-view-mode="phone"] .app-desktop-only-grid {
+  display: none !important;
+}
+
+html[data-view-mode="phone"] .app-mobile-only-card,
+html[data-view-mode="phone"] .app-mobile-only-group {
+  display: flex !important;
+}
+
+html[data-view-mode="phone"] .app-mobile-bottom-nav {
+  display: block !important;
+}
+
+html[data-view-mode="phone"] .app-workspace-canvas main {
+  padding-bottom: 5.5rem !important;
+}
+
+html[data-view-mode="phone"] .app-workspace-canvas main .grid:not([class*="grid-cols-7"]) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+/* Tablet View: balanced 860px canvas, slide-over drawer for full content width, 2-column Bento rhythm */
+html[data-view-mode="tablet"] .app-desktop-sidebar {
+  display: none !important;
+}
+
+html[data-view-mode="tablet"] .app-mobile-bottom-nav {
+  display: none !important;
+}
+
+@media (min-width: 640px) {
+  html[data-view-mode="tablet"] .app-mobile-only-card,
+  html[data-view-mode="tablet"] .app-mobile-only-group {
+    display: none !important;
+  }
+
+  html[data-view-mode="tablet"] .app-desktop-only-flex {
+    display: flex !important;
+  }
+
+  html[data-view-mode="tablet"] .app-desktop-only-block {
+    display: block !important;
+  }
+
+  html[data-view-mode="tablet"] .app-desktop-only-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Desktop View: crisp 16px base typography and full multi-column workspace */
+html[data-view-mode="desktop"] {
+  --base-font-size: 16px;
+}
+
+@media (min-width: 768px) {
+  html[data-view-mode="desktop"] .app-desktop-sidebar {
+    display: flex !important;
+  }
+
+  html[data-view-mode="desktop"] .app-mobile-bottom-nav {
+    display: none !important;
+  }
+}
+

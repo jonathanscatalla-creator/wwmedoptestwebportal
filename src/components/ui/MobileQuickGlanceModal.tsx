@@ -40,7 +40,7 @@ export function MobileLauncherCard({
       onClick={onClick}
       aria-label={ariaLabel ?? `Open ${title} quick glance`}
       className={cn(
-        'group flex md:hidden w-full min-h-[68px] min-w-0 cursor-pointer items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4 text-left shadow-sm transition-all duration-150 hover:border-[#CB333B]/35 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
+        'app-mobile-only-card group flex md:hidden w-full min-h-[68px] min-w-0 cursor-pointer items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4 text-left shadow-sm transition-all duration-150 hover:border-[#CB333B]/35 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
         className
       )}
     >

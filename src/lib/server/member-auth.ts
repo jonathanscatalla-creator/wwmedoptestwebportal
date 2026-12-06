@@ -3,9 +3,12 @@ import { createClient } from '@supabase/supabase-js';
 import { timingSafeEqual } from 'node:crypto';
 import { attachSessionCookie } from '@/lib/server/portal-session';
 import {
+  createFastSupabaseFetch,
   getAccounts,
   getFullProfiles,
   isPortalStorageConfigured,
+  isSupabaseCircuitOpen,
+  markSupabaseUnreachable,
   readPortalState,
   writePortalState,
 } from '@/lib/server/portal-state-store';
@@ -90,29 +93,49 @@ export async function authenticateMember(input: {
 
   // 1. Master ZET super-admin (server environment variables)
   const masterZetEmail = (process.env.MASTER_ZET_EMAIL ?? '').trim().toLowerCase();
-  const masterZetPassword = process.env.MASTER_ZET_INITIAL_PASSWORD ?? '';
+  const rawMasterZetPassword = process.env.MASTER_ZET_INITIAL_PASSWORD ?? '';
+  const trimmedMasterZetPassword = rawMasterZetPassword.trim();
+  const unquotedMasterZetPassword =
+    (trimmedMasterZetPassword.startsWith('"') && trimmedMasterZetPassword.endsWith('"')) ||
+    (trimmedMasterZetPassword.startsWith("'") && trimmedMasterZetPassword.endsWith("'"))
+      ? trimmedMasterZetPassword.slice(1, -1)
+      : trimmedMasterZetPassword;
+  const masterZetPassword = unquotedMasterZetPassword || trimmedMasterZetPassword || rawMasterZetPassword;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const matchesMasterEmail =
     Boolean(email) && (email === masterZetEmail || isMasterZetEmail(email));
 
   if (matchesMasterEmail && masterZetPassword) {
-    if (safeStringEqual(password, masterZetPassword)) {
+    const matchesMasterPassword =
+      (Boolean(rawMasterZetPassword) && safeStringEqual(password, rawMasterZetPassword)) ||
+      (Boolean(trimmedMasterZetPassword) && safeStringEqual(password, trimmedMasterZetPassword)) ||
+      (Boolean(unquotedMasterZetPassword) && safeStringEqual(password, unquotedMasterZetPassword));
+    if (matchesMasterPassword) {
       return succeed(
         { email, role: 'zet_couple', profileId: 'cp-master-zet', isMasterZet: true },
         input.request
       );
     }
-    if (supabaseUrl && supabaseAnon) {
-      const supabase = createClient(supabaseUrl, supabaseAnon, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (!error && data.user) {
-        return succeed(
-          { email, role: 'zet_couple', profileId: 'cp-master-zet', isMasterZet: true },
-          input.request
-        );
+    if (supabaseUrl && supabaseAnon && !isSupabaseCircuitOpen()) {
+      try {
+        const supabase = createClient(supabaseUrl, supabaseAnon, {
+          auth: { persistSession: false, autoRefreshToken: false },
+          global: { fetch: createFastSupabaseFetch() },
+        });
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (!error && data.user) {
+          return succeed(
+            { email, role: 'zet_couple', profileId: 'cp-master-zet', isMasterZet: true },
+            input.request
+          );
+        }
+        if (error && /fetch failed|timeout|abort/i.test(error.message)) {
+          markSupabaseUnreachable();
+        }
+      } catch {
+        markSupabaseUnreachable();
+        // Legacy Supabase endpoint unreachable; continue with standard error handling
       }
     }
     if (masterZetEmail && email === masterZetEmail) {
@@ -196,24 +219,33 @@ export async function authenticateMember(input: {
     }
 
     // Optional Supabase Auth accounts
-    if (email && supabaseUrl && supabaseAnon) {
-      const supabase = createClient(supabaseUrl, supabaseAnon, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (!error && data.user) {
-        const role = profile
-          ? resolveRoleFromState(state, profile)
-          : ((data.user.user_metadata?.role as string | undefined) ?? 'encountered_member');
-        return succeed(
-          {
-            email,
-            role,
-            profileId: profile?.id ?? data.user.id,
-            isMasterZet: role === 'zet_couple' || role === 'zet_priest',
-          },
-          input.request
-        );
+    if (email && supabaseUrl && supabaseAnon && !isSupabaseCircuitOpen()) {
+      try {
+        const supabase = createClient(supabaseUrl, supabaseAnon, {
+          auth: { persistSession: false, autoRefreshToken: false },
+          global: { fetch: createFastSupabaseFetch() },
+        });
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (!error && data.user) {
+          const role = profile
+            ? resolveRoleFromState(state, profile)
+            : ((data.user.user_metadata?.role as string | undefined) ?? 'encountered_member');
+          return succeed(
+            {
+              email,
+              role,
+              profileId: profile?.id ?? data.user.id,
+              isMasterZet: role === 'zet_couple' || role === 'zet_priest',
+            },
+            input.request
+          );
+        }
+        if (error && /fetch failed|timeout|abort/i.test(error.message)) {
+          markSupabaseUnreachable();
+        }
+      } catch {
+        markSupabaseUnreachable();
+        // Legacy Supabase endpoint unreachable; continue with fallback
       }
     }
 

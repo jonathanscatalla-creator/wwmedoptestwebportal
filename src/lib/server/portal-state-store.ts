@@ -51,11 +51,48 @@ function getSupabaseConfig() {
   return { url, serviceKey };
 }
 
+const SUPABASE_FETCH_TIMEOUT_MS = 2_500;
+const SUPABASE_CIRCUIT_COOLDOWN_MS = 60_000;
+let supabaseUnreachableUntil = 0;
+
+export function isSupabaseCircuitOpen(): boolean {
+  return Date.now() < supabaseUnreachableUntil;
+}
+
+export function markSupabaseUnreachable(): void {
+  supabaseUnreachableUntil = Date.now() + SUPABASE_CIRCUIT_COOLDOWN_MS;
+}
+
+function isNetworkFailureMessage(message: unknown): boolean {
+  const msg = String(message ?? '').toLowerCase();
+  return (
+    msg.includes('fetch failed') ||
+    msg.includes('timeout') ||
+    msg.includes('timed out') ||
+    msg.includes('aborted') ||
+    msg.includes('econnrefused') ||
+    msg.includes('enotfound') ||
+    msg.includes('network')
+  );
+}
+
+export function createFastSupabaseFetch(): typeof fetch {
+  return (input, init) => {
+    const timeoutSignal = AbortSignal.timeout(SUPABASE_FETCH_TIMEOUT_MS);
+    const signal = init?.signal
+      ? AbortSignal.any([init.signal, timeoutSignal])
+      : timeoutSignal;
+    return fetch(input, { ...init, signal });
+  };
+}
+
 export function getSupabaseAdmin(): SupabaseClient | null {
+  if (isSupabaseCircuitOpen()) return null;
   const cfg = getSupabaseConfig();
   if (!cfg) return null;
   return createClient(cfg.url, cfg.serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: createFastSupabaseFetch() },
   });
 }
 
@@ -150,38 +187,49 @@ export function isPortalStorageConfigured(): boolean {
 export async function readPortalState(): Promise<ReadResult> {
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    const { data, error } = await supabase
-      .from('portal_shared_state')
-      .select('state, version, updated_at, updated_by')
-      .eq('id', ROW_ID)
-      .maybeSingle();
-    if (!error) {
-      const stateObj =
-        data?.state && typeof data.state === 'object'
-          ? (data.state as Record<string, unknown>)
-          : {};
-      const hasData = Object.keys(stateObj).length > 0 && Number(data?.version ?? 0) > 0;
+    try {
+      const { data, error } = await supabase
+        .from('portal_shared_state')
+        .select('state, version, updated_at, updated_by')
+        .eq('id', ROW_ID)
+        .maybeSingle();
+      if (!error) {
+        const stateObj =
+          data?.state && typeof data.state === 'object'
+            ? (data.state as Record<string, unknown>)
+            : {};
+        const hasData = Object.keys(stateObj).length > 0 && Number(data?.version ?? 0) > 0;
+        return {
+          configured: true,
+          backend: 'supabase_postgres',
+          envelope: hasData
+            ? {
+                state: stateObj,
+                version: Number(data?.version ?? 0),
+                updatedAt: String(data?.updated_at ?? ''),
+                updatedBy: String(data?.updated_by ?? ''),
+              }
+            : null,
+        };
+      }
+      if (isNetworkFailureMessage(error.message)) {
+        markSupabaseUnreachable();
+        return { configured: false, backend: null, envelope: null };
+      }
+      // Zero-SQL automatic fallback: private Supabase Storage JSON object
+      const stored = await readFromSupabaseStorage(supabase);
+      const bucketReady = stored ? true : await ensureBucket(supabase, STORAGE_BUCKET);
       return {
-        configured: true,
-        backend: 'supabase_postgres',
-        envelope: hasData
-          ? {
-              state: stateObj,
-              version: Number(data?.version ?? 0),
-              updatedAt: String(data?.updated_at ?? ''),
-              updatedBy: String(data?.updated_by ?? ''),
-            }
-          : null,
+        configured: bucketReady,
+        backend: 'supabase_storage',
+        envelope: stored && Object.keys(stored.state).length > 0 ? stored : null,
       };
+    } catch (err) {
+      if (isNetworkFailureMessage(err instanceof Error ? err.message : err)) {
+        markSupabaseUnreachable();
+      }
+      return { configured: false, backend: null, envelope: null };
     }
-    // Zero-SQL automatic fallback: private Supabase Storage JSON object
-    const stored = await readFromSupabaseStorage(supabase);
-    const bucketReady = stored ? true : await ensureBucket(supabase, STORAGE_BUCKET);
-    return {
-      configured: bucketReady,
-      backend: 'supabase_storage',
-      envelope: stored && Object.keys(stored.state).length > 0 ? stored : null,
-    };
   }
 
   if (getRedisConfig()) {
