@@ -881,7 +881,7 @@ export default function WeekendPillarWorkspacePage() {
                             <span
                               className={cn(
                                 'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold',
-                                feeMeta.badgeClass
+                                feeMeta.className
                               )}
                             >
                               {feeMeta.label}
