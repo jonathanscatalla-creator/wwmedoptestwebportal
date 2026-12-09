@@ -24,7 +24,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Button, Input, Select, Textarea } from '@/components/ui/primitives';
+import { Card, Button, Input, Select, Textarea } from '@/components/ui/primitives';
 import {
   CLICKABLE_CARD_CLASS,
   CardViewDetailsCue,
@@ -484,7 +484,7 @@ export default function PillarStructurePage() {
     if (!editable) {
       // STRICTLY READ-ONLY SHARED STATUS FOR SIBLING COUPLES
       return (
-        <section
+        <Card
           key="secretariat"
           aria-label="Secretariat Shared Status"
           className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4"
@@ -546,7 +546,7 @@ export default function PillarStructurePage() {
               </div>
             </div>
           </div>
-        </section>
+        </Card>
       );
     }
 
@@ -751,7 +751,7 @@ export default function PillarStructurePage() {
     if (!editable) {
       // STRICTLY READ-ONLY AGGREGATE STATUS FOR SIBLING COUPLES (ZERO INDIVIDUAL DONOR DETAILS!)
       return (
-        <section
+        <Card
           key="finance"
           aria-label="Finance Shared Status"
           className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4"
@@ -813,7 +813,7 @@ export default function PillarStructurePage() {
               </div>
             </div>
           </div>
-        </section>
+        </Card>
       );
     }
 
@@ -999,7 +999,7 @@ export default function PillarStructurePage() {
     if (!editable) {
       // STRICTLY READ-ONLY AGGREGATE STATUS FOR SIBLING COUPLES (NEVER EXPOSE INCIDENTS OR CASE NOTES!)
       return (
-        <section
+        <Card
           key="governance"
           aria-label="Governance and Care Shared Status"
           className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4"
@@ -1063,7 +1063,7 @@ export default function PillarStructurePage() {
               </div>
             </div>
           </div>
-        </section>
+        </Card>
       );
     }
 
@@ -1294,7 +1294,7 @@ export default function PillarStructurePage() {
       <RoleDashboardHero
         ariaLabel="Pillar 4 Shared Home Dashboard Hero"
         leftSlot={
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+          <Card className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
@@ -1371,7 +1371,7 @@ export default function PillarStructurePage() {
                 </p>
               </div>
             </div>
-          </div>
+          </Card>
         }
       />
 

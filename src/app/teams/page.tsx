@@ -24,7 +24,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { Button, Input } from '@/components/ui/primitives';
+import { Card, Button, Input } from '@/components/ui/primitives';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
@@ -917,7 +917,7 @@ export default function PillarTeamsPage() {
         leftSlot={
           <div className="space-y-4">
             {/* Workspace Identity & Subtle Sync Toast */}
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+            <Card className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
@@ -1052,7 +1052,7 @@ export default function PillarTeamsPage() {
                   </div>
                 </button>
               </div>
-            </div>
+            </Card>
 
             {/* Certified Workshopper Quick-Launch Banner (only for non-Pillar-2 Workshoppers) */}
             {!canManage && myAssignedPairings.length > 0 && (
@@ -1116,7 +1116,7 @@ export default function PillarTeamsPage() {
           className="grid grid-cols-1 gap-6 xl:grid-cols-12 items-start"
         >
           {/* Pre-Team Pipeline Table */}
-          <div className="xl:col-span-7 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <Card className="xl:col-span-7 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
               <div>
                 <h4 className="font-heading text-base font-semibold text-[#53565A]">
@@ -1244,10 +1244,10 @@ export default function PillarTeamsPage() {
                 </tbody>
               </table>
             </div>
-          </div>
+          </Card>
 
           {/* National Deeper Weekend Gateway (NET-owned) */}
-          <div className="xl:col-span-5 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <Card className="xl:col-span-5 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -1352,11 +1352,11 @@ export default function PillarTeamsPage() {
                 })
               )}
             </div>
-          </div>
+          </Card>
         </div>
 
         {/* B. Certified Workshopper Pool & "Who Is Workshopping Whom" Pairing Matrix */}
-        <div
+        <Card
           id="workshopper-studio-section"
           className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden"
         >
@@ -1635,7 +1635,7 @@ export default function PillarTeamsPage() {
               </table>
             </div>
           )}
-        </div>
+        </Card>
       </section>
 
       {/* ====================================================================
@@ -1657,7 +1657,7 @@ export default function PillarTeamsPage() {
         </div>
 
         {/* Active Team Roster & "Heartbeat" Table */}
-        <div className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+        <Card className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
           <div className="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h4 className="font-heading text-base font-semibold text-[#53565A]">
@@ -1798,12 +1798,12 @@ export default function PillarTeamsPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
 
         {/* Team Community Meetings & Ongoing Formation + Set Progression Tracker */}
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 items-start">
           {/* Team Community Meetings & Ongoing Formation Card List */}
-          <div className="xl:col-span-7 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <Card className="xl:col-span-7 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
               <div>
                 <h4 className="font-heading text-base font-semibold text-[#53565A]">
@@ -1877,10 +1877,10 @@ export default function PillarTeamsPage() {
                 ))
               )}
             </div>
-          </div>
+          </Card>
 
           {/* Set Progression & "Adminization" Tracker */}
-          <div className="xl:col-span-5 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <Card className="xl:col-span-5 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
             <div className="border-b border-gray-100 px-5 py-4">
               <div className="flex items-center gap-2">
                 <Award className="h-4 w-4 text-[#CB333B]" />
@@ -1974,13 +1974,13 @@ export default function PillarTeamsPage() {
                 )}
               </div>
             </div>
-          </div>
+          </Card>
         </div>
 
         {/* Existing Pillar 2 Co-Approver Queue & Collapsible Rookie Affirmation Tracker */}
         <TeamChangeCoApprovalQueue />
 
-        <div className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+        <Card className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
           <button
             type="button"
             onClick={() => setShowRookieTracker((v) => !v)}
@@ -2004,7 +2004,7 @@ export default function PillarTeamsPage() {
               <RookieWeekendTrackerCard canManage={canManage} />
             </div>
           )}
-        </div>
+        </Card>
       </section>
 
       {/* ====================================================================

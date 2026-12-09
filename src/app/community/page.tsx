@@ -26,7 +26,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import {
+import { Card,
   Button,
   Input,
   Select,
@@ -726,7 +726,7 @@ export default function PillarCommunityHomePage() {
       <RoleDashboardHero
         ariaLabel="Pillar 3 Community Home Hero"
         leftSlot={
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+          <Card className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
@@ -815,7 +815,7 @@ export default function PillarCommunityHomePage() {
                 </p>
               </button>
             </div>
-          </div>
+          </Card>
         }
       />
 
@@ -828,7 +828,7 @@ export default function PillarCommunityHomePage() {
       {/* ================================================================= */}
       {/* SECTION 1: Welcoming New Graduates (1st-Year Bridging)            */}
       {/* ================================================================= */}
-      <section
+      <Card
         id="welcoming-graduates"
         aria-label="Welcoming New Graduates"
         className="rounded-2xl border border-gray-200 bg-white overflow-hidden"
@@ -1018,7 +1018,7 @@ export default function PillarCommunityHomePage() {
             </table>
           </div>
         )}
-      </section>
+      </Card>
 
       {/* ================================================================= */}
       {/* SECTION 2: Our Love Circles & LCDJ                                */}
@@ -1179,7 +1179,7 @@ export default function PillarCommunityHomePage() {
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
           {/* Card A: Salubong & 24-Hour Prayer Vigil */}
-          <div className="lg:col-span-6 rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+          <Card className="lg:col-span-6 rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="flex items-center gap-2 font-heading text-base font-semibold text-[#53565A]">
@@ -1281,7 +1281,7 @@ export default function PillarCommunityHomePage() {
                 Manage RSVPs →
               </button>
             </div>
-          </div>
+          </Card>
 
           {/* Card B: Serving Together (Weekend Volunteers — Syncs to Pillar 1) */}
           <div className="lg:col-span-6 rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
@@ -1537,7 +1537,7 @@ export default function PillarCommunityHomePage() {
         </div>
 
         {/* 4B: Community Inviting & Referrals */}
-        <div className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+        <Card className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
             <div className="space-y-0.5">
               <h3 className="flex items-center gap-2 font-heading text-base font-semibold text-[#53565A]">
@@ -1642,12 +1642,12 @@ export default function PillarCommunityHomePage() {
               })}
             </div>
           )}
-        </div>
+        </Card>
 
         {/* 4C: Jubilees & Strictly Private Pastoral Care */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
           {/* Milestone Jubilees */}
-          <div className="lg:col-span-6 rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+          <Card className="lg:col-span-6 rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
             <div className="space-y-0.5">
               <h3 className="flex items-center gap-2 font-heading text-base font-semibold text-[#53565A]">
                 <Award className="h-4.5 w-4.5 text-[#F0B323]" />
@@ -1700,10 +1700,10 @@ export default function PillarCommunityHomePage() {
                 })}
               </div>
             )}
-          </div>
+          </Card>
 
           {/* Pastoral Care & Bereavement Support (Strictly Private to Pillar 3 & ZET) */}
-          <div className="lg:col-span-6 rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+          <Card className="lg:col-span-6 rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-0.5">
                 <h3 className="flex items-center gap-2 font-heading text-base font-semibold text-[#53565A]">
@@ -1800,7 +1800,7 @@ export default function PillarCommunityHomePage() {
                 })}
               </div>
             )}
-          </div>
+          </Card>
         </div>
       </section>
 

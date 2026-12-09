@@ -28,7 +28,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { Button, Input, Select } from '@/components/ui/primitives';
+import { Button, Card, Input, Select } from '@/components/ui/primitives';
 import { ReadOnlyBadge } from '@/components/auth/PermissionGate';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
@@ -831,7 +831,10 @@ export default function WeekendPillarWorkspacePage() {
               </div>
 
               {/* Live Running List of Sign-Ups inside the Pillar 1 Card */}
-              <div className="rounded-xl border border-slate-200/80 bg-white p-2.5 space-y-1.5">
+              <Card
+                popupTitle={`Running List of Sign-Ups — ${activeTitleName} Weekend`}
+                className="rounded-xl border border-slate-200/80 bg-white p-2.5 space-y-1.5 shadow-none"
+              >
                 <div className="flex items-center justify-between text-[11px] font-semibold text-[#53565A]/80">
                   <span>Running List of Sign-Ups — {activeTitleName} Weekend</span>
                   <span className="tabular-nums">{registrations.length} total</span>
@@ -892,7 +895,7 @@ export default function WeekendPillarWorkspacePage() {
                     })}
                   </ol>
                 )}
-              </div>
+              </Card>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#53565A]/75 tabular-nums">
                 <span>
@@ -958,9 +961,10 @@ export default function WeekendPillarWorkspacePage() {
       {/* ===================================================================== */}
       {/* SECTION 2: Prospective Attendees Table & Editable Pop-Up Dossier       */}
       {/* ===================================================================== */}
-      <section
+      <Card
         aria-label="Prospective Attendees"
-        className="rounded-2xl border border-slate-200 bg-white overflow-hidden"
+        popupTitle={`Prospective Attendees — ${activeTitleName} Weekend`}
+        className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-none"
       >
         <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -1174,7 +1178,7 @@ export default function WeekendPillarWorkspacePage() {
             </table>
           </div>
         )}
-      </section>
+      </Card>
 
       {/* ===================================================================== */}
       {/* SECTION 3: Weekend Task List & Weekend Info (2-Column, Full Edit)      */}
@@ -1184,7 +1188,10 @@ export default function WeekendPillarWorkspacePage() {
         className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start"
       >
         {/* Left: Weekend Task List */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white overflow-hidden">
+        <Card
+          popupTitle={`Weekend Task List — ${activeTitleName} Weekend`}
+          className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-none"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3.5 sm:px-5">
             <div>
               <h2 className="font-heading text-base font-semibold text-[#53565A] flex items-center gap-2">
@@ -1322,7 +1329,7 @@ export default function WeekendPillarWorkspacePage() {
               ))}
             </div>
           )}
-        </div>
+        </Card>
 
         {/* Right: Weekend Info Card */}
         <div
@@ -1635,9 +1642,10 @@ export default function WeekendPillarWorkspacePage() {
       {/* ===================================================================== */}
       {/* SECTION 4B: 1:1 Prayer Couple Offers & Sunday Love Letters            */}
       {/* ===================================================================== */}
-      <section
+      <Card
         aria-label="1:1 Prayer Couple Companioning and Sunday Love Letters"
-        className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4"
+        popupTitle="1:1 Prayer Couple Offers & Sunday Love Letters"
+        className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-none"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -1787,7 +1795,7 @@ export default function WeekendPillarWorkspacePage() {
             })}
           </div>
         )}
-      </section>
+      </Card>
 
       {/* ===================================================================== */}
       {/* PAST WEEKENDS ARCHIVE (GRID / LIST VIEW TOGGLE)                       */}

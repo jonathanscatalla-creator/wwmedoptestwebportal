@@ -1216,7 +1216,23 @@ export function BentoHubDashboard() {
 
       case 'zet_growth_tools':
         desktopCard = (
-          <div key={tileId} className={baseTileClass}>
+          <div
+            key={tileId}
+            role="button"
+            tabIndex={0}
+            onClick={(e) => {
+              if ((e.target as HTMLElement)?.closest('a, button')) return;
+              setActiveMobileTileId(tileId);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                if ((e.target as HTMLElement)?.closest('a, button')) return;
+                e.preventDefault();
+                setActiveMobileTileId(tileId);
+              }
+            }}
+            className={`${baseTileClass} cursor-pointer`}
+          >
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-xs font-medium text-[#007a82]">Diocesan Growth</p>
@@ -1263,7 +1279,20 @@ export function BentoHubDashboard() {
         desktopCard = (
           <div
             key={tileId}
-            className={`${baseTileClass} @[620px]:col-span-2`}
+            role="button"
+            tabIndex={0}
+            onClick={(e) => {
+              if ((e.target as HTMLElement)?.closest('a, button')) return;
+              setActiveMobileTileId(tileId);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                if ((e.target as HTMLElement)?.closest('a, button')) return;
+                e.preventDefault();
+                setActiveMobileTileId(tileId);
+              }
+            }}
+            className={`${baseTileClass} cursor-pointer @[620px]:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -1430,7 +1459,20 @@ export function BentoHubDashboard() {
         desktopCard = (
           <div
             key={tileId}
-            className={`${baseTileClass} @[620px]:col-span-2`}
+            role="button"
+            tabIndex={0}
+            onClick={(e) => {
+              if ((e.target as HTMLElement)?.closest('a, button')) return;
+              setActiveMobileTileId(tileId);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                if ((e.target as HTMLElement)?.closest('a, button')) return;
+                e.preventDefault();
+                setActiveMobileTileId(tileId);
+              }
+            }}
+            className={`${baseTileClass} cursor-pointer @[620px]:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -1555,7 +1597,20 @@ export function BentoHubDashboard() {
         desktopCard = (
           <div
             key={tileId}
-            className={`${baseTileClass} @[620px]:col-span-2`}
+            role="button"
+            tabIndex={0}
+            onClick={(e) => {
+              if ((e.target as HTMLElement)?.closest('a, button')) return;
+              setActiveMobileTileId(tileId);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                if ((e.target as HTMLElement)?.closest('a, button')) return;
+                e.preventDefault();
+                setActiveMobileTileId(tileId);
+              }
+            }}
+            className={`${baseTileClass} cursor-pointer @[620px]:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -1866,7 +1921,48 @@ export function BentoHubDashboard() {
           )}
           <section
             aria-label="Role Welcome and Snapshot"
-            className="min-w-0 overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6"
+            role="button"
+            tabIndex={0}
+            onClick={(e) => {
+              if ((e.target as HTMLElement)?.closest('a, button')) return;
+              const targetTile: HubSpokeTileId = isZet
+                ? 'zet_shepherd'
+                : activeRole === 'pillar_weekend'
+                  ? 'pillar_weekend'
+                  : activeRole === 'pillar_teams'
+                    ? 'pillar_teams'
+                    : activeRole === 'pillar_community'
+                      ? 'pillar_community'
+                      : activeRole === 'pillar_structure' ||
+                          activeRole === 'pillar_structure_secretariat' ||
+                          activeRole === 'pillar_structure_finance' ||
+                          activeRole === 'pillar_structure_governance'
+                        ? 'pillar_structure'
+                        : 'my_profile';
+              setActiveMobileTileId(targetTile);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                if ((e.target as HTMLElement)?.closest('a, button')) return;
+                e.preventDefault();
+                const targetTile: HubSpokeTileId = isZet
+                  ? 'zet_shepherd'
+                  : activeRole === 'pillar_weekend'
+                    ? 'pillar_weekend'
+                    : activeRole === 'pillar_teams'
+                      ? 'pillar_teams'
+                      : activeRole === 'pillar_community'
+                        ? 'pillar_community'
+                        : activeRole === 'pillar_structure' ||
+                            activeRole === 'pillar_structure_secretariat' ||
+                            activeRole === 'pillar_structure_finance' ||
+                            activeRole === 'pillar_structure_governance'
+                          ? 'pillar_structure'
+                          : 'my_profile';
+                setActiveMobileTileId(targetTile);
+              }
+            }}
+            className="min-w-0 cursor-pointer overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/45 hover:shadow-sm"
           >
             {renderRoleWelcomeSummary()}
           </section>
