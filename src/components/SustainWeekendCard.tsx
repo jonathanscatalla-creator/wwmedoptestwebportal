@@ -953,10 +953,6 @@ export function SustainWeekendCard({
                     sustain {weekendName.toLowerCase()} weekend
                   </h2>
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-montserrat-light text-[#53565A]/80 tabular-nums">
-                    <span className="font-medium text-[#53565A]">
-                      Batch #{nextWeekend.batchNumber}
-                    </span>
-                    <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="h-3 w-3 shrink-0 text-[#CB333B]" />
                       {formattedDates}
@@ -1084,8 +1080,6 @@ export function SustainWeekendCard({
                     sustain {weekendName.toLowerCase()} weekend
                   </h2>
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#53565A]/75 tabular-nums">
-                    <span>Batch #{nextWeekend.batchNumber}</span>
-                    <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="h-3 w-3 shrink-0 text-[#CB333B]" />
                       {formattedDates}
@@ -1158,7 +1152,7 @@ export function SustainWeekendCard({
             onOpenChange={setMobileGlanceOpen}
             title={`Sustain ${weekendName} Weekend`}
             category="Paying Forward the Gift · Six Ways to Accompany"
-            subtitle={`Batch #${nextWeekend.batchNumber} · ${formattedDates} · ${nextWeekend.venueName}${
+            subtitle={`${formattedDates} · ${nextWeekend.venueName}${
               daysUntil >= 0
                 ? ` · ${daysUntil === 0 ? 'This Weekend' : `${daysUntil}d away`}`
                 : ''

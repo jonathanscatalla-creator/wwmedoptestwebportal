@@ -244,8 +244,7 @@ export default function BoardNotificationsPage() {
                 </CardTitle>
                 <CardDescription>
                   Warm T-7 Days and T-48 Hours companioning reminders for{' '}
-                  <strong>{formatWeekendName(nextWeekend.startDate)}</strong>
-                  {nextWeekend.batchNumber ? ` (Batch #${nextWeekend.batchNumber})` : ''} ·{' '}
+                  <strong>{formatWeekendName(nextWeekend.startDate)} Weekend</strong> ·{' '}
                   {nextWeekend.venueName}.
                 </CardDescription>
               </div>

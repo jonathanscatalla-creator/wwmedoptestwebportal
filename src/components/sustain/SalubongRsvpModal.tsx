@@ -90,7 +90,7 @@ export function SalubongRsvpModal({
         <div className="flex items-start justify-between gap-4 border-b border-gray-100 bg-white px-5 py-4 sm:px-6">
           <div className="min-w-0">
             <p className="text-xs font-medium text-[#CB333B]">
-              {weekendName} Weekend · Batch #{weekend.batchNumber}
+              {weekendName} Weekend
             </p>
             <h2
               id="salubong-rsvp-modal-title"

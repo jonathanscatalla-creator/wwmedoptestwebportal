@@ -208,7 +208,7 @@ export function PillarFlaggedEffortsStrip({
   if (!activeWeekend || !scopedData) return null;
 
   const meta = STRIP_META[pillar];
-  const weekendLabel = `${formatWeekendName(activeWeekend.startDate)} · Batch #${activeWeekend.batchNumber}`;
+  const weekendLabel = `${formatWeekendName(activeWeekend.startDate)} Weekend`;
 
   const handleConfirmGift = async (giftId: string, isAnonymous: boolean) => {
     const gift = (weekendGifts ?? []).find((g) => g.id === giftId);

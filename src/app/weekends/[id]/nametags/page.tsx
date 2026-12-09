@@ -7,7 +7,7 @@ import { ArrowLeft, Printer, Search } from 'lucide-react';
 import { Button, Card, CardContent, Input } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { useCommunioStore } from '@/store/useCommunioStore';
-import { formatNametagLines, formatWeekendTitleName, fuzzyMatch } from '@/lib/utils';
+import { formatNametagLines, formatWeekendName, formatWeekendTitleName, fuzzyMatch } from '@/lib/utils';
 
 export default function WeekendNametagsPage() {
   const params = useParams();
@@ -124,13 +124,13 @@ export default function WeekendNametagsPage() {
                   </p>
                 )}
                 <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-[#53565A]/80">
-                  {p.batchNumber && (
+                  {p.weekendDate && (
                     <EntityTagButton
                       size="xs"
                       variant="slate"
                       target={{ kind: 'profile', profileId: p.id }}
                     >
-                      Batch {p.batchNumber}
+                      {formatWeekendName(p.weekendDate)}
                     </EntityTagButton>
                   )}
                   <span className="truncate max-w-[200px]">{p.homeParish}</span>

@@ -150,7 +150,7 @@ export function PassOnTheLightModal({
         <div className="flex items-start justify-between gap-4 border-b border-gray-100 bg-white px-5 py-4 sm:px-6">
           <div className="min-w-0">
             <p className="text-xs font-medium text-[#CB333B]">
-              {weekendName} Weekend · Batch #{weekend.batchNumber} · {weekend.venueName}
+              {weekendName} Weekend · {weekend.venueName}
             </p>
             <h2
               id="pass-on-the-light-title"
@@ -306,7 +306,7 @@ export function PassOnTheLightModal({
                     >
                       {upcoming2026Weekends.map((w) => (
                         <option key={w.id} value={w.id}>
-                          Batch #{w.batchNumber} · {formatWeekendName(w.startDate)} ({w.startDate})
+                          {formatWeekendName(w.startDate)} Weekend ({w.startDate})
                         </option>
                       ))}
                     </select>
@@ -423,7 +423,7 @@ export function PassOnTheLightModal({
                       className="rounded-xl border border-gray-200 bg-white p-3.5 space-y-1"
                     >
                       <p className="font-heading text-sm font-semibold text-[#53565A]">
-                        {formatWeekendName(w.startDate)} Weekend · Batch #{w.batchNumber}
+                        {formatWeekendName(w.startDate)} Weekend
                       </p>
                       <p className="flex items-center gap-1.5 text-xs text-[#53565A]/85 tabular-nums">
                         <Calendar className="h-3.5 w-3.5 text-[#CB333B]" />

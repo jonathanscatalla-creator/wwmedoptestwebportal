@@ -304,6 +304,7 @@ export function BentoHubDashboard() {
       distinctParishes,
       profileCompletenessPct,
       hasVoluntaryPhone,
+      batchCandidates,
       batchCandidatesCount: batchCandidates.length,
       confirmedCandidates,
       pendingPrayerPairings,
@@ -721,13 +722,13 @@ export function BentoHubDashboard() {
           body: (
             <div className="space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs tabular-nums">
-                <span className="text-[#53565A]/80">
+                <span className="font-medium text-[#53565A]">
                   {nextWeekend
-                    ? `${formatWeekendName(nextWeekend.startDate)} · Batch #${nextWeekend.batchNumber}`
+                    ? `${formatWeekendName(nextWeekend.startDate)} Weekend`
                     : 'Upcoming Diocesan Weekend'}
                 </span>
-                <strong className="font-semibold text-[#53565A]">
-                  {live.confirmedCandidates} / {TARGET_COUPLES_CAPACITY} Confirmed
+                <strong className="font-semibold text-[#CB333B]">
+                  {live.batchCandidatesCount} Signed Up · {live.confirmedCandidates} / {TARGET_COUPLES_CAPACITY} Confirmed
                 </strong>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
@@ -736,6 +737,68 @@ export function BentoHubDashboard() {
                   style={{ width: `${pct}%` }}
                 />
               </div>
+
+              {/* Running List of Sign-Ups */}
+              <div className="space-y-1.5 rounded-xl border border-gray-100 bg-[#FAF9F6] p-2.5">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-[#53565A]/80">
+                  <span>Running List of Sign-Ups</span>
+                  <span className="tabular-nums">{live.batchCandidatesCount} total</span>
+                </div>
+                {live.batchCandidates.length === 0 ? (
+                  <p className="py-2 text-center text-xs text-[#53565A]/65">
+                    No sign-ups recorded for this Weekend yet.
+                  </p>
+                ) : (
+                  <ol className="divide-y divide-gray-200/70">
+                    {live.batchCandidates.map((cand, idx) => {
+                      const isPriest =
+                        cand.applicantType === 'priest' ||
+                        (!cand.wifeName.trim() && /^fr\.?\s/i.test(cand.husbandName.trim()));
+                      const displayName = isPriest
+                        ? cand.husbandName
+                        : `${cand.husbandNickname || cand.husbandName} ❤️ ${cand.wifeNickname || cand.wifeName}`;
+                      const feeBadge =
+                        isPriest && cand.amountPaid === 0
+                          ? { label: 'Sponsored Clergy', cls: 'bg-[#00A3AD]/12 text-[#007a82]' }
+                          : cand.regFeeStatus === 'paid'
+                            ? { label: 'Paid', cls: 'bg-emerald-50 text-emerald-700' }
+                            : cand.regFeeStatus === 'partial'
+                              ? { label: 'Partial', cls: 'bg-amber-50 text-amber-800' }
+                              : { label: 'Signed Up', cls: 'bg-white text-[#53565A]' };
+
+                      return (
+                        <li
+                          key={cand.id}
+                          className="flex items-center justify-between gap-2 py-1.5 text-xs"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-semibold text-[#53565A]">
+                              <span className="mr-1.5 font-mono text-[11px] text-[#53565A]/55 tabular-nums">
+                                {idx + 1}.
+                              </span>
+                              {displayName}
+                              {isPriest && (
+                                <span className="ml-1.5 inline-flex items-center rounded-full bg-[#CB333B]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#CB333B]">
+                                  Priest
+                                </span>
+                              )}
+                            </p>
+                            <p className="truncate pl-4 text-[11px] text-[#53565A]/70">
+                              {cand.homeParish || 'Diocese of Parañaque'}
+                            </p>
+                          </div>
+                          <span
+                            className={`shrink-0 rounded-full border border-gray-200/80 px-2 py-0.5 text-[10px] font-semibold ${feeBadge.cls}`}
+                          >
+                            {feeBadge.label}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </div>
+
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#53565A]/80 tabular-nums">
                 <span>{live.pendingPrayerPairings} pending Prayer Couple pairings</span>
                 <span aria-hidden="true" className="text-gray-300">·</span>
@@ -1218,15 +1281,15 @@ export function BentoHubDashboard() {
                 <CalendarHeart className="h-5 w-5 shrink-0 text-[#CB333B]" />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs tabular-nums">
-                  <span className="text-[#53565A]/80">
+                  <span className="font-medium text-[#53565A]">
                     {nextWeekend
-                      ? `${formatWeekendName(nextWeekend.startDate)} · Batch #${nextWeekend.batchNumber}`
+                      ? `${formatWeekendName(nextWeekend.startDate)} Weekend`
                       : 'Upcoming Diocesan Weekend'}
                   </span>
-                  <strong className="font-semibold text-[#53565A]">
-                    {live.confirmedCandidates} / {TARGET_COUPLES_CAPACITY} Confirmed
+                  <strong className="font-semibold text-[#CB333B]">
+                    {live.batchCandidatesCount} Signed Up · {live.confirmedCandidates} / {TARGET_COUPLES_CAPACITY} Confirmed
                   </strong>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
@@ -1235,6 +1298,73 @@ export function BentoHubDashboard() {
                     style={{ width: `${pct}%` }}
                   />
                 </div>
+
+                {/* Running List of Sign-Ups */}
+                <div className="rounded-xl border border-gray-100 bg-[#FAF9F6] p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#53565A]/80">
+                    <span>Running List of Sign-Ups</span>
+                    <Link
+                      href="/weekend"
+                      className="font-semibold text-[#CB333B] hover:underline tabular-nums"
+                    >
+                      Manage all ({live.batchCandidatesCount}) →
+                    </Link>
+                  </div>
+                  {live.batchCandidates.length === 0 ? (
+                    <p className="py-2 text-center text-xs text-[#53565A]/65">
+                      No sign-ups recorded for this Weekend yet.
+                    </p>
+                  ) : (
+                    <ol className="divide-y divide-gray-200/70">
+                      {live.batchCandidates.map((cand, idx) => {
+                        const isPriest =
+                          cand.applicantType === 'priest' ||
+                          (!cand.wifeName.trim() && /^fr\.?\s/i.test(cand.husbandName.trim()));
+                        const displayName = isPriest
+                          ? cand.husbandName
+                          : `${cand.husbandNickname || cand.husbandName} ❤️ ${cand.wifeNickname || cand.wifeName}`;
+                        const feeBadge =
+                          isPriest && cand.amountPaid === 0
+                            ? { label: 'Sponsored Clergy', cls: 'bg-[#00A3AD]/12 text-[#007a82]' }
+                            : cand.regFeeStatus === 'paid'
+                              ? { label: 'Paid', cls: 'bg-emerald-50 text-emerald-700' }
+                              : cand.regFeeStatus === 'partial'
+                                ? { label: 'Partial', cls: 'bg-amber-50 text-amber-800' }
+                                : { label: 'Signed Up', cls: 'bg-white text-[#53565A]' };
+
+                        return (
+                          <li
+                            key={cand.id}
+                            className="flex items-center justify-between gap-2 py-1.5 text-xs"
+                          >
+                            <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                              <span className="truncate font-semibold text-[#53565A]">
+                                <span className="mr-1.5 font-mono text-[11px] text-[#53565A]/55 tabular-nums">
+                                  {idx + 1}.
+                                </span>
+                                {displayName}
+                              </span>
+                              {isPriest && (
+                                <span className="inline-flex items-center rounded-full bg-[#CB333B]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#CB333B]">
+                                  Priest
+                                </span>
+                              )}
+                              <span className="truncate text-[11px] text-[#53565A]/70">
+                                · {cand.homeParish || 'Diocese of Parañaque'}
+                              </span>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-full border border-gray-200/80 px-2 py-0.5 text-[10px] font-semibold ${feeBadge.cls}`}
+                            >
+                              {feeBadge.label}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                </div>
+
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#53565A]/80 tabular-nums">
                   <span>{live.pendingPrayerPairings} pending Prayer Couple pairings</span>
                   <span aria-hidden="true" className="text-gray-300">·</span>

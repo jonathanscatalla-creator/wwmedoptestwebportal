@@ -176,7 +176,7 @@ export function TeamContactDirectoryModal({
             Contact Weekend Team — {formatWeekendName(weekend.startDate)}
           </h2>
           <p className="text-xs text-white/80">
-            Batch #{weekend.batchNumber} · {weekend.venueName}
+            {weekend.venueName}
           </p>
           <button
             type="button"

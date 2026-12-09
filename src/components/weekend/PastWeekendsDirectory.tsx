@@ -269,10 +269,7 @@ export function PastWeekendsDirectory({
               <div className="min-w-0 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
-                      Batch #{item.weekend.batchNumber}
-                    </p>
-                    <h3 className="mt-0.5 truncate font-heading text-base font-medium text-[#53565A] transition-colors group-hover:text-[#CB333B]">
+                    <h3 className="truncate font-heading text-base font-medium text-[#53565A] transition-colors group-hover:text-[#CB333B]">
                       {item.weekendTitle}
                     </h3>
                   </div>
@@ -329,7 +326,7 @@ export function PastWeekendsDirectory({
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-gray-200 bg-[#FAF9F6] text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/75">
-                  <th className="px-4 py-3">Batch &amp; Weekend</th>
+                  <th className="px-4 py-3">Weekend</th>
                   <th className="px-4 py-3">Dates</th>
                   <th className="px-4 py-3">Venue</th>
                   <th className="px-4 py-3">Presenting Team &amp; Priest</th>
@@ -355,14 +352,9 @@ export function PastWeekendsDirectory({
                     className="group cursor-pointer transition-colors hover:bg-[#FAF9F6]"
                   >
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex shrink-0 rounded-md bg-[#CB333B]/10 px-2 py-0.5 text-[11px] font-semibold text-[#CB333B] tabular-nums">
-                          #{item.weekend.batchNumber}
-                        </span>
-                        <span className="font-heading text-sm font-medium text-[#53565A] group-hover:text-[#CB333B] transition-colors">
-                          {item.weekendTitle}
-                        </span>
-                      </div>
+                      <span className="font-heading text-sm font-medium text-[#53565A] group-hover:text-[#CB333B] transition-colors">
+                        {item.weekendTitle}
+                      </span>
                     </td>
                     <td className="px-4 py-3 font-mono text-[11px] text-[#53565A]/80 whitespace-nowrap">
                       {item.weekend.startDate} – {item.weekend.endDate}
@@ -403,9 +395,6 @@ export function PastWeekendsDirectory({
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex shrink-0 rounded-md bg-[#CB333B]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#CB333B] tabular-nums">
-                      Batch #{item.weekend.batchNumber}
-                    </span>
                     <span className="truncate font-heading text-sm font-medium text-[#53565A]">
                       {item.weekendTitle}
                     </span>

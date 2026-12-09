@@ -273,6 +273,7 @@ export function ZoneBoardDashboardView() {
     return {
       nextWeekend,
       daysToNextWeekend,
+      nextWeekendCandidates,
       confirmedNextWeekend,
       p1ThresholdAlert,
       activeTeamsCount: activeTeams.length,
@@ -542,9 +543,9 @@ export function ZoneBoardDashboardView() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3 text-xs space-y-1.5">
+              <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3 text-xs space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#53565A]/75">Confirmed couples</span>
+                  <span className="text-[#53565A]/75">Signed up / Target</span>
                   <span className="font-heading font-bold text-[#53565A] tabular-nums">
                     {pulse.confirmedNextWeekend} / 15
                   </span>
@@ -557,16 +558,35 @@ export function ZoneBoardDashboardView() {
                     }}
                   />
                 </div>
-                {pulse.p1ThresholdAlert ? (
-                  <p className="text-[11px] font-medium text-amber-800">
-                    {pulse.confirmedNextWeekend < 5
-                      ? 'Below 5-couple threshold — pray & encourage parish inviting.'
-                      : `Within 3-week readiness window (${pulse.daysToNextWeekend} days away).`}
-                  </p>
-                ) : (
-                  <p className="text-[11px] text-emerald-700">
-                    Inviting &amp; Weekend prep moving steadily.
-                  </p>
+                {pulse.nextWeekendCandidates.length > 0 && (
+                  <ol className="divide-y divide-gray-200/70 pt-1">
+                    {pulse.nextWeekendCandidates.map((cand, idx) => {
+                      const isPriest =
+                        cand.applicantType === 'priest' ||
+                        (!cand.wifeName.trim() && /^fr\.?\s/i.test(cand.husbandName.trim()));
+                      const label = isPriest
+                        ? cand.husbandName
+                        : `${cand.husbandNickname || cand.husbandName} ❤️ ${cand.wifeNickname || cand.wifeName}`;
+                      return (
+                        <li
+                          key={cand.id}
+                          className="flex items-center justify-between gap-1.5 py-1 text-[11px]"
+                        >
+                          <span className="truncate font-medium text-[#53565A]">
+                            <span className="mr-1 font-mono text-[10px] text-[#53565A]/55 tabular-nums">
+                              {idx + 1}.
+                            </span>
+                            {label}
+                          </span>
+                          {isPriest && (
+                            <span className="shrink-0 rounded-full bg-[#CB333B]/10 px-1.5 py-0.5 text-[9px] font-semibold text-[#CB333B]">
+                              Priest
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
                 )}
               </div>
             </div>

@@ -149,12 +149,12 @@ export function CoupleProfileCard({
                 batchNumber: profile.batchNumber,
                 label: profile.weekendDate
                   ? formatWeekendName(profile.weekendDate)
-                  : `Batch ${profile.batchNumber}`,
+                  : 'WWME DOP Weekend',
               }}
             >
               {profile.weekendDate
                 ? formatWeekendName(profile.weekendDate)
-                : `Batch ${profile.batchNumber}`}
+                : 'WWME DOP Weekend'}
             </EntityTagButton>
           )}
 

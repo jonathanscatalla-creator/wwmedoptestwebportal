@@ -38,9 +38,6 @@ export function OriginalWeekendBanner({
   const isSoloOrClergy =
     profile?.entityType === 'clergy_religious' ||
     profile?.maritalStatus === 'widowed';
-  const batchLabel = originalWeekend.batchNumber
-    ? `Batch ${originalWeekend.batchNumber}`
-    : '';
   const dateRangeLabel =
     originalWeekend.endDate && originalWeekend.endDate !== originalWeekend.startDate
       ? `${originalWeekend.startDate} – ${originalWeekend.endDate}`
@@ -48,7 +45,7 @@ export function OriginalWeekendBanner({
   const venueLabel = originalWeekend.venueName?.trim() || '';
   const memberName = profile ? formatProfileDirectoryName(profile) : '';
 
-  const detailSegments = [batchLabel, dateRangeLabel, venueLabel].filter(Boolean);
+  const detailSegments = [dateRangeLabel, venueLabel].filter(Boolean);
 
   return (
     <div

@@ -755,17 +755,17 @@ export default function WeekendPillarWorkspacePage() {
               <ReadOnlyBadge module="weekends" />
             </div>
 
-            {/* Batch Switcher */}
+            {/* Weekend Switcher */}
             <div className="space-y-2">
               <label
                 htmlFor="pillar1-batch-switcher"
                 className="block text-[11px] font-semibold text-[#53565A]/75"
               >
-                Active Weekend Batch
+                Active Weekend
               </label>
               <Select
                 id="pillar1-batch-switcher"
-                aria-label="Select Active Weekend Batch"
+                aria-label="Select Active Weekend"
                 value={activeWeekend.id}
                 onChange={(e) => setSelectedWeekendId(e.target.value)}
                 className="h-10 w-full py-0 text-xs font-semibold text-[#53565A]"
@@ -774,7 +774,7 @@ export default function WeekendPillarWorkspacePage() {
                   <optgroup label="Upcoming Weekends in Preparation">
                     {upcomingWeekends.map((w) => (
                       <option key={w.id} value={w.id}>
-                        Batch {w.batchNumber} — {formatWeekendName(w.startDate)} ({w.startDate})
+                        {formatWeekendName(w.startDate)} Weekend ({w.startDate})
                       </option>
                     ))}
                   </optgroup>
@@ -783,7 +783,7 @@ export default function WeekendPillarWorkspacePage() {
                   <optgroup label="Past Completed Weekends">
                     {pastWeekends.map((w) => (
                       <option key={w.id} value={w.id}>
-                        Batch {w.batchNumber} — {formatWeekendName(w.startDate)} (Completed)
+                        {formatWeekendName(w.startDate)} Weekend (Completed)
                       </option>
                     ))}
                   </optgroup>
@@ -791,8 +791,8 @@ export default function WeekendPillarWorkspacePage() {
               </Select>
             </div>
 
-            {/* Recruitment Barometer */}
-            <div className="rounded-xl border border-slate-200/80 bg-[#FAFAF8] p-3.5 space-y-2.5">
+            {/* Recruitment Barometer + Running List of Sign-Ups */}
+            <div className="rounded-xl border border-slate-200/80 bg-[#FAFAF8] p-3.5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span
                   className={cn(
@@ -803,7 +803,7 @@ export default function WeekendPillarWorkspacePage() {
                   )}
                 >
                   <Users className="h-3.5 w-3.5" />
-                  {confirmedCount} / {TARGET_COUPLES_CAPACITY} Couples Confirmed (Min.{' '}
+                  {registrations.length} Signed Up · {confirmedCount} / {TARGET_COUPLES_CAPACITY} Confirmed (Min.{' '}
                   {MINIMUM_COUPLES_REQUIRED} required)
                 </span>
                 {activeWeekend.status !== 'completed' && (
@@ -829,12 +829,77 @@ export default function WeekendPillarWorkspacePage() {
                   }}
                 />
               </div>
+
+              {/* Live Running List of Sign-Ups inside the Pillar 1 Card */}
+              <div className="rounded-xl border border-slate-200/80 bg-white p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-[#53565A]/80">
+                  <span>Running List of Sign-Ups — {activeTitleName} Weekend</span>
+                  <span className="tabular-nums">{registrations.length} total</span>
+                </div>
+                {registrations.length === 0 ? (
+                  <p className="py-2 text-center text-xs text-[#53565A]/65">
+                    No sign-ups recorded for this Weekend yet.
+                  </p>
+                ) : (
+                  <ol className="divide-y divide-slate-100">
+                    {registrations.map((reg, idx) => {
+                      const isPriest =
+                        reg.applicantType === 'priest' ||
+                        (!reg.wifeName.trim() && /^fr\.?\s/i.test(reg.husbandName.trim()));
+                      const label = isPriest
+                        ? reg.husbandName
+                        : `${reg.husbandNickname || reg.husbandName} ❤️ ${reg.wifeNickname || reg.wifeName}`;
+                      const feeMeta = FEE_STATUS_META[reg.registrationFeeStatus];
+
+                      return (
+                        <li key={reg.id}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAttendeeModal({ open: true, mode: 'edit', registration: reg })
+                            }
+                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-[#FFFDF7]"
+                          >
+                            <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                              <span className="truncate font-semibold text-[#53565A]">
+                                <span className="mr-1.5 font-mono text-[11px] text-[#53565A]/55 tabular-nums">
+                                  {idx + 1}.
+                                </span>
+                                {label}
+                              </span>
+                              {isPriest && (
+                                <span className="inline-flex items-center rounded-full bg-[#CB333B]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#CB333B]">
+                                  Priest
+                                </span>
+                              )}
+                              {reg.homeParish && (
+                                <span className="truncate text-[11px] text-[#53565A]/70">
+                                  · {reg.homeParish}
+                                </span>
+                              )}
+                            </div>
+                            <span
+                              className={cn(
+                                'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                                feeMeta.badgeClass
+                              )}
+                            >
+                              {feeMeta.label}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#53565A]/75 tabular-nums">
                 <span>
                   {activeWeekend.venueName} · {activeWeekend.startDate}
                 </span>
                 <span>
-                  {registrations.length} total entries · {confirmedCount} confirmed
+                  Tap any sign-up above to open registration dossier
                 </span>
               </div>
             </div>
@@ -1279,7 +1344,7 @@ export default function WeekendPillarWorkspacePage() {
                 Weekend Info &amp; Team
               </h2>
               <p className="mt-0.5 text-xs text-[#53565A]/75">
-                Batch {activeWeekend.batchNumber} • Click to edit format, venue &amp; team
+                {activeTitleName} Weekend • Click to edit format, venue &amp; team
               </p>
             </div>
             {canEdit && (

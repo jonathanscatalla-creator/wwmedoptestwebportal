@@ -599,7 +599,7 @@ export async function syncWeekendToFirestore(
     id,
     batchNumber: Math.max(0, Math.min(9999, Number(weekend.batchNumber ?? 0))),
     title: clampString(
-      weekend.title || `DOP Weekend Batch ${weekend.batchNumber}`,
+      weekend.title || `${weekend.startDate ? `WWME DOP ${weekend.startDate}` : 'WWME DOP'} Weekend`,
       BLUEPRINT_LIMITS.weekendTitle
     ),
     venueName: clampString(weekend.venueName || '', BLUEPRINT_LIMITS.venueName),

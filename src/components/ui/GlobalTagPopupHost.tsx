@@ -178,9 +178,7 @@ export function GlobalTagPopupHost() {
         ? formatWeekendName(entry.label)
         : entry.weekendDate
           ? formatWeekendName(entry.weekendDate)
-          : entry.batchNumber
-            ? `WWME DOP Batch #${entry.batchNumber}`
-            : 'Historical WWME Weekend';
+          : 'WWME DOP Weekend';
 
       const targetDateNorm = formatWeekendName(
         entry.weekendDate || entry.label || ''

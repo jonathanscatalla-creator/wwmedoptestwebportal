@@ -115,7 +115,7 @@ export function PrayerVigilModal({
         <div className="flex items-start justify-between gap-4 border-b border-gray-100 bg-white px-5 py-4 sm:px-6">
           <div className="min-w-0">
             <p className="text-xs font-medium text-[#CB333B]">
-              {weekendName} Weekend · Batch #{weekend.batchNumber} · {weekend.venueName}
+              {weekendName} Weekend · {weekend.venueName}
             </p>
             <h2
               id="prayer-vigil-modal-title"

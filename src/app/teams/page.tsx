@@ -2057,10 +2057,7 @@ export default function PillarTeamsPage() {
                   <div>
                     <div className="flex items-center gap-2 text-[11px] font-semibold text-[#53565A]/70 tabular-nums">
                       <CalendarDays className="h-3.5 w-3.5 text-[#CB333B]" />
-                      <span>
-                        {wk.batchNumber ? `Batch ${wk.batchNumber} · ` : ''}
-                        {wk.startDate}
-                      </span>
+                      <span>{wk.startDate}</span>
                     </div>
                     <h4 className="mt-1 font-heading text-base font-semibold text-[#53565A] group-hover:text-[#CB333B]">
                       {formatWeekendTitleName(wk.startDate)} Weekend

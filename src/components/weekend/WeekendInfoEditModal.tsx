@@ -303,7 +303,7 @@ export function WeekendInfoEditModal(props: WeekendInfoEditModalProps) {
               Edit Weekend Info &amp; Team Assignments
             </h2>
             <p className="mt-0.5 text-xs text-[#53565A]/75">
-              Batch {weekend.batchNumber} • Format mode, retreat venue, Presenting Teams &amp; Admin Couple
+              {formatWeekendName(weekend.startDate)} Weekend • Format mode, retreat venue, Presenting Teams &amp; Admin Couple
             </p>
           </div>
           <button

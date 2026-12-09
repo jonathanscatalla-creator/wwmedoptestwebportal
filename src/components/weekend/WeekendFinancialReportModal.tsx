@@ -137,7 +137,7 @@ export function WeekendFinancialReportModal({
               Confidential Weekend Stewardship
             </h2>
             <p className="text-xs text-white/85 mt-0.5">
-              {formatWeekendName(weekend.startDate)} · Batch #{weekend.batchNumber}
+              {formatWeekendName(weekend.startDate)} Weekend
             </p>
             <button
               type="button"
@@ -490,8 +490,7 @@ function WeekendFinancialReportModalBody({
             )}
           </div>
           <h2 className="mt-1.5 text-lg sm:text-xl font-extrabold tracking-tight">
-            Weekend Financial Report — {formatWeekendName(weekend.startDate)} (Batch #
-            {weekend.batchNumber})
+            Weekend Financial Report — {formatWeekendName(weekend.startDate)}
           </h2>
           <p className="text-xs text-white/85 mt-0.5">
             {weekend.startDate} to {weekend.endDate} · {weekend.venueName} · Diocese of Parañaque

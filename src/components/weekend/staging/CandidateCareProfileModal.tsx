@@ -167,8 +167,8 @@ export function CandidateCareProfileModal({
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-slate-600">
-              Showing <strong>{weekendCandidates.length}</strong> registered candidate couple
-              {weekendCandidates.length === 1 ? '' : 's'} for Batch #{weekend.batchNumber}.
+              Showing <strong>{weekendCandidates.length}</strong> registered attendee
+              {weekendCandidates.length === 1 ? '' : 's'} for {formatWeekendName(weekend.startDate)}.
             </p>
             {canEdit && (
               <button
@@ -188,7 +188,7 @@ export function CandidateCareProfileModal({
               className="rounded-xl border border-[#00A3AD]/40 bg-[#00A3AD]/5 p-4 space-y-3 text-xs"
             >
               <p className="font-extrabold text-[#007a82]">
-                Quick-Add Candidate Couple to Batch #{weekend.batchNumber}
+                Quick-Add Candidate Couple to {formatWeekendName(weekend.startDate)}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <input

@@ -287,8 +287,7 @@ export default function WeekendStagingCockpitPage() {
             </div>
 
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight">
-              Weekend Preparation Journey | Batch #{weekend.batchNumber} (
-              {formatWeekendName(weekend.startDate)})
+              Weekend Preparation Journey — {formatWeekendName(weekend.startDate)}
             </h1>
             <p className="text-xs sm:text-sm text-white/85">
               {weekend.venueName} · {weekend.startDate} to {weekend.endDate} · {perms.roleBadge}
@@ -297,7 +296,7 @@ export default function WeekendStagingCockpitPage() {
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <select
-              aria-label="Switch Weekend Batch"
+              aria-label="Switch Weekend"
               value={weekend.id}
               onChange={(e) => router.push(`/weekend/${e.target.value}/staging`)}
               className="rounded-xl border border-white/25 bg-white/15 px-3 py-2 text-xs font-bold text-white backdrop-blur-xs focus:outline-none [&>option]:text-slate-900"
@@ -306,7 +305,7 @@ export default function WeekendStagingCockpitPage() {
                 .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
                 .map((w) => (
                   <option key={w.id} value={w.id}>
-                    Batch #{w.batchNumber} — {formatWeekendName(w.startDate)}
+                    {formatWeekendName(w.startDate)} ({w.startDate})
                   </option>
                 ))}
             </select>
@@ -717,7 +716,7 @@ export default function WeekendStagingCockpitPage() {
             {metrics.rookieChecks.length === 0 ? (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 text-xs text-emerald-900 flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                All presenting couples and Rookie mentoring pairs for Batch #{weekend.batchNumber}{' '}
+                All presenting couples and Rookie mentoring pairs for {formatWeekendName(weekend.startDate)}{' '}
                 are warmly set up and ready to serve.
               </div>
             ) : (

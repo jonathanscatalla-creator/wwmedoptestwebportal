@@ -90,7 +90,7 @@ export default function StructureFinanceWeekendsPage() {
           totals,
           year,
           batchCode: weekend
-            ? `${formatWeekendName(weekend.startDate)} (#${weekend.batchNumber})`
+            ? formatWeekendName(weekend.startDate)
             : report.weekendId,
           dateRange: weekend ? `${weekend.startDate} – ${weekend.endDate}` : dateStr,
           venue: weekend?.venueName ?? 'Diocese of Parañaque',
@@ -636,13 +636,13 @@ export default function StructureFinanceWeekendsPage() {
             <select
               value={selectedNewWeekendId}
               onChange={(e) => setSelectedNewWeekendId(e.target.value)}
-              aria-label="Select Weekend Batch to start financial report"
+              aria-label="Select Weekend to start financial report"
               className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 max-w-[210px]"
             >
-              <option value="">Start report for batch...</option>
+              <option value="">Start report for Weekend...</option>
               {weekendsWithoutReport.map((w) => (
                 <option key={w.id} value={w.id}>
-                  {formatWeekendName(w.startDate)} (#{w.batchNumber})
+                  {formatWeekendName(w.startDate)}
                 </option>
               ))}
             </select>
@@ -662,20 +662,19 @@ export default function StructureFinanceWeekendsPage() {
         )}
       </div>
 
-      {/* Collated Batches Comparison Table */}
+      {/* Collated Weekends Comparison Table */}
       <section className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3.5">
           <div>
             <h2 className="text-sm font-extrabold text-slate-900">
-              Weekend Stewardship Summary Across Batches
+              Weekend Stewardship Summary Across Weekends
             </h2>
             <p className="text-[11px] text-slate-500">
-              Select any Weekend batch to review its full Love Offering &amp; Financial Summary
-              Report.
+              Select any Weekend to review its full Love Offering &amp; Financial Summary Report.
             </p>
           </div>
           <span className="text-[11px] font-bold text-slate-600">
-            Showing {filteredRows.length} batch{filteredRows.length === 1 ? '' : 'es'}
+            Showing {filteredRows.length} Weekend{filteredRows.length === 1 ? '' : 's'}
           </span>
         </div>
 
@@ -683,7 +682,7 @@ export default function StructureFinanceWeekendsPage() {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50/80 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">Batch #</th>
+                <th className="px-4 py-3">Weekend</th>
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">Venue &amp; Mode</th>
                 <th className="px-4 py-3 text-right">Total Take</th>

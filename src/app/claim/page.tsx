@@ -28,6 +28,7 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import { formatWeekendName } from '@/lib/utils';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import {
   isValidRawClaimToken,
@@ -541,13 +542,12 @@ function ClaimEntryContent() {
                     {verifyResult.targetProfile.homeParish}
                   </span>
                 )}
-                {typeof verifyResult.targetProfile?.batchNumber === 'number' &&
-                  verifyResult.targetProfile.batchNumber > 0 && (
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5 text-[#00A3AD]" />
-                      Batch {verifyResult.targetProfile.batchNumber}
-                    </span>
-                  )}
+                {verifyResult.targetProfile?.weekendDate && (
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="h-3.5 w-3.5 text-[#00A3AD]" />
+                    {formatWeekendName(verifyResult.targetProfile.weekendDate)}
+                  </span>
+                )}
               </div>
               <p className="pt-1 text-[11px] text-[#53565A]/70">
                 Issued by <strong>{verifyResult.issuedByName}</strong> • Valid until{' '}

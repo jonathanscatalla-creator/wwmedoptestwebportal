@@ -80,6 +80,15 @@ function MemberRosterVerificationContent() {
   );
   const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
   const loveCircles = useCommunioStore((s) => s.loveCircles);
+  const weekends = useCommunioStore((s) => s.weekends);
+  const resolveProfileWeekendLabel = (p: CommunityProfile): string | null => {
+    if (p.weekendDate) return formatWeekendName(p.weekendDate);
+    if (p.batchNumber) {
+      const matched = weekends.find((w) => w.batchNumber === p.batchNumber);
+      if (matched) return formatWeekendName(matched.startDate);
+    }
+    return null;
+  };
   const approvePendingProfile = useCommunioStore((s) => s.approvePendingProfile);
   const rejectPendingProfile = useCommunioStore((s) => s.rejectPendingProfile);
   const deleteCommunityProfile = useCommunioStore((s) => s.deleteCommunityProfile);
@@ -548,11 +557,7 @@ function MemberRosterVerificationContent() {
                     ? loveCircles.find((lc) => lc.id === p.loveCircleId)
                     : undefined;
                   const isClaimed = Boolean(p.isClaimed || p.claimedByUid);
-                  const weekendLabel = p.weekendDate
-                    ? formatWeekendName(p.weekendDate)
-                    : p.batchNumber
-                      ? `Batch ${p.batchNumber}`
-                      : '—';
+                  const weekendLabel = resolveProfileWeekendLabel(p) ?? '—';
 
                   return (
                     <tr
@@ -658,11 +663,7 @@ function MemberRosterVerificationContent() {
                 ? loveCircles.find((lc) => lc.id === p.loveCircleId)
                 : undefined;
               const isClaimed = Boolean(p.isClaimed || p.claimedByUid);
-              const weekendLabel = p.weekendDate
-                ? formatWeekendName(p.weekendDate)
-                : p.batchNumber
-                  ? `Batch ${p.batchNumber}`
-                  : null;
+              const weekendLabel = resolveProfileWeekendLabel(p);
 
               return (
                 <div
@@ -751,6 +752,7 @@ function MemberRosterVerificationContent() {
               ? loveCircles.find((lc) => lc.id === p.loveCircleId)
               : undefined;
             const hasPioneer = mandates.some((m) => m.isPioneer);
+            const weekendLabel = resolveProfileWeekendLabel(p);
 
             return (
               <Card
@@ -824,21 +826,17 @@ function MemberRosterVerificationContent() {
                     className="flex flex-wrap items-center gap-1.5"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {(p.weekendDate || p.batchNumber) && (
+                    {weekendLabel && (
                       <EntityTagButton
                         variant="teal"
                         target={{
                           kind: 'weekend',
                           weekendDate: p.weekendDate,
                           batchNumber: p.batchNumber,
-                          label: p.weekendDate
-                            ? formatWeekendName(p.weekendDate)
-                            : `Batch ${p.batchNumber}`,
+                          label: weekendLabel,
                         }}
                       >
-                        {p.weekendDate
-                          ? formatWeekendName(p.weekendDate)
-                          : `Batch ${p.batchNumber}`}
+                        {weekendLabel}
                       </EntityTagButton>
                     )}
 

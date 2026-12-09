@@ -214,7 +214,7 @@ export function RosterProfileDetailModal({
             </h2>
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#00A3AD] font-medium">
               <span>{MEMBER_STATUS_LABELS[liveProfile.memberStatus]}</span>
-              {(liveProfile.weekendDate || liveProfile.batchNumber) && (
+              {(liveProfile.weekendDate || originalWeekendMatch) && (
                 <>
                   <span>•</span>
                   <EntityTagButton
@@ -224,16 +224,16 @@ export function RosterProfileDetailModal({
                     target={{
                       kind: 'weekend',
                       weekendId: originalWeekendMatch?.id,
-                      weekendDate: liveProfile.weekendDate,
+                      weekendDate: liveProfile.weekendDate ?? originalWeekendMatch?.startDate,
                       batchNumber: liveProfile.batchNumber,
-                      label: liveProfile.weekendDate
-                        ? formatWeekendName(liveProfile.weekendDate)
-                        : `Batch ${liveProfile.batchNumber}`,
+                      label: formatWeekendName(
+                        liveProfile.weekendDate ?? originalWeekendMatch?.startDate ?? ''
+                      ),
                     }}
                   >
-                    {liveProfile.weekendDate
-                      ? formatWeekendName(liveProfile.weekendDate)
-                      : `Batch ${liveProfile.batchNumber}`}
+                    {formatWeekendName(
+                      liveProfile.weekendDate ?? originalWeekendMatch?.startDate ?? ''
+                    )}
                   </EntityTagButton>
                 </>
               )}

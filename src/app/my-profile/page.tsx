@@ -578,7 +578,7 @@ export default function MyProfileSelfServicePage() {
             return (
               <div className="rounded-xl border border-gray-200/70 bg-white p-3 space-y-1.5">
                 <span className="text-[#53565A]/70 block">Original Weekend</span>
-                {activeProfile.weekendDate || activeProfile.batchNumber ? (
+                {activeProfile.weekendDate || matchedOriginalWeekend ? (
                   <EntityTagButton
                     variant="teal"
                     size="sm"
@@ -586,16 +586,16 @@ export default function MyProfileSelfServicePage() {
                     target={{
                       kind: 'weekend',
                       weekendId: matchedOriginalWeekend?.id,
-                      weekendDate: activeProfile.weekendDate,
+                      weekendDate: activeProfile.weekendDate ?? matchedOriginalWeekend?.startDate,
                       batchNumber: activeProfile.batchNumber,
-                      label: activeProfile.weekendDate
-                        ? formatWeekendName(activeProfile.weekendDate)
-                        : `Batch ${activeProfile.batchNumber}`,
+                      label: formatWeekendName(
+                        activeProfile.weekendDate ?? matchedOriginalWeekend?.startDate ?? ''
+                      ),
                     }}
                   >
-                    {activeProfile.weekendDate
-                      ? formatWeekendName(activeProfile.weekendDate)
-                      : `Batch ${activeProfile.batchNumber}`}
+                    {formatWeekendName(
+                      activeProfile.weekendDate ?? matchedOriginalWeekend?.startDate ?? ''
+                    )}
                   </EntityTagButton>
                 ) : (
                   <p className="text-sm font-semibold text-[#53565A]">Recorded by Secretariat</p>

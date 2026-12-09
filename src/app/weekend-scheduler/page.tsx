@@ -267,9 +267,9 @@ export default function WeekendSchedulerPage() {
                   >
                     <div className="min-w-0 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
-                          Batch #{w.batchNumber}
-                        </span>
+                        <h3 className="font-heading text-base font-semibold text-[#53565A] truncate">
+                          {formatWeekendName(w.startDate)}
+                        </h3>
                         <span
                           className={cn(
                             'rounded-full px-2.5 py-0.5 text-[10px] font-semibold capitalize',
@@ -283,10 +283,6 @@ export default function WeekendSchedulerPage() {
                           {w.status === 'active' ? 'Upcoming / Active' : w.status}
                         </span>
                       </div>
-
-                      <h3 className="font-heading text-base font-semibold text-[#53565A] truncate">
-                        {formatWeekendName(w.startDate)}
-                      </h3>
 
                       <div className="space-y-1 text-xs text-[#53565A]/80">
                         <p className="font-mono text-[11px] font-semibold text-[#CB333B]">
