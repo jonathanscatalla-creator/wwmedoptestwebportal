@@ -16,8 +16,8 @@ export const SEED_CANDIDATE_PRAYER_MATCHES: CandidatePrayerMatch[] = [
     candidateId: 'cand-feb27-1',
     prayerCoupleDisplayName: 'Noy❤️Rona Tobias',
     palancaLetterReceived: true,
-    attendingSalubong: true,
-    updatedAt: '2026-12-09T00:00:00Z',
+    confirmedAttendingSalubong: true,
+    createdAt: '2026-12-09T00:00:00Z',
   },
   {
     id: 'cpm-feb27-2',
@@ -25,8 +25,8 @@ export const SEED_CANDIDATE_PRAYER_MATCHES: CandidatePrayerMatch[] = [
     candidateId: 'cand-feb27-2',
     prayerCoupleDisplayName: 'Benjie❤️Chita Datoc',
     palancaLetterReceived: true,
-    attendingSalubong: true,
-    updatedAt: '2026-12-09T00:00:00Z',
+    confirmedAttendingSalubong: true,
+    createdAt: '2026-12-09T00:00:00Z',
   },
   {
     id: 'cpm-feb27-3',
@@ -34,8 +34,8 @@ export const SEED_CANDIDATE_PRAYER_MATCHES: CandidatePrayerMatch[] = [
     candidateId: 'cand-feb27-3',
     prayerCoupleDisplayName: 'Eric❤️Judy Saclamitao',
     palancaLetterReceived: true,
-    attendingSalubong: true,
-    updatedAt: '2026-12-09T00:00:00Z',
+    confirmedAttendingSalubong: true,
+    createdAt: '2026-12-09T00:00:00Z',
   },
   {
     id: 'cpm-feb27-4',
@@ -43,8 +43,8 @@ export const SEED_CANDIDATE_PRAYER_MATCHES: CandidatePrayerMatch[] = [
     candidateId: 'cand-feb27-4',
     prayerCoupleDisplayName: 'Rolly❤️Joyce Delos Reyes',
     palancaLetterReceived: false,
-    attendingSalubong: true,
-    updatedAt: '2026-12-09T00:00:00Z',
+    confirmedAttendingSalubong: true,
+    createdAt: '2026-12-09T00:00:00Z',
   },
 ];
 
