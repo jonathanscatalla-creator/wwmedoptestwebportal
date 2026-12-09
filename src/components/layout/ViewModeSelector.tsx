@@ -1,22 +1,41 @@
 'use client';
 
-import { ChevronDown, Monitor, Smartphone, Tablet } from 'lucide-react';
+import { ChevronDown, Monitor, Smartphone, Sparkles, Tablet } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { ViewportViewMode } from '@/components/providers/ScreenAdaptationProvider';
+import type {
+  ViewportViewMode,
+  ViewportViewPreference,
+} from '@/components/providers/ScreenAdaptationProvider';
 
 interface ViewModeSelectorProps {
+  /** User preference (`'auto'` by default, or an explicit `'desktop' | 'tablet' | 'phone'` override). */
+  preference?: ViewportViewPreference;
+  /** Currently active resolved layout mode (`'desktop' | 'tablet' | 'phone'`). */
   value: ViewportViewMode;
-  onChange: (mode: ViewportViewMode) => void;
+  onChange: (preference: ViewportViewPreference) => void;
   className?: string;
 }
 
+const MODE_LABELS: Record<ViewportViewMode, string> = {
+  desktop: 'Desktop',
+  tablet: 'Tablet',
+  phone: 'Phone',
+};
+
 /**
- * Compact, single-line dropdown selector for switching between
- * Desktop, Tablet, and Phone layouts directly beside the top-left menu button.
+ * Compact, single-line dropdown selector defaulting to Automatic screen detection
+ * (`Auto · Phone`, `Auto · Tablet`, `Auto · Desktop`) while still allowing an
+ * instant manual preview/override of Desktop, Tablet, or Phone layouts.
  */
-export function ViewModeSelector({ value, onChange, className }: ViewModeSelectorProps) {
+export function ViewModeSelector({
+  preference = 'auto',
+  value,
+  onChange,
+  className,
+}: ViewModeSelectorProps) {
   const Icon =
     value === 'phone' ? Smartphone : value === 'tablet' ? Tablet : Monitor;
+  const isAuto = preference === 'auto';
 
   return (
     <label
@@ -29,13 +48,24 @@ export function ViewModeSelector({ value, onChange, className }: ViewModeSelecto
         aria-hidden="true"
         className="pointer-events-none ml-2.5 h-3.5 w-3.5 shrink-0 text-[#CB333B]"
       />
+      {isAuto && (
+        <Sparkles
+          aria-hidden="true"
+          className="pointer-events-none ml-1 h-3 w-3 shrink-0 text-[#00A3AD]"
+        />
+      )}
       <select
-        aria-label="Select layout view (Desktop, Tablet, or Phone)"
-        title="Switch between Desktop, Tablet, and Phone views"
-        value={value}
-        onChange={(e) => onChange(e.target.value as ViewportViewMode)}
+        aria-label="Screen layout mode (Auto-detected or manual Desktop, Tablet, Phone)"
+        title={
+          isAuto
+            ? `Auto-detected ${MODE_LABELS[value]} screen — click to override`
+            : `Manual ${MODE_LABELS[value]} override — select Auto to return to automatic screen detection`
+        }
+        value={preference}
+        onChange={(e) => onChange(e.target.value as ViewportViewPreference)}
         className="h-full cursor-pointer appearance-none bg-transparent pl-1.5 pr-6 text-xs font-medium text-[#53565A] whitespace-nowrap focus:outline-none"
       >
+        <option value="auto">Auto · {MODE_LABELS[value]}</option>
         <option value="desktop">Desktop</option>
         <option value="tablet">Tablet</option>
         <option value="phone">Phone</option>

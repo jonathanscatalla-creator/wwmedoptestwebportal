@@ -22,6 +22,7 @@ import type { BoardNotificationRoleKey, UserRole } from '@/types/communio';
 import type {
   TextScalePreference,
   ViewportViewMode,
+  ViewportViewPreference,
 } from '@/components/providers/ScreenAdaptationProvider';
 
 interface SpokeHeaderProps {
@@ -34,9 +35,11 @@ interface SpokeHeaderProps {
   onCycleTextScale?: () => void;
   /** Trigger opening or toggling the collapsible navigation pane. */
   onOpenMobileMenu?: () => void;
-  /** Active Desktop / Tablet / Phone layout mode. */
+  /** User preference ('auto' by default, or explicit Desktop / Tablet / Phone override). */
+  viewPreference?: ViewportViewPreference;
+  /** Active resolved Desktop / Tablet / Phone layout mode. */
   viewMode?: ViewportViewMode;
-  onChangeViewMode?: (mode: ViewportViewMode) => void;
+  onChangeViewMode?: (preference: ViewportViewPreference) => void;
 }
 
 interface SpokeMeta {
@@ -127,6 +130,7 @@ export function SpokeHeader({
   textScale,
   onCycleTextScale,
   onOpenMobileMenu,
+  viewPreference = 'auto',
   viewMode = 'desktop',
   onChangeViewMode,
 }: SpokeHeaderProps) {
@@ -164,7 +168,7 @@ export function SpokeHeader({
   return (
     <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex h-14 sm:h-16 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
-        {/* Zone 1: Fixed 3-Line Menu Trigger + Desktop/Tablet/Phone Selector + Back to Hub + Spoke Title */}
+        {/* Zone 1: Fixed 3-Line Menu Trigger + Auto/Desktop/Tablet/Phone Selector + Back to Hub + Spoke Title */}
         <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5">
           {onOpenMobileMenu && (
             <button
@@ -179,7 +183,11 @@ export function SpokeHeader({
           )}
 
           {onChangeViewMode && (
-            <ViewModeSelector value={viewMode} onChange={onChangeViewMode} />
+            <ViewModeSelector
+              preference={viewPreference}
+              value={viewMode}
+              onChange={onChangeViewMode}
+            />
           )}
 
           <Link

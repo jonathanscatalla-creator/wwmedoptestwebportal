@@ -51,13 +51,14 @@ import { BoardInvitationModal } from '@/components/zet/BoardInvitationModal';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
 import {
-  applyViewportViewMode,
-  detectDefaultViewportMode,
-  readSavedViewportMode,
+  applyViewportPreference,
+  resolveActiveViewportState,
   TEXT_SCALE_STORAGE_KEY,
   VIEWPORT_MODE_EVENT,
   type TextScalePreference,
+  type ViewportModeChangeDetail,
   type ViewportViewMode,
+  type ViewportViewPreference,
 } from '@/components/providers/ScreenAdaptationProvider';
 import type { BoardNotificationRoleKey, SupportedDialect, UserRole } from '@/types/communio';
 
@@ -135,32 +136,38 @@ export function AppShell({ children }: { children: ReactNode }) {
     return 'normal';
   });
 
+  const [viewPreference, setViewPreference] = useState<ViewportViewPreference>('auto');
   const [viewMode, setViewMode] = useState<ViewportViewMode>('desktop');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncMode = () => {
-      const resolved = readSavedViewportMode() ?? detectDefaultViewportMode();
-      setViewMode(resolved);
+      const state = resolveActiveViewportState();
+      setViewPreference(state.preference);
+      setViewMode(state.resolved);
     };
     queueMicrotask(syncMode);
     const onModeChange = (event: Event) => {
-      const custom = event as CustomEvent<ViewportViewMode>;
-      if (custom.detail === 'desktop' || custom.detail === 'tablet' || custom.detail === 'phone') {
-        setViewMode(custom.detail);
+      const custom = event as CustomEvent<ViewportModeChangeDetail>;
+      if (custom.detail?.resolved) {
+        setViewPreference(custom.detail.preference);
+        setViewMode(custom.detail.resolved);
       }
     };
     window.addEventListener(VIEWPORT_MODE_EVENT, onModeChange);
     window.addEventListener('resize', syncMode, { passive: true });
+    window.addEventListener('orientationchange', syncMode, { passive: true });
     return () => {
       window.removeEventListener(VIEWPORT_MODE_EVENT, onModeChange);
       window.removeEventListener('resize', syncMode);
+      window.removeEventListener('orientationchange', syncMode);
     };
   }, []);
 
-  const handleViewModeChange = (nextMode: ViewportViewMode) => {
-    setViewMode(nextMode);
-    applyViewportViewMode(nextMode, true);
+  const handleViewModeChange = (nextPref: ViewportViewPreference) => {
+    const detail = applyViewportPreference(nextPref, true);
+    setViewPreference(detail.preference);
+    setViewMode(detail.resolved);
     setMobileDrawerOpen(false);
   };
 
@@ -523,7 +530,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div
       className={cn(
         'flex min-h-dvh w-full overflow-x-clip bg-[#FAF9F6] text-[#53565A]',
-        viewMode !== 'desktop' && 'justify-center bg-[#F1F0EC]'
+        viewPreference !== 'auto' && viewMode !== 'desktop' && 'justify-center bg-[#F1F0EC]'
       )}
     >
       {/* ===================================================================== */}
@@ -893,9 +900,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div
         className={cn(
           'app-workspace-canvas flex min-h-dvh min-w-0 flex-1 flex-col bg-[#FAF9F6]',
-          viewMode === 'phone' &&
+          viewPreference !== 'auto' &&
+            viewMode === 'phone' &&
             'mx-auto w-full max-w-[430px] flex-none border-x border-gray-200/80 shadow-sm',
-          viewMode === 'tablet' &&
+          viewPreference !== 'auto' &&
+            viewMode === 'tablet' &&
             'mx-auto w-full max-w-[860px] flex-none border-x border-gray-200/80 shadow-sm'
         )}
       >
@@ -903,7 +912,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           /* Sticky Hub Top Header — remains fixed while scrolling to the bottom */
           <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
             <div className="mx-auto flex h-14 sm:h-16 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
-              {/* Left: Fixed 3-Line Menu Trigger + Desktop/Tablet/Phone Selector + Official WWME Logo */}
+              {/* Left: Fixed 3-Line Menu Trigger + Auto/Desktop/Tablet/Phone Selector + Official WWME Logo */}
               <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
                 <button
                   type="button"
@@ -915,7 +924,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Menu className="h-5 w-5" />
                 </button>
 
-                <ViewModeSelector value={viewMode} onChange={handleViewModeChange} />
+                <ViewModeSelector
+                  preference={viewPreference}
+                  value={viewMode}
+                  onChange={handleViewModeChange}
+                />
 
                 <Link
                   href="/member-portal"
@@ -1000,6 +1013,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             textScale={textScale}
             onCycleTextScale={cycleTextScale}
             onOpenMobileMenu={handleNavigationMenuTrigger}
+            viewPreference={viewPreference}
             viewMode={viewMode}
             onChangeViewMode={handleViewModeChange}
           />
@@ -1067,7 +1081,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Primary Mobile Navigation"
         className={cn(
           'app-mobile-bottom-nav fixed bottom-0 left-0 right-0 z-30 border-t border-gray-200/85 bg-white/95 backdrop-blur-md md:hidden safe-pb',
-          viewMode === 'phone' && 'mx-auto max-w-[430px] border-x border-gray-200/80'
+          viewPreference !== 'auto' &&
+            viewMode === 'phone' &&
+            'mx-auto max-w-[430px] border-x border-gray-200/80'
         )}
       >
         <div className="grid h-14 grid-cols-4 items-center">
