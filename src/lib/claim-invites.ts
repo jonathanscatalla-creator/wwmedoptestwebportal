@@ -337,6 +337,7 @@ export interface ClaimInviteTargetProfileSummary {
   id: string;
   displayName: string;
   homeParish: string;
+  weekendDate?: string;
   batchNumber?: number;
   entityType: 'couple' | 'clergy_religious';
 }

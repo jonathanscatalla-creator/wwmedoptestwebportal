@@ -9,6 +9,7 @@ import {
   isLiveInFormatMode,
   resolveWeekendFormatMode,
 } from '@/lib/weekend-pillar-sync';
+import { formatWeekendName } from '@/lib/utils';
 import type { WeekendBatch, WeekendFormatMode } from '@/types/communio';
 
 export interface WeekendInfoDraft {
