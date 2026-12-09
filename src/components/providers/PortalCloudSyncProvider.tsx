@@ -100,18 +100,37 @@ export function PortalCloudSyncProvider() {
       isApplyingRemoteRef.current = true;
       try {
         useCommunioStore.setState(
-          (prev) => ({
-            ...prev,
-            ...patch,
-            // Strictly preserve this browser's own login session
-            isAuthenticated: prev.isAuthenticated,
-            authEmail: prev.authEmail,
-            activeRole: prev.activeRole,
-            authenticatedRole: prev.authenticatedRole,
-            claimedProfileId: prev.claimedProfileId,
-            isProfileCompleted: prev.isProfileCompleted,
-            assignedWeekendIdForTeam: prev.assignedWeekendIdForTeam,
-          }),
+          (prev) => {
+            const remoteCandidates = Array.isArray(patch.candidates)
+              ? (patch.candidates as Array<{ id: string }>)
+              : null;
+            const nextCandidates =
+              remoteCandidates && remoteCandidates.length > 0
+                ? patch.candidates
+                : prev.candidates;
+            const remotePrayerMatches = Array.isArray(patch.candidatePrayerMatches)
+              ? (patch.candidatePrayerMatches as Array<{ id: string }>)
+              : null;
+            const nextPrayerMatches =
+              remotePrayerMatches && remotePrayerMatches.length > 0
+                ? patch.candidatePrayerMatches
+                : prev.candidatePrayerMatches;
+
+            return {
+              ...prev,
+              ...patch,
+              candidates: nextCandidates as typeof prev.candidates,
+              candidatePrayerMatches: nextPrayerMatches as typeof prev.candidatePrayerMatches,
+              // Strictly preserve this browser's own login session
+              isAuthenticated: prev.isAuthenticated,
+              authEmail: prev.authEmail,
+              activeRole: prev.activeRole,
+              authenticatedRole: prev.authenticatedRole,
+              claimedProfileId: prev.claimedProfileId,
+              isProfileCompleted: prev.isProfileCompleted,
+              assignedWeekendIdForTeam: prev.assignedWeekendIdForTeam,
+            };
+          },
           false
         );
         lastSavedSignatureRef.current = JSON.stringify(

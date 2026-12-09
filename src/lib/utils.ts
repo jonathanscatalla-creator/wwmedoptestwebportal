@@ -6,7 +6,11 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatCoupleName(husband: string, wife: string): string {
-  return `${husband.trim()}❤️${wife.trim()}`;
+  const h = (husband ?? '').trim();
+  const w = (wife ?? '').trim();
+  if (!w) return h;
+  if (!h) return w;
+  return `${h}❤️${w}`;
 }
 
 function normalizeFuzzy(str: string): string {

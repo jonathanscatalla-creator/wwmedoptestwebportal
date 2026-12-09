@@ -1053,8 +1053,9 @@ export default function WeekendStagingCockpitPage() {
                       return (
                         <tr key={cand.id} className="hover:bg-slate-50/60">
                           <td className="px-4 py-3 font-extrabold text-slate-900 whitespace-nowrap">
-                            {cand.husbandNickname || cand.husbandName} ❤️{' '}
-                            {cand.wifeNickname || cand.wifeName}
+                            {(cand.wifeNickname || cand.wifeName).trim()
+                              ? `${cand.husbandNickname || cand.husbandName} ❤️ ${cand.wifeNickname || cand.wifeName}`
+                              : cand.husbandNickname || cand.husbandName}
                             <span className="block text-[10px] font-normal text-slate-500">
                               {cand.homeParish || 'Diocese of Parañaque'}
                             </span>

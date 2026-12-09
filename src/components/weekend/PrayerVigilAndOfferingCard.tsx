@@ -327,9 +327,13 @@ export function PrayerVigilAndOfferingCard({
             <div className="space-y-4 text-xs">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
-                  <p className="text-[11px] text-slate-500">Candidate Couple</p>
+                  <p className="text-[11px] text-slate-500">
+                    {selectedCandidate.wifeName.trim() ? 'Candidate Couple' : 'Candidate Priest / Religious'}
+                  </p>
                   <p className="mt-1 font-heading text-sm font-semibold text-[#53565A]">
-                    {selectedCandidate.husbandName} ❤️ {selectedCandidate.wifeName}
+                    {selectedCandidate.wifeName.trim()
+                      ? `${selectedCandidate.husbandName} ❤️ ${selectedCandidate.wifeName}`
+                      : selectedCandidate.husbandName}
                   </p>
                   <p className="mt-0.5 text-[11px] text-slate-500">
                     Sponsor: {selectedCandidate.sponsorCouple}

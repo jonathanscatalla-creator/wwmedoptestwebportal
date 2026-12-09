@@ -178,8 +178,9 @@ export function PreTeamDiscernmentDrawer({
                     <div>
                       <p className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
                         <HeartHandshake className="h-4 w-4 text-[#CB333B]" />
-                        {cand.husbandNickname || cand.husbandName} ❤️{' '}
-                        {cand.wifeNickname || cand.wifeName}
+                        {(cand.wifeNickname || cand.wifeName).trim()
+                          ? `${cand.husbandNickname || cand.husbandName} ❤️ ${cand.wifeNickname || cand.wifeName}`
+                          : cand.husbandName}
                       </p>
                       <p className="text-[11px] text-slate-500">
                         {cand.homeParish || 'Diocese of Parañaque'} · Room{' '}

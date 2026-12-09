@@ -182,6 +182,7 @@ export type CandidatePipelineStage =
 export interface CandidateCouple {
   id: string;
   weekendId: string;
+  applicantType?: 'couple' | 'priest' | 'religious';
   husbandName: string;
   husbandNickname: string;
   wifeName: string;

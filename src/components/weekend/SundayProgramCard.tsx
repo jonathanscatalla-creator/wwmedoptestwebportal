@@ -1408,7 +1408,9 @@ Please confirm your attendance here: ${rsvpLink}`;
                         <option value="">Select candidate couple...</option>
                         {weekendCandidates.map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.husbandNickname}❤️{c.wifeNickname} ({c.husbandName} &amp; {c.wifeName})
+                            {c.wifeName.trim()
+                              ? `${c.husbandNickname}❤️${c.wifeNickname} (${c.husbandName} & ${c.wifeName})`
+                              : c.husbandName}
                           </option>
                         ))}
                       </select>

@@ -280,10 +280,23 @@ export function CandidateCareProfileModal({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="text-sm font-extrabold text-slate-900">
-                          {c.husbandNickname || c.husbandName} ❤️ {c.wifeNickname || c.wifeName}
-                          <span className="ml-2 text-xs font-normal text-slate-500">
-                            ({c.husbandName} &amp; {c.wifeName})
-                          </span>
+                          {(c.wifeNickname || c.wifeName).trim() ? (
+                            <>
+                              {c.husbandNickname || c.husbandName} ❤️ {c.wifeNickname || c.wifeName}
+                              <span className="ml-2 text-xs font-normal text-slate-500">
+                                ({c.husbandName} &amp; {c.wifeName})
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              {c.husbandName}
+                              {c.husbandNickname && c.husbandNickname !== c.husbandName && (
+                                <span className="ml-2 text-xs font-normal text-slate-500">
+                                  ({c.husbandNickname})
+                                </span>
+                              )}
+                            </>
+                          )}
                         </p>
                         <p className="text-[11px] text-slate-500">
                           {c.homeParish || 'Diocese of Parañaque'} · {c.contactNumber} · Room:{' '}

@@ -117,6 +117,7 @@ import {
 import {
   SEED_ACTION_ITEMS,
   SEED_BOARD_MEETINGS,
+  SEED_CANDIDATES,
   SEED_FORMATION_PIPELINE,
   SEED_LEDGER_ENTRIES,
   SEED_LITURGY_CHECKLIST,
@@ -1868,7 +1869,7 @@ export const useCommunioStore = create<CommunioState>()(
           };
         }),
 
-      candidates: [],
+      candidates: SEED_CANDIDATES,
       addCandidate: (candidate) =>
         set((state) => {
           const created: CandidateCouple = { ...candidate, id: `cand-${Date.now()}` };
@@ -7395,7 +7396,7 @@ export const useCommunioStore = create<CommunioState>()(
           activeWeekendId: 'wknd-feb-27',
           assignedWeekendIdForTeam: 'wknd-feb-27',
           weekendTeams: SEED_WEEKEND_TEAMS,
-          candidates: [],
+          candidates: SEED_CANDIDATES,
           scheduleItems: SEED_SCHEDULE,
           prayerVigilSlots: SEED_PRAYER_VIGIL,
           liturgyChecklist: SEED_LITURGY_CHECKLIST,
@@ -7531,6 +7532,34 @@ export const useCommunioStore = create<CommunioState>()(
         // Purge retired fictional placeholder Rookie & Bridging IDs while preserving all real user entries
         const retiredPlaceholderRookieIds = new Set(['rookie-1', 'rookie-2', 'rookie-3', 'rookie-4']);
         const retiredPlaceholderBridgeIds = new Set(['bridge-1', 'bridge-2']);
+        const retiredLegacyFebCandidateIds = new Set([
+          'cand-1',
+          'cand-2',
+          'cand-3',
+          'cand-4',
+          'cand-5',
+          'cand-6',
+        ]);
+
+        const savedCandidates = (persisted.candidates ?? []).filter(
+          (c) => !retiredLegacyFebCandidateIds.has(c.id)
+        );
+        const savedCandidateIds = new Set(savedCandidates.map((c) => c.id));
+        const mergedCandidates = [
+          ...savedCandidates,
+          ...currentState.candidates.filter(
+            (c) => !savedCandidateIds.has(c.id) && !deletedW.has(c.weekendId)
+          ),
+        ];
+
+        const savedPrayerMatches = persisted.candidatePrayerMatches ?? [];
+        const savedPrayerMatchCandidateIds = new Set(savedPrayerMatches.map((m) => m.candidateId));
+        const mergedPrayerMatches = [
+          ...savedPrayerMatches,
+          ...currentState.candidatePrayerMatches.filter(
+            (m) => !savedPrayerMatchCandidateIds.has(m.candidateId) && !deletedW.has(m.weekendId)
+          ),
+        ];
 
         const savedFinancialReports = persisted.weekendFinancialReports ?? [];
         const savedFinancialIds = new Set(savedFinancialReports.map((r) => r.id));
@@ -7556,6 +7585,7 @@ export const useCommunioStore = create<CommunioState>()(
           deletedWeekendIds: Array.from(deletedW),
           deletedProfileIds: Array.from(deletedP),
           weekends: mergedWeekends,
+          candidates: mergedCandidates,
           communityProfiles: mergedProfiles,
           weekendRosters: mergedRosters,
           weekendFinancialReports: mergedFinancialReports,
@@ -7566,8 +7596,7 @@ export const useCommunioStore = create<CommunioState>()(
           rookieWeekendRecords: (persisted.rookieWeekendRecords ?? []).filter(
             (r) => !retiredPlaceholderRookieIds.has(r.id)
           ),
-          candidatePrayerMatches:
-            persisted.candidatePrayerMatches ?? currentState.candidatePrayerMatches,
+          candidatePrayerMatches: mergedPrayerMatches,
           postWeekendBridging: (persisted.postWeekendBridging ?? []).filter(
             (b) => !retiredPlaceholderBridgeIds.has(b.id)
           ),

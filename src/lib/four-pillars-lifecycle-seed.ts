@@ -9,7 +9,44 @@ import type {
 // reflect only genuine recorded Weekends and actual user entries.
 export const SEED_ROOKIE_WEEKEND_RECORDS: RookieWeekendRecord[] = [];
 
-export const SEED_CANDIDATE_PRAYER_MATCHES: CandidatePrayerMatch[] = [];
+export const SEED_CANDIDATE_PRAYER_MATCHES: CandidatePrayerMatch[] = [
+  {
+    id: 'cpm-feb27-1',
+    weekendId: 'wknd-feb-27',
+    candidateId: 'cand-feb27-1',
+    prayerCoupleDisplayName: 'Noy❤️Rona Tobias',
+    palancaLetterReceived: true,
+    attendingSalubong: true,
+    updatedAt: '2026-12-09T00:00:00Z',
+  },
+  {
+    id: 'cpm-feb27-2',
+    weekendId: 'wknd-feb-27',
+    candidateId: 'cand-feb27-2',
+    prayerCoupleDisplayName: 'Benjie❤️Chita Datoc',
+    palancaLetterReceived: true,
+    attendingSalubong: true,
+    updatedAt: '2026-12-09T00:00:00Z',
+  },
+  {
+    id: 'cpm-feb27-3',
+    weekendId: 'wknd-feb-27',
+    candidateId: 'cand-feb27-3',
+    prayerCoupleDisplayName: 'Eric❤️Judy Saclamitao',
+    palancaLetterReceived: true,
+    attendingSalubong: true,
+    updatedAt: '2026-12-09T00:00:00Z',
+  },
+  {
+    id: 'cpm-feb27-4',
+    weekendId: 'wknd-feb-27',
+    candidateId: 'cand-feb27-4',
+    prayerCoupleDisplayName: 'Rolly❤️Joyce Delos Reyes',
+    palancaLetterReceived: false,
+    attendingSalubong: true,
+    updatedAt: '2026-12-09T00:00:00Z',
+  },
+];
 
 export const SEED_POST_WEEKEND_BRIDGING: PostWeekendBridgingRecord[] = [];
 

@@ -226,7 +226,11 @@ export function buildInitialGraduatesForCommunity(params: {
   const recentWeekend =
     sortedWeekends.find((w) => w.status === 'completed') ?? sortedWeekends[0];
 
-  const derived: WeekendGraduateRecord[] = candidates.slice(0, 6).map((c, idx) => {
+  const completedWeekendIds = new Set(
+    weekends.filter((w) => w.status === 'completed').map((w) => w.id)
+  );
+  const completedCandidates = candidates.filter((c) => completedWeekendIds.has(c.weekendId));
+  const derived: WeekendGraduateRecord[] = completedCandidates.slice(0, 6).map((c, idx) => {
     const wk = weekends.find((w) => w.id === c.weekendId) ?? recentWeekend;
     const match = candidatePrayerMatches.find((m) => m.candidateId === c.id);
     const bridgeStatus: GraduateBridgeStatus =
