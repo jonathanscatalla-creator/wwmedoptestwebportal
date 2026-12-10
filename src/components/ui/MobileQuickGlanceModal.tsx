@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ArrowRight, ChevronRight, X } from 'lucide-react';
+import { ArrowRight, Maximize2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface MobileLauncherCardProps {
@@ -22,9 +22,9 @@ export interface MobileLauncherCardProps {
 }
 
 /**
- * Mobile-only (< md) minimalist app-like launcher card.
- * Displays ONLY a prominent styled WWME icon, the exact Spoke/Action title in
- * Montserrat Medium, and a subtle right chevron cue.
+ * Mobile-only (< md) Border-Signaled Pop-Up Widget launcher card.
+ * Displays an all-around 2px accent border, prominent styled WWME icon,
+ * exact Spoke/Action title in Montserrat Medium, and a top-right expand icon (⤢).
  */
 export function MobileLauncherCard({
   icon,
@@ -40,7 +40,7 @@ export function MobileLauncherCard({
       onClick={onClick}
       aria-label={ariaLabel ?? `Open ${title} quick glance`}
       className={cn(
-        'app-mobile-only-card group flex md:hidden w-full min-h-[68px] min-w-0 cursor-pointer items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4 text-left shadow-sm transition-all duration-150 hover:border-[#CB333B]/35 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
+        'app-mobile-only-card group relative flex md:hidden w-full min-h-[68px] min-w-0 cursor-pointer items-center gap-4 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-4 pr-12 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
         className
       )}
     >
@@ -58,10 +58,12 @@ export function MobileLauncherCard({
         {title}
       </span>
 
-      <ChevronRight
+      <span
         aria-hidden="true"
-        className="h-5 w-5 shrink-0 text-[#53565A]/45 transition-transform group-hover:translate-x-0.5 group-hover:text-[#CB333B]"
-      />
+        className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#F0B323]/20 text-[#8C6400] transition-colors group-hover:bg-[#F0B323] group-hover:text-slate-900"
+      >
+        <Maximize2 className="h-3.5 w-3.5" />
+      </span>
     </button>
   );
 }

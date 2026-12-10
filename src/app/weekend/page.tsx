@@ -32,9 +32,13 @@ import { Button, Card, Input, Select } from '@/components/ui/primitives';
 import { ReadOnlyBadge } from '@/components/auth/PermissionGate';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { PillarFlaggedEffortsStrip } from '@/components/sustain/PillarFlaggedEffortsStrip';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
-import { AttendeeRegistrationModal } from '@/components/weekend/AttendeeRegistrationModal';
+import {
+  AttendeeRegistrationFormBody,
+  AttendeeRegistrationModal,
+} from '@/components/weekend/AttendeeRegistrationModal';
 import {
   WeekendInfoEditModal,
   type WeekendInfoDraft,
@@ -352,6 +356,11 @@ export default function WeekendPillarWorkspacePage() {
     mode: 'create' | 'edit';
     registration: WeekendRegistration | null;
   }>({ open: false, mode: 'create', registration: null });
+  const [attendeesWidgetOpen, setAttendeesWidgetOpen] = useState(false);
+  const [drillDownAttendee, setDrillDownAttendee] = useState<{
+    mode: 'create' | 'edit';
+    registration: WeekendRegistration | null;
+  } | null>(null);
   const [taskModal, setTaskModal] = useState<{
     open: boolean;
     mode: 'create' | 'edit';
@@ -831,13 +840,20 @@ export default function WeekendPillarWorkspacePage() {
               </div>
 
               {/* Live Running List of Sign-Ups inside the Pillar 1 Card */}
-              <Card
-                popupTitle={`Running List of Sign-Ups — ${activeTitleName} Weekend`}
-                className="rounded-xl border border-slate-200/80 bg-white p-2.5 space-y-1.5 shadow-none"
-              >
-                <div className="flex items-center justify-between text-[11px] font-semibold text-[#53565A]/80">
+              <div className="rounded-xl border border-slate-200/80 bg-white p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#53565A]/80">
                   <span>Running List of Sign-Ups — {activeTitleName} Weekend</span>
-                  <span className="tabular-nums">{registrations.length} total</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDrillDownAttendee(null);
+                      setAttendeesWidgetOpen(true);
+                    }}
+                    className="lg:hidden cursor-pointer text-[11px] font-semibold text-[#CB333B] hover:underline tabular-nums"
+                  >
+                    Open full list ({registrations.length})
+                  </button>
+                  <span className="hidden lg:inline tabular-nums">{registrations.length} total</span>
                 </div>
                 {registrations.length === 0 ? (
                   <p className="py-2 text-center text-xs text-[#53565A]/65">
@@ -858,10 +874,15 @@ export default function WeekendPillarWorkspacePage() {
                         <li key={reg.id}>
                           <button
                             type="button"
-                            onClick={() =>
-                              setAttendeeModal({ open: true, mode: 'edit', registration: reg })
-                            }
-                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-[#FFFDF7]"
+                            onClick={() => {
+                              if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                                setDrillDownAttendee({ mode: 'edit', registration: reg });
+                                setAttendeesWidgetOpen(true);
+                              } else {
+                                setAttendeeModal({ open: true, mode: 'edit', registration: reg });
+                              }
+                            }}
+                            className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-[#FFFDF7]"
                           >
                             <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                               <span className="truncate font-semibold text-[#53565A]">
@@ -895,7 +916,7 @@ export default function WeekendPillarWorkspacePage() {
                     })}
                   </ol>
                 )}
-              </Card>
+              </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#53565A]/75 tabular-nums">
                 <span>
@@ -959,100 +980,244 @@ export default function WeekendPillarWorkspacePage() {
       <PillarFlaggedEffortsStrip pillar="pillar_weekend" weekendId={activeWeekend.id} />
 
       {/* ===================================================================== */}
-      {/* SECTION 2: Prospective Attendees Table & Editable Pop-Up Dossier       */}
+      {/* SECTION 2: Prospective Attendees (Bordered Widget <lg, Inline lg+)     */}
+      {/* Single-Modal Drill-Down on Tablet & Phone (← Back to List + ✕)        */}
       {/* ===================================================================== */}
-      <Card
-        aria-label="Prospective Attendees"
-        popupTitle={`Prospective Attendees — ${activeTitleName} Weekend`}
-        className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-none"
+      <AdaptiveWidgetCard
+        title={`Prospective Attendees — ${activeTitleName} Weekend`}
+        category="Pillar 1 · Weekend Sign-Ups"
+        subtitle="Search, filter, and edit couples, priests, fees, and 1:1 Prayer Couples"
+        icon={<Users className="h-5 w-5" />}
+        iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+        accent="gold"
+        metrics={[
+          { value: registrations.length, label: 'Sign-Ups', tone: 'gold' },
+          {
+            value: `${confirmedCount}/${TARGET_COUPLES_CAPACITY}`,
+            label: 'Confirmed',
+            tone: confirmedCount >= MINIMUM_COUPLES_REQUIRED ? 'emerald' : 'red',
+          },
+        ]}
+        open={attendeesWidgetOpen}
+        onOpenChange={(open) => {
+          setAttendeesWidgetOpen(open);
+          if (!open) setDrillDownAttendee(null);
+        }}
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName="overflow-hidden"
+        backLabel="Back to List"
+        onBackToList={() => setDrillDownAttendee(null)}
+        detailTitle={
+          drillDownAttendee
+            ? drillDownAttendee.mode === 'create'
+              ? 'Add Prospective Attendee'
+              : drillDownAttendee.registration?.applicantType === 'priest'
+                ? drillDownAttendee.registration.husbandName
+                : drillDownAttendee.registration?.wifeName
+                  ? `${drillDownAttendee.registration.husbandName} & ${drillDownAttendee.registration.wifeName}`
+                  : drillDownAttendee.registration?.husbandName || 'Attendee Registration'
+            : undefined
+        }
+        detailSubtitle={
+          drillDownAttendee
+            ? drillDownAttendee.mode === 'create'
+              ? 'Encode a walk-in or referred couple, priest, or religious for this Weekend.'
+              : 'Editable prospective attendee registration dossier • Pillar 1 & ZET'
+            : undefined
+        }
+        detailView={
+          drillDownAttendee ? (
+            <AttendeeRegistrationFormBody
+              key={
+                drillDownAttendee.registration
+                  ? `${drillDownAttendee.registration.id}-${drillDownAttendee.registration.updatedAt}`
+                  : 'new-attendee-drilldown'
+              }
+              mode={drillDownAttendee.mode}
+              weekendId={activeWeekend.id}
+              formatMode={activeFormatMode}
+              registration={drillDownAttendee.registration}
+              canEdit={canEdit}
+              onClose={() => setDrillDownAttendee(null)}
+              onSave={async (draft) => {
+                await handleSaveRegistration(draft);
+                setDrillDownAttendee(null);
+              }}
+              onDelete={async (id) => {
+                await handleDeleteRegistration(id);
+                setDrillDownAttendee(null);
+              }}
+            />
+          ) : undefined
+        }
       >
-        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 className="font-heading text-base font-semibold text-[#53565A] flex items-center gap-2">
-              <Users className="h-4 w-4 text-[#CB333B]" />
-              Prospective Attendees — {activeTitleName} Weekend
-            </h2>
-            <p className="mt-0.5 text-xs text-[#53565A]/75">
-              Click any row to open the editable registration dossier •{' '}
-              <span className="tabular-nums">{filteredRegistrations.length}</span> of{' '}
-              <span className="tabular-nums">{registrations.length}</span> entries shown
-            </p>
-          </div>
+        {({ isInModal }) => (
+          <>
+            <div className="flex flex-col gap-3 border-b border-gray-100 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h2 className="font-heading text-base font-semibold text-[#53565A] flex items-center gap-2">
+                  <Users className="h-4 w-4 text-[#CB333B]" />
+                  Prospective Attendees — {activeTitleName} Weekend
+                </h2>
+                <p className="mt-0.5 text-xs text-[#53565A]/75">
+                  Tap any applicant to open the editable registration dossier •{' '}
+                  <span className="tabular-nums">{filteredRegistrations.length}</span> of{' '}
+                  <span className="tabular-nums">{registrations.length}</span> entries shown
+                </p>
+              </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 sm:flex-none sm:w-56">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search name, phone, prayer couple..."
-                className="h-9 pl-8 text-xs"
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 sm:flex-none sm:w-56">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search name, phone, prayer couple..."
+                    className="pl-8 text-xs"
+                  />
+                </div>
+
+                <Select
+                  aria-label="Filter by Pipeline Status"
+                  value={statusFilter}
+                  onChange={(e) =>
+                    setStatusFilter(e.target.value as 'all' | RegistrationPipelineStatus)
+                  }
+                  className="w-auto py-0 text-xs"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="inquiry">Inquiry</option>
+                  <option value="waitlisted">Waitlisted</option>
+                  <option value="cancelled">Cancelled</option>
+                </Select>
+
+                <Select
+                  aria-label="Filter by Fee Status"
+                  value={feeFilter}
+                  onChange={(e) => setFeeFilter(e.target.value as 'all' | RegistrationFeeStatus)}
+                  className="w-auto py-0 text-xs"
+                >
+                  <option value="all">All Fees</option>
+                  <option value="paid">Paid</option>
+                  <option value="partial">Partial</option>
+                  <option value="unpaid">Unpaid</option>
+                  <option value="waived_sponsored">Waived / Sponsored</option>
+                </Select>
+
+                {canEdit && isInModal && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setDrillDownAttendee({ mode: 'create', registration: null })}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add
+                  </Button>
+                )}
+
+                <Button type="button" variant="outline" size="sm" onClick={handleExportAttendeesCSV}>
+                  <Download className="h-3.5 w-3.5" />
+                  CSV
+                </Button>
+              </div>
             </div>
 
-            <Select
-              aria-label="Filter by Pipeline Status"
-              value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(e.target.value as 'all' | RegistrationPipelineStatus)
-              }
-              className="h-9 w-auto py-0 text-xs"
-            >
-              <option value="all">All Statuses</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="inquiry">Inquiry</option>
-              <option value="waitlisted">Waitlisted</option>
-              <option value="cancelled">Cancelled</option>
-            </Select>
+            {filteredRegistrations.length === 0 ? (
+              <div className="p-8 text-center space-y-3">
+                <p className="text-sm font-medium text-[#53565A]">
+                  {registrations.length === 0
+                    ? 'No prospective attendees encoded for this Weekend yet.'
+                    : 'No attendees match your current search or filter.'}
+                </p>
+                <p className="text-xs text-[#53565A]/70">
+                  Encode walk-in couples, priests, or referred applicants to track fees, Prayer
+                  Couples, and Salubong readiness.
+                </p>
+                {canEdit && registrations.length === 0 && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      if (isInModal) {
+                        setDrillDownAttendee({ mode: 'create', registration: null });
+                      } else {
+                        setAttendeeModal({ open: true, mode: 'create', registration: null });
+                      }
+                    }}
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add First Attendee
+                  </Button>
+                )}
+              </div>
+            ) : isInModal ? (
+              /* Single-Modal Drill-Down Stacked Applicant Cards for Tablet & Phone (< lg) */
+              <div className="divide-y divide-gray-100 p-3 sm:p-4 space-y-2">
+                {filteredRegistrations.map((reg, idx) => {
+                  const isPriest =
+                    reg.applicantType === 'priest' ||
+                    (!reg.wifeName.trim() && /^fr\.?\s/i.test(reg.husbandName.trim()));
+                  const displayName = isPriest
+                    ? reg.husbandName
+                    : `${reg.husbandNickname || reg.husbandName} ❤️ ${reg.wifeNickname || reg.wifeName}`;
+                  const feeMeta = FEE_STATUS_META[reg.registrationFeeStatus];
+                  const statusMeta = PIPELINE_STATUS_META[reg.status];
 
-            <Select
-              aria-label="Filter by Fee Status"
-              value={feeFilter}
-              onChange={(e) => setFeeFilter(e.target.value as 'all' | RegistrationFeeStatus)}
-              className="h-9 w-auto py-0 text-xs"
-            >
-              <option value="all">All Fees</option>
-              <option value="paid">Paid</option>
-              <option value="partial">Partial</option>
-              <option value="unpaid">Unpaid</option>
-              <option value="waived_sponsored">Waived / Sponsored</option>
-            </Select>
-
-            <Button type="button" variant="outline" size="sm" onClick={handleExportAttendeesCSV}>
-              <Download className="h-3.5 w-3.5" />
-              CSV
-            </Button>
-          </div>
-        </div>
-
-        {filteredRegistrations.length === 0 ? (
-          <div className="p-8 text-center space-y-3">
-            <p className="text-sm font-medium text-[#53565A]">
-              {registrations.length === 0
-                ? 'No prospective attendees encoded for this Weekend batch yet.'
-                : 'No attendees match your current search or filter.'}
-            </p>
-            <p className="text-xs text-[#53565A]/70">
-              Encode walk-in couples, priests, or referred applicants to track fees, Prayer Couples,
-              and Salubong readiness.
-            </p>
-            {canEdit && registrations.length === 0 && (
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() =>
-                  setAttendeeModal({ open: true, mode: 'create', registration: null })
-                }
-              >
-                <Plus className="h-4 w-4" />
-                Add First Attendee
-              </Button>
-            )}
-          </div>
-        ) : (
-          <div className="w-full overflow-x-auto">
-            <table className="w-full min-w-[1060px] border-collapse text-left text-xs">
+                  return (
+                    <button
+                      key={reg.id}
+                      type="button"
+                      onClick={() => setDrillDownAttendee({ mode: 'edit', registration: reg })}
+                      className="flex min-h-[60px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-200/80 bg-white p-3.5 text-left transition-colors hover:border-[#CB333B]/45 hover:bg-[#FFFDF7] active:scale-[0.99]"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-[11px] text-[#53565A]/55 tabular-nums">
+                            {idx + 1}.
+                          </span>
+                          <span className="font-heading text-sm font-semibold text-[#53565A] break-words">
+                            {displayName}
+                          </span>
+                          {isPriest && (
+                            <span className="inline-flex items-center rounded-full bg-[#CB333B]/10 px-2 py-0.5 text-[10px] font-semibold text-[#CB333B]">
+                              Priest
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#53565A]/75 break-words">
+                          {reg.homeParish || 'Parish TBD'}
+                          {reg.prayerCoupleName ? ` · Prayer Couple: ${reg.prayerCoupleName}` : ''}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span
+                          className={cn(
+                            'inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                            feeMeta.className
+                          )}
+                        >
+                          {feeMeta.label}
+                        </span>
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 text-[10px] font-semibold',
+                            statusMeta.textClass
+                          )}
+                        >
+                          <span className={cn('h-1.5 w-1.5 rounded-full', statusMeta.dotClass)} />
+                          {statusMeta.label}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="w-full overflow-x-auto">
+                <table className="w-full min-w-[1060px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-[#FAFAF8] text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/75">
                   <th className="px-4 py-3">Who Registered</th>
@@ -1176,9 +1341,11 @@ export default function WeekendPillarWorkspacePage() {
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+            )}
+          </>
         )}
-      </Card>
+      </AdaptiveWidgetCard>
 
       {/* ===================================================================== */}
       {/* SECTION 3: Weekend Task List & Weekend Info (2-Column, Full Edit)      */}
@@ -1188,10 +1355,23 @@ export default function WeekendPillarWorkspacePage() {
         className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start"
       >
         {/* Left: Weekend Task List */}
-        <Card
-          popupTitle={`Weekend Task List — ${activeTitleName} Weekend`}
-          className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-none"
-        >
+        <div className="lg:col-span-7 min-w-0">
+          <AdaptiveWidgetCard
+            title="Weekend Task List"
+            category="Pillar 1 · Pre-Weekend Checklist"
+            subtitle={`${completedTasksCount} of ${tasks.length} pre-Weekend tasks completed`}
+            icon={<ClipboardCheck className="h-5 w-5" />}
+            iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+            accent="teal"
+            metrics={[
+              {
+                value: `${completedTasksCount}/${tasks.length}`,
+                label: 'Tasks Done',
+                tone: completedTasksCount === tasks.length && tasks.length > 0 ? 'emerald' : 'teal',
+              },
+            ]}
+            inlineClassName="overflow-hidden"
+          >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3.5 sm:px-5">
             <div>
               <h2 className="font-heading text-base font-semibold text-[#53565A] flex items-center gap-2">
@@ -1329,9 +1509,10 @@ export default function WeekendPillarWorkspacePage() {
               ))}
             </div>
           )}
-        </Card>
+          </AdaptiveWidgetCard>
+        </div>
 
-        {/* Right: Weekend Info Card */}
+        {/* Right: Weekend Info Card (Border-Signaled Pop-Up Widget) */}
         <div
           role="button"
           tabIndex={0}
@@ -1342,7 +1523,7 @@ export default function WeekendPillarWorkspacePage() {
               setInfoModalOpen(true);
             }
           }}
-          className="lg:col-span-5 cursor-pointer rounded-2xl border border-slate-200 bg-white transition-colors hover:border-[#CB333B]/45 overflow-hidden"
+          className="lg:col-span-5 cursor-pointer rounded-2xl border-2 border-[#00A3AD]/65 bg-white shadow-xs transition-all duration-150 hover:border-[#00A3AD] hover:shadow-md active:scale-[0.99] overflow-hidden"
         >
           <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3.5 sm:px-5">
             <div>

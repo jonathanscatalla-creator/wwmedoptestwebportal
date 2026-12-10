@@ -512,7 +512,7 @@ export default function PillarStructurePage() {
               }
             }}
             className={cn(
-              'group grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-[#FAFAF8] p-4 sm:grid-cols-3',
+              'group grid grid-cols-1 gap-3 rounded-xl border-2 border-[#00A3AD]/65 bg-[#FAFAF8] p-4 shadow-xs transition-all hover:border-[#00A3AD] hover:shadow-md active:scale-[0.99] sm:grid-cols-3',
               CLICKABLE_CARD_CLASS
             )}
           >
@@ -779,7 +779,7 @@ export default function PillarStructurePage() {
               }
             }}
             className={cn(
-              'group grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-[#FAFAF8] p-4 sm:grid-cols-3',
+              'group grid grid-cols-1 gap-3 rounded-xl border-2 border-[#00A3AD]/65 bg-[#FAFAF8] p-4 shadow-xs transition-all hover:border-[#00A3AD] hover:shadow-md active:scale-[0.99] sm:grid-cols-3',
               CLICKABLE_CARD_CLASS
             )}
           >
@@ -1027,7 +1027,7 @@ export default function PillarStructurePage() {
               }
             }}
             className={cn(
-              'group grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-[#FAFAF8] p-4 sm:grid-cols-3',
+              'group grid grid-cols-1 gap-3 rounded-xl border-2 border-[#00A3AD]/65 bg-[#FAFAF8] p-4 shadow-xs transition-all hover:border-[#00A3AD] hover:shadow-md active:scale-[0.99] sm:grid-cols-3',
               CLICKABLE_CARD_CLASS
             )}
           >

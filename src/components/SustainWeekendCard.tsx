@@ -697,7 +697,7 @@ export function SustainWeekendCard({
           if (layout === 'mobile') setMobileGlanceOpen(false);
           setInviteOpen(true);
         }}
-        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
+        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-3 sm:px-4 text-left transition-all hover:shadow-md active:scale-[0.99] ${
           myReferrals.length > 0
             ? 'border-emerald-300 bg-emerald-50/45 hover:border-emerald-400'
             : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
@@ -732,7 +732,7 @@ export function SustainWeekendCard({
           if (layout === 'mobile') setMobileGlanceOpen(false);
           setVigilOpen(true);
         }}
-        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
+        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-3 sm:px-4 text-left transition-all hover:shadow-md active:scale-[0.99] ${
           myVigilHoursCount > 0
             ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
             : openVigilHoursCount > 0
@@ -775,7 +775,7 @@ export function SustainWeekendCard({
           if (layout === 'mobile') setMobileGlanceOpen(false);
           setPrayerCoupleOpen(true);
         }}
-        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
+        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-3 sm:px-4 text-left transition-all hover:shadow-md active:scale-[0.99] ${
           myOffer?.loveLetterMode && myOffer.loveLetterMode !== 'none'
             ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
             : myOffer?.matchedCandidateFirstNames?.trim()
@@ -812,7 +812,7 @@ export function SustainWeekendCard({
           if (layout === 'mobile') setMobileGlanceOpen(false);
           setClearTheWayOpen(true);
         }}
-        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
+        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-3 sm:px-4 text-left transition-all hover:shadow-md active:scale-[0.99] ${
           myLogisticsOffers.length > 0
             ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
             : openRideNeedsForWeekend.length > 0
@@ -851,7 +851,7 @@ export function SustainWeekendCard({
           if (layout === 'mobile') setMobileGlanceOpen(false);
           setKeepDreamAliveOpen(true);
         }}
-        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
+        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-3 sm:px-4 text-left transition-all hover:shadow-md active:scale-[0.99] ${
           myGiftsForWeekend.length > 0
             ? 'border-emerald-300 bg-emerald-50/55 hover:border-emerald-400'
             : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'
@@ -886,7 +886,7 @@ export function SustainWeekendCard({
           if (layout === 'mobile') setMobileGlanceOpen(false);
           void handleOneTapSalubongClick();
         }}
-        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 sm:px-4 text-left transition-all ${
+        className={`group flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-3 sm:px-4 text-left transition-all hover:shadow-md active:scale-[0.99] ${
           isSalubongGoing
             ? 'border-emerald-400 bg-emerald-50/75 hover:bg-emerald-50'
             : 'border-gray-200 bg-[#FAFAF8] hover:border-[#CB333B]/50 hover:bg-white'

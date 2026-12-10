@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { Card, Button, Input } from '@/components/ui/primitives';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { PreTeamDossierModal } from '@/components/teams/PreTeamDossierModal';
@@ -1116,7 +1117,18 @@ export default function PillarTeamsPage() {
           className="grid grid-cols-1 gap-6 xl:grid-cols-12 items-start"
         >
           {/* Pre-Team Pipeline Table */}
-          <Card className="xl:col-span-7 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <div className="xl:col-span-7 min-w-0">
+            <AdaptiveWidgetCard
+              title="Pre-Team Discernment Pipeline"
+              category="Pillar 2 · Growing New Teams"
+              subtitle="Update Kick-Off dates, eligibility checkpoints, and ZET endorsement"
+              icon={<Sparkles className="h-5 w-5" />}
+              iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+              accent="gold"
+              metrics={[{ value: preTeamCandidates.length, label: 'Candidates', tone: 'gold' }]}
+              modalMaxWidthClass="sm:max-w-3xl"
+              inlineClassName="overflow-hidden"
+            >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
               <div>
                 <h4 className="font-heading text-base font-semibold text-[#53565A]">
@@ -1244,7 +1256,8 @@ export default function PillarTeamsPage() {
                 </tbody>
               </table>
             </div>
-          </Card>
+            </AdaptiveWidgetCard>
+          </div>
 
           {/* National Deeper Weekend Gateway (NET-owned) */}
           <Card className="xl:col-span-5 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">

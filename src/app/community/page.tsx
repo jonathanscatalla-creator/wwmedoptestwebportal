@@ -33,6 +33,7 @@ import { Card,
   Textarea,
 } from '@/components/ui/primitives';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { PillarFlaggedEffortsStrip } from '@/components/sustain/PillarFlaggedEffortsStrip';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { CommunityProfileApprovalsQueue } from '@/components/roster/CommunityProfileApprovalsQueue';
@@ -1021,9 +1022,21 @@ export default function PillarCommunityHomePage() {
       </Card>
 
       {/* ================================================================= */}
-      {/* SECTION 2: Our Love Circles & LCDJ                                */}
+      {/* SECTION 2: Our Love Circles & LCDJ (Bordered Widget <lg, Inline lg+) */}
       {/* ================================================================= */}
-      <section id="love-circles" aria-label="Our Love Circles and LCDJ" className="space-y-4">
+      <AdaptiveWidgetCard
+        id="love-circles"
+        title="Our Love Circles & LCDJ"
+        category="Pillar 3 · Neighborhood & Parish Sharing Groups"
+        subtitle="Schedule gatherings, log attendance, update LCDJ theme, or welcome a new couple"
+        icon={<HeartHandshake className="h-5 w-5" />}
+        iconContainerClass="bg-[#00A3AD]/12 text-[#007a82]"
+        accent="teal"
+        metrics={[{ value: loveCircles.length, label: 'Love Circles', tone: 'teal' }]}
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName="border-0 bg-transparent shadow-none"
+      >
+      <section aria-label="Our Love Circles and LCDJ" className="space-y-4 p-4 lg:p-0">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-0.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#007a82]">
@@ -1159,6 +1172,7 @@ export default function PillarCommunityHomePage() {
           })}
         </div>
       </section>
+      </AdaptiveWidgetCard>
 
       {/* ================================================================= */}
       {/* SECTION 3: Salubong, Prayer Vigil & Serving Together              */}

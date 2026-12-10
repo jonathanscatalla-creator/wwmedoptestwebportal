@@ -78,7 +78,7 @@ function buildInitialDraft(
   };
 }
 
-function AttendeeRegistrationFormBody({
+export function AttendeeRegistrationFormBody({
   mode,
   weekendId,
   formatMode,

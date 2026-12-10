@@ -24,6 +24,7 @@ import {
   WwmeWatermark,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import {
   CLICKABLE_CARD_CLASS,
   CardViewDetailsCue,
@@ -413,6 +414,23 @@ function MemberRosterVerificationContent() {
         </div>
       )}
 
+      <AdaptiveWidgetCard
+        title="Community Member Directory"
+        category="Pillar 3 · Roster & Profiles"
+        subtitle="Browse couples, priests, religious, leadership mandates, and claim status"
+        icon={<UserCheck className="h-5 w-5" />}
+        iconContainerClass="bg-[#00A3AD]/12 text-[#007a82]"
+        accent="gold"
+        metrics={[
+          { value: approvedProfiles.length, label: 'Members', tone: 'teal' },
+          ...(pendingProfiles.length > 0
+            ? [{ value: pendingProfiles.length, label: 'Pending', tone: 'gold' as const }]
+            : []),
+        ]}
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName="border-0 bg-transparent shadow-none"
+      >
+        <div className="p-3 sm:p-4 lg:p-0 space-y-4">
       {tab === 'pending' ? (
         pendingProfiles.length === 0 ? (
           <Card className="p-10 text-center space-y-2">
@@ -914,6 +932,8 @@ function MemberRosterVerificationContent() {
           })}
         </div>
       )}
+        </div>
+      </AdaptiveWidgetCard>
 
       {/* Full Profile Details Modal (Opened by clicking any couple or priest card) */}
       <RosterProfileDetailModal
