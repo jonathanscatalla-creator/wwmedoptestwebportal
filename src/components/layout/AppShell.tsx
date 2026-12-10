@@ -46,19 +46,16 @@ import {
   type SidebarIconKey,
 } from '@/lib/sidebar-nav';
 import { SpokeHeader } from '@/components/SpokeHeader';
-import { ViewModeSelector } from '@/components/layout/ViewModeSelector';
 import { BoardInvitationModal } from '@/components/zet/BoardInvitationModal';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
 import {
-  applyViewportPreference,
   resolveActiveViewportState,
   TEXT_SCALE_STORAGE_KEY,
   VIEWPORT_MODE_EVENT,
   type TextScalePreference,
   type ViewportModeChangeDetail,
   type ViewportViewMode,
-  type ViewportViewPreference,
 } from '@/components/providers/ScreenAdaptationProvider';
 import type { BoardNotificationRoleKey, SupportedDialect, UserRole } from '@/types/communio';
 
@@ -136,21 +133,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     return 'normal';
   });
 
-  const [viewPreference, setViewPreference] = useState<ViewportViewPreference>('auto');
   const [viewMode, setViewMode] = useState<ViewportViewMode>('desktop');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncMode = () => {
       const state = resolveActiveViewportState();
-      setViewPreference(state.preference);
       setViewMode(state.resolved);
     };
     queueMicrotask(syncMode);
     const onModeChange = (event: Event) => {
       const custom = event as CustomEvent<ViewportModeChangeDetail>;
       if (custom.detail?.resolved) {
-        setViewPreference(custom.detail.preference);
         setViewMode(custom.detail.resolved);
       }
     };
@@ -163,13 +157,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       window.removeEventListener('orientationchange', syncMode);
     };
   }, []);
-
-  const handleViewModeChange = (nextPref: ViewportViewPreference) => {
-    const detail = applyViewportPreference(nextPref, true);
-    setViewPreference(detail.preference);
-    setViewMode(detail.resolved);
-    setMobileDrawerOpen(false);
-  };
 
   const toggleSidebarCollapsed = () => {
     setSidebarCollapsed((prev) => {
@@ -527,12 +514,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // Authenticated Hub-and-Spoke Portal Shell with Collapsible Left Navigation & Slide-Over Drawer
   return (
-    <div
-      className={cn(
-        'flex min-h-dvh w-full overflow-x-clip bg-[#FAF9F6] text-[#53565A]',
-        viewPreference !== 'auto' && viewMode !== 'desktop' && 'justify-center bg-[#F1F0EC]'
-      )}
-    >
+    <div className="flex min-h-dvh w-full overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
       {/* ===================================================================== */}
       {/* DESKTOP COLLAPSIBLE LEFT SIDEBAR (w-64 expanded / w-[76px] collapsed) */}
       {/* ===================================================================== */}
@@ -897,22 +879,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* ===================================================================== */}
       {/* RIGHT WORKSPACE COLUMN (Fixed Top Header + Scrollable Canvas)         */}
       {/* ===================================================================== */}
-      <div
-        className={cn(
-          'app-workspace-canvas flex min-h-dvh min-w-0 flex-1 flex-col bg-[#FAF9F6]',
-          viewPreference !== 'auto' &&
-            viewMode === 'phone' &&
-            'mx-auto w-full max-w-[430px] flex-none border-x border-gray-200/80 shadow-sm',
-          viewPreference !== 'auto' &&
-            viewMode === 'tablet' &&
-            'mx-auto w-full max-w-[860px] flex-none border-x border-gray-200/80 shadow-sm'
-        )}
-      >
+      <div className="app-workspace-canvas flex min-h-dvh min-w-0 flex-1 flex-col bg-[#FAF9F6]">
         {isHubRoute ? (
           /* Sticky Hub Top Header — remains fixed while scrolling to the bottom */
           <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
             <div className="mx-auto flex h-14 sm:h-16 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
-              {/* Left: Fixed 3-Line Menu Trigger + Auto/Desktop/Tablet/Phone Selector + Official WWME Logo */}
+              {/* Left: Fixed 3-Line Menu Trigger + Official WWME Logo */}
               <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
                 <button
                   type="button"
@@ -924,26 +896,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Menu className="h-5 w-5" />
                 </button>
 
-                <ViewModeSelector
-                  preference={viewPreference}
-                  value={viewMode}
-                  onChange={handleViewModeChange}
-                />
-
                 <Link
                   href="/member-portal"
                   aria-label="WWME Philippines Community Hub"
-                  className={cn(
-                    'min-w-0 shrink items-center px-1 py-1 sm:px-2',
-                    viewMode === 'phone' ? 'hidden' : 'hidden min-[480px]:inline-flex'
-                  )}
+                  className="inline-flex min-w-0 shrink items-center px-1 py-1 sm:px-2"
                 >
                   <img
                     src="/logos/WWME_Horizontal_Logo_RGB_1.png"
                     alt="Worldwide Marriage Encounter"
                     width={176}
                     height={46}
-                    className="h-7 w-auto max-w-[132px] object-contain sm:h-8 sm:max-w-[168px]"
+                    className="h-7 w-auto max-w-[148px] object-contain sm:h-8 sm:max-w-[168px]"
                   />
                 </Link>
               </div>
@@ -1013,9 +976,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             textScale={textScale}
             onCycleTextScale={cycleTextScale}
             onOpenMobileMenu={handleNavigationMenuTrigger}
-            viewPreference={viewPreference}
             viewMode={viewMode}
-            onChangeViewMode={handleViewModeChange}
           />
         )}
 
@@ -1079,12 +1040,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile PWA Thumb-Friendly Bottom Bar (compact <= 56px to respect 15% sticky budget) */}
       <nav
         aria-label="Primary Mobile Navigation"
-        className={cn(
-          'app-mobile-bottom-nav fixed bottom-0 left-0 right-0 z-30 border-t border-gray-200/85 bg-white/95 backdrop-blur-md md:hidden safe-pb',
-          viewPreference !== 'auto' &&
-            viewMode === 'phone' &&
-            'mx-auto max-w-[430px] border-x border-gray-200/80'
-        )}
+        className="app-mobile-bottom-nav fixed bottom-0 left-0 right-0 z-30 border-t border-gray-200/85 bg-white/95 backdrop-blur-md md:hidden safe-pb"
       >
         <div className="grid h-14 grid-cols-4 items-center">
           <Link

@@ -17,7 +17,6 @@ import {
   ROLE_METADATA,
 } from '@/lib/rbac';
 import { cn } from '@/lib/utils';
-import { ViewModeSelector } from '@/components/layout/ViewModeSelector';
 import type { BoardNotificationRoleKey, UserRole } from '@/types/communio';
 import type {
   TextScalePreference,
@@ -180,14 +179,6 @@ export function SpokeHeader({
             >
               <Menu className="h-5 w-5" />
             </button>
-          )}
-
-          {onChangeViewMode && (
-            <ViewModeSelector
-              preference={viewPreference}
-              value={viewMode}
-              onChange={onChangeViewMode}
-            />
           )}
 
           <Link

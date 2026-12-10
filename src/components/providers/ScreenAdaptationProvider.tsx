@@ -41,13 +41,6 @@ export function isValidViewportPreference(value: unknown): value is ViewportView
 }
 
 export function readSavedViewportPreference(): ViewportViewPreference {
-  if (typeof window === 'undefined') return 'auto';
-  try {
-    const saved = window.localStorage.getItem(VIEWPORT_PREF_STORAGE_KEY);
-    if (isValidViewportPreference(saved)) return saved;
-  } catch {
-    // Ignore storage access errors in restricted iframes
-  }
   return 'auto';
 }
 
