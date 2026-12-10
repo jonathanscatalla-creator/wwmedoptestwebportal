@@ -613,12 +613,18 @@ export default function WeekendPillarWorkspacePage() {
       startDate: payload.startDate || activeWeekend.startDate,
       endDate: payload.endDate || activeWeekend.endDate,
     });
-    updateTeamAssignment(activeWeekend.id, {
-      couple1: payload.couple1.trim(),
-      couple2: payload.couple2.trim(),
-      couple3: payload.couple3.trim(),
-      priest: payload.priest.trim(),
-    });
+    if (payload.couple1.trim()) {
+      updateTeamAssignment(activeWeekend.id, 'set_1', payload.couple1.trim(), '');
+    }
+    if (payload.couple2.trim()) {
+      updateTeamAssignment(activeWeekend.id, 'set_2', payload.couple2.trim(), '');
+    }
+    if (payload.couple3.trim()) {
+      updateTeamAssignment(activeWeekend.id, 'set_3_mentor', payload.couple3.trim(), '');
+    }
+    if (payload.priest.trim()) {
+      updateTeamAssignment(activeWeekend.id, 'presenting_priest', payload.priest.trim(), '');
+    }
     setPendingZetChanges((prev) => {
       const next = { ...prev };
       delete next[activeWeekend.id];
