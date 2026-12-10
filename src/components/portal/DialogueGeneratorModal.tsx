@@ -200,32 +200,34 @@ export function DialogueGeneratorModal({
       maxWidthClass="max-w-3xl"
     >
       <div className="space-y-5">
-        {/* Universal Vocation Mode Switcher */}
+        {/* Universal Vocation Mode Switcher (Always 1 Row) */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl border border-gray-200 bg-[#FAFAF8] p-1">
+          <div className="flex w-full sm:w-auto items-center gap-1 rounded-xl border border-gray-200 bg-[#FAFAF8] p-1">
             <button
               type="button"
               onClick={() => onSwitchVocation('couple')}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 vocation === 'couple'
                   ? 'bg-[#CB333B] text-white shadow-2xs'
                   : 'text-[#53565A] hover:text-[#CB333B]'
               }`}
             >
-              <Heart className="h-3.5 w-3.5" />
-              🕊️ For Couples
+              <Heart className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">For Couples</span>
             </button>
             <button
               type="button"
               onClick={() => onSwitchVocation('religious')}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 vocation === 'religious'
                   ? 'bg-[#00A3AD] text-white shadow-2xs'
                   : 'text-[#53565A] hover:text-[#007a82]'
               }`}
             >
-              <Church className="h-3.5 w-3.5" />
-              {isWidowed ? '✝️ Personal & Scripture Prayer' : '✝️ For Priests & Religious'}
+              <Church className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">
+                {isWidowed ? 'Personal & Scripture' : 'Priests & Religious'}
+              </span>
             </button>
           </div>
 

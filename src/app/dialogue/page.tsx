@@ -75,7 +75,7 @@ export default function StandaloneDialoguePage() {
           </div>
 
           {/* Vocation-Aware 10/10 Dialogue Question Generator */}
-          <DailyDialogueGeneratorCard myProfile={myProfile} />
+          <DailyDialogueGeneratorCard myProfile={myProfile} compactOnPhone={false} />
 
           {/* Calm Sacred Boundary & Portal Navigation Footer */}
           <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-gray-200/80 bg-white/80 px-4 py-3.5 text-center sm:flex-row sm:text-left">

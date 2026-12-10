@@ -13,6 +13,7 @@ import {
   Heart,
   Info,
   Lock,
+  Maximize2,
   MessageCircleHeart,
   Pause,
   Play,
@@ -71,6 +72,8 @@ function getJourneyMeetingLabel(day: number): string {
 
 interface DailyDialogueGeneratorCardProps {
   myProfile?: CommunityProfile | null;
+  /** On phones (< md), render a compact bordered widget showing the question immediately and opening the full DQ modal on tap (default true; set false on standalone /dialogue). */
+  compactOnPhone?: boolean;
 }
 
 /**
@@ -82,7 +85,10 @@ interface DailyDialogueGeneratorCardProps {
  * Always positioned in <RoleDashboardHero /> across every role and pillar dashboard,
  * as well as the standalone `/dialogue` Sacred Space view.
  */
-export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGeneratorCardProps) {
+export function DailyDialogueGeneratorCard({
+  myProfile,
+  compactOnPhone = true,
+}: DailyDialogueGeneratorCardProps) {
   const activeDialect = useCommunioStore((s) => s.activeDialect);
   const setActiveDialect = useCommunioStore((s) => s.setActiveDialect);
   const activeRole = useCommunioStore((s) => s.activeRole);
@@ -255,8 +261,101 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
       ? 'Sacred Conjugal Boundary: Private reflections and love letters are never stored by the portal.'
       : 'Sacred Pastoral Boundary: Private reflections and love letters are never stored by the portal.';
 
+  const activePromptText =
+    dqMode === 'feast_365'
+      ? feastQuestionText
+      : dqMode === 'journey_90'
+        ? journeyQuestionText
+        : localizedRandomQuestion;
+
   return (
     <>
+      {/* ================================================================= */}
+      {/* PHONE MODE (< md): Compact Bordered Widget — Shows Question Right */}
+      {/* Away + One-Row Vocation Toggle; Tap Opens Full DQ Generator Modal */}
+      {/* ================================================================= */}
+      {compactOnPhone && (
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setDqModalOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setDqModalOpen(true);
+            }
+          }}
+          aria-label="Open full 10/10 Dialogue Question Generator"
+          className="app-mobile-only-card group relative flex md:hidden w-full min-w-0 cursor-pointer flex-col gap-2.5 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-4 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]"
+        >
+          {/* Top-right expand cue icon (⤢) */}
+          <span
+            aria-hidden="true"
+            className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#F0B323]/20 text-[#8C6400] transition-colors group-hover:bg-[#F0B323] group-hover:text-slate-900"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </span>
+
+          {/* Title */}
+          <div className="flex items-center gap-2 pr-9">
+            <MessageCircleHeart className="h-4 w-4 shrink-0 text-[#CB333B]" />
+            <span className="font-heading text-base font-medium lowercase text-[#53565A]">
+              {dialectCopy.dqHeading}
+            </span>
+          </div>
+
+          {/* One-Row For Couples / Priests & Religious Selector */}
+          <div
+            role="group"
+            aria-label="Select Dialogue Vocation Mode"
+            onClick={(e) => e.stopPropagation()}
+            className="flex w-full items-center gap-1 rounded-lg border border-gray-200 bg-[#FAFAF8] p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => handleVocationSwitch('couple')}
+              className={`inline-flex flex-1 min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
+                vocation === 'couple'
+                  ? 'bg-[#CB333B] text-white shadow-2xs'
+                  : 'text-[#53565A] hover:text-[#CB333B]'
+              }`}
+            >
+              <Heart className="h-3 w-3 shrink-0" />
+              <span className="truncate">For Couples</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleVocationSwitch('religious')}
+              className={`inline-flex flex-1 min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
+                vocation === 'religious'
+                  ? 'bg-[#00A3AD] text-white shadow-2xs'
+                  : 'text-[#53565A] hover:text-[#007a82]'
+              }`}
+            >
+              <Church className="h-3 w-3 shrink-0" />
+              <span className="truncate">
+                {myProfile?.maritalStatus === 'widowed'
+                  ? 'Personal & Scripture'
+                  : 'Priests & Religious'}
+              </span>
+            </button>
+          </div>
+
+          {/* Immediate Dialogue Question Display */}
+          <div className="rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3 space-y-1.5">
+            <blockquote className="font-heading text-sm font-medium leading-relaxed text-[#53565A] break-words">
+              &ldquo;{activePromptText}&rdquo;
+            </blockquote>
+            <p className="text-[11px] font-medium text-[#CB333B]">
+              Tap for 3 modes, dialect &amp; 10/10 timer →
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* TABLET & DESKTOP (>= md) / STANDALONE /dialogue: Full Inline Card */}
+      {/* ================================================================= */}
       <Card
         accentStrip={vocation === 'couple' ? 'red' : 'teal'}
         role="button"
@@ -268,7 +367,9 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
             setDqModalOpen(true);
           }
         }}
-        className={`flex h-full min-w-0 flex-col overflow-hidden ${CLICKABLE_CARD_CLASS}`}
+        className={`${
+          compactOnPhone ? 'app-desktop-only-flex hidden md:flex' : 'flex'
+        } h-full min-w-0 flex-col overflow-hidden ${CLICKABLE_CARD_CLASS}`}
       >
         <CardHeader className="py-3 sm:py-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -298,7 +399,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
             </div>
           </div>
 
-          {/* Vocation Mode Switcher (Auto-detected from profile, toggleable across all 3 modes) */}
+          {/* Vocation Mode Switcher (Always 1 Row via flex) */}
           <div
             className="mt-2 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
             onClick={(e) => e.stopPropagation()}
@@ -306,24 +407,24 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
             <div
               role="group"
               aria-label="Select Dialogue Vocation Mode"
-              className="grid w-full grid-cols-2 rounded-lg border border-gray-200 bg-[#FAFAF8] p-0.5 sm:inline-flex sm:w-auto sm:shrink-0"
+              className="flex w-full items-center gap-1 rounded-lg border border-gray-200 bg-[#FAFAF8] p-0.5 sm:inline-flex sm:w-auto sm:shrink-0"
             >
               <button
                 type="button"
                 onClick={() => handleVocationSwitch('couple')}
-                className={`inline-flex min-h-[44px] sm:min-h-[38px] cursor-pointer items-center justify-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
                   vocation === 'couple'
                     ? 'bg-[#CB333B] text-white shadow-2xs'
                     : 'text-[#53565A] hover:text-[#CB333B]'
                 }`}
               >
                 <Heart className="h-3 w-3 shrink-0" />
-                For Couples
+                <span className="truncate">For Couples</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleVocationSwitch('religious')}
-                className={`inline-flex min-h-[44px] sm:min-h-[38px] cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors sm:px-2.5 ${
+                className={`inline-flex flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors sm:px-2.5 ${
                   vocation === 'religious'
                     ? 'bg-[#00A3AD] text-white shadow-2xs'
                     : 'text-[#53565A] hover:text-[#007a82]'
@@ -345,11 +446,11 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
         </CardHeader>
 
         <CardContent className="flex flex-1 min-w-0 flex-col gap-2.5 p-3.5 sm:p-4">
-          {/* 3-Mode Selector (Persisted in localStorage & User Preferences) */}
+          {/* 3-Mode Selector (Always 1 Row via flex) */}
           <div
             role="tablist"
             aria-label="Dialogue Companion Mode"
-            className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1"
+            className="flex w-full items-center gap-1 rounded-xl bg-slate-100 p-1"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -357,7 +458,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               role="tab"
               aria-selected={dqMode === 'feast_365'}
               onClick={() => handleModeChange('feast_365')}
-              className={`inline-flex min-h-[44px] sm:min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex flex-1 min-w-0 min-h-[44px] sm:min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
                 dqMode === 'feast_365'
                   ? 'bg-[#CB333B] text-white shadow-2xs'
                   : 'text-[#53565A] hover:text-[#CB333B]'
@@ -372,7 +473,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               role="tab"
               aria-selected={dqMode === 'journey_90'}
               onClick={() => handleModeChange('journey_90')}
-              className={`inline-flex min-h-[44px] sm:min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex flex-1 min-w-0 min-h-[44px] sm:min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
                 dqMode === 'journey_90'
                   ? 'bg-[#53565A] text-white shadow-2xs'
                   : 'text-[#53565A] hover:text-[#CB333B]'
@@ -387,7 +488,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               role="tab"
               aria-selected={dqMode === 'random'}
               onClick={() => handleModeChange('random')}
-              className={`inline-flex min-h-[44px] sm:min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex flex-1 min-w-0 min-h-[44px] sm:min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
                 dqMode === 'random'
                   ? 'bg-[#00A3AD] text-white shadow-2xs'
                   : 'text-[#53565A] hover:text-[#007a82]'
