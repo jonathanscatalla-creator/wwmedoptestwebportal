@@ -222,7 +222,9 @@ export function SustainWeekendCard({
   const confirmedSignUpsCount = useMemo(() => {
     if (!nextWeekend) return 0;
     return (candidates ?? []).filter(
-      (c) => c.weekendId === nextWeekend.id && c.status === 'confirmed'
+      (c) =>
+        c.weekendId === nextWeekend.id &&
+        (c.regFeeStatus === 'paid' || c.checkedIn || c.pipelineStage === 'confirmed')
     ).length;
   }, [candidates, nextWeekend]);
 
