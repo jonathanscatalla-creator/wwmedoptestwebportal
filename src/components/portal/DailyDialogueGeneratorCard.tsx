@@ -72,7 +72,7 @@ function getJourneyMeetingLabel(day: number): string {
 
 interface DailyDialogueGeneratorCardProps {
   myProfile?: CommunityProfile | null;
-  /** On phones (< md), render a compact bordered widget showing the question immediately and opening the full DQ modal on tap (default true; set false on standalone /dialogue). */
+  /** On phone & tablet views (< lg or phone/tablet view mode), render a compact bordered widget showing the question immediately and opening the full DQ modal on tap (default true; set false on standalone /dialogue). */
   compactOnPhone?: boolean;
 }
 
@@ -271,8 +271,8 @@ export function DailyDialogueGeneratorCard({
   return (
     <>
       {/* ================================================================= */}
-      {/* PHONE MODE (< md): Compact Bordered Widget — Shows Question Right */}
-      {/* Away + One-Row Vocation Toggle; Tap Opens Full DQ Generator Modal */}
+      {/* PHONE & TABLET VIEWS (< lg): Minimalist Bordered Widget — Shows   */}
+      {/* Question Right Away + One-Row Vocation Toggle; Tap Opens Full Modal */}
       {/* ================================================================= */}
       {compactOnPhone && (
         <div
@@ -286,7 +286,7 @@ export function DailyDialogueGeneratorCard({
             }
           }}
           aria-label="Open full 10/10 Dialogue Question Generator"
-          className="app-mobile-only-card group relative flex md:hidden w-full min-w-0 cursor-pointer flex-col gap-2.5 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-4 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]"
+          className="app-adaptive-widget-trigger group relative flex lg:hidden w-full min-w-0 cursor-pointer flex-col gap-2.5 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-4 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]"
         >
           {/* Top-right expand cue icon (⤢) */}
           <span
@@ -354,7 +354,7 @@ export function DailyDialogueGeneratorCard({
       )}
 
       {/* ================================================================= */}
-      {/* TABLET & DESKTOP (>= md) / STANDALONE /dialogue: Full Inline Card */}
+      {/* DESKTOP VIEW (>= lg) / STANDALONE /dialogue: Full Inline Card     */}
       {/* ================================================================= */}
       <Card
         accentStrip={vocation === 'couple' ? 'red' : 'teal'}
@@ -368,7 +368,7 @@ export function DailyDialogueGeneratorCard({
           }
         }}
         className={`${
-          compactOnPhone ? 'app-desktop-only-flex hidden md:flex' : 'flex'
+          compactOnPhone ? 'app-adaptive-inline-card app-adaptive-inline-flex hidden lg:flex' : 'flex'
         } h-full min-w-0 flex-col overflow-hidden ${CLICKABLE_CARD_CLASS}`}
       >
         <CardHeader className="py-3 sm:py-3.5">

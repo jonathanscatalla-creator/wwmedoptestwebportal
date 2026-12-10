@@ -541,6 +541,18 @@ html[data-view-mode="desktop"] {
   --base-font-size: 16px;
 }
 
+html[data-view-mode="desktop"] .app-adaptive-widget-trigger {
+  display: none !important;
+}
+
+html[data-view-mode="desktop"] .app-adaptive-inline-card {
+  display: block !important;
+}
+
+html[data-view-mode="desktop"] .app-adaptive-inline-card.app-adaptive-inline-flex {
+  display: flex !important;
+}
+
 @media (min-width: 768px) {
   html[data-view-mode="desktop"] .app-desktop-sidebar {
     display: flex !important;
