@@ -219,6 +219,13 @@ export function SustainWeekendCard({
     );
   }, [candidateReferrals, profileId, displayName]);
 
+  const confirmedSignUpsCount = useMemo(() => {
+    if (!nextWeekend) return 0;
+    return (candidates ?? []).filter(
+      (c) => c.weekendId === nextWeekend.id && c.status === 'confirmed'
+    ).length;
+  }, [candidates, nextWeekend]);
+
   const openRideNeedsForWeekend = useMemo(() => {
     if (!nextWeekend) return [];
     return (weekendRideNeeds ?? []).filter(
@@ -1081,14 +1088,23 @@ export function SustainWeekendCard({
                       <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
                       <span className="break-words">{nextWeekend.venueName}</span>
                     </span>
-                    {daysUntil >= 0 && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <strong className="text-[#53565A]">
-                          {daysUntil === 0 ? 'This Weekend' : `${daysUntil}d away`}
-                        </strong>
-                      </>
-                    )}
+                  </span>
+                </div>
+
+                {/* Countdown & Confirmed Sign-Ups Pills (Always Visible on Phone, Tablet & Desktop) */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {daysUntil >= 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] px-2.5 py-1 text-xs font-semibold text-[#CB333B] tabular-nums">
+                      <Calendar className="h-3.5 w-3.5 shrink-0" />
+                      {daysUntil === 0
+                        ? 'This Weekend'
+                        : `${daysUntil} ${daysUntil === 1 ? 'day' : 'days'} to go`}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 tabular-nums">
+                    <HeartHandshake className="h-3.5 w-3.5 shrink-0" />
+                    {confirmedSignUpsCount} Confirmed{' '}
+                    {confirmedSignUpsCount === 1 ? 'Sign-Up' : 'Sign-Ups'}
                   </span>
                 </div>
               </div>

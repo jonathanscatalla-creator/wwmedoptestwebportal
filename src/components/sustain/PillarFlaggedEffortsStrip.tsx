@@ -16,6 +16,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
+import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
@@ -236,9 +237,23 @@ export function PillarFlaggedEffortsStrip({
   };
 
   return (
+    <AdaptiveWidgetCard
+      title={meta.heading}
+      category={`${meta.eyebrow} · ${weekendLabel.toLowerCase()}`}
+      subtitle={meta.subtitle}
+      icon={<Sparkles className="h-5 w-5" />}
+      iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
+      accent="gold"
+      metrics={[
+        { value: scopedData.pendingReferrals.length, label: 'Referrals', tone: 'red' },
+        { value: scopedData.openVigilHours, label: 'Open Vigil Hrs', tone: 'gold' },
+      ]}
+      modalMaxWidthClass="sm:max-w-3xl"
+      inlineClassName={`border ${meta.accentBorder} shadow-none`}
+    >
     <section
       aria-label={meta.heading}
-      className={`rounded-2xl border ${meta.accentBorder} bg-white p-4 sm:p-5 space-y-3`}
+      className="p-4 sm:p-5 space-y-3"
     >
       {/* Compact Header + Expand Toggle */}
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -585,5 +600,6 @@ export function PillarFlaggedEffortsStrip({
         </div>
       )}
     </section>
+    </AdaptiveWidgetCard>
   );
 }

@@ -19,6 +19,7 @@ import {
   useViewModePreference,
 } from '@/components/ui/ViewModeToggle';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
+import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import type { WeekendBatch } from '@/types/communio';
 
 interface PastWeekendSummary {
@@ -198,12 +199,21 @@ export function PastWeekendsDirectory({
   };
 
   return (
+    <>
+    <AdaptiveWidgetCard
+      title={heading}
+      category="Our Shared History"
+      subtitle={subtitle}
+      icon={<History className="h-5 w-5" />}
+      iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+      accent="teal"
+      metrics={[{ value: summaries.length, label: 'Completed Weekends', tone: 'teal' }]}
+      modalMaxWidthClass="sm:max-w-3xl"
+      inlineClassName={cn('overflow-hidden rounded-3xl border border-gray-200/85 bg-white shadow-none', className)}
+    >
     <section
       aria-label="Past Weekends Archive"
-      className={cn(
-        'min-w-0 overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6',
-        className
-      )}
+      className="min-w-0 p-4 sm:p-6"
     >
       {/* Header Row with View Mode Toggle */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -418,6 +428,9 @@ export function PastWeekendsDirectory({
         </div>
       )}
 
+      </section>
+      </AdaptiveWidgetCard>
+
       {/* Optional Internal Weekend Detail Modal when no external callback is provided */}
       {!onSelectWeekend && (
         <WeekendDetailModal
@@ -426,6 +439,6 @@ export function PastWeekendsDirectory({
           onClose={() => setInternalDetailId(null)}
         />
       )}
-    </section>
+    </>
   );
 }

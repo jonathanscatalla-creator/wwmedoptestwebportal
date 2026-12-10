@@ -2013,7 +2013,17 @@ export default function WeekendPillarWorkspacePage() {
             )}
           </div>
 
-          <div className="p-4 sm:p-5 space-y-4 text-xs">
+          {/* Phone compact metric pills */}
+          <div className="flex md:hidden flex-wrap items-center gap-1.5 px-4 py-3">
+            <span className="inline-flex items-center rounded-full border border-[#00A3AD]/30 bg-[#F0FAFB] px-2.5 py-0.5 text-[11px] font-semibold text-[#007a82]">
+              {activeFormatMode}
+            </span>
+            <span className="inline-flex items-center rounded-full border border-slate-200 bg-[#FAFAF8] px-2.5 py-0.5 text-[11px] font-medium text-[#53565A] truncate max-w-full">
+              {activeWeekend.venueName}
+            </span>
+          </div>
+
+          <div className="hidden md:block p-4 sm:p-5 space-y-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2.5">
               <div>
                 <p className="text-[11px] font-medium text-[#53565A]/70">Format Mode</p>
@@ -2105,7 +2115,7 @@ export default function WeekendPillarWorkspacePage() {
         aria-label="Salubong Coordination and Pre-Weekend Operational Finances"
         className="grid grid-cols-1 gap-5 md:grid-cols-2"
       >
-        {/* Card A: Salubong Coordination */}
+        {/* Card A: Salubong Coordination (Compact Bordered Widget on Phone) */}
         <div
           role="button"
           tabIndex={0}
@@ -2116,25 +2126,35 @@ export default function WeekendPillarWorkspacePage() {
               setSalubongModalOpen(true);
             }
           }}
-          className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-5 space-y-4 transition-colors hover:border-[#CB333B]/45"
+          className="cursor-pointer rounded-2xl border-2 border-[#F0B323]/75 bg-white p-4 sm:p-5 space-y-3 sm:space-y-4 shadow-xs transition-all hover:border-[#F0B323] hover:shadow-md active:scale-[0.99]"
         >
           <div className="flex items-start justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <h2 className="font-heading text-base font-semibold text-[#53565A] flex items-center gap-2">
-                <HeartHandshake className="h-4.5 w-4.5 text-[#CB333B]" />
+                <HeartHandshake className="h-4.5 w-4.5 shrink-0 text-[#CB333B]" />
                 Salubong Coordination
               </h2>
               <p className="mt-0.5 text-xs text-[#53565A]/75">
                 Enrichment presenter, confirmed RSVPs &amp; Prayer-Couple cross-check
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-[#FAFAF8] px-2.5 py-1 text-xs font-semibold text-[#53565A]">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-[#FAFAF8] px-2.5 py-1 text-xs font-semibold text-[#53565A]">
               <Pencil className="h-3 w-3 text-[#CB333B]" />
               Manage
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+          {/* Phone compact metric pills */}
+          <div className="flex md:hidden flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center rounded-full border border-[#00A3AD]/30 bg-[#F0FAFB] px-2.5 py-0.5 text-[11px] font-semibold text-[#007a82] tabular-nums">
+              {confirmedSalubongCount} RSVPs ({confirmedSalubongPax} pax)
+            </span>
+            <span className="inline-flex items-center rounded-full border border-[#F0B323]/45 bg-[#FFFDF4] px-2.5 py-0.5 text-[11px] font-semibold text-[#8C6400]">
+              {activeWeekend.salubongEnrichmentBy || 'Presenter TBD'}
+            </span>
+          </div>
+
+          <div className="hidden md:grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
             <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
               <p className="text-[11px] text-[#53565A]/70">Enrichment Presenter</p>
               <p className="mt-1 font-semibold text-[#53565A] truncate">
@@ -2152,7 +2172,7 @@ export default function WeekendPillarWorkspacePage() {
           {/* Prayer-Couple Cross-Check Flag */}
           <div
             className={cn(
-              'rounded-xl border px-3.5 py-3 text-xs',
+              'hidden md:block rounded-xl border px-3.5 py-3 text-xs',
               unconfirmedPrayerCouples.length === 0
                 ? 'border-emerald-200 bg-emerald-50/50 text-emerald-900'
                 : 'border-amber-200 bg-amber-50/60 text-amber-950'
@@ -2192,7 +2212,7 @@ export default function WeekendPillarWorkspacePage() {
             );
             if (confirmedHelpers.length === 0) return null;
             return (
-              <div className="rounded-xl border border-[#00A3AD]/25 bg-[#00A3AD]/5 px-3.5 py-2.5 text-xs">
+              <div className="hidden md:block rounded-xl border border-[#00A3AD]/25 bg-[#00A3AD]/5 px-3.5 py-2.5 text-xs">
                 <p className="font-semibold text-[#007a82]">
                   Community Volunteers Ready to Help ({confirmedHelpers.length})
                 </p>
@@ -2207,7 +2227,7 @@ export default function WeekendPillarWorkspacePage() {
           })()}
         </div>
 
-        {/* Card B: Pre-Weekend Operational Finances */}
+        {/* Card B: Pre-Weekend Finances (Compact Bordered Widget on Phone) */}
         <div
           role="button"
           tabIndex={0}
@@ -2218,25 +2238,35 @@ export default function WeekendPillarWorkspacePage() {
               setFinanceModalOpen(true);
             }
           }}
-          className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-5 space-y-4 transition-colors hover:border-[#CB333B]/45"
+          className="cursor-pointer rounded-2xl border-2 border-[#00A3AD]/65 bg-white p-4 sm:p-5 space-y-3 sm:space-y-4 shadow-xs transition-all hover:border-[#00A3AD] hover:shadow-md active:scale-[0.99]"
         >
           <div className="flex items-start justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <h2 className="font-heading text-base font-semibold text-[#53565A] flex items-center gap-2">
-                <Wallet className="h-4.5 w-4.5 text-[#00A3AD]" />
-                Pre-Weekend Operational Finances
+                <Wallet className="h-4.5 w-4.5 shrink-0 text-[#00A3AD]" />
+                Pre-Weekend Finances
               </h2>
               <p className="mt-0.5 text-xs text-[#53565A]/75">
                 Registration fees, retreat house deposit/balance &amp; supplies budget
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-[#FAFAF8] px-2.5 py-1 text-xs font-semibold text-[#53565A]">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-[#FAFAF8] px-2.5 py-1 text-xs font-semibold text-[#53565A]">
               <Pencil className="h-3 w-3 text-[#CB333B]" />
               Edit
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
+          {/* Phone compact metric pills */}
+          <div className="flex md:hidden flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 tabular-nums">
+              {formatPHP(feeSummary.totalCollected)} Collected
+            </span>
+            <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 tabular-nums">
+              Pending {formatPHP(feeSummary.pendingBalance)}
+            </span>
+          </div>
+
+          <div className="hidden md:grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
             <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
               <p className="text-[11px] text-[#53565A]/70">Fees Collected</p>
               <p className="mt-1 font-mono font-bold text-emerald-700 tabular-nums">
@@ -2293,11 +2323,28 @@ export default function WeekendPillarWorkspacePage() {
       {/* ===================================================================== */}
       {/* SECTION 4B: 1:1 Prayer Couple Offers & Sunday Love Letters            */}
       {/* ===================================================================== */}
-      <Card
-        aria-label="1:1 Prayer Couple Companioning and Sunday Love Letters"
-        popupTitle="1:1 Prayer Couple Offers & Sunday Love Letters"
-        className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-none"
+      <AdaptiveWidgetCard
+        title="1:1 prayer couple offers & sunday love letters"
+        category="Pillar 1 · Spiritual Accompaniment"
+        subtitle="Match community Prayer Couples (first names only) and collect Sunday Love Letters"
+        icon={<Mail className="h-5 w-5" />}
+        iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+        accent="red"
+        metrics={[
+          { value: activeWeekendOffers.length, label: 'Offers', tone: 'red' },
+          {
+            value: activeWeekendOffers.filter(
+              (o) =>
+                (o.loveLetterMode === 'digital_print' && Boolean(o.loveLetterBody?.trim())) ||
+                o.loveLetterMode === 'hand_deliver_salubong'
+            ).length,
+            label: 'Letters Ready',
+            tone: 'emerald',
+          },
+        ]}
+        modalMaxWidthClass="sm:max-w-3xl"
       >
+        <div className="p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-heading text-base font-medium lowercase text-[#53565A] flex items-center gap-2">
@@ -2446,7 +2493,8 @@ export default function WeekendPillarWorkspacePage() {
             })}
           </div>
         )}
-      </Card>
+        </div>
+      </AdaptiveWidgetCard>
 
       {/* ===================================================================== */}
       {/* PAST WEEKENDS ARCHIVE (GRID / LIST VIEW TOGGLE)                       */}

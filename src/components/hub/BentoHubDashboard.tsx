@@ -1966,7 +1966,7 @@ export function BentoHubDashboard() {
                 setActiveMobileTileId(targetTile);
               }
             }}
-            className="min-w-0 cursor-pointer overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/45 hover:shadow-sm"
+            className="min-w-0 cursor-pointer overflow-hidden rounded-3xl border-2 border-[#F0B323]/75 md:border md:border-gray-200/85 bg-white p-4 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/45 hover:shadow-sm"
           >
             {renderRoleWelcomeSummary()}
           </section>
