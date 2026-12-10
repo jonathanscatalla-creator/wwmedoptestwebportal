@@ -564,7 +564,7 @@ export default function PillarStructurePage() {
         accent="gold"
         metrics={[
           { value: boardMeetings.length, label: 'Minutes', tone: 'gold' },
-          { value: activeMandates.length, label: 'Active Roles', tone: 'teal' },
+          { value: metrics.activeMandates.length, label: 'Active Roles', tone: 'teal' },
         ]}
         modalMaxWidthClass="sm:max-w-3xl"
         inlineClassName={cn(
@@ -843,8 +843,8 @@ export default function PillarStructurePage() {
         iconContainerClass="bg-emerald-50 text-emerald-700"
         accent="teal"
         metrics={[
-          { value: formatPHP(metrics.netFundBalance), label: 'Net Balance', tone: 'emerald' },
-          { value: weekendLedger.length, label: 'Entries', tone: 'teal' },
+          { value: formatPHP(metrics.netBalance), label: 'Net Balance', tone: 'emerald' },
+          { value: ledgerEntries.length, label: 'Entries', tone: 'teal' },
         ]}
         modalMaxWidthClass="sm:max-w-3xl"
         inlineClassName={cn(
