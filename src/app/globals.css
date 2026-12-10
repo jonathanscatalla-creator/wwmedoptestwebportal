@@ -440,26 +440,43 @@ html[data-device="foldable-unfolded"] .grid[class*="grid-cols-4"]:not([class*="g
 }
 
 /* ============================================================================
-   User-Selectable Viewport View Mode (Desktop / Tablet / Phone)
-   Controlled by the top-bar ViewModeSelector beside the 3-line menu button.
+   Automatic Hardware-Aware Viewport View Mode (Desktop / Tablet / Phone)
+   Set on <html> by ScreenAdaptationProvider (including folded & unfolded foldables).
    ============================================================================ */
 
-/* Phone View: minimalist launcher cards, single-column grids, slide-over drawer & thumb bottom bar */
+/* Phone View (Bar Phones, Foldable Cover Screens, & Unfolded Foldable Phones):
+   compact tap-to-open pop-up widgets, single-column grids, slide-over drawer & thumb bottom bar */
 html[data-view-mode="phone"] .app-desktop-sidebar,
 html[data-view-mode="phone"] .app-desktop-footer,
 html[data-view-mode="phone"] .app-desktop-only-flex,
 html[data-view-mode="phone"] .app-desktop-only-block,
-html[data-view-mode="phone"] .app-desktop-only-grid {
+html[data-view-mode="phone"] .app-desktop-only-grid,
+html[data-view-mode="phone"] .app-adaptive-inline-card {
   display: none !important;
 }
 
 html[data-view-mode="phone"] .app-mobile-only-card,
-html[data-view-mode="phone"] .app-mobile-only-group {
+html[data-view-mode="phone"] .app-mobile-only-group,
+html[data-view-mode="phone"] .app-mobile-only-flex,
+html[data-view-mode="phone"] .app-adaptive-widget-trigger {
+  display: flex !important;
+}
+
+html[data-view-mode="phone"] .app-mobile-menu-btn {
+  display: inline-flex !important;
+}
+
+html[data-view-mode="phone"] .app-mobile-drawer {
   display: flex !important;
 }
 
 html[data-view-mode="phone"] .app-mobile-bottom-nav {
   display: block !important;
+}
+
+html[data-view-mode="phone"] .app-phone-widget-card {
+  border-width: 2px !important;
+  border-color: rgba(240, 179, 35, 0.75) !important;
 }
 
 html[data-view-mode="phone"] .app-workspace-canvas main {
@@ -470,9 +487,28 @@ html[data-view-mode="phone"] .app-workspace-canvas main .grid:not([class*="grid-
   grid-template-columns: minmax(0, 1fr) !important;
 }
 
-/* Tablet View: balanced 860px canvas, slide-over drawer for full content width, 2-column Bento rhythm */
-html[data-view-mode="tablet"] .app-desktop-sidebar {
+/* Reset responsive col-span-* (e.g. md:col-span-2 / xl:col-span-7) when phone mode runs on
+   wider screens such as unfolded foldable phones (674px–980px+) to prevent ghost columns */
+html[data-view-mode="phone"] .app-workspace-canvas main .grid:not([class*="grid-cols-7"]) > * {
+  grid-column: span 1 / span 1 !important;
+}
+
+/* Tablet View (iPad / Android Tablets): slide-over drawer for full width, compact adaptive widgets */
+html[data-view-mode="tablet"] .app-desktop-sidebar,
+html[data-view-mode="tablet"] .app-adaptive-inline-card {
   display: none !important;
+}
+
+html[data-view-mode="tablet"] .app-adaptive-widget-trigger {
+  display: flex !important;
+}
+
+html[data-view-mode="tablet"] .app-mobile-menu-btn {
+  display: inline-flex !important;
+}
+
+html[data-view-mode="tablet"] .app-mobile-drawer {
+  display: flex !important;
 }
 
 html[data-view-mode="tablet"] .app-mobile-bottom-nav {
@@ -481,7 +517,8 @@ html[data-view-mode="tablet"] .app-mobile-bottom-nav {
 
 @media (min-width: 640px) {
   html[data-view-mode="tablet"] .app-mobile-only-card,
-  html[data-view-mode="tablet"] .app-mobile-only-group {
+  html[data-view-mode="tablet"] .app-mobile-only-group,
+  html[data-view-mode="tablet"] .app-mobile-only-flex {
     display: none !important;
   }
 

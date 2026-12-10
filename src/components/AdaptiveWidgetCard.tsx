@@ -149,7 +149,7 @@ export function AdaptiveWidgetCard({
       className={cn(
         'group relative flex min-h-[72px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2.5 rounded-2xl bg-white p-4 text-left shadow-xs transition-all duration-150 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
         POPUP_WIDGET_ACCENT_BORDERS[accent],
-        mode === 'adaptive' ? 'lg:hidden' : '',
+        mode === 'adaptive' ? 'app-adaptive-widget-trigger lg:hidden' : '',
         className
       )}
     >
@@ -227,7 +227,7 @@ export function AdaptiveWidgetCard({
           aria-label={ariaLabel ?? title}
           className={cn(
             INLINE_CARD_SURFACE_CLASS,
-            mode === 'adaptive' ? 'hidden lg:block' : 'block',
+            mode === 'adaptive' ? 'app-adaptive-inline-card hidden lg:block' : 'block',
             inlineClassName
           )}
         >

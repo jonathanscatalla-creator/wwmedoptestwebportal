@@ -2014,7 +2014,7 @@ export default function WeekendPillarWorkspacePage() {
           </div>
 
           {/* Phone compact metric pills */}
-          <div className="flex md:hidden flex-wrap items-center gap-1.5 px-4 py-3">
+          <div className="app-mobile-only-flex flex md:hidden flex-wrap items-center gap-1.5 px-4 py-3">
             <span className="inline-flex items-center rounded-full border border-[#00A3AD]/30 bg-[#F0FAFB] px-2.5 py-0.5 text-[11px] font-semibold text-[#007a82]">
               {activeFormatMode}
             </span>
@@ -2023,7 +2023,7 @@ export default function WeekendPillarWorkspacePage() {
             </span>
           </div>
 
-          <div className="hidden md:block p-4 sm:p-5 space-y-4 text-xs">
+          <div className="app-desktop-only-block hidden md:block p-4 sm:p-5 space-y-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2.5">
               <div>
                 <p className="text-[11px] font-medium text-[#53565A]/70">Format Mode</p>
@@ -2145,7 +2145,7 @@ export default function WeekendPillarWorkspacePage() {
           </div>
 
           {/* Phone compact metric pills */}
-          <div className="flex md:hidden flex-wrap items-center gap-1.5">
+          <div className="app-mobile-only-flex flex md:hidden flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center rounded-full border border-[#00A3AD]/30 bg-[#F0FAFB] px-2.5 py-0.5 text-[11px] font-semibold text-[#007a82] tabular-nums">
               {confirmedSalubongCount} RSVPs ({confirmedSalubongPax} pax)
             </span>
@@ -2154,7 +2154,7 @@ export default function WeekendPillarWorkspacePage() {
             </span>
           </div>
 
-          <div className="hidden md:grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+          <div className="app-desktop-only-grid hidden md:grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
             <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
               <p className="text-[11px] text-[#53565A]/70">Enrichment Presenter</p>
               <p className="mt-1 font-semibold text-[#53565A] truncate">
@@ -2172,7 +2172,7 @@ export default function WeekendPillarWorkspacePage() {
           {/* Prayer-Couple Cross-Check Flag */}
           <div
             className={cn(
-              'hidden md:block rounded-xl border px-3.5 py-3 text-xs',
+              'app-desktop-only-block hidden md:block rounded-xl border px-3.5 py-3 text-xs',
               unconfirmedPrayerCouples.length === 0
                 ? 'border-emerald-200 bg-emerald-50/50 text-emerald-900'
                 : 'border-amber-200 bg-amber-50/60 text-amber-950'
@@ -2212,7 +2212,7 @@ export default function WeekendPillarWorkspacePage() {
             );
             if (confirmedHelpers.length === 0) return null;
             return (
-              <div className="hidden md:block rounded-xl border border-[#00A3AD]/25 bg-[#00A3AD]/5 px-3.5 py-2.5 text-xs">
+              <div className="app-desktop-only-block hidden md:block rounded-xl border border-[#00A3AD]/25 bg-[#00A3AD]/5 px-3.5 py-2.5 text-xs">
                 <p className="font-semibold text-[#007a82]">
                   Community Volunteers Ready to Help ({confirmedHelpers.length})
                 </p>
@@ -2257,7 +2257,7 @@ export default function WeekendPillarWorkspacePage() {
           </div>
 
           {/* Phone compact metric pills */}
-          <div className="flex md:hidden flex-wrap items-center gap-1.5">
+          <div className="app-mobile-only-flex flex md:hidden flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 tabular-nums">
               {formatPHP(feeSummary.totalCollected)} Collected
             </span>
@@ -2266,7 +2266,7 @@ export default function WeekendPillarWorkspacePage() {
             </span>
           </div>
 
-          <div className="hidden md:grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
+          <div className="app-desktop-only-grid hidden md:grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
             <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3">
               <p className="text-[11px] text-[#53565A]/70">Fees Collected</p>
               <p className="mt-1 font-mono font-bold text-emerald-700 tabular-nums">
