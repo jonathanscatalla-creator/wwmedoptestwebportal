@@ -99,10 +99,10 @@ export function Card({
           <Dialog.Portal>
             <div data-modal-overlay="true" aria-hidden="true" onClick={() => setAutoPopupOpen(false)} className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity" />
             <Dialog.Content
- onInteractOutside={(e) => e.preventDefault()}
+              onInteractOutside={(e) => e.preventDefault()}
               data-universal-modal="true"
               className={cn(
-                'fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2',
+                'fixed left-1/2 top-1/2 z-[51] -translate-x-1/2 -translate-y-1/2',
                 'flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
                 STRIP_COLORS[accentStrip]
               )}
@@ -362,10 +362,10 @@ export function StatCard({
           <Dialog.Portal>
             <div data-modal-overlay="true" aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity" />
             <Dialog.Content
- onInteractOutside={(e) => e.preventDefault()}
+              onInteractOutside={(e) => e.preventDefault()}
               data-universal-modal="true"
               className={cn(
-                'fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2',
+                'fixed left-1/2 top-1/2 z-[51] -translate-x-1/2 -translate-y-1/2',
                 'flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
                 STRIP_COLORS[stripMap[accent]]
               )}

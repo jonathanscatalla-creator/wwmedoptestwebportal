@@ -117,10 +117,10 @@ export function RoleDashboardHero({
   };
 
   return (
-    <section aria-label={ariaLabel} className="@container min-w-0 space-y-4 sm:space-y-5">
-      {/* Universal 2-Column Hero Grid (Container-aware: 1 col on mobile/tablet/narrow sidebar, 7/5 split >= 880px) */}
-      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 @[880px]:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-4 @[880px]:col-span-7">
+    <section aria-label={ariaLabel} className="min-w-0 space-y-4 sm:space-y-5">
+      {/* Universal 2-Column Hero Grid (1 col on mobile/tablet/narrow sidebar, 7/5 split on xl desktop) */}
+      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 xl:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
           {myOriginalWeekend && (
             <OriginalWeekendBanner
               originalWeekend={myOriginalWeekend}
@@ -130,7 +130,7 @@ export function RoleDashboardHero({
           )}
           <div className="min-w-0 space-y-4">{leftSlot ?? children}</div>
         </div>
-        <div className="min-w-0 @[880px]:col-span-5">
+        <div className="min-w-0 xl:col-span-5">
           <DailyDialogueGeneratorCard myProfile={myProfile} />
         </div>
       </div>

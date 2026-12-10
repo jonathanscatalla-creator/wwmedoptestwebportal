@@ -116,7 +116,7 @@ export function MobileQuickGlanceModal({
         <Dialog.Content
           onInteractOutside={(e) => e.preventDefault()}
           data-universal-modal="true"
-          className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[95vw] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl"
+          className="fixed left-1/2 top-1/2 z-[51] flex max-h-[90vh] w-[95vw] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl"
         >
           {/* Standardized Sticky Header with Fixed Top-Right ✕ Button */}
           <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white py-4 pl-4 pr-14 sm:py-5 sm:pl-6 sm:pr-16">

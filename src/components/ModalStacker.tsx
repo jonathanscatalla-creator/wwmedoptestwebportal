@@ -12,7 +12,7 @@ import { useEffect } from 'react';
  * recently opened pop-up always renders on top of the last one.
  */
 const LAYER_SELECTOR =
-  '[data-radix-portal], [role="dialog"], [data-modal-overlay], [data-universal-modal], .fixed.inset-0';
+  '[role="dialog"], [data-modal-overlay], [data-universal-modal], .fixed.inset-0';
 
 let topZ = 1000;
 
@@ -23,7 +23,7 @@ function isLayer(el: Element): boolean {
   let ancestor = el.parentElement;
   while (ancestor && ancestor !== document.body) {
     if (
-      ancestor.matches('[role="dialog"], [data-modal-overlay], [data-universal-modal], .fixed.inset-0') &&
+      ancestor.matches(LAYER_SELECTOR) &&
       window.getComputedStyle(ancestor).position === 'fixed'
     ) {
       return false;
@@ -31,13 +31,17 @@ function isLayer(el: Element): boolean {
     ancestor = ancestor.parentElement;
   }
   // Only fixed-position layers participate (skips inline role="dialog" markup).
-  const pos = window.getComputedStyle(el).position;
-  return pos === 'fixed' || el.hasAttribute('data-radix-portal') || el.parentElement === document.body;
+  return window.getComputedStyle(el).position === 'fixed';
 }
 
 function stack(nodes: Element[]) {
-  // Preserve document order within a single batch (overlay first, then panel).
-  for (const el of nodes) {
+  // Always stack overlays strictly below their dialog panels so a backdrop can never cover its modal.
+  const ordered = [...nodes].sort((a, b) => {
+    const aIsOverlay = a.hasAttribute('data-modal-overlay') ? 0 : 1;
+    const bIsOverlay = b.hasAttribute('data-modal-overlay') ? 0 : 1;
+    return aIsOverlay - bIsOverlay;
+  });
+  for (const el of ordered) {
     topZ += 1;
     (el as HTMLElement).style.zIndex = String(topZ);
   }
@@ -46,14 +50,19 @@ function stack(nodes: Element[]) {
 export default function ModalStacker() {
   useEffect(() => {
     const observer = new MutationObserver((mutations) => {
+      const seen = new Set<Element>();
       const found: Element[] = [];
+      const addIfLayer = (el: Element) => {
+        if (!seen.has(el) && isLayer(el)) {
+          seen.add(el);
+          found.push(el);
+        }
+      };
       for (const m of mutations) {
         m.addedNodes.forEach((node) => {
           if (!(node instanceof Element)) return;
-          if (isLayer(node)) found.push(node);
-          node.querySelectorAll(LAYER_SELECTOR).forEach((child) => {
-            if (isLayer(child)) found.push(child);
-          });
+          addIfLayer(node);
+          node.querySelectorAll(LAYER_SELECTOR).forEach(addIfLayer);
         });
       }
       if (found.length) stack(found);

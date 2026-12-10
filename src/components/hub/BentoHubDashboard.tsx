@@ -1123,7 +1123,7 @@ export function BentoHubDashboard() {
           <Link
             key={tileId}
             href="/zet"
-            className={`${baseTileClass} @[620px]:col-span-2`}
+            className={`${baseTileClass} md:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -1292,7 +1292,7 @@ export function BentoHubDashboard() {
                 setActiveMobileTileId(tileId);
               }
             }}
-            className={`${baseTileClass} cursor-pointer @[620px]:col-span-2`}
+            className={`${baseTileClass} cursor-pointer md:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -1472,7 +1472,7 @@ export function BentoHubDashboard() {
                 setActiveMobileTileId(tileId);
               }
             }}
-            className={`${baseTileClass} cursor-pointer @[620px]:col-span-2`}
+            className={`${baseTileClass} cursor-pointer md:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -1537,7 +1537,7 @@ export function BentoHubDashboard() {
           <Link
             key={tileId}
             href="/community"
-            className={`${baseTileClass} @[620px]:col-span-2`}
+            className={`${baseTileClass} md:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -1610,7 +1610,7 @@ export function BentoHubDashboard() {
                 setActiveMobileTileId(tileId);
               }
             }}
-            className={`${baseTileClass} cursor-pointer @[620px]:col-span-2`}
+            className={`${baseTileClass} cursor-pointer md:col-span-2`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -1889,7 +1889,7 @@ export function BentoHubDashboard() {
           tileId === 'pillar_teams' ||
           tileId === 'pillar_community' ||
           tileId === 'pillar_structure'
-            ? 'h-full min-w-0 md:@[620px]:col-span-2'
+            ? 'h-full min-w-0 md:col-span-2'
             : 'h-full min-w-0'
         }
       >
@@ -1904,14 +1904,14 @@ export function BentoHubDashboard() {
     : null;
 
   return (
-    <div className="@container min-w-0 space-y-5 lg:space-y-6">
+    <div className="min-w-0 space-y-5 lg:space-y-6">
       {/* ================================================================= */}
-      {/* A. TOP HERO ROW (Container-aware: 1 col below 880px, 7/5 above)   */}
+      {/* A. TOP HERO ROW (1 col on mobile/tablet/narrow sidebar, 7/5 xl)   */}
       {/* Stacked Left Column (Banner + Role Welcome) + Right 10/10 DQ Card */}
       {/* ================================================================= */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:gap-6 @[880px]:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-4 lg:gap-6 xl:grid-cols-12">
         {/* Left Hero Column: Original Weekend Banner + Role Welcome Card stacked vertically */}
-        <div className="flex min-w-0 flex-col gap-4 @[880px]:col-span-7">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
           {myOriginalWeekend && (
             <OriginalWeekendBanner
               originalWeekend={myOriginalWeekend}
@@ -1971,7 +1971,7 @@ export function BentoHubDashboard() {
         {/* Right Hero Column: Fixed 10/10 Dialogue Question Generator */}
         <section
           aria-label="Daily 10/10 Dialogue Question Generator"
-          className="min-w-0 @[880px]:col-span-5"
+          className="min-w-0 xl:col-span-5"
         >
           <DailyDialogueGeneratorCard myProfile={myProfile} />
         </section>
@@ -1980,8 +1980,8 @@ export function BentoHubDashboard() {
       {/* ================================================================= */}
       {/* B & C. UNIVERSAL SUSTAIN CARD + ROLE-SCOPED BENTO SPOKE GRID      */}
       {/* ================================================================= */}
-      <div className="grid grid-cols-1 gap-3 md:gap-4 md:@[620px]:grid-cols-2 md:@[940px]:grid-cols-4 lg:gap-6">
-        <div className="h-full min-w-0 md:@[620px]:col-span-2">
+      <div className="grid grid-cols-1 gap-3 md:gap-4 md:grid-cols-2 xl:grid-cols-4 lg:gap-6">
+        <div className="h-full min-w-0 md:col-span-2">
           <SustainWeekendCard profile={myProfile} bentoMode />
         </div>
         {permittedTileIds.map((tileId) => renderSpokeTile(tileId))}
