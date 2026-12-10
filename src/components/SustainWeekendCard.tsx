@@ -977,7 +977,7 @@ export function SustainWeekendCard({
                   type="button"
                   onClick={() => onCloseModal?.()}
                   aria-label="Close Sustain the Next Weekend"
-                  className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-200/80 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/40 hover:bg-[#FFF5F5] hover:text-[#CB333B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]/40"
+                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-200/80 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/40 hover:bg-[#FFF5F5] hover:text-[#CB333B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]/40"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -1046,21 +1046,13 @@ export function SustainWeekendCard({
         )
       ) : (
         <>
-          {/* Mobile (< md): Minimalist Icon + Title Launcher Card */}
-          <MobileLauncherCard
-            icon={<Flame className="h-5 w-5" />}
-            iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
-            title="Sustain the Next Weekend"
-            onClick={() => setMobileGlanceOpen(true)}
-          />
-
-          {/* Desktop & Tablet (>= md): Status Quo Rich Sustain Card */}
+          {/* All Screen Sizes (Phone, Tablet & Desktop): Always Show All 6 Sustain Effort Buttons */}
           <section
             aria-label="Sustain the Next Weekend"
             className={
               bentoMode
-                ? 'app-desktop-only-flex hidden md:flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 space-y-4'
-                : 'app-desktop-only-block hidden md:block min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
+                ? 'flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 space-y-4'
+                : 'block min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
             }
           >
             {/* Row 1: Next Upcoming Weekend Context + Quiet Personal Continuity Counter */}
