@@ -529,15 +529,15 @@ export default function WeekendPillarWorkspacePage() {
       tasks.length > 0 ? Math.round((completedTasksCount / tasks.length) * 30) : 15;
     const venuePts = activeWeekend.venueName?.trim() ? 15 : 0;
     const teamPts =
-      resolvedTeam.priest.trim() && resolvedTeam.couple1.trim() ? 15 : 5;
+      resolvedTeam.presentingPriest.trim() && resolvedTeam.presentingCouple1.trim() ? 15 : 5;
     return Math.min(100, signupPts + taskPts + venuePts + teamPts);
   }, [
     registrations.length,
     tasks.length,
     completedTasksCount,
     activeWeekend.venueName,
-    resolvedTeam.priest,
-    resolvedTeam.couple1,
+    resolvedTeam.presentingPriest,
+    resolvedTeam.presentingCouple1,
   ]);
 
   // ZET-Gated Venue, Weekend Date & Presenting Team/Priest Controls
@@ -547,10 +547,10 @@ export default function WeekendPillarWorkspacePage() {
     venueName: activeWeekend.venueName,
     startDate: activeWeekend.startDate,
     endDate: activeWeekend.endDate,
-    couple1: resolvedTeam.couple1,
-    couple2: resolvedTeam.couple2,
-    couple3: resolvedTeam.couple3,
-    priest: resolvedTeam.priest,
+    couple1: resolvedTeam.presentingCouple1,
+    couple2: resolvedTeam.presentingCouple2,
+    couple3: resolvedTeam.presentingCouple3,
+    priest: resolvedTeam.presentingPriest,
   });
   const [pendingZetChanges, setPendingZetChanges] = useState<
     Record<
@@ -573,20 +573,20 @@ export default function WeekendPillarWorkspacePage() {
       venueName: activeWeekend.venueName,
       startDate: activeWeekend.startDate,
       endDate: activeWeekend.endDate,
-      couple1: resolvedTeam.couple1,
-      couple2: resolvedTeam.couple2,
-      couple3: resolvedTeam.couple3,
-      priest: resolvedTeam.priest,
+      couple1: resolvedTeam.presentingCouple1,
+      couple2: resolvedTeam.presentingCouple2,
+      couple3: resolvedTeam.presentingCouple3,
+      priest: resolvedTeam.presentingPriest,
     });
   }, [
     activeWeekend.id,
     activeWeekend.venueName,
     activeWeekend.startDate,
     activeWeekend.endDate,
-    resolvedTeam.couple1,
-    resolvedTeam.couple2,
-    resolvedTeam.couple3,
-    resolvedTeam.priest,
+    resolvedTeam.presentingCouple1,
+    resolvedTeam.presentingCouple2,
+    resolvedTeam.presentingCouple3,
+    resolvedTeam.presentingPriest,
   ]);
 
   const activePendingZetChange = pendingZetChanges[activeWeekend.id] ?? null;
@@ -1234,7 +1234,7 @@ export default function WeekendPillarWorkspacePage() {
                       </p>
                       <p className="mt-0.5 text-[11px] text-[#53565A]/75 break-words">
                         {activeWeekend.venueName} · {activeWeekend.startDate} to{' '}
-                        {activeWeekend.endDate} · Priest: {resolvedTeam.priest || 'TBD'}
+                        {activeWeekend.endDate} · Priest: {resolvedTeam.presentingPriest || 'TBD'}
                       </p>
                     </div>
                     {canEdit && (
