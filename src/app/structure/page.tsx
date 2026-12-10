@@ -31,6 +31,7 @@ import {
   UniversalCardModal,
 } from '@/components/ui/UniversalCardModal';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { PillarFlaggedEffortsStrip } from '@/components/sustain/PillarFlaggedEffortsStrip';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { HistoricalMandatesCsvImportCard } from '@/components/leadership/HistoricalMandatesCsvImportCard';
@@ -552,16 +553,28 @@ export default function PillarStructurePage() {
 
     // FULL EDITABLE SECRETARIAT STEWARDSHIP
     return (
-      <section
+      <AdaptiveWidgetCard
         key="secretariat"
         id="portfolio-secretariat"
-        aria-label="Secretariat Stewardship"
-        className={cn(
-          'rounded-2xl border bg-white p-5 sm:p-6 space-y-5',
-          isPrimary
-            ? 'border-[#F0B323] ring-1 ring-[#F0B323]/30 shadow-xs'
-            : 'border-gray-200'
+        title="board minutes, net reports, roster & archives"
+        category="Pillar 4 · Secretariat Stewardship"
+        subtitle="Zone Board agendas & minutes, Semiannual NET reports, and diocesan archives"
+        icon={<ScrollText className="h-5 w-5" />}
+        iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
+        accent="gold"
+        metrics={[
+          { value: boardMeetings.length, label: 'Minutes', tone: 'gold' },
+          { value: activeMandates.length, label: 'Active Roles', tone: 'teal' },
+        ]}
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName={cn(
+          'border shadow-none',
+          isPrimary ? 'border-[#F0B323] ring-1 ring-[#F0B323]/30 shadow-xs' : 'border-gray-200'
         )}
+      >
+      <section
+        aria-label="Secretariat Stewardship"
+        className="p-4 sm:p-6 space-y-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
           <div className="space-y-1">
@@ -742,6 +755,7 @@ export default function PillarStructurePage() {
           <HistoricalMandatesCsvImportCard canManage={editable} />
         </div>
       </section>
+      </AdaptiveWidgetCard>
     );
   };
 
@@ -819,16 +833,28 @@ export default function PillarStructurePage() {
 
     // FULL EDITABLE FINANCE STEWARDSHIP
     return (
-      <section
+      <AdaptiveWidgetCard
         key="finance"
         id="portfolio-finance"
-        aria-label="Finance Stewardship"
-        className={cn(
-          'rounded-2xl border bg-white p-5 sm:p-6 space-y-5',
-          isPrimary
-            ? 'border-emerald-500 ring-1 ring-emerald-500/25 shadow-xs'
-            : 'border-gray-200'
+        title="treasury ledger, love offerings & weekend finances"
+        category="Pillar 4 · Finance Stewardship"
+        subtitle="Manage diocesan ledger entries, Talk 12 Love Offerings, and Weekend financial reports"
+        icon={<Coins className="h-5 w-5" />}
+        iconContainerClass="bg-emerald-50 text-emerald-700"
+        accent="teal"
+        metrics={[
+          { value: formatPHP(metrics.netFundBalance), label: 'Net Balance', tone: 'emerald' },
+          { value: weekendLedger.length, label: 'Entries', tone: 'teal' },
+        ]}
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName={cn(
+          'border shadow-none',
+          isPrimary ? 'border-emerald-500 ring-1 ring-emerald-500/25 shadow-xs' : 'border-gray-200'
         )}
+      >
+      <section
+        aria-label="Finance Stewardship"
+        className="p-4 sm:p-6 space-y-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
           <div className="space-y-1">
@@ -990,6 +1016,7 @@ export default function PillarStructurePage() {
           </div>
         </div>
       </section>
+      </AdaptiveWidgetCard>
     );
   };
 
@@ -1069,16 +1096,25 @@ export default function PillarStructurePage() {
 
     // FULL EDITABLE GOVERNANCE & CARE STEWARDSHIP (SHARED SAFEGUARDING VAULT WITH ZET ONLY)
     return (
-      <section
+      <AdaptiveWidgetCard
         key="governance"
         id="portfolio-governance"
-        aria-label="Governance and Care Stewardship"
-        className={cn(
-          'rounded-2xl border bg-white p-5 sm:p-6 space-y-5',
-          isPrimary
-            ? 'border-[#CB333B]/70 ring-1 ring-[#CB333B]/20 shadow-xs'
-            : 'border-gray-200'
+        title="governance, safeguarding & pastoral care"
+        category="Pillar 4 · Governance & Care Stewardship"
+        subtitle="Safeguarding vault, RA 10173 compliance, satellites, and canonical care"
+        icon={<ShieldCheck className="h-5 w-5" />}
+        iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+        accent="red"
+        metrics={[{ value: 'ZET + Gov', label: 'Role-Locked', tone: 'red' }]}
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName={cn(
+          'border shadow-none',
+          isPrimary ? 'border-[#CB333B]/70 ring-1 ring-[#CB333B]/20 shadow-xs' : 'border-gray-200'
         )}
+      >
+      <section
+        aria-label="Governance and Care Stewardship"
+        className="p-4 sm:p-6 space-y-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
           <div className="space-y-1">
@@ -1275,6 +1311,7 @@ export default function PillarStructurePage() {
           </div>
         </div>
       </section>
+      </AdaptiveWidgetCard>
     );
   };
 

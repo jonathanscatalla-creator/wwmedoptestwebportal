@@ -60,6 +60,7 @@ import { AssignBoardModal } from '@/components/zet/AssignBoardModal';
 import { BoardNotificationSettingsCard } from '@/components/zet/BoardNotificationSettingsCard';
 import { CloudReadinessCard } from '@/components/zet/CloudReadinessCard';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { PillarFlaggedEffortsStrip } from '@/components/sustain/PillarFlaggedEffortsStrip';
 import { isMandateCurrentlyActive } from '@/lib/leadership-seed';
 import {
@@ -496,7 +497,18 @@ export function ZoneBoardDashboardView() {
       {/* =================================================================== */}
       {/* 2. MIDDLE — "SHEPHERD'S GLANCE" (4 CALM PILLAR CARDS)               */}
       {/* =================================================================== */}
-      <section aria-label="Shepherd's Glance across the Four Pillars" className="space-y-4">
+      <AdaptiveWidgetCard
+        title="how the four pillars are walking right now"
+        category="Shepherd's Glance · Diocese of Parañaque"
+        subtitle="A calm, loving overview of each pillar across our Diocese"
+        icon={<Crown className="h-5 w-5" />}
+        iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+        accent="red"
+        metrics={[{ value: 4, label: 'Pillars Active', tone: 'red' }]}
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName="border-0 bg-transparent shadow-none"
+      >
+      <section aria-label="Shepherd's Glance across the Four Pillars" className="space-y-4 p-4 lg:p-0">
         <div className="space-y-0.5">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
             Shepherd&apos;s Glance · Diocese of Parañaque
@@ -766,11 +778,23 @@ export function ZoneBoardDashboardView() {
           </Link>
         </div>
       </section>
+      </AdaptiveWidgetCard>
 
       {/* =================================================================== */}
       {/* 3. GROWTH & OUTREACH — "HOW OUR COMMUNITY IS GROWING"               */}
       {/* =================================================================== */}
-      <section aria-label="How Our Community Is Growing" className="space-y-4">
+      <AdaptiveWidgetCard
+        title="how our community is growing"
+        category="Growth & Mission Outreach"
+        subtitle="Parish presence, priest friendships, satellite accompaniment, and NET story"
+        icon={<Sprout className="h-5 w-5" />}
+        iconContainerClass="bg-[#00A3AD]/12 text-[#007a82]"
+        accent="teal"
+        metrics={[{ value: satelliteUnits.length, label: 'Satellites', tone: 'teal' }]}
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName="border-0 bg-transparent shadow-none"
+      >
+      <section aria-label="How Our Community Is Growing" className="space-y-4 p-4 lg:p-0">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-0.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#007a82]">
@@ -983,6 +1007,7 @@ export function ZoneBoardDashboardView() {
           </div>
         </div>
       </section>
+      </AdaptiveWidgetCard>
 
       {/* =================================================================== */}
       {/* 4. COLLAPSIBLE "STEWARDSHIP TOOLS" DRAWER (Heavy Admin Tucked Away) */}

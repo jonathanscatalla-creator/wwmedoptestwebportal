@@ -515,6 +515,14 @@ html[data-view-mode="tablet"] .app-mobile-bottom-nav {
   display: none !important;
 }
 
+html[data-device="tablet"][data-orientation="portrait"] .app-mobile-bottom-nav {
+  display: block !important;
+}
+
+html[data-device="tablet"][data-orientation="portrait"] .app-workspace-canvas main {
+  padding-bottom: 5.5rem !important;
+}
+
 @media (min-width: 640px) {
   html[data-view-mode="tablet"] .app-mobile-only-card,
   html[data-view-mode="tablet"] .app-mobile-only-group,
