@@ -2334,9 +2334,7 @@ export default function WeekendPillarWorkspacePage() {
           { value: activeWeekendOffers.length, label: 'Offers', tone: 'red' },
           {
             value: activeWeekendOffers.filter(
-              (o) =>
-                (o.loveLetterMode === 'digital_print' && Boolean(o.loveLetterBody?.trim())) ||
-                o.loveLetterMode === 'hand_deliver_salubong'
+              (o) => o.loveLetterMode === 'in_app' && Boolean(o.loveLetterText?.trim())
             ).length,
             label: 'Letters Ready',
             tone: 'emerald',
