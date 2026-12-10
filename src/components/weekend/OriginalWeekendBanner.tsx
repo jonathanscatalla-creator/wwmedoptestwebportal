@@ -55,7 +55,7 @@ export function OriginalWeekendBanner({
   return (
     <>
       {/* ================================================================= */}
-      {/* PHONE MODE: Ultra-Compact Single-Row Weekend Strip (~68px tall)   */}
+      {/* PHONE MODE: Minimalist Scenic Strip (~1/6 screen height / ~16dvh) */}
       {/* ================================================================= */}
       <div
         role="button"
@@ -69,59 +69,58 @@ export function OriginalWeekendBanner({
         }}
         aria-label={`${isSoloOrClergy ? 'My' : 'Our'} Original Weekend: ${weekendTitle} Weekend`}
         className={cn(
-          'app-mobile-only-card group flex md:hidden w-full min-w-0 cursor-pointer items-center gap-3 overflow-hidden rounded-2xl border border-gray-200/90 bg-white px-3 py-2.5 text-left shadow-xs transition-all duration-150 hover:border-[#CB333B]/45 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
+          'app-mobile-only-card group relative flex md:hidden h-[16dvh] min-h-[96px] max-h-[132px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 px-3.5 py-2.5 text-left text-white shadow-sm transition-all duration-150 hover:border-[#CB333B]/50 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
           className
         )}
       >
-        {/* Compact Class Photo Thumbnail */}
-        <div className="relative h-11 w-14 shrink-0 overflow-hidden rounded-xl border border-[#F0B323]/60 bg-slate-900">
-          <img
-            src={classPhotoSrc}
-            alt={`${weekendTitle} Weekend`}
-            referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-center"
-          />
-          <span
-            aria-hidden="true"
-            className="absolute bottom-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#F0B323] shadow-xs"
-          >
-            <Heart className="h-2.5 w-2.5 text-[#CB333B]" />
-          </span>
-        </div>
+        <img
+          src={classPhotoSrc}
+          alt={`${weekendTitle} Weekend`}
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/35"
+        />
 
-        {/* Concise Identity & Weekend Title */}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#CB333B]">
+        {/* Minimalist Title & Key Metadata */}
+        <div className="relative z-10 min-w-0 flex-1 space-y-0.5">
+          <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#F0B323]">
             {isSoloOrClergy ? 'My Original Weekend' : 'Our Original Weekend'}
-            {memberName ? ` · ${memberName}` : ''}
           </p>
-          <p className="truncate font-heading text-sm font-semibold leading-tight text-[#53565A] group-hover:text-[#CB333B] transition-colors">
+          <p className="truncate font-heading text-base font-medium leading-tight text-white">
             {weekendTitle} Weekend
           </p>
+          {detailSegments.length > 0 && (
+            <p className="truncate text-[11px] font-montserrat-light text-white/85 tabular-nums">
+              {detailSegments.join(' · ')}
+            </p>
+          )}
         </div>
 
-        {/* Compact Action Controls */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        {/* Minimalist Action Controls */}
+        <div className="relative z-10 flex shrink-0 items-center gap-1.5">
           {showEditProfileButton && (
             <Link
               href="/my-profile"
               onClick={(e) => e.stopPropagation()}
               title="Edit My Profile"
               aria-label="Edit My Profile"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-gray-200 bg-[#FAF9F6] text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-white hover:text-[#CB333B]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/30 bg-white/95 text-[#53565A] shadow-xs transition-colors hover:bg-white hover:text-[#CB333B]"
             >
               <Pencil className="h-4 w-4 text-[#CB333B]" />
             </Link>
           )}
           <ChevronRight
             aria-hidden="true"
-            className="h-4 w-4 text-[#53565A]/45 transition-transform group-hover:translate-x-0.5 group-hover:text-[#CB333B]"
+            className="h-4 w-4 text-white/75 transition-transform group-hover:translate-x-0.5 group-hover:text-[#F0B323]"
           />
         </div>
       </div>
 
       {/* ================================================================= */}
-      {/* TABLET & DESKTOP MODE: Full Scenic Class Photo Banner             */}
+      {/* TABLET & DESKTOP MODE: Full-Width Panoramic Banner (2/3 height)   */}
       {/* ================================================================= */}
       <div
         role="button"
@@ -134,7 +133,7 @@ export function OriginalWeekendBanner({
           }
         }}
         className={cn(
-          'app-desktop-only-flex hidden md:flex group relative min-h-[160px] w-full min-w-0 cursor-pointer flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 p-4 text-left text-white shadow-sm transition-all hover:border-[#CB333B]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B] sm:p-5',
+          'app-desktop-only-flex hidden md:flex group relative min-h-[106px] sm:min-h-[112px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 px-4 py-3 text-left text-white shadow-sm transition-all hover:border-[#CB333B]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B] sm:px-6 sm:py-3.5',
           className
         )}
       >
@@ -149,12 +148,12 @@ export function OriginalWeekendBanner({
         {/* Consistent High-Contrast Scrim for WCAG AA White Text Legibility */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/50 to-black/30"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/35"
         />
 
-        {/* Row 1: Header Bar (Wraps cleanly on narrow viewports — zero overlap/clipping) */}
+        {/* Row 1: Badge + Member Name on left, Edit Profile on right */}
         <div className="relative z-10 flex min-w-0 flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0 max-w-full">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
             <EntityTagButton
               variant="gold"
               icon={<Heart className="h-3 w-3 shrink-0 text-[#CB333B]" />}
@@ -164,11 +163,16 @@ export function OriginalWeekendBanner({
             >
               {isSoloOrClergy ? 'My Original Weekend' : 'Our Original Weekend'}
             </EntityTagButton>
+            {memberName && (
+              <span className="text-xs font-medium text-white/90 break-words">
+                {memberName}
+              </span>
+            )}
           </div>
 
           {showEditProfileButton && (
             <div
-              className="shrink-0 self-start sm:self-end"
+              className="shrink-0"
               onClick={(e) => e.stopPropagation()}
             >
               <Link
@@ -182,14 +186,8 @@ export function OriginalWeekendBanner({
           )}
         </div>
 
-        {/* Row 2: Weekend Title, Member Display Name & Metadata Details */}
-        <div className="relative z-10 min-w-0 space-y-1.5">
-          {memberName && (
-            <p className="text-xs font-medium text-white/90 break-words">
-              {memberName}
-            </p>
-          )}
-
+        {/* Row 2: Weekend Title & Metadata Details */}
+        <div className="relative z-10 flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="font-heading text-base font-medium leading-snug tracking-tight text-white break-words sm:text-lg lg:text-xl">
             {weekendTitle} Weekend — Live Your Best Life in Love
           </h2>

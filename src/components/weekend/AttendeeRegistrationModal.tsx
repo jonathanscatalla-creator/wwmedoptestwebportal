@@ -185,9 +185,15 @@ export function AttendeeRegistrationFormBody({
           </label>
 
           <label className="space-y-1 text-xs font-semibold text-[#53565A]">
-            <span>Pipeline Status</span>
+            <span>Sign-Up Status</span>
             <Select
-              value={draft.status}
+              value={
+                draft.status === 'inquiry'
+                  ? 'pending_reservation'
+                  : draft.status === 'waitlisted'
+                    ? 'rescheduled'
+                    : draft.status
+              }
               disabled={!canEdit}
               onChange={(e) =>
                 setDraft((prev) => ({
@@ -195,12 +201,13 @@ export function AttendeeRegistrationFormBody({
                   status: e.target.value as RegistrationPipelineStatus,
                 }))
               }
-              className="h-9 text-xs"
+              className="text-xs"
             >
-              <option value="inquiry">Inquiry</option>
               <option value="confirmed">Confirmed</option>
-              <option value="waitlisted">Waitlisted</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="pending_reservation">Pending Reservation</option>
+              <option value="rescheduled">Rescheduled</option>
+              <option value="unresponsive">Unresponsive</option>
+              <option value="cancelled">Cancelled Slot</option>
             </Select>
           </label>
 

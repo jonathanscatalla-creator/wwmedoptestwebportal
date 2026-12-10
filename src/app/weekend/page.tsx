@@ -118,10 +118,39 @@ const PIPELINE_STATUS_META: Record<
   { label: string; dotClass: string; textClass: string }
 > = {
   confirmed: { label: 'Confirmed', dotClass: 'bg-emerald-600', textClass: 'text-emerald-800' },
-  inquiry: { label: 'Inquiry', dotClass: 'bg-[#00A3AD]', textClass: 'text-[#007a82]' },
-  waitlisted: { label: 'Waitlisted', dotClass: 'bg-amber-500', textClass: 'text-amber-800' },
-  cancelled: { label: 'Cancelled', dotClass: 'bg-slate-400', textClass: 'text-slate-500' },
+  pending_reservation: {
+    label: 'Pending Reservation',
+    dotClass: 'bg-[#00A3AD]',
+    textClass: 'text-[#007a82]',
+  },
+  rescheduled: { label: 'Rescheduled', dotClass: 'bg-amber-500', textClass: 'text-amber-800' },
+  unresponsive: { label: 'Unresponsive', dotClass: 'bg-orange-500', textClass: 'text-orange-800' },
+  cancelled: { label: 'Cancelled Slot', dotClass: 'bg-slate-400', textClass: 'text-slate-600' },
+  // Backward-compatibility aliases for existing Firestore / seed records
+  inquiry: {
+    label: 'Pending Reservation',
+    dotClass: 'bg-[#00A3AD]',
+    textClass: 'text-[#007a82]',
+  },
+  waitlisted: { label: 'Rescheduled', dotClass: 'bg-amber-500', textClass: 'text-amber-800' },
 };
+
+const CURATED_WEEKEND_VENUES = [
+  'Betania Retreat House, Tagaytay',
+  'Center for Spirituality Manila (CSM)',
+  'Tahanan ng Mabuting Pastol, Tagaytay',
+  'San Carlos Pastoral Formation Complex, Makati',
+  'Don Bosco Retreat House, Calamba',
+  'La Salle Retreat Center, Tagaytay',
+  'Holy Family Retreat House, Tagaytay',
+  'St. Paul Renewal Center, Alfonso, Cavite',
+];
+
+function normalizeSignUpStatus(status: RegistrationPipelineStatus): RegistrationPipelineStatus {
+  if (status === 'inquiry') return 'pending_reservation';
+  if (status === 'waitlisted') return 'rescheduled';
+  return status;
+}
 
 const TARGET_COUPLES_CAPACITY = 15;
 const MINIMUM_COUPLES_REQUIRED = 5;
@@ -420,7 +449,7 @@ export default function WeekendPillarWorkspacePage() {
   const filteredRegistrations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return registrations.filter((reg) => {
-      if (statusFilter !== 'all' && reg.status !== statusFilter) return false;
+      if (statusFilter !== 'all' && normalizeSignUpStatus(reg.status) !== statusFilter) return false;
       if (feeFilter !== 'all' && reg.registrationFeeStatus !== feeFilter) return false;
       if (!q) return true;
       const haystack = [
@@ -490,6 +519,135 @@ export default function WeekendPillarWorkspacePage() {
   const activeTitleName = formatWeekendTitleName(activeWeekend.startDate);
   const activeDaysUntil = getDaysUntilWeekend(activeWeekend.startDate);
   const sundayTakeReportStatus = activeWeekend.sundayTakeReportStatus ?? 'pending';
+
+  const isZetApprover = activeRole === 'zet_couple' || activeRole === 'zet_priest';
+
+  // Live Weekend Readiness Score (0–100%): sign-ups (40), tasks (30), venue (15), team/priest (15)
+  const weekendReadinessScore = useMemo(() => {
+    const signupPts = Math.min(40, Math.round((registrations.length / TARGET_COUPLES_CAPACITY) * 40));
+    const taskPts =
+      tasks.length > 0 ? Math.round((completedTasksCount / tasks.length) * 30) : 15;
+    const venuePts = activeWeekend.venueName?.trim() ? 15 : 0;
+    const teamPts =
+      resolvedTeam.priest.trim() && resolvedTeam.couple1.trim() ? 15 : 5;
+    return Math.min(100, signupPts + taskPts + venuePts + teamPts);
+  }, [
+    registrations.length,
+    tasks.length,
+    completedTasksCount,
+    activeWeekend.venueName,
+    resolvedTeam.priest,
+    resolvedTeam.couple1,
+  ]);
+
+  // ZET-Gated Venue, Weekend Date & Presenting Team/Priest Controls
+  const [weekendPortalOpen, setWeekendPortalOpen] = useState(false);
+  const [zetEditorOpen, setZetEditorOpen] = useState(false);
+  const [zetDraft, setZetDraft] = useState({
+    venueName: activeWeekend.venueName,
+    startDate: activeWeekend.startDate,
+    endDate: activeWeekend.endDate,
+    couple1: resolvedTeam.couple1,
+    couple2: resolvedTeam.couple2,
+    couple3: resolvedTeam.couple3,
+    priest: resolvedTeam.priest,
+  });
+  const [pendingZetChanges, setPendingZetChanges] = useState<
+    Record<
+      string,
+      {
+        venueName: string;
+        startDate: string;
+        endDate: string;
+        couple1: string;
+        couple2: string;
+        couple3: string;
+        priest: string;
+        requestedAt: string;
+      }
+    >
+  >({});
+
+  useEffect(() => {
+    setZetDraft({
+      venueName: activeWeekend.venueName,
+      startDate: activeWeekend.startDate,
+      endDate: activeWeekend.endDate,
+      couple1: resolvedTeam.couple1,
+      couple2: resolvedTeam.couple2,
+      couple3: resolvedTeam.couple3,
+      priest: resolvedTeam.priest,
+    });
+  }, [
+    activeWeekend.id,
+    activeWeekend.venueName,
+    activeWeekend.startDate,
+    activeWeekend.endDate,
+    resolvedTeam.couple1,
+    resolvedTeam.couple2,
+    resolvedTeam.couple3,
+    resolvedTeam.priest,
+  ]);
+
+  const activePendingZetChange = pendingZetChanges[activeWeekend.id] ?? null;
+
+  const venueDropdownOptions = useMemo(() => {
+    const list = [...CURATED_WEEKEND_VENUES];
+    if (activeWeekend.venueName && !list.includes(activeWeekend.venueName)) {
+      list.unshift(activeWeekend.venueName);
+    }
+    return list;
+  }, [activeWeekend.venueName]);
+
+  function applyZetGovernedChanges(payload: {
+    venueName: string;
+    startDate: string;
+    endDate: string;
+    couple1: string;
+    couple2: string;
+    couple3: string;
+    priest: string;
+  }) {
+    updateWeekendMinorDetails(activeWeekend.id, {
+      venueName: payload.venueName.trim() || activeWeekend.venueName,
+      startDate: payload.startDate || activeWeekend.startDate,
+      endDate: payload.endDate || activeWeekend.endDate,
+    });
+    updateTeamAssignment(activeWeekend.id, {
+      couple1: payload.couple1.trim(),
+      couple2: payload.couple2.trim(),
+      couple3: payload.couple3.trim(),
+      priest: payload.priest.trim(),
+    });
+    setPendingZetChanges((prev) => {
+      const next = { ...prev };
+      delete next[activeWeekend.id];
+      return next;
+    });
+    setZetEditorOpen(false);
+    flashNotice('ZET approved & updated Venue, Weekend Date, and Presenting Team.');
+  }
+
+  function handleSubmitZetGatedChange() {
+    if (isZetApprover) {
+      applyZetGovernedChanges(zetDraft);
+      return;
+    }
+    setPendingZetChanges((prev) => ({
+      ...prev,
+      [activeWeekend.id]: {
+        ...zetDraft,
+        requestedAt: new Date().toLocaleDateString('en-PH', {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
+      },
+    }));
+    setZetEditorOpen(false);
+    flashNotice('Change request sent to ZET for approval.');
+  }
 
   function flashNotice(message: string) {
     setSyncNotice(message);
@@ -747,227 +905,532 @@ export default function WeekendPillarWorkspacePage() {
         onOpenWeekendDetail={(id) => setBannerDetailWeekendId(id)}
         ariaLabel="Pillar 1 Weekend Dashboard Hero"
         leftSlot={
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
-                  Pillar 1 · Weekend Preparation Workspace
-                </p>
-                <h2 className="mt-0.5 font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
-                  the weekend workspace
-                </h2>
-                <p className="mt-1 text-xs text-[#53565A]/75">
-                  Switch active batches, track recruitment toward the 15-couple target, and
-                  coordinate attendees, tasks, Salubong, and pre-weekend finances.
-                </p>
-              </div>
-              <ReadOnlyBadge module="weekends" />
-            </div>
-
-            {/* Weekend Switcher */}
-            <div className="space-y-2">
-              <label
-                htmlFor="pillar1-batch-switcher"
-                className="block text-[11px] font-semibold text-[#53565A]/75"
-              >
-                Active Weekend
-              </label>
-              <Select
-                id="pillar1-batch-switcher"
-                aria-label="Select Active Weekend"
-                value={activeWeekend.id}
-                onChange={(e) => setSelectedWeekendId(e.target.value)}
-                className="h-10 w-full py-0 text-xs font-semibold text-[#53565A]"
-              >
-                {upcomingWeekends.length > 0 && (
-                  <optgroup label="Upcoming Weekends in Preparation">
-                    {upcomingWeekends.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {formatWeekendName(w.startDate)} Weekend ({w.startDate})
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {pastWeekends.length > 0 && (
-                  <optgroup label="Past Completed Weekends">
-                    {pastWeekends.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {formatWeekendName(w.startDate)} Weekend (Completed)
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </Select>
-            </div>
-
-            {/* Recruitment Barometer + Running List of Sign-Ups */}
-            <div className="rounded-xl border border-slate-200/80 bg-[#FAFAF8] p-3.5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1.5 font-semibold tabular-nums',
-                    confirmedCount >= MINIMUM_COUPLES_REQUIRED
-                      ? 'text-emerald-800'
-                      : 'text-amber-900'
-                  )}
-                >
-                  <Users className="h-3.5 w-3.5" />
-                  {registrations.length} Signed Up · {confirmedCount} / {TARGET_COUPLES_CAPACITY} Confirmed (Min.{' '}
-                  {MINIMUM_COUPLES_REQUIRED} required)
-                </span>
-                {activeWeekend.status !== 'completed' && (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#53565A]/80 tabular-nums">
-                    <Clock className="h-3.5 w-3.5 text-[#CB333B]" />
-                    {activeDaysUntil >= 0
-                      ? `${activeDaysUntil} ${activeDaysUntil === 1 ? 'day' : 'days'} to go`
-                      : 'In progress'}
-                  </span>
-                )}
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                <div
-                  className={cn(
-                    'h-full rounded-full transition-all',
-                    confirmedCount >= MINIMUM_COUPLES_REQUIRED ? 'bg-emerald-600' : 'bg-[#F0B323]'
-                  )}
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.round((confirmedCount / TARGET_COUPLES_CAPACITY) * 100)
-                    )}%`,
+          <AdaptiveWidgetCard
+            title={`preparing the weekend — ${activeTitleName}`}
+            category="Pillar 1 · The Weekend"
+            subtitle={`${activeWeekend.venueName} · ${activeWeekend.startDate}`}
+            icon={<CalendarDays className="h-5 w-5" />}
+            iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+            accent="gold"
+            metrics={[
+              {
+                value:
+                  activeWeekend.status === 'completed'
+                    ? 'Completed'
+                    : activeDaysUntil >= 0
+                      ? `${activeDaysUntil}d`
+                      : 'Live',
+                label:
+                  activeWeekend.status === 'completed'
+                    ? ''
+                    : activeDaysUntil >= 0
+                      ? 'Countdown'
+                      : 'Now',
+                tone: 'red',
+              },
+              { value: registrations.length, label: 'Sign-Ups', tone: 'gold' },
+              {
+                value: `${weekendReadinessScore}%`,
+                label: 'Ready',
+                tone: weekendReadinessScore >= 75 ? 'emerald' : 'teal',
+              },
+            ]}
+            open={weekendPortalOpen}
+            onOpenChange={(open) => {
+              setWeekendPortalOpen(open);
+              if (!open) setDrillDownAttendee(null);
+            }}
+            modalMaxWidthClass="sm:max-w-3xl"
+            backLabel="Back to Sign-Ups"
+            onBackToList={() => setDrillDownAttendee(null)}
+            detailTitle={
+              drillDownAttendee
+                ? drillDownAttendee.mode === 'create'
+                  ? 'Add Sign-Up'
+                  : drillDownAttendee.registration?.applicantType === 'priest'
+                    ? drillDownAttendee.registration.husbandName
+                    : drillDownAttendee.registration?.wifeName
+                      ? `${drillDownAttendee.registration.husbandName} & ${drillDownAttendee.registration.wifeName}`
+                      : drillDownAttendee.registration?.husbandName || 'Sign-Up Details'
+                : undefined
+            }
+            detailSubtitle={
+              drillDownAttendee
+                ? drillDownAttendee.mode === 'create'
+                  ? 'Record a couple, priest, or religious signing up for this Weekend.'
+                  : 'Full sign-up details, status, fees, and Prayer Couple pairing'
+                : undefined
+            }
+            detailView={
+              drillDownAttendee ? (
+                <AttendeeRegistrationFormBody
+                  key={
+                    drillDownAttendee.registration
+                      ? `${drillDownAttendee.registration.id}-${drillDownAttendee.registration.updatedAt}`
+                      : 'new-portal-signup'
+                  }
+                  mode={drillDownAttendee.mode}
+                  weekendId={activeWeekend.id}
+                  formatMode={activeFormatMode}
+                  registration={drillDownAttendee.registration}
+                  canEdit={canEdit}
+                  onClose={() => setDrillDownAttendee(null)}
+                  onSave={async (draft) => {
+                    await handleSaveRegistration(draft);
+                    setDrillDownAttendee(null);
+                  }}
+                  onDelete={async (id) => {
+                    await handleDeleteRegistration(id);
+                    setDrillDownAttendee(null);
                   }}
                 />
-              </div>
-
-              {/* Live Running List of Sign-Ups inside the Pillar 1 Card */}
-              <div className="rounded-xl border border-slate-200/80 bg-white p-2.5 space-y-1.5">
-                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#53565A]/80">
-                  <span>Running List of Sign-Ups — {activeTitleName} Weekend</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDrillDownAttendee(null);
-                      setAttendeesWidgetOpen(true);
-                    }}
-                    className="lg:hidden cursor-pointer text-[11px] font-semibold text-[#CB333B] hover:underline tabular-nums"
-                  >
-                    Open full list ({registrations.length})
-                  </button>
-                  <span className="hidden lg:inline tabular-nums">{registrations.length} total</span>
+              ) : undefined
+            }
+          >
+            {({ isInModal }) => (
+              <div className="p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                      Pillar 1 · The Weekend
+                    </p>
+                    <h2 className="mt-0.5 font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
+                      preparing the weekend
+                    </h2>
+                    <p className="mt-1 text-xs font-montserrat-light text-[#53565A]/80">
+                      Follow every couple, priest, and religious signing up for {activeTitleName} Weekend,
+                      monitor readiness, and coordinate venue, dates, and presenting team with ZET.
+                    </p>
+                  </div>
+                  <ReadOnlyBadge module="weekends" />
                 </div>
-                {registrations.length === 0 ? (
-                  <p className="py-2 text-center text-xs text-[#53565A]/65">
-                    No sign-ups recorded for this Weekend yet.
-                  </p>
-                ) : (
-                  <ol className="divide-y divide-slate-100">
-                    {registrations.map((reg, idx) => {
-                      const isPriest =
-                        reg.applicantType === 'priest' ||
-                        (!reg.wifeName.trim() && /^fr\.?\s/i.test(reg.husbandName.trim()));
-                      const label = isPriest
-                        ? reg.husbandName
-                        : `${reg.husbandNickname || reg.husbandName} ❤️ ${reg.wifeNickname || reg.wifeName}`;
-                      const feeMeta = FEE_STATUS_META[reg.registrationFeeStatus];
 
-                      return (
-                        <li key={reg.id}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-                                setDrillDownAttendee({ mode: 'edit', registration: reg });
-                                setAttendeesWidgetOpen(true);
-                              } else {
-                                setAttendeeModal({ open: true, mode: 'edit', registration: reg });
-                              }
-                            }}
-                            className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-[#FFFDF7]"
-                          >
-                            <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                              <span className="truncate font-semibold text-[#53565A]">
-                                <span className="mr-1.5 font-mono text-[11px] text-[#53565A]/55 tabular-nums">
-                                  {idx + 1}.
-                                </span>
-                                {label}
-                              </span>
-                              {isPriest && (
-                                <span className="inline-flex items-center rounded-full bg-[#CB333B]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#CB333B]">
-                                  Priest
-                                </span>
-                              )}
-                              {reg.homeParish && (
-                                <span className="truncate text-[11px] text-[#53565A]/70">
-                                  · {reg.homeParish}
-                                </span>
-                              )}
-                            </div>
-                            <span
-                              className={cn(
-                                'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold',
-                                feeMeta.className
-                              )}
-                            >
-                              {feeMeta.label}
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                )}
-              </div>
+                {/* 3 Key Glanceable Stats Row (Countdown · Sign-Ups · Readiness Score) */}
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl border border-[#CB333B]/20 bg-[#FFF7F7] px-2.5 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#CB333B]/80">
+                      Countdown
+                    </p>
+                    <p className="mt-0.5 font-heading text-sm sm:text-base font-bold text-[#CB333B] tabular-nums">
+                      {activeWeekend.status === 'completed'
+                        ? 'Done'
+                        : activeDaysUntil >= 0
+                          ? `${activeDaysUntil}d`
+                          : 'Live'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] px-2.5 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8C6400]">
+                      Sign-Ups
+                    </p>
+                    <p className="mt-0.5 font-heading text-sm sm:text-base font-bold text-[#53565A] tabular-nums">
+                      {registrations.length}
+                      <span className="text-xs font-normal text-[#53565A]/65">
+                        {' '}
+                        ({confirmedCount} conf.)
+                      </span>
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F0FAFB] px-2.5 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#007a82]">
+                      Readiness
+                    </p>
+                    <p className="mt-0.5 font-heading text-sm sm:text-base font-bold text-[#007a82] tabular-nums">
+                      {weekendReadinessScore}%
+                    </p>
+                  </div>
+                </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#53565A]/75 tabular-nums">
-                <span>
-                  {activeWeekend.venueName} · {activeWeekend.startDate}
-                </span>
-                <span>
-                  Tap any sign-up above to open registration dossier
-                </span>
-              </div>
-            </div>
-
-            {/* Quick Operational Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="flex flex-wrap items-center gap-2">
-                {canEdit && (
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    onClick={() =>
-                      setAttendeeModal({ open: true, mode: 'create', registration: null })
-                    }
-                    className="h-9 whitespace-nowrap"
+                {/* Weekend Switcher */}
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="pillar1-batch-switcher"
+                    className="block text-[11px] font-semibold text-[#53565A]/75"
                   >
-                    <Plus className="h-4 w-4 text-[#F0B323]" />
-                    Add Attendee
-                  </Button>
-                )}
-                <Link
-                  href={`/weekend/${activeWeekend.id}/staging`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#53565A]/40 transition-colors whitespace-nowrap"
-                >
-                  <Compass className="h-3.5 w-3.5 text-[#F0B323]" />
-                  60-Day Staging
-                </Link>
-                <Link
-                  href={`/weekends/${activeWeekend.id}/pre-weekend`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40 transition-colors whitespace-nowrap"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-[#CB333B]" />
-                  7-Track Prep
-                </Link>
+                    Active Weekend
+                  </label>
+                  <Select
+                    id="pillar1-batch-switcher"
+                    aria-label="Select Active Weekend"
+                    value={activeWeekend.id}
+                    onChange={(e) => setSelectedWeekendId(e.target.value)}
+                    className="w-full py-0 text-xs font-semibold text-[#53565A]"
+                  >
+                    {upcomingWeekends.length > 0 && (
+                      <optgroup label="Upcoming Weekends in Preparation">
+                        {upcomingWeekends.map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {formatWeekendName(w.startDate)} Weekend ({w.startDate})
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {pastWeekends.length > 0 && (
+                      <optgroup label="Past Completed Weekends">
+                        {pastWeekends.map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {formatWeekendName(w.startDate)} Weekend (Completed)
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </Select>
+                </div>
+
+                {/* PRIMARY FOCUS: Full Sign-Ups List with Relevant Info & 5 Canonical Statuses */}
+                <div className="rounded-xl border border-slate-200/80 bg-[#FAFAF8] p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#53565A]">
+                      <Users className="h-3.5 w-3.5 text-[#CB333B]" />
+                      Sign-Ups List — {activeTitleName} Weekend ({registrations.length})
+                    </span>
+                    {canEdit && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => {
+                          if (isInModal) {
+                            setDrillDownAttendee({ mode: 'create', registration: null });
+                          } else {
+                            setAttendeeModal({ open: true, mode: 'create', registration: null });
+                          }
+                        }}
+                      >
+                        <Plus className="h-3.5 w-3.5 text-[#F0B323]" />
+                        Add Sign-Up
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Quick Status Filter Chips for the 5 Canonical Statuses */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        { id: 'all', label: 'All' },
+                        { id: 'confirmed', label: 'Confirmed' },
+                        { id: 'pending_reservation', label: 'Pending Reservation' },
+                        { id: 'rescheduled', label: 'Rescheduled' },
+                        { id: 'unresponsive', label: 'Unresponsive' },
+                        { id: 'cancelled', label: 'Cancelled Slot' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setStatusFilter(opt.id)}
+                        className={cn(
+                          'cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                          statusFilter === opt.id
+                            ? 'border-[#CB333B] bg-[#CB333B] text-white'
+                            : 'border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/45'
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200/80 bg-white p-2 space-y-1">
+                    {filteredRegistrations.length === 0 ? (
+                      <p className="py-3 text-center text-xs text-[#53565A]/65">
+                        No sign-ups match this status for {activeTitleName} Weekend.
+                      </p>
+                    ) : (
+                      <ol className="divide-y divide-slate-100">
+                        {filteredRegistrations.map((reg, idx) => {
+                          const isPriest =
+                            reg.applicantType === 'priest' ||
+                            (!reg.wifeName.trim() && /^fr\.?\s/i.test(reg.husbandName.trim()));
+                          const label = isPriest
+                            ? reg.husbandName
+                            : `${reg.husbandNickname || reg.husbandName} ❤️ ${reg.wifeNickname || reg.wifeName}`;
+                          const feeMeta = FEE_STATUS_META[reg.registrationFeeStatus];
+                          const statusMeta =
+                            PIPELINE_STATUS_META[normalizeSignUpStatus(reg.status)] ??
+                            PIPELINE_STATUS_META.pending_reservation;
+
+                          return (
+                            <li key={reg.id}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isInModal) {
+                                    setDrillDownAttendee({ mode: 'edit', registration: reg });
+                                  } else {
+                                    setAttendeeModal({ open: true, mode: 'edit', registration: reg });
+                                  }
+                                }}
+                                className="flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-[#FFFDF7]"
+                              >
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                    <span className="font-mono text-[11px] text-[#53565A]/55 tabular-nums">
+                                      {idx + 1}.
+                                    </span>
+                                    <span className="font-semibold text-[#53565A] break-words">
+                                      {label}
+                                    </span>
+                                    {isPriest && (
+                                      <span className="inline-flex items-center rounded-full bg-[#CB333B]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#CB333B]">
+                                        Priest
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] font-montserrat-light text-[#53565A]/75 break-words">
+                                    {reg.homeParish || 'Parish TBD'}
+                                    {reg.cellphoneNumber ? ` · ${reg.cellphoneNumber}` : ''}
+                                    {reg.prayerCoupleName
+                                      ? ` · Prayer Couple: ${reg.prayerCoupleName}`
+                                      : ''}
+                                  </p>
+                                </div>
+                                <div className="flex shrink-0 flex-col items-end gap-1">
+                                  <span
+                                    className={cn(
+                                      'inline-flex items-center gap-1 text-[10px] font-semibold whitespace-nowrap',
+                                      statusMeta.textClass
+                                    )}
+                                  >
+                                    <span
+                                      className={cn('h-1.5 w-1.5 rounded-full', statusMeta.dotClass)}
+                                    />
+                                    {statusMeta.label}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      'rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap',
+                                      feeMeta.className
+                                    )}
+                                  >
+                                    {feeMeta.label}
+                                  </span>
+                                </div>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+                  </div>
+                </div>
+
+                {/* ZET-Gated Venue, Weekend Date & Presenting Team / Priest */}
+                <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-[#53565A]">
+                        <Lock className="h-3.5 w-3.5 text-[#CB333B] shrink-0" />
+                        <span>Venue, Weekend Date &amp; Presenting Team</span>
+                        <span className="rounded-full bg-[#FFFDF4] border border-[#F0B323]/60 px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
+                          ZET Approval Required
+                        </span>
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#53565A]/75 break-words">
+                        {activeWeekend.venueName} · {activeWeekend.startDate} to{' '}
+                        {activeWeekend.endDate} · Priest: {resolvedTeam.priest || 'TBD'}
+                      </p>
+                    </div>
+                    {canEdit && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setZetEditorOpen((v) => !v)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        {zetEditorOpen
+                          ? 'Hide'
+                          : isZetApprover
+                            ? 'Edit (ZET)'
+                            : 'Request Change'}
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Pending ZET Approval Banner */}
+                  {activePendingZetChange && (
+                    <div className="rounded-xl border border-[#F0B323] bg-[#FFFDF4] p-3 text-xs space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-[#8C6400]">
+                          ⏳ Awaiting ZET Approval (requested {activePendingZetChange.requestedAt})
+                        </span>
+                        {isZetApprover && (
+                          <div className="flex items-center gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="primary"
+                              onClick={() => applyZetGovernedChanges(activePendingZetChange)}
+                            >
+                              Approve &amp; Apply
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setPendingZetChanges((prev) => {
+                                  const next = { ...prev };
+                                  delete next[activeWeekend.id];
+                                  return next;
+                                });
+                                flashNotice('ZET declined the requested Weekend change.');
+                              }}
+                            >
+                              Decline
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[#53565A]/85 break-words">
+                        Proposed Venue: <strong>{activePendingZetChange.venueName}</strong> · Dates:{' '}
+                        <strong>
+                          {activePendingZetChange.startDate} – {activePendingZetChange.endDate}
+                        </strong>{' '}
+                        · Priest: <strong>{activePendingZetChange.priest || 'TBD'}</strong>
+                      </p>
+                    </div>
+                  )}
+
+                  {zetEditorOpen && canEdit && (
+                    <div className="space-y-3 border-t border-slate-100 pt-3">
+                      <label className="block space-y-1 text-xs font-semibold text-[#53565A]">
+                        <span>Retreat Venue (Dropdown)</span>
+                        <Select
+                          value={zetDraft.venueName}
+                          onChange={(e) =>
+                            setZetDraft((prev) => ({ ...prev, venueName: e.target.value }))
+                          }
+                          className="text-xs"
+                        >
+                          {venueDropdownOptions.map((venue) => (
+                            <option key={venue} value={venue}>
+                              {venue}
+                            </option>
+                          ))}
+                        </Select>
+                      </label>
+
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <label className="block space-y-1 text-xs font-semibold text-[#53565A]">
+                          <span>Weekend Start Date</span>
+                          <Input
+                            type="date"
+                            value={zetDraft.startDate}
+                            onChange={(e) =>
+                              setZetDraft((prev) => ({ ...prev, startDate: e.target.value }))
+                            }
+                            className="text-xs tabular-nums"
+                          />
+                        </label>
+                        <label className="block space-y-1 text-xs font-semibold text-[#53565A]">
+                          <span>Weekend End Date</span>
+                          <Input
+                            type="date"
+                            value={zetDraft.endDate}
+                            onChange={(e) =>
+                              setZetDraft((prev) => ({ ...prev, endDate: e.target.value }))
+                            }
+                            className="text-xs tabular-nums"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <label className="block space-y-1 text-xs font-semibold text-[#53565A]">
+                          <span>Presenting Priest</span>
+                          <Input
+                            value={zetDraft.priest}
+                            onChange={(e) =>
+                              setZetDraft((prev) => ({ ...prev, priest: e.target.value }))
+                            }
+                            placeholder="e.g., Fr. Noel Reyes"
+                            className="text-xs"
+                          />
+                        </label>
+                        <label className="block space-y-1 text-xs font-semibold text-[#53565A]">
+                          <span>Presenting Couple 1</span>
+                          <Input
+                            value={zetDraft.couple1}
+                            onChange={(e) =>
+                              setZetDraft((prev) => ({ ...prev, couple1: e.target.value }))
+                            }
+                            placeholder="Couple 1"
+                            className="text-xs"
+                          />
+                        </label>
+                        <label className="block space-y-1 text-xs font-semibold text-[#53565A]">
+                          <span>Presenting Couple 2</span>
+                          <Input
+                            value={zetDraft.couple2}
+                            onChange={(e) =>
+                              setZetDraft((prev) => ({ ...prev, couple2: e.target.value }))
+                            }
+                            placeholder="Couple 2"
+                            className="text-xs"
+                          />
+                        </label>
+                        <label className="block space-y-1 text-xs font-semibold text-[#53565A]">
+                          <span>Presenting Couple 3</span>
+                          <Input
+                            value={zetDraft.couple3}
+                            onChange={(e) =>
+                              setZetDraft((prev) => ({ ...prev, couple3: e.target.value }))
+                            }
+                            placeholder="Couple 3"
+                            className="text-xs"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <p className="text-[11px] text-[#53565A]/75">
+                          {isZetApprover
+                            ? 'Signed in as ZET — changes apply immediately.'
+                            : 'Changes to Venue, Dates, and Presenting Team require ZET approval before taking effect.'}
+                        </p>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="primary"
+                          onClick={handleSubmitZetGatedChange}
+                        >
+                          {isZetApprover ? 'Approve & Save Changes' : 'Send to ZET for Approval'}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Companion Links */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/weekend/${activeWeekend.id}/staging`}
+                      className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#53565A]/40 transition-colors whitespace-nowrap"
+                    >
+                      <Compass className="h-3.5 w-3.5 text-[#F0B323]" />
+                      60-Day Staging
+                    </Link>
+                    <Link
+                      href={`/weekends/${activeWeekend.id}/pre-weekend`}
+                      className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40 transition-colors whitespace-nowrap"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-[#CB333B]" />
+                      7-Track Prep
+                    </Link>
+                  </div>
+                  {syncNotice && (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      {syncNotice}
+                    </span>
+                  )}
+                </div>
               </div>
-              {syncNotice && (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  {syncNotice}
-                </span>
-              )}
-            </div>
-          </div>
+            )}
+          </AdaptiveWidgetCard>
         }
       />
 
@@ -1078,7 +1541,7 @@ export default function WeekendPillarWorkspacePage() {
                 </div>
 
                 <Select
-                  aria-label="Filter by Pipeline Status"
+                  aria-label="Filter by Sign-Up Status"
                   value={statusFilter}
                   onChange={(e) =>
                     setStatusFilter(e.target.value as 'all' | RegistrationPipelineStatus)
@@ -1087,9 +1550,10 @@ export default function WeekendPillarWorkspacePage() {
                 >
                   <option value="all">All Statuses</option>
                   <option value="confirmed">Confirmed</option>
-                  <option value="inquiry">Inquiry</option>
-                  <option value="waitlisted">Waitlisted</option>
-                  <option value="cancelled">Cancelled</option>
+                  <option value="pending_reservation">Pending Reservation</option>
+                  <option value="rescheduled">Rescheduled</option>
+                  <option value="unresponsive">Unresponsive</option>
+                  <option value="cancelled">Cancelled Slot</option>
                 </Select>
 
                 <Select

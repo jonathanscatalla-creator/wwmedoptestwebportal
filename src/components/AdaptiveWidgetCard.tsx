@@ -199,7 +199,7 @@ export function AdaptiveWidgetCard({
 
       {metrics && metrics.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          {metrics.slice(0, 2).map((m) => (
+          {metrics.slice(0, 3).map((m) => (
             <span
               key={m.label}
               className={cn(

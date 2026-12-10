@@ -1572,7 +1572,14 @@ export interface ClaimInviteAdminMeta {
 // ==============================================================================
 export type RegistrationApplicantType = 'couple' | 'priest' | 'religious';
 export type RegistrationFeeStatus = 'unpaid' | 'partial' | 'paid' | 'waived_sponsored';
-export type RegistrationPipelineStatus = 'inquiry' | 'confirmed' | 'waitlisted' | 'cancelled';
+export type RegistrationPipelineStatus =
+  | 'confirmed'
+  | 'rescheduled'
+  | 'cancelled'
+  | 'unresponsive'
+  | 'pending_reservation'
+  | 'inquiry'
+  | 'waitlisted';
 
 export interface WeekendRegistration {
   id: string;
