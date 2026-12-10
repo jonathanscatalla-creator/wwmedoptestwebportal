@@ -139,9 +139,9 @@ export function KeepTheDreamAliveModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-200 text-[#53565A] transition-colors hover:border-[#CB333B]/40 hover:bg-[#FFF5F5] hover:text-[#CB333B]"
+            className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-200 text-[#53565A] transition-colors hover:border-[#CB333B]/40 hover:bg-[#FFF5F5] hover:text-[#CB333B]"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
@@ -222,7 +222,7 @@ export function KeepTheDreamAliveModal({
                       setAmountOrScope(p.scope);
                       setEstimatedAmountPhp(String(p.php));
                     }}
-                    className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[36px] cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                       amountOrScope === p.scope
                         ? 'border-[#CB333B] bg-[#FFF5F5] text-[#CB333B]'
                         : 'border-gray-200 bg-white text-[#53565A] hover:border-gray-300'
@@ -246,7 +246,7 @@ export function KeepTheDreamAliveModal({
                   value={amountOrScope}
                   onChange={(e) => setAmountOrScope(e.target.value)}
                   placeholder="e.g., Full Couple Sponsorship (₱8,500)"
-                  className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-[#53565A] focus:border-[#CB333B] focus:outline-none"
+                  className="min-h-[44px] w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-[#53565A] focus:border-[#CB333B] focus:outline-none"
                 />
               </div>
               <div>
@@ -261,14 +261,14 @@ export function KeepTheDreamAliveModal({
                   value={estimatedAmountPhp}
                   onChange={(e) => setEstimatedAmountPhp(e.target.value)}
                   placeholder="Optional"
-                  className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-[#53565A] tabular-nums focus:border-[#CB333B] focus:outline-none"
+                  className="min-h-[44px] w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-[#53565A] tabular-nums focus:border-[#CB333B] focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Prominent Strict ZET-Only Anonymous Gift Toggle */}
             <label
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+              className={`flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
                 isAnonymous
                   ? 'border-[#F0B323] bg-[#FFFDF4]'
                   : 'border-gray-200 bg-[#FAFAF8] hover:border-gray-300'
@@ -278,7 +278,7 @@ export function KeepTheDreamAliveModal({
                 type="checkbox"
                 checked={isAnonymous}
                 onChange={(e) => setIsAnonymous(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-[#CB333B]"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[#CB333B]"
               />
               <div className="space-y-1">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-[#53565A]">

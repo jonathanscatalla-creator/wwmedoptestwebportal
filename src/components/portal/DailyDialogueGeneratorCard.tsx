@@ -287,7 +287,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
                 aria-label="Select Dialogue Question Dialect"
                 value={activeDialect}
                 onChange={(e) => setActiveDialect(e.target.value as SupportedDialect)}
-                className="h-7 cursor-pointer rounded-lg border border-gray-200 bg-[#FAFAF8] px-2 text-[11px] font-semibold text-[#53565A] focus:border-[#CB333B] focus:outline-none"
+                className="min-h-[44px] sm:min-h-[36px] cursor-pointer rounded-lg border border-gray-200 bg-[#FAFAF8] px-2.5 text-xs font-semibold text-[#53565A] focus:border-[#CB333B] focus:outline-none"
               >
                 {SUPPORTED_DIALECTS.map((d) => (
                   <option key={d.code} value={d.code}>
@@ -311,7 +311,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               <button
                 type="button"
                 onClick={() => handleVocationSwitch('couple')}
-                className={`inline-flex min-h-[34px] cursor-pointer items-center justify-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-[44px] sm:min-h-[38px] cursor-pointer items-center justify-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
                   vocation === 'couple'
                     ? 'bg-[#CB333B] text-white shadow-2xs'
                     : 'text-[#53565A] hover:text-[#CB333B]'
@@ -323,7 +323,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               <button
                 type="button"
                 onClick={() => handleVocationSwitch('religious')}
-                className={`inline-flex min-h-[34px] cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors sm:px-2.5 ${
+                className={`inline-flex min-h-[44px] sm:min-h-[38px] cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors sm:px-2.5 ${
                   vocation === 'religious'
                     ? 'bg-[#00A3AD] text-white shadow-2xs'
                     : 'text-[#53565A] hover:text-[#007a82]'
@@ -357,7 +357,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               role="tab"
               aria-selected={dqMode === 'feast_365'}
               onClick={() => handleModeChange('feast_365')}
-              className={`inline-flex min-h-[36px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex min-h-[44px] sm:min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
                 dqMode === 'feast_365'
                   ? 'bg-[#CB333B] text-white shadow-2xs'
                   : 'text-[#53565A] hover:text-[#CB333B]'
@@ -372,7 +372,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               role="tab"
               aria-selected={dqMode === 'journey_90'}
               onClick={() => handleModeChange('journey_90')}
-              className={`inline-flex min-h-[36px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex min-h-[44px] sm:min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
                 dqMode === 'journey_90'
                   ? 'bg-[#53565A] text-white shadow-2xs'
                   : 'text-[#53565A] hover:text-[#CB333B]'
@@ -387,7 +387,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               role="tab"
               aria-selected={dqMode === 'random'}
               onClick={() => handleModeChange('random')}
-              className={`inline-flex min-h-[36px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex min-h-[44px] sm:min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
                 dqMode === 'random'
                   ? 'bg-[#00A3AD] text-white shadow-2xs'
                   : 'text-[#53565A] hover:text-[#007a82]'
@@ -410,9 +410,9 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
                   onClick={() => handleStepFeastDate(-1)}
                   aria-label="Previous day"
                   title="Previous day"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                  className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <ChevronLeft className="h-4 w-4" />
                 </button>
                 <input
                   type="date"
@@ -421,22 +421,22 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
                   onChange={(e) => {
                     if (e.target.value) setFeastDateKey(e.target.value);
                   }}
-                  className="h-7 cursor-pointer rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-[#53565A] tabular-nums focus:border-[#CB333B] focus:outline-none"
+                  className="min-h-[44px] sm:min-h-[36px] cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] tabular-nums focus:border-[#CB333B] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => handleStepFeastDate(1)}
                   aria-label="Next day"
                   title="Next day"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                  className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
                 >
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight className="h-4 w-4" />
                 </button>
                 {!resolvedFeast.isToday && (
                   <button
                     type="button"
                     onClick={handleResetFeastToToday}
-                    className="h-7 cursor-pointer rounded-lg border border-[#F0B323]/70 bg-[#FFF7E0] px-2 text-[11px] font-semibold text-[#7A5800] hover:bg-[#F0B323]/30"
+                    className="min-h-[44px] sm:min-h-[36px] cursor-pointer rounded-lg border border-[#F0B323]/70 bg-[#FFF7E0] px-2.5 text-xs font-semibold text-[#7A5800] hover:bg-[#F0B323]/30"
                   >
                     Today
                   </button>
@@ -464,20 +464,20 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               className="flex flex-wrap items-center justify-between gap-2"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => handleJourneyDayChange(((safeJourneyDay - 2 + 90) % 90) + 1)}
                   aria-label="Previous 90-day journey day"
-                  className="inline-flex h-8 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                  className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <ChevronLeft className="h-4 w-4" />
                 </button>
                 <select
                   aria-label="Select 90-Day Journey Day"
                   value={safeJourneyDay}
                   onChange={(e) => handleJourneyDayChange(Number(e.target.value))}
-                  className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-[#53565A] tabular-nums"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] tabular-nums"
                 >
                   {NINETY_DAY_GUARANTEE_QUESTIONS.map((q) => (
                     <option key={q.id} value={q.day}>
@@ -559,7 +559,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
                     setSelectedAspect('all');
                     setQuestionIndex(0);
                   }}
-                  className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                  className={`inline-flex min-h-[44px] sm:min-h-[32px] shrink-0 cursor-pointer items-center rounded-md px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
                     selectedAspect === 'all'
                       ? 'bg-[#53565A] text-white'
                       : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
@@ -575,7 +575,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
                       setSelectedAspect(key);
                       setQuestionIndex(0);
                     }}
-                    className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                    className={`inline-flex min-h-[44px] sm:min-h-[32px] shrink-0 cursor-pointer items-center rounded-md px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
                       selectedAspect === key
                         ? vocation === 'couple'
                           ? 'bg-[#CB333B] text-white'
@@ -591,7 +591,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
           )}
 
           {/* Dialogue Prompt Box */}
-          <div className="flex-1 rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3.5 space-y-2.5 transition-colors hover:border-[#CB333B]/50">
+          <div className="flex-1 min-w-0 rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3.5 space-y-2.5 transition-colors hover:border-[#CB333B]/50">
             {dqMode === 'feast_365' ? (
               <>
                 {/* Feast Category Pill + Date */}
@@ -610,7 +610,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
 
                 {/* Feast Title & Precedence / Liturgical Note */}
                 <div className="space-y-1">
-                  <p className="font-heading text-xs font-semibold text-[#53565A] leading-snug">
+                  <p className="font-heading text-xs font-semibold text-[#53565A] leading-snug break-words">
                     {resolvedFeast.entry.title}
                   </p>
                   {resolvedFeast.precedenceNotice && (
@@ -626,7 +626,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
                   )}
                 </div>
 
-                <blockquote className="font-heading text-sm font-medium leading-relaxed text-[#53565A] sm:text-[15px]">
+                <blockquote className="font-heading text-sm font-medium leading-relaxed text-[#53565A] break-words sm:text-[15px]">
                   &ldquo;{feastQuestionText}&rdquo;
                 </blockquote>
               </>
@@ -677,7 +677,7 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
                   </span>
                 </div>
 
-                <blockquote className="font-heading text-sm font-medium leading-relaxed text-[#53565A] sm:text-[15px]">
+                <blockquote className="font-heading text-sm font-medium leading-relaxed text-[#53565A] break-words sm:text-[15px]">
                   {dqMode === 'journey_90' ? (
                     <>
                       <span className="font-bold text-[#CB333B] tabular-nums">
@@ -703,43 +703,49 @@ export function DailyDialogueGeneratorCard({ myProfile }: DailyDialogueGenerator
               onClick={(e) => e.stopPropagation()}
             >
               <div className="inline-flex w-full sm:w-auto flex-wrap items-center justify-between sm:justify-start gap-2 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs">
-                <Timer className="h-3.5 w-3.5 text-[#CB333B]" />
-                <span className="font-semibold text-[#53565A]">
-                  {timerPhase === 'writing'
-                    ? '10m Writing'
-                    : vocation === 'couple'
-                      ? '10m Sharing'
-                      : '10m Dialogue / Prayer'}
-                  :
-                </span>
-                <span className="font-mono font-bold text-[#CB333B] tabular-nums">
-                  {formatTimer(secondsLeft)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setTimerRunning((r) => !r)}
-                  className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-[#CB333B] text-white hover:bg-[#B02A31]"
-                  title={timerRunning ? 'Pause Timer' : 'Start 10/10 Timer'}
-                >
-                  {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTimerRunning(false);
-                    setTimerPhase('writing');
-                    setSecondsLeft(TEN_MINUTES_SECONDS);
-                  }}
-                  className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-gray-200 text-[#53565A] hover:text-[#CB333B]"
-                  title="Reset Timer"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                </button>
+                <div className="inline-flex items-center gap-1.5">
+                  <Timer className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                  <span className="font-semibold text-[#53565A]">
+                    {timerPhase === 'writing'
+                      ? '10m Writing'
+                      : vocation === 'couple'
+                        ? '10m Sharing'
+                        : '10m Dialogue / Prayer'}
+                    :
+                  </span>
+                  <span className="font-mono font-bold text-[#CB333B] tabular-nums">
+                    {formatTimer(secondsLeft)}
+                  </span>
+                </div>
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setTimerRunning((r) => !r)}
+                    aria-label={timerRunning ? 'Pause Timer' : 'Start 10/10 Timer'}
+                    className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] cursor-pointer items-center justify-center rounded-full bg-[#CB333B] text-white hover:bg-[#B02A31]"
+                    title={timerRunning ? 'Pause Timer' : 'Start 10/10 Timer'}
+                  >
+                    {timerRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTimerRunning(false);
+                      setTimerPhase('writing');
+                      setSecondsLeft(TEN_MINUTES_SECONDS);
+                    }}
+                    aria-label="Reset Timer"
+                    className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] cursor-pointer items-center justify-center rounded-full border border-gray-200 text-[#53565A] hover:text-[#CB333B]"
+                    title="Reset Timer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setDqModalOpen(true)}
-                className="cursor-pointer text-[11px] font-semibold text-[#CB333B] hover:underline whitespace-nowrap"
+                className="inline-flex min-h-[44px] sm:min-h-[32px] cursor-pointer items-center px-2 text-xs font-semibold text-[#CB333B] hover:underline whitespace-nowrap"
               >
                 Focus view →
               </button>

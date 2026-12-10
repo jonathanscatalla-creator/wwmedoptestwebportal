@@ -112,7 +112,7 @@ export default function ChooseViewPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAFAF8] text-[#53565A]">
+    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#FAFAF8] text-[#53565A]">
       {/* Minimal quiet top bar */}
       <header className="w-full px-4 pt-5 sm:px-6">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
@@ -126,7 +126,7 @@ export default function ChooseViewPage() {
           <button
             type="button"
             onClick={() => void handleSignOut()}
-            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-medium text-[#53565A]/85 transition-colors hover:border-[#CB333B]/35 hover:text-[#CB333B] whitespace-nowrap"
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-medium text-[#53565A]/85 transition-colors hover:border-[#CB333B]/35 hover:text-[#CB333B] whitespace-nowrap"
           >
             <LogOut className="h-3.5 w-3.5 shrink-0" />
             Sign Out
@@ -135,7 +135,7 @@ export default function ChooseViewPage() {
       </header>
 
       {/* Main centered 3-way choice canvas */}
-      <main className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+      <main className="flex flex-1 min-w-0 items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
         <div className="w-full max-w-5xl min-w-0 space-y-7 sm:space-y-8">
           {/* Warm, unhurried welcome */}
           <div className="space-y-2.5 text-center">

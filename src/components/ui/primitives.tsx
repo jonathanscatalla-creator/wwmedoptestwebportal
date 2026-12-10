@@ -115,7 +115,7 @@ export function Card({
                   <button
                     type="button"
                     aria-label="Close modal"
-                    className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
+                    className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
                   >
                     <X className="h-6 w-6" />
                   </button>
@@ -203,8 +203,8 @@ export function Button({
     teal: 'bg-[#00A3AD] text-white hover:bg-[#00868F]',
   };
   const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
-    sm: 'h-9 px-3.5 text-xs rounded-full',
-    md: 'min-h-[42px] px-5 py-2 text-sm rounded-full',
+    sm: 'min-h-[44px] sm:min-h-[38px] px-3.5 text-xs rounded-full',
+    md: 'min-h-[44px] px-5 py-2 text-sm rounded-full',
     lg: 'min-h-[48px] px-6 py-2.5 text-sm rounded-full',
   };
   return (
@@ -225,7 +225,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        'min-h-[42px] w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]/15',
+        'min-h-[44px] w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]/15',
         className
       )}
       {...props}
@@ -237,7 +237,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
   return (
     <select
       className={cn(
-        'min-h-[42px] w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] focus:border-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]/15',
+        'min-h-[44px] w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] focus:border-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]/15',
         className
       )}
       {...props}
@@ -390,7 +390,7 @@ export function StatCard({
                   <button
                     type="button"
                     aria-label="Close modal"
-                    className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
+                    className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
                   >
                     <X className="h-6 w-6" />
                   </button>

@@ -27,10 +27,10 @@ export default function StandaloneDialoguePage() {
   const greetingName = myProfile?.displayName?.trim() || portalUser?.displayName?.trim() || '';
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAFAF8] text-[#53565A]">
+    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#FAFAF8] text-[#53565A]">
       {/* Minimal quiet top bar with direct link to Full Portal */}
       <header className="w-full border-b border-gray-200/70 bg-white/85 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src="/logos/WWME_Horizontal_Logo_RGB_1.png"
@@ -43,7 +43,7 @@ export default function StandaloneDialoguePage() {
 
           <Link
             href={portalHomeRoute}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#CB333B]/30 bg-white px-4 py-2 text-xs font-semibold text-[#CB333B] shadow-2xs transition-colors hover:border-[#CB333B] hover:bg-[#CB333B] hover:text-white"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#CB333B]/30 bg-white px-4 py-2 text-xs font-semibold text-[#CB333B] shadow-2xs transition-colors hover:border-[#CB333B] hover:bg-[#CB333B] hover:text-white"
           >
             <span>Open Full Portal</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -52,8 +52,8 @@ export default function StandaloneDialoguePage() {
       </header>
 
       {/* Centered, serene Sacred Space canvas */}
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
-        <div className="w-full max-w-2xl space-y-6">
+      <main className="flex flex-1 min-w-0 flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+        <div className="w-full min-w-0 max-w-2xl space-y-6">
           {/* Calm header */}
           <div className="space-y-1.5 text-center">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#CB333B]/80">
@@ -62,7 +62,7 @@ export default function StandaloneDialoguePage() {
             <h1 className="font-heading text-2xl font-medium lowercase tracking-tight text-[#53565A] sm:text-3xl">
               tonight&apos;s 10/10 dialogue
             </h1>
-            <p className="mx-auto max-w-lg text-sm font-montserrat-light leading-relaxed text-[#53565A]/80">
+            <p className="mx-auto max-w-lg text-sm font-montserrat-light leading-relaxed text-[#53565A]/80 break-words">
               {greetingName ? (
                 <>
                   Peace be with you, <span className="font-medium text-[#53565A]">{greetingName}</span>.{' '}
@@ -84,10 +84,10 @@ export default function StandaloneDialoguePage() {
               <span>Nothing you reflect on or write is ever stored by the portal.</span>
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
               <Link
                 href="/my-profile#sign-in-experience"
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#53565A]/80 underline-offset-2 transition-colors hover:text-[#CB333B] hover:underline"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-[#53565A]/80 underline-offset-2 transition-colors hover:text-[#CB333B] hover:underline"
               >
                 <SlidersHorizontal className="h-3 w-3" />
                 Sign-in preference
@@ -97,7 +97,7 @@ export default function StandaloneDialoguePage() {
               </span>
               <Link
                 href={portalHomeRoute}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#CB333B] underline-offset-2 transition-colors hover:underline"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-[#CB333B] underline-offset-2 transition-colors hover:underline"
               >
                 Open Full Portal
                 <ArrowRight className="h-3 w-3" />

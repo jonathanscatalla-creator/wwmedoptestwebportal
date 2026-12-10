@@ -108,9 +108,9 @@ export function OriginalWeekendBanner({
               onClick={(e) => e.stopPropagation()}
               title="Edit My Profile"
               aria-label="Edit My Profile"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-[#FAF9F6] text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-white hover:text-[#CB333B]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-gray-200 bg-[#FAF9F6] text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-white hover:text-[#CB333B]"
             >
-              <Pencil className="h-3.5 w-3.5 text-[#CB333B]" />
+              <Pencil className="h-4 w-4 text-[#CB333B]" />
             </Link>
           )}
           <ChevronRight
@@ -173,7 +173,7 @@ export function OriginalWeekendBanner({
             >
               <Link
                 href="/my-profile"
-                className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full border border-white/30 bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[#53565A] shadow-xs transition-colors hover:bg-white hover:text-[#CB333B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0B323]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border border-white/30 bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#53565A] shadow-xs transition-colors hover:bg-white hover:text-[#CB333B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0B323]"
               >
                 <Pencil className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
                 <span>Edit My Profile</span>

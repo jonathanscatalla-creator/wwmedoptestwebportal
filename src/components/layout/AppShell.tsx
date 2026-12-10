@@ -553,7 +553,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             title={sidebarCollapsed ? 'Expand navigation menu' : 'Collapse navigation menu'}
             aria-label={sidebarCollapsed ? 'Expand navigation menu' : 'Collapse navigation menu'}
             aria-expanded={!sidebarCollapsed}
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/80 bg-[#FAF9F6] text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-white hover:text-[#CB333B]"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/80 bg-[#FAF9F6] text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-white hover:text-[#CB333B]"
           >
             {sidebarCollapsed ? (
               <PanelLeftOpen className="h-[18px] w-[18px]" />
@@ -586,7 +586,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         title={sidebarCollapsed ? item.label : undefined}
                         aria-label={item.label}
                         className={cn(
-                          'relative flex min-h-[40px] items-center rounded-xl text-xs transition-colors',
+                          'relative flex min-h-[44px] items-center rounded-xl text-xs transition-colors',
                           sidebarCollapsed
                             ? 'justify-center px-2 py-2'
                             : 'justify-between gap-2.5 px-3 py-2',
@@ -883,7 +883,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {isHubRoute ? (
           /* Sticky Hub Top Header — remains fixed while scrolling to the bottom */
           <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
-            <div className="mx-auto flex h-14 sm:h-16 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
+            <div className="mx-auto flex min-h-[56px] sm:min-h-[64px] max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-5 lg:px-6">
               {/* Left: Fixed 3-Line Menu Trigger + Official WWME Logo */}
               <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
                 <button
@@ -891,7 +891,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   onClick={handleNavigationMenuTrigger}
                   title="Toggle navigation menu"
                   aria-label="Open or toggle navigation menu"
-                  className="app-mobile-menu-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
+                  className="app-mobile-menu-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
                 >
                   <Menu className="h-5 w-5" />
                 </button>
@@ -917,7 +917,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href="/dialogue"
                   title="Tonight's 10/10 Dialogue (Sacred Space)"
                   aria-label="Open 10/10 Dialogue Sacred Space"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
                 >
                   <MessageCircleHeart className="h-[18px] w-[18px]" />
                 </Link>
@@ -928,7 +928,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-label={
                     unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'
                   }
-                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
+                  className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
                 >
                   <Bell className="h-[18px] w-[18px]" />
                   {unreadCount > 0 && (
@@ -942,7 +942,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href="/my-profile"
                   title={isClergyReligious ? 'My Profile' : 'Our Profile'}
                   aria-label={isClergyReligious ? 'My Profile' : 'Our Profile'}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
                 >
                   <UserCog className="h-[18px] w-[18px]" />
                 </Link>

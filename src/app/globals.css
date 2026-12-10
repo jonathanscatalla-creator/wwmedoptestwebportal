@@ -411,11 +411,11 @@ html[data-device="foldable-unfolded"] .grid[class*="grid-cols-4"]:not([class*="g
   background: #9CA3AF;
 }
 
-/* Pop-up close (×) buttons: large, senior-friendly tap target pinned top-right. */
+/* Pop-up close (×) buttons: large, senior-friendly 44×44px tap target pinned top-right. */
 .fixed.inset-0:not(.app-mobile-drawer) button[aria-label^="Close" i],
 [role="dialog"]:not(.app-mobile-drawer) button[aria-label^="Close" i] {
-  min-width: 2.5rem;
-  min-height: 2.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;

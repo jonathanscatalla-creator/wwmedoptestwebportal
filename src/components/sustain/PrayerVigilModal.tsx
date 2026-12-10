@@ -131,7 +131,7 @@ export function PrayerVigilModal({
             type="button"
             onClick={onClose}
             aria-label="Close Prayer Vigil modal"
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-[#FAFAF8] text-[#53565A] transition-colors hover:border-[#CB333B] hover:text-[#CB333B]"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-[#FAFAF8] text-[#53565A] transition-colors hover:border-[#CB333B] hover:text-[#CB333B]"
           >
             <X className="h-4 w-4" />
           </button>

@@ -166,8 +166,8 @@ export function SpokeHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex h-14 sm:h-16 max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
-        {/* Zone 1: Fixed 3-Line Menu Trigger + Auto/Desktop/Tablet/Phone Selector + Back to Hub + Spoke Title */}
+      <div className="mx-auto flex min-h-[56px] sm:min-h-[64px] max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-5 lg:px-6">
+        {/* Zone 1: Fixed 3-Line Menu Trigger + Back to Hub + Spoke Title */}
         <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5">
           {onOpenMobileMenu && (
             <button
@@ -175,7 +175,7 @@ export function SpokeHeader({
               onClick={onOpenMobileMenu}
               title="Toggle navigation menu"
               aria-label="Open or toggle navigation menu"
-              className="app-mobile-menu-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
+              className="app-mobile-menu-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -184,7 +184,7 @@ export function SpokeHeader({
           <Link
             href="/member-portal"
             aria-label="Back to Hub"
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-gray-200/90 bg-[#FAF9F6] px-2.5 sm:px-3 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-white hover:text-[#CB333B] whitespace-nowrap"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200/90 bg-[#FAF9F6] px-2.5 sm:px-3 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/45 hover:bg-white hover:text-[#CB333B] whitespace-nowrap"
           >
             <ArrowLeft className="h-4 w-4 shrink-0 text-[#CB333B]" />
             <span className="hidden md:inline">Back to Hub</span>
@@ -217,7 +217,7 @@ export function SpokeHeader({
                 setActiveRole(nextRole);
               }}
               className={cn(
-                'hidden xl:block h-9 max-w-[175px] truncate cursor-pointer rounded-xl border px-2.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
+                'hidden xl:block min-h-[44px] max-w-[175px] truncate cursor-pointer rounded-xl border px-2.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
                 isPreviewingOtherView
                   ? 'border-[#F0B323] bg-[#FFFDF4] font-semibold text-[#7A5800]'
                   : 'border-gray-200 bg-[#FAF9F6] hover:border-[#CB333B]/40 hover:bg-white'
@@ -272,7 +272,7 @@ export function SpokeHeader({
               title="Adjust text size"
               aria-label={`Text size: ${textScale}. Tap to change.`}
               className={cn(
-                'hidden sm:inline-flex h-10 min-w-[40px] cursor-pointer items-center justify-center rounded-xl border px-2 text-xs font-semibold transition-colors',
+                'hidden sm:inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl border px-2 text-xs font-semibold transition-colors',
                 textScale === 'normal'
                   ? 'border-gray-200 bg-[#FAF9F6] text-[#53565A] hover:border-[#CB333B]/45 hover:bg-white'
                   : 'border-[#CB333B]/40 bg-[#FFF5F5] text-[#CB333B]'
@@ -286,7 +286,7 @@ export function SpokeHeader({
             href="/dialogue"
             title="Tonight's 10/10 Dialogue"
             aria-label="Open 10/10 Dialogue Sacred Space"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
           >
             <MessageCircleHeart className="h-[18px] w-[18px]" />
           </Link>
@@ -298,7 +298,7 @@ export function SpokeHeader({
               unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'
             }
             className={cn(
-              'relative inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors',
+              'relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border transition-colors',
               pathname.startsWith('/notifications')
                 ? 'border-[#CB333B]/50 bg-[#FFF7F7] text-[#CB333B]'
                 : 'border-gray-200/90 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]'
@@ -317,7 +317,7 @@ export function SpokeHeader({
             title={isClergyOrReligious ? 'My Profile' : 'Our Profile'}
             aria-label={isClergyOrReligious ? 'My Profile' : 'Our Profile'}
             className={cn(
-              'inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors',
+              'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border transition-colors',
               pathname.startsWith('/my-profile')
                 ? 'border-[#CB333B]/50 bg-[#FFF7F7] text-[#CB333B]'
                 : 'border-gray-200/90 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]'
