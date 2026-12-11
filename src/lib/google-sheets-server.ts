@@ -7,6 +7,8 @@ import {
 } from '@/lib/audit-chain';
 
 export const DEFAULT_SPREADSHEET_ID = '1tC1xQafdNBzkeD7PRVjUK5OjXYob3QVsbBBuv4rfCM8';
+export const DEFAULT_FORMS_REGISTRATIONS_SPREADSHEET_ID =
+  '1s5fwHXHgq70BkTBZxhXl1HvYj-Wfiik6Bot4LRtwZbM';
 
 export const REQUIRED_TABS: Record<string, string[]> = {
   Weekends: [
@@ -176,14 +178,14 @@ async function getGoogleAccessToken(): Promise<string | null> {
   return json.access_token ?? null;
 }
 
-async function sheetsFetch<T>(
+async function sheetsFetchForSpreadsheet<T>(
+  spreadsheetId: string,
   path: string,
   options: RequestInit = {}
 ): Promise<T | null> {
   const token = await getGoogleAccessToken();
   if (!token) return null;
 
-  const { spreadsheetId } = getSheetsConfig();
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}${path}`;
   const res = await fetch(url, {
     ...options,
@@ -196,6 +198,14 @@ async function sheetsFetch<T>(
 
   if (!res.ok) return null;
   return (await res.json()) as T;
+}
+
+async function sheetsFetch<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<T | null> {
+  const { spreadsheetId } = getSheetsConfig();
+  return sheetsFetchForSpreadsheet<T>(spreadsheetId, path, options);
 }
 
 /**
@@ -976,5 +986,167 @@ export async function readCommunityProfilesFromSheet(): Promise<{
 
   return { configured: true, profiles };
 }
+
+export interface GoogleFormsRegistrationRow {
+  id: string;
+  submittedAt: string;
+  consentGiven: boolean;
+  registeredBy: string;
+  inviterOrSource: string;
+  preferredSchedule: string;
+  /** Normalized YYYY-MM extracted from preferredSchedule (e.g. "2026-08"), if recognized. */
+  scheduleYearMonth: string | null;
+  applicantType: 'couple' | 'priest' | 'religious';
+  anniversaryYear: string;
+  husbandName: string;
+  husbandNickname: string;
+  wifeName: string;
+  wifeNickname: string;
+  cellphoneNumber: string;
+  messengerName: string;
+  city: string;
+  affiliation: string;
+}
+
+const MONTH_NAME_MAP: Record<string, string> = {
+  jan: '01',
+  january: '01',
+  feb: '02',
+  february: '02',
+  mar: '03',
+  march: '03',
+  apr: '04',
+  april: '04',
+  may: '05',
+  jun: '06',
+  june: '06',
+  jul: '07',
+  july: '07',
+  aug: '08',
+  august: '08',
+  sep: '09',
+  sept: '09',
+  september: '09',
+  oct: '10',
+  october: '10',
+  nov: '11',
+  november: '11',
+  dec: '12',
+  december: '12',
+};
+
+function extractScheduleYearMonth(schedule: string): string | null {
+  const yearMatch = schedule.match(/\b(202\d|203\d)\b/);
+  if (!yearMatch) return null;
+  const monthMatch = schedule.match(
+    /\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)\b/i
+  );
+  if (!monthMatch) return null;
+  const mm = MONTH_NAME_MAP[monthMatch[1].toLowerCase()];
+  return mm ? `${yearMatch[1]}-${mm}` : null;
+}
+
+function classifyGoogleFormsApplicantType(
+  rawType: string,
+  husbandName: string,
+  wifeName: string
+): 'couple' | 'priest' | 'religious' {
+  const lower = `${rawType} ${husbandName}`.toLowerCase();
+  if (/\b(priest|fr\.?|rev\.?|msgr\.?|father)\b/i.test(lower)) return 'priest';
+  if (/\b(sister|sr\.?|brother|bro\.?|religious|deacon)\b/i.test(lower)) return 'religious';
+  if (!wifeName.trim() && lower.includes('clergy')) return 'priest';
+  return 'couple';
+}
+
+/**
+ * Reads all Weekend registration responses from the connected Google Forms Responses Sheet
+ * (`2026-2028 WWME DOP Weekend Registration Form (Responses)`).
+ */
+export async function readGoogleFormsRegistrationsFromSheet(): Promise<{
+  configured: boolean;
+  spreadsheetId: string;
+  rows: GoogleFormsRegistrationRow[];
+}> {
+  const { isConfigured } = getSheetsConfig();
+  const formsSpreadsheetId =
+    process.env.GOOGLE_FORMS_REGISTRATIONS_SPREADSHEET_ID ||
+    DEFAULT_FORMS_REGISTRATIONS_SPREADSHEET_ID;
+
+  if (!isConfigured) {
+    return { configured: false, spreadsheetId: formsSpreadsheetId, rows: [] };
+  }
+
+  // Resolve the first tab title dynamically (defaults to "Form Responses 1")
+  const meta = await sheetsFetchForSpreadsheet<{
+    sheets?: Array<{ properties?: { title?: string } }>;
+  }>(formsSpreadsheetId, '?fields=sheets.properties.title');
+  const firstTabTitle = meta?.sheets?.[0]?.properties?.title || 'Form Responses 1';
+
+  const res = await sheetsFetchForSpreadsheet<{ values?: string[][] }>(
+    formsSpreadsheetId,
+    `/values/${encodeURIComponent(`${firstTabTitle}!A2:V`)}`
+  );
+
+  const rawRows = res?.values ?? [];
+  const rows: GoogleFormsRegistrationRow[] = [];
+
+  for (let i = 0; i < rawRows.length; i++) {
+    const r = rawRows[i] ?? [];
+    const cell = (idx: number) => String(r[idx] ?? '').trim();
+
+    const submittedAt = cell(0);
+    const consentText = cell(1);
+    const registeredBy = cell(2);
+    const inviterOrSource = cell(3);
+    const preferredSchedule = cell(4);
+    const applicantTypeRaw = cell(5);
+    const anniversaryYear = cell(6);
+    const husbandName = cell(7);
+    const husbandNickname = cell(8);
+    const husbandMobile = cell(11);
+    const husbandMessenger = cell(12);
+    const city = cell(13);
+    const husbandAffiliation = cell(14);
+    const wifeName = cell(15);
+    const wifeNickname = cell(16);
+    const wifeMobile = cell(19);
+    const wifeMessenger = cell(20);
+    const wifeAffiliation = cell(21);
+
+    if (!husbandName && !wifeName && !registeredBy) continue;
+
+    const applicantType = classifyGoogleFormsApplicantType(
+      applicantTypeRaw,
+      husbandName,
+      wifeName
+    );
+    const slug = slugifySheetKey(
+      `${husbandName || registeredBy}-${wifeName || applicantType}`
+    );
+
+    rows.push({
+      id: `gforms-${i + 2}-${slug || 'row'}`,
+      submittedAt,
+      consentGiven: Boolean(consentText),
+      registeredBy: registeredBy || husbandName || wifeName || 'Google Forms Applicant',
+      inviterOrSource,
+      preferredSchedule,
+      scheduleYearMonth: extractScheduleYearMonth(preferredSchedule),
+      applicantType,
+      anniversaryYear,
+      husbandName: husbandName || registeredBy,
+      husbandNickname: husbandNickname || husbandName.split(/\s+/)[0] || '',
+      wifeName: applicantType === 'couple' ? wifeName : '',
+      wifeNickname: applicantType === 'couple' ? wifeNickname || wifeName.split(/\s+/)[0] || '' : '',
+      cellphoneNumber: husbandMobile || wifeMobile || '',
+      messengerName: husbandMessenger || wifeMessenger || '',
+      city,
+      affiliation: husbandAffiliation || wifeAffiliation || '',
+    });
+  }
+
+  return { configured: true, spreadsheetId: formsSpreadsheetId, rows };
+}
+
 
 

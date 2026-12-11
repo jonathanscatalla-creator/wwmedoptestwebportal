@@ -4,12 +4,49 @@ import {
   appendClergyRegistrationToSheet,
   appendCoupleRegistrationToSheet,
   getSheetsConfig,
+  readGoogleFormsRegistrationsFromSheet,
 } from '@/lib/google-sheets-server';
+import { getSessionFromRequest } from '@/lib/server/portal-session';
 import {
   checkRateLimit,
   getClientIp,
   verifySameOrigin,
 } from '@/lib/server/security-guards';
+
+const FORMS_SYNC_ROLES = new Set([
+  'zet_couple',
+  'zet_priest',
+  'pillar_weekend',
+  'weekend_admin',
+]);
+
+/**
+ * GET /api/sheets/registrations?source=google_forms
+ * Pulls live Weekend registration rows from the 2026-2028 WWME DOP Weekend Registration Form
+ * (Responses) Google Sheet so Pillar 1 & ZET can merge Google Forms sign-ups into the portal
+ * without overlap or duplicate entries.
+ */
+export async function GET(request: Request) {
+  const session = getSessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
+  }
+  if (!FORMS_SYNC_ROLES.has(session.role)) {
+    return NextResponse.json(
+      { ok: false, error: 'Only Pillar 1 Weekend Coordinators and ZET can pull Google Forms registrations.' },
+      { status: 403 }
+    );
+  }
+
+  const pulled = await readGoogleFormsRegistrationsFromSheet();
+  return NextResponse.json({
+    ok: true,
+    configured: pulled.configured,
+    spreadsheetId: pulled.spreadsheetId,
+    count: pulled.rows.length,
+    rows: pulled.rows,
+  });
+}
 
 /**
  * POST /api/sheets/registrations

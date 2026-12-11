@@ -13,6 +13,7 @@ import {
   Clock,
   Compass,
   Download,
+  RefreshCw,
   HeartHandshake,
   Hotel,
   Link2,
@@ -678,6 +679,138 @@ export default function WeekendPillarWorkspacePage() {
     flashNotice('Attendee registration saved.');
   }
 
+  const [syncingGoogleForms, setSyncingGoogleForms] = useState(false);
+
+  async function handleSyncGoogleFormsRegistrations() {
+    if (syncingGoogleForms) return;
+    setSyncingGoogleForms(true);
+    try {
+      const res = await fetch('/api/sheets/registrations?source=google_forms', {
+        method: 'GET',
+        credentials: 'same-origin',
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        configured?: boolean;
+        error?: string;
+        count?: number;
+        rows?: Array<{
+          id: string;
+          submittedAt: string;
+          consentGiven: boolean;
+          registeredBy: string;
+          inviterOrSource: string;
+          preferredSchedule: string;
+          scheduleYearMonth: string | null;
+          applicantType: 'couple' | 'priest' | 'religious';
+          anniversaryYear: string;
+          husbandName: string;
+          husbandNickname: string;
+          wifeName: string;
+          wifeNickname: string;
+          cellphoneNumber: string;
+          messengerName: string;
+          city: string;
+          affiliation: string;
+        }>;
+      };
+      if (!res.ok || !data.ok) {
+        flashNotice(data.error || 'Could not pull from Google Forms Sheet.');
+        return;
+      }
+      if (!data.configured) {
+        flashNotice('Google Sheets service account credentials are not configured on this deployment yet.');
+        return;
+      }
+
+      const activeYearMonth = activeWeekend.startDate.slice(0, 7);
+      const allRows = data.rows ?? [];
+      const matchingRows = allRows.filter((row) => row.scheduleYearMonth === activeYearMonth);
+
+      const norm = (s: string) =>
+        s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const existingKeys = new Set(
+        registrations.flatMap((r) => [
+          r.id,
+          norm(`${r.husbandName} ${r.wifeName}`),
+        ])
+      );
+
+      const nowIso = new Date().toISOString();
+      const toAdd: WeekendRegistration[] = [];
+
+      for (const row of matchingRows) {
+        const nameKey = norm(`${row.husbandName} ${row.wifeName}`);
+        if (existingKeys.has(row.id) || (nameKey && existingKeys.has(nameKey))) {
+          continue;
+        }
+        existingKeys.add(row.id);
+        if (nameKey) existingKeys.add(nameKey);
+
+        const remarksParts = [
+          'Synced from Google Forms Registration Sheet',
+          row.inviterOrSource ? `Invited/Discovered: ${row.inviterOrSource}` : '',
+          row.city ? `City: ${row.city}` : '',
+          row.affiliation ? `Affiliation: ${row.affiliation}` : '',
+        ].filter(Boolean);
+
+        toAdd.push({
+          id: row.id,
+          weekendId: activeWeekend.id,
+          registeredBy: row.registeredBy || row.husbandName,
+          applicantType: row.applicantType,
+          husbandName: row.husbandName,
+          husbandNickname: row.husbandNickname || undefined,
+          wifeName: row.wifeName,
+          wifeNickname: row.wifeNickname || undefined,
+          anniversaryDate: row.anniversaryYear || undefined,
+          homeParish: row.city || 'Diocese of Parañaque',
+          cellphoneNumber: row.cellphoneNumber,
+          hasWhatsApp: false,
+          hasViber: /viber/i.test(row.messengerName),
+          messengerName: row.messengerName,
+          retainPhonePostWeekend: false,
+          registrationFeeStatus: 'unpaid',
+          amountPaid: 0,
+          prayerCoupleName: '',
+          status: 'pending_reservation',
+          remarks: remarksParts.join(' · '),
+          createdAt: row.submittedAt || nowIso,
+          updatedAt: nowIso,
+        });
+      }
+
+      if (toAdd.length === 0) {
+        flashNotice(
+          `Google Forms is up to date for ${activeTitleName} (${matchingRows.length} matched out of ${allRows.length} form responses).`
+        );
+        return;
+      }
+
+      const id = activeWeekend.id;
+      setLocalRegsByWeekend((prev) => ({
+        ...prev,
+        [id]: [...toAdd, ...registrations],
+      }));
+
+      if (firebaseUser?.emailVerified) {
+        await Promise.allSettled(
+          toAdd.map((item) =>
+            upsertWeekendRegistrationInFirestore(activeWeekend, item, firebaseUser.uid)
+          )
+        );
+      }
+
+      flashNotice(
+        `Synced ${toAdd.length} new Google Forms ${toAdd.length === 1 ? 'sign-up' : 'sign-ups'} for ${activeTitleName} Weekend!`
+      );
+    } catch {
+      flashNotice('Could not reach Google Forms sync right now. Please try again.');
+    } finally {
+      setSyncingGoogleForms(false);
+    }
+  }
+
   async function handleDeleteRegistration(regId: string) {
     const id = activeWeekend.id;
     const nextList = registrations.filter((r) => r.id !== regId);
@@ -1104,21 +1237,35 @@ export default function WeekendPillarWorkspacePage() {
                         CSV
                       </Button>
                       {canEdit && (
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          onClick={() => {
-                            if (isInModal) {
-                              setDrillDownAttendee({ mode: 'create', registration: null });
-                            } else {
-                              setAttendeeModal({ open: true, mode: 'create', registration: null });
-                            }
-                          }}
-                        >
-                          <Plus className="h-3.5 w-3.5 text-[#F0B323]" />
-                          Add Sign-Up
-                        </Button>
+                        <>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={syncingGoogleForms}
+                            onClick={() => void handleSyncGoogleFormsRegistrations()}
+                          >
+                            <RefreshCw
+                              className={`h-3.5 w-3.5 text-[#007a82] ${syncingGoogleForms ? 'animate-spin' : ''}`}
+                            />
+                            {syncingGoogleForms ? 'Syncing...' : 'Sync Google Forms'}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={() => {
+                              if (isInModal) {
+                                setDrillDownAttendee({ mode: 'create', registration: null });
+                              } else {
+                                setAttendeeModal({ open: true, mode: 'create', registration: null });
+                              }
+                            }}
+                          >
+                            <Plus className="h-3.5 w-3.5 text-[#F0B323]" />
+                            Add Sign-Up
+                          </Button>
+                        </>
                       )}
                     </div>
                   </div>
