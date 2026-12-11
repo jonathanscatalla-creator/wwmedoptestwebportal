@@ -67,6 +67,7 @@ import {
   ZONE_BOARD_PORTFOLIOS,
   getZoneBoardPortfolioMeta,
 } from '@/lib/zone-board';
+import { filterWeekendGiftsForRole } from '@/lib/sustain-weekend-sync';
 import { sanitizeLegacyPiiInFirestore } from '@/lib/firebase-sync';
 import {
   cn,
@@ -136,6 +137,25 @@ export function ZoneBoardDashboardView() {
   const satelliteUnits = useCommunioStore((s) => s.satelliteUnits);
   const candidateReferrals = useCommunioStore((s) => s.candidateReferrals);
   const pillarSubmissions = useCommunioStore((s) => s.pillarSubmissions);
+  const boardAccountClaims = useCommunioStore((s) => s.boardAccountClaims);
+  const weekendGifts = useCommunioStore((s) => s.weekendGifts);
+
+  const pendingApprovalsTotal = useMemo(
+    () =>
+      pillarSubmissions.filter((s) => s.status === 'pending').length +
+      boardAccountClaims.filter((c) => c.status === 'pending').length,
+    [pillarSubmissions, boardAccountClaims]
+  );
+
+  const pendingAnonymousGiftsForZet = useMemo(
+    () =>
+      isZET
+        ? filterWeekendGiftsForRole(weekendGifts ?? [], role).filter(
+            (g) => g.isAnonymous && g.status === 'pledged'
+          ).length
+        : 0,
+    [isZET, weekendGifts, role]
+  );
 
   // ZET Ecclesial Heart & Unity check-in state
   const [zetPrayerDate, setZetPrayerDate] = useState('2026-03-29');
@@ -420,34 +440,57 @@ export function ZoneBoardDashboardView() {
       {/* =================================================================== */}
       <RoleDashboardHero
         ariaLabel="ZET Shepherd Dashboard Hero"
+        heroGridClassName="p1-hero-grid"
+        sustainBorderedWidget
         leftSlot={
           <AdaptiveWidgetCard
-            title="ecclesial heart & unity"
+            title="zet approvals & confidential gifts"
             category="Zone Ecclesial Team · Nourish First"
-            subtitle="ZET prayer check-in and upcoming Zone Board gathering"
+            subtitle={`Ecclesial Heart · Next Prayer Check-In ${zetPrayerDate}`}
             icon={<Crown className="h-5 w-5" />}
             iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
             accent="gold"
             metrics={[
-              { value: zetPrayerDate, label: 'Prayer Check-In', tone: 'gold' },
               {
-                value: pulse.nextBoardMeeting?.meetingDate || 'Soon',
-                label: 'Zone Board',
-                tone: 'red',
+                value: pendingApprovalsTotal,
+                label: 'Approvals',
+                tone: pendingApprovalsTotal > 0 ? 'red' : 'emerald',
               },
+              ...(isZET
+                ? [
+                    {
+                      value: pendingAnonymousGiftsForZet,
+                      label: 'ZET Gifts',
+                      tone: 'gold' as const,
+                    },
+                  ]
+                : []),
+              { value: zetPrayerDate, label: 'Prayer', tone: 'teal' },
             ]}
             modalMaxWidthClass="sm:max-w-2xl"
             inlineClassName="border-0 bg-transparent shadow-none"
           >
           <div className="rounded-2xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] via-white to-[#FFF8F8] p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="space-y-1">
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                  <Crown className="h-3.5 w-3.5 text-[#F0B323]" />
+                  Zone Ecclesial Team · Ecclesial Heart &amp; Approvals
+                </p>
+                <h1 className="font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
+                  ecclesial heart &amp; unity
+                </h1>
+              </div>
+              {isZET && (
+                <Link
+                  href="/zet-approvals"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#CB333B]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#CB333B] transition-colors hover:bg-[#FFF5F5]"
+                >
+                  ZET Approvals ({pendingApprovalsTotal}) →
+                </Link>
+              )}
+            </div>
             <div className="space-y-1.5">
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
-                <Crown className="h-3.5 w-3.5 text-[#F0B323]" />
-                Zone Ecclesial Team · Ecclesial Heart &amp; Unity
-              </p>
-              <h1 className="font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
-                ecclesial heart &amp; unity
-              </h1>
               <p className="text-xs leading-relaxed text-[#53565A]/85">
                 {isPriestView
                   ? 'Before tending to diocesan plans, pause with the Lord and guard your priestly heart and unity with our ZET Couple. Our community is nourished first by the love we live.'

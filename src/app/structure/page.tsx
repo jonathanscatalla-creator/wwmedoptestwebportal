@@ -1379,18 +1379,73 @@ export default function PillarStructurePage() {
       {/* Top Hero: Original Weekend Banner + [Edit My Profile] + 10/10 DQ Generator */}
       <RoleDashboardHero
         ariaLabel="Pillar 4 Shared Home Dashboard Hero"
+        heroGridClassName="p1-hero-grid"
+        sustainBorderedWidget
         leftSlot={
           <AdaptiveWidgetCard
-            title="organizing our love — together"
-            category="Pillar 4 · Shared Home for Structure"
-            subtitle={activePortfolioLabel}
-            icon={<Building2 className="h-5 w-5" />}
+            title={
+              activeRole === 'pillar_structure_secretariat'
+                ? 'secretariat & board stewardship'
+                : activeRole === 'pillar_structure_finance'
+                  ? 'treasury & weekend audits'
+                  : activeRole === 'pillar_structure_governance'
+                    ? 'safeguarding & ra 10173 care'
+                    : 'organizing our love — together'
+            }
+            category={`Pillar 4 · ${activePortfolioLabel}`}
+            subtitle={
+              activeRole === 'pillar_structure_secretariat'
+                ? 'Zone Board agenda, 7-day Claim Links & NET reports'
+                : activeRole === 'pillar_structure_finance'
+                  ? 'Diocesan treasury health & per-Weekend financial audits'
+                  : activeRole === 'pillar_structure_governance'
+                    ? 'Safeguarding vault, RA 10173 readiness & active mandates'
+                    : 'Secretariat, Finance, and Governance & Care stewardship'
+            }
+            icon={
+              activeRole === 'pillar_structure_secretariat' ? (
+                <ScrollText className="h-5 w-5" />
+              ) : activeRole === 'pillar_structure_finance' ? (
+                <Coins className="h-5 w-5" />
+              ) : activeRole === 'pillar_structure_governance' ? (
+                <ShieldCheck className="h-5 w-5" />
+              ) : (
+                <Building2 className="h-5 w-5" />
+              )
+            }
             iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
-            accent="red"
-            metrics={[
-              { value: metrics.treasuryHealthLabel, label: 'Treasury', tone: 'emerald' },
-              { value: metrics.unclaimedProfilesCount, label: 'Unclaimed', tone: 'gold' },
-            ]}
+            accent={
+              activeRole === 'pillar_structure_secretariat'
+                ? 'gold'
+                : activeRole === 'pillar_structure_finance'
+                  ? 'teal'
+                  : 'red'
+            }
+            metrics={
+              activeRole === 'pillar_structure_secretariat'
+                ? [
+                    { value: metrics.openActionCount, label: 'Follow-Ups', tone: 'gold' },
+                    { value: metrics.unclaimedProfilesCount, label: 'Claim Links', tone: 'teal' },
+                    { value: boardMeetings.length, label: 'Minutes', tone: 'default' },
+                  ]
+                : activeRole === 'pillar_structure_finance'
+                  ? [
+                      { value: formatPHP(metrics.netBalance), label: 'Balance', tone: 'emerald' },
+                      { value: metrics.pendingWeekendReports, label: 'Audits Due', tone: 'gold' },
+                      { value: metrics.auditedWeekendReports, label: 'Audited', tone: 'teal' },
+                    ]
+                  : activeRole === 'pillar_structure_governance'
+                    ? [
+                        { value: `${metrics.compliantAudits}/${safeguardingAudits.length}`, label: 'RA 10173', tone: 'emerald' },
+                        { value: metrics.overdueReviews, label: 'Reviews Due', tone: metrics.overdueReviews > 0 ? 'red' : 'teal' },
+                        { value: metrics.activeMandates.length, label: 'Mandates', tone: 'gold' },
+                      ]
+                    : [
+                        { value: metrics.treasuryHealthLabel, label: 'Treasury', tone: 'emerald' },
+                        { value: metrics.unclaimedProfilesCount, label: 'Claim Links', tone: 'gold' },
+                        { value: metrics.overdueReviews, label: 'Reviews Due', tone: 'teal' },
+                      ]
+            }
             modalMaxWidthClass="sm:max-w-2xl"
             inlineClassName="border-0 bg-transparent shadow-none"
           >
@@ -1481,7 +1536,7 @@ export default function PillarStructurePage() {
       )}
 
       {/* Three Distinct Portfolios — Own Stewardship FIRST, Siblings Read-Only Below */}
-      <div className="space-y-6">
+      <div className="p1-below-grid space-y-6 lg:block">
         {orderedPortfolios.map((portfolioKey, idx) => {
           const isPrimary = idx === 0;
           if (portfolioKey === 'secretariat') return renderSecretariatSection(isPrimary);

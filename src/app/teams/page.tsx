@@ -162,6 +162,7 @@ export default function PillarTeamsPage() {
   const presentingTeamsManifest = useCommunioStore((s) => s.presentingTeamsManifest);
   const rookieWeekendRecords = useCommunioStore((s) => s.rookieWeekendRecords);
   const presenterAvailabilities = useCommunioStore((s) => s.presenterAvailabilities);
+  const pillarSubmissions = useCommunioStore((s) => s.pillarSubmissions);
   const updateWeekendMinorDetails = useCommunioStore((s) => s.updateWeekendMinorDetails);
   const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
   const addPortalNotification = useCommunioStore((s) => s.addPortalNotification);
@@ -915,19 +916,28 @@ export default function PillarTeamsPage() {
         originalWeekend={myOriginalWeekend}
         onOpenWeekendDetail={(id) => setDetailWeekendId(id)}
         ariaLabel="Pillar 2 Teams and Formation Hero"
+        heroGridClassName="p1-hero-grid"
+        sustainBorderedWidget
         leftSlot={
           <div className="space-y-4">
-            {/* Workspace Identity & Subtle Sync Toast */}
+            {/* Pillar 2 Main Widget: Pre-Team Discernment & Team Readiness */}
             <AdaptiveWidgetCard
-              title="shepherding & formation home"
+              title="pre-team discernment & team readiness"
               category="Pillar 2 · Teams & Formation"
-              subtitle="Growing new Presenting Teams and keeping active teams' hearts burning"
+              subtitle="KO1 · KO2 · ZET discernment pipeline and active team readiness"
               icon={<Users className="h-5 w-5" />}
               iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
               accent="red"
               metrics={[
+                { value: pulseCounts.preTeamsInPipeline, label: 'Pre-Teams', tone: 'gold' },
                 { value: pulseCounts.activePresentingTeams, label: 'Active Teams', tone: 'teal' },
-                { value: pulseCounts.writingAndWorkshopping, label: 'Writing', tone: 'gold' },
+                {
+                  value: pillarSubmissions.filter(
+                    (s) => s.status === 'pending' && s.pillar === 'pillar_teams'
+                  ).length,
+                  label: 'Co-Approvals',
+                  tone: 'red',
+                },
               ]}
               modalMaxWidthClass="sm:max-w-2xl"
               inlineClassName="border-0 bg-transparent shadow-none"
@@ -1129,7 +1139,7 @@ export default function PillarTeamsPage() {
         {/* A. Pre-Team Pipeline & National Deeper Weekend Gateway */}
         <div
           id="preteam-gateway-section"
-          className="grid grid-cols-1 gap-6 xl:grid-cols-12 items-start"
+          className="p1-below-grid grid grid-cols-1 gap-6 xl:grid-cols-12 items-start"
         >
           {/* Pre-Team Pipeline Table */}
           <div className="xl:col-span-7 min-w-0">
@@ -1871,7 +1881,7 @@ export default function PillarTeamsPage() {
         </AdaptiveWidgetCard>
 
         {/* Team Community Meetings & Ongoing Formation + Set Progression Tracker */}
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 items-start">
+        <div className="p1-below-grid grid grid-cols-1 gap-6 xl:grid-cols-12 items-start">
           {/* Team Community Meetings & Ongoing Formation Card List */}
           <div className="xl:col-span-7 min-w-0">
           <AdaptiveWidgetCard

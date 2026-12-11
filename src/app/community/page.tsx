@@ -727,17 +727,20 @@ export default function PillarCommunityHomePage() {
       {/* ================================================================= */}
       <RoleDashboardHero
         ariaLabel="Pillar 3 Community Home Hero"
+        heroGridClassName="p1-hero-grid"
+        sustainBorderedWidget
         leftSlot={
           <AdaptiveWidgetCard
-            title="community home & pulse"
+            title="love circles & graduate welcome"
             category="Pillar 3 · Community Life"
-            subtitle="Love Circles, first-year bridging, prayer vigils, and pastoral care"
+            subtitle="First-year graduate bridging, Love Circles, and upcoming gatherings"
             icon={<Heart className="h-5 w-5" />}
             iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
             accent="red"
             metrics={[
+              { value: graduatesNeedingWelcomeCount, label: 'To Welcome', tone: 'gold' },
               { value: loveCircles.length, label: 'Love Circles', tone: 'teal' },
-              { value: graduatesNeedingWelcomeCount, label: 'Bridging', tone: 'gold' },
+              { value: displayedGatherings.length, label: 'Gatherings', tone: 'red' },
             ]}
             modalMaxWidthClass="sm:max-w-2xl"
             inlineClassName="border-0 bg-transparent shadow-none"
@@ -1222,7 +1225,7 @@ export default function PillarCommunityHomePage() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+        <div className="p1-below-grid grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
           {/* Card A: Salubong & 24-Hour Prayer Vigil */}
           <div className="lg:col-span-6 min-w-0">
           <AdaptiveWidgetCard
@@ -1752,7 +1755,7 @@ export default function PillarCommunityHomePage() {
         </AdaptiveWidgetCard>
 
         {/* 4C: Jubilees & Strictly Private Pastoral Care */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+        <div className="p1-below-grid grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
           {/* Milestone Jubilees */}
           <div className="lg:col-span-6 min-w-0">
           <AdaptiveWidgetCard
