@@ -6,12 +6,142 @@ import type {
   FinanceSpecialFundingRecord,
   FinanceTalk12Offering,
   FinanceTransmissionBundleItem,
+  TreasuryLedgerCategory,
+  TreasuryTransactionPaymentMethod,
   WeekendAnonymousGiftSummary,
   WeekendBatch,
+  WeekendExpenseReceiptKey,
   WeekendFinancialReport,
   WeekendGift,
+  WeekendLedgerEntry,
 } from '@/types/communio';
 import { computeWeekendFinancialTotals } from '@/lib/weekend-financial-report';
+
+/** Seeded baseline ledger IDs (excluded from delta-additions onto seeded budget baselines) */
+export const SEED_BASELINE_LEDGER_IDS = new Set(['led-1', 'led-2', 'led-3', 'led-4', 'led-5']);
+
+export const PAYMENT_METHOD_OPTIONS: Array<{
+  value: TreasuryTransactionPaymentMethod;
+  label: string;
+}> = [
+  { value: 'cash', label: 'Cash' },
+  { value: 'gcash', label: 'GCash' },
+  { value: 'bank_transfer', label: 'Bank Transfer' },
+  { value: 'check', label: 'Check' },
+  { value: 'other', label: 'Other' },
+];
+
+export const PAYMENT_METHOD_LABELS: Record<TreasuryTransactionPaymentMethod, string> = {
+  cash: 'Cash',
+  gcash: 'GCash',
+  bank_transfer: 'Bank Transfer',
+  check: 'Check',
+  other: 'Other',
+};
+
+export const TREASURY_CATEGORY_OPTIONS: Array<{
+  value: TreasuryLedgerCategory;
+  label: string;
+  pillarKey: FinanceAnnualBudgetLine['pillarKey'];
+}> = [
+  { value: 'pillar_1_weekend', label: 'Pillar 1: Weekend', pillarKey: 'pillar_weekend' },
+  {
+    value: 'pillar_2_formation',
+    label: 'Pillar 2: Formation / Deeper Weekend',
+    pillarKey: 'pillar_teams',
+  },
+  { value: 'pillar_3_community', label: 'Pillar 3: Community', pillarKey: 'pillar_community' },
+  {
+    value: 'pillar_4_admin',
+    label: 'Pillar 4: Admin / Transmission',
+    pillarKey: 'pillar_structure',
+  },
+  { value: 'interdependence', label: 'Interdependence', pillarKey: 'pillar_structure' },
+  { value: 'talk_12_sponsorship', label: 'Talk 12 / Sponsorship', pillarKey: 'pillar_weekend' },
+  { value: 'approved_fundraising', label: 'Approved Fundraising', pillarKey: 'pillar_weekend' },
+];
+
+export const TREASURY_CATEGORY_LABELS: Record<TreasuryLedgerCategory, string> = {
+  pillar_1_weekend: 'Pillar 1: Weekend',
+  pillar_2_formation: 'Pillar 2: Formation / Deeper Weekend',
+  pillar_3_community: 'Pillar 3: Community',
+  pillar_4_admin: 'Pillar 4: Admin / Transmission',
+  interdependence: 'Interdependence',
+  talk_12_sponsorship: 'Talk 12 / Sponsorship',
+  approved_fundraising: 'Approved Fundraising',
+  candidate_fees: 'Candidate Fees (Pillar 1)',
+  love_offering: 'Love Offering (Talk 12)',
+  hotel_venue: 'Venue & Lodging (Pillar 1)',
+  supplies: 'Weekend Supplies (Pillar 1)',
+  liturgy: 'Liturgy & Mass (Pillar 1)',
+  misc: 'General Stewardship',
+};
+
+export const WEEKEND_EXPENSE_RECEIPT_META: Array<{
+  key: WeekendExpenseReceiptKey;
+  code: string;
+  label: string;
+}> = [
+  { key: 'A_lodging', code: 'A', label: 'Lodging & Board' },
+  { key: 'B_supplies', code: 'B', label: 'Supplies & Paraphernalia' },
+  { key: 'C_food', code: 'C', label: 'Food & Toiletries' },
+  { key: 'D_stipend', code: 'D', label: 'Priest Stipend & Honoraria' },
+  { key: 'E_conference', code: 'E', label: 'Conference Hall' },
+  { key: 'F_aircon', code: 'F', label: 'Aircon Fees' },
+  { key: 'G_other', code: 'G', label: 'Other Expenses' },
+];
+
+export function mapLedgerCategoryToBudgetPillar(
+  category: TreasuryLedgerCategory
+): FinanceAnnualBudgetLine['pillarKey'] {
+  switch (category) {
+    case 'pillar_2_formation':
+      return 'pillar_teams';
+    case 'pillar_3_community':
+      return 'pillar_community';
+    case 'pillar_4_admin':
+    case 'interdependence':
+      return 'pillar_structure';
+    case 'pillar_1_weekend':
+    case 'talk_12_sponsorship':
+    case 'approved_fundraising':
+    case 'candidate_fees':
+    case 'love_offering':
+    case 'hotel_venue':
+    case 'supplies':
+    case 'liturgy':
+    case 'misc':
+    default:
+      return 'pillar_weekend';
+  }
+}
+
+/**
+ * Dynamically adds active manual outflow entries from the Diocesan Treasury Ledger
+ * onto each Pillar's Annual Budget actuals (voided entries are excluded).
+ */
+export function computeDynamicBudgetLines(
+  budgetLines: FinanceAnnualBudgetLine[],
+  ledgerEntries: WeekendLedgerEntry[]
+): Array<FinanceAnnualBudgetLine & { ledgerOutflowsDeltaPhp: number; effectiveSpentPhp: number }> {
+  const deltaByPillar = new Map<FinanceAnnualBudgetLine['pillarKey'], number>();
+  for (const entry of ledgerEntries) {
+    if (entry.status === 'voided') continue;
+    if (entry.entryType !== 'expense') continue;
+    if (SEED_BASELINE_LEDGER_IDS.has(entry.id)) continue;
+    const pillarKey = mapLedgerCategoryToBudgetPillar(entry.category);
+    deltaByPillar.set(pillarKey, (deltaByPillar.get(pillarKey) ?? 0) + Math.max(0, entry.amount));
+  }
+
+  return budgetLines.map((line) => {
+    const delta = deltaByPillar.get(line.pillarKey) ?? 0;
+    return {
+      ...line,
+      ledgerOutflowsDeltaPhp: delta,
+      effectiveSpentPhp: line.actualSpentPhp + delta,
+    };
+  });
+}
 
 /** Default per-couple / venue estimated cost basis when estimating upcoming Weekend needs (PHP). */
 export const DEFAULT_WEEKEND_ESTIMATED_COST_PER_COUPLE_PHP = 8500;
@@ -257,6 +387,8 @@ export interface UpcomingWeekendFinancialPulse {
   confirmedNamedGiftsPhp: number;
   confirmedAnonymousGiftsPhp: number;
   talk12FulfilledForWeekendPhp: number;
+  manualLedgerInflowsPhp: number;
+  manualLedgerOutflowsPhp: number;
   totalFundedPhp: number;
   shortfallOrSurplusPhp: number; // positive = funded surplus, negative = remaining need/shortfall
   remainingNeedPhp: number;
@@ -292,6 +424,7 @@ export function computeWeekendFinancialPulse(params: {
   visibleNamedGifts: WeekendGift[];
   anonymousGiftSummaries: WeekendAnonymousGiftSummary[];
   talk12Offerings: FinanceTalk12Offering[];
+  ledgerEntries?: WeekendLedgerEntry[];
 }): {
   upcoming: UpcomingWeekendFinancialPulse;
   concluded: ConcludedWeekendFinancialPulse;
@@ -303,6 +436,7 @@ export function computeWeekendFinancialPulse(params: {
     visibleNamedGifts,
     anonymousGiftSummaries,
     talk12Offerings,
+    ledgerEntries = [],
   } = params;
 
   const sortedAsc = [...weekends].sort((a, b) => a.startDate.localeCompare(b.startDate));
@@ -325,7 +459,26 @@ export function computeWeekendFinancialPulse(params: {
       (opFin.paraphernaliaBudget || 0) +
       (opFin.marketingBudget || 0)
     : DEFAULT_WEEKEND_FIXED_VENUE_OVERHEAD_PHP;
-  const estimatedTotalCostPhp = overheadPhp + activeCouplesForEstimate * perCoupleCostPhp;
+
+  const linkedActiveManualEntries = upcomingWeekend
+    ? ledgerEntries.filter(
+        (e) =>
+          e.weekendId === upcomingWeekend.id &&
+          e.status !== 'voided' &&
+          !SEED_BASELINE_LEDGER_IDS.has(e.id)
+      )
+    : [];
+
+  const manualLedgerInflowsPhp = linkedActiveManualEntries
+    .filter((e) => e.entryType === 'income')
+    .reduce((sum, e) => sum + Math.max(0, e.amount), 0);
+
+  const manualLedgerOutflowsPhp = linkedActiveManualEntries
+    .filter((e) => e.entryType === 'expense')
+    .reduce((sum, e) => sum + Math.max(0, e.amount), 0);
+
+  const estimatedTotalCostPhp =
+    overheadPhp + activeCouplesForEstimate * perCoupleCostPhp + manualLedgerOutflowsPhp;
 
   const reservationFeesCollectedPhp = upcomingCandidates.reduce((sum, c) => {
     if (typeof c.amountPaid === 'number' && c.amountPaid > 0) return sum + c.amountPaid;
@@ -356,7 +509,8 @@ export function computeWeekendFinancialPulse(params: {
     reservationFeesCollectedPhp +
     confirmedNamedGiftsPhp +
     confirmedAnonymousGiftsPhp +
-    talk12FulfilledForWeekendPhp;
+    talk12FulfilledForWeekendPhp +
+    manualLedgerInflowsPhp;
 
   const shortfallOrSurplusPhp = totalFundedPhp - estimatedTotalCostPhp;
   const remainingNeedPhp = Math.max(0, estimatedTotalCostPhp - totalFundedPhp);
@@ -431,6 +585,8 @@ export function computeWeekendFinancialPulse(params: {
       confirmedNamedGiftsPhp,
       confirmedAnonymousGiftsPhp,
       talk12FulfilledForWeekendPhp,
+      manualLedgerInflowsPhp,
+      manualLedgerOutflowsPhp,
       totalFundedPhp,
       shortfallOrSurplusPhp,
       remainingNeedPhp,

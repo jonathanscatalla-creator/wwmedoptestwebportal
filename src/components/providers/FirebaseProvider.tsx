@@ -704,29 +704,78 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
                 try {
                   useCommunioStore.setState((prev) => {
                     const byId = new Map(prev.ledgerEntries.map((l) => [l.id, l]));
+                    const validCategories = new Set<WeekendLedgerEntry['category']>([
+                      'pillar_1_weekend',
+                      'pillar_2_formation',
+                      'pillar_3_community',
+                      'pillar_4_admin',
+                      'interdependence',
+                      'talk_12_sponsorship',
+                      'approved_fundraising',
+                      'candidate_fees',
+                      'love_offering',
+                      'hotel_venue',
+                      'supplies',
+                      'liturgy',
+                      'misc',
+                    ]);
+                    const validMethods = new Set(['cash', 'gcash', 'bank_transfer', 'check', 'other']);
                     for (const d of snap.docs) {
                       const data = d.data();
                       const existing = byId.get(d.id);
-                      if (existing) {
-                        const validCategories = new Set([
-                          'candidate_fees',
-                          'love_offering',
-                          'hotel_venue',
-                          'supplies',
-                          'liturgy',
-                          'misc',
-                        ]);
-                        const rawCategory = String(data.category ?? existing.category);
-                        const safeCategory = (
-                          validCategories.has(rawCategory) ? rawCategory : existing.category
-                        ) as typeof existing.category;
-                        byId.set(d.id, {
-                          ...existing,
-                          category: safeCategory,
-                          description: String(data.description ?? existing.description),
-                          amount: Number(data.amount ?? existing.amount),
-                        });
-                      }
+                      const rawCategory = String(data.category ?? existing?.category ?? 'pillar_4_admin') as WeekendLedgerEntry['category'];
+                      const safeCategory: WeekendLedgerEntry['category'] = validCategories.has(rawCategory)
+                        ? rawCategory
+                        : existing?.category ?? 'pillar_4_admin';
+                      const rawMethod = String(data.paymentMethod ?? existing?.paymentMethod ?? 'cash');
+                      const safeMethod = (validMethods.has(rawMethod) ? rawMethod : 'cash') as NonNullable<
+                        WeekendLedgerEntry['paymentMethod']
+                      >;
+                      const remotePaths = Array.isArray(data.attachmentPaths)
+                        ? (data.attachmentPaths as unknown[]).filter((p): p is string => typeof p === 'string' && p.length > 0)
+                        : [];
+                      const mergedAttachments =
+                        existing?.attachments && existing.attachments.length >= remotePaths.length
+                          ? existing.attachments
+                          : remotePaths.map((p, idx) => {
+                              const matched = existing?.attachments?.find((a) => a.path === p);
+                              if (matched) return matched;
+                              const ext = p.split('.').pop()?.toLowerCase();
+                              const mimeType =
+                                ext === 'pdf'
+                                  ? 'application/pdf'
+                                  : ext === 'png'
+                                    ? 'image/png'
+                                    : ext === 'webp'
+                                      ? 'image/webp'
+                                      : 'image/jpeg';
+                              return {
+                                id: `att-${d.id}-${idx}`,
+                                path: p,
+                                fileName: p.split('/').pop() || `receipt-${idx + 1}`,
+                                mimeType,
+                                uploadedAt: String(data.entryDate ?? new Date().toISOString().slice(0, 10)),
+                                uploadedByName: 'Finance Couple',
+                              } as const;
+                            });
+
+                      byId.set(d.id, {
+                        id: d.id,
+                        weekendId: typeof data.weekendId === 'string' ? data.weekendId : existing?.weekendId ?? '',
+                        entryType: data.entryType === 'outflow' ? 'expense' : 'income',
+                        category: safeCategory,
+                        description: String(data.description ?? existing?.description ?? 'Treasury Entry'),
+                        amount: Number(data.amount ?? existing?.amount ?? 0),
+                        recordedAt: String(data.entryDate ?? existing?.recordedAt ?? new Date().toISOString().slice(0, 10)),
+                        paymentMethod: safeMethod,
+                        referenceNumber: typeof data.referenceNumber === 'string' ? data.referenceNumber : existing?.referenceNumber,
+                        notes: typeof data.notes === 'string' ? data.notes : existing?.notes,
+                        status: data.status === 'voided' ? 'voided' : 'active',
+                        voidReason: typeof data.voidReason === 'string' ? data.voidReason : existing?.voidReason,
+                        voidedAt: existing?.voidedAt,
+                        voidedByName: existing?.voidedByName,
+                        attachments: mergedAttachments.length > 0 ? [...mergedAttachments] : existing?.attachments,
+                      });
                     }
                     const updated = Array.from(byId.values());
                     prevSnapshotsRef.current.ledgerEntries = new Map(

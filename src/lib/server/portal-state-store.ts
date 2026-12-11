@@ -481,8 +481,9 @@ export function shapeStateForMember(
     delete clean.pendingAccountClaims;
   }
 
-  // 4. Diocesan treasury (ledger & fundraising tickets): ZET + Structure Pillar only
-  const canSeeTreasury = isZet(role) || role === 'pillar_structure';
+  // 4. Diocesan treasury (ledger & fundraising tickets): ZET + Structure Finance only
+  const canSeeTreasury =
+    isZet(role) || role === 'pillar_structure' || role === 'pillar_structure_finance';
   if (!canSeeTreasury) {
     clean.ledgerEntries = [];
     clean.ticketCampaigns = [];
@@ -491,10 +492,55 @@ export function shapeStateForMember(
 
   // 5. Weekend financial & admin reports: ZET, Structure, Weekend Pillar, Weekend Admin, Presenting Team
   const canSeeWeekendReports =
-    isZet(role) || role === 'pillar_structure' || role === 'pillar_weekend' || isWeekendTeam(role);
+    isZet(role) ||
+    role === 'pillar_structure' ||
+    role === 'pillar_structure_finance' ||
+    role === 'pillar_weekend' ||
+    isWeekendTeam(role);
   if (!canSeeWeekendReports) {
     clean.weekendFinancialReports = [];
     clean.weekendAdminReports = [];
+  } else if (!canSeeTreasury && Array.isArray(clean.weekendFinancialReports)) {
+    // STRICT RA 10173: Never expose Finance receipt / GCash screenshot URLs outside Finance & ZET
+    clean.weekendFinancialReports = (
+      clean.weekendFinancialReports as Array<Record<string, unknown>>
+    ).map((r) => ({
+      ...r,
+      expenseReceipts: undefined,
+      checks: Array.isArray(r.checks)
+        ? (r.checks as Array<Record<string, unknown>>).map((c) => ({
+            ...c,
+            attachments: undefined,
+          }))
+        : r.checks,
+      pledges: Array.isArray(r.pledges)
+        ? (r.pledges as Array<Record<string, unknown>>).map((p) => ({
+            ...p,
+            attachments: undefined,
+          }))
+        : r.pledges,
+    }));
+  }
+
+  // 5b. Keep the Dream Alive gifts: strict ZET-only anonymous gift & proof isolation
+  if (Array.isArray(clean.weekendGifts)) {
+    clean.weekendGifts = (clean.weekendGifts as Array<Record<string, unknown>>)
+      .filter((g) => {
+        const isAuthor = g.donorProfileId === session.profileId;
+        if (g.isAnonymous === true) return isZet(role) || isAuthor;
+        return isZet(role) || canSeeTreasury || role === 'pillar_weekend' || isAuthor;
+      })
+      .map((g) => {
+        const isAuthor = g.donorProfileId === session.profileId;
+        // Strip proof screenshot from Pillar 1 / non-Finance roles (and never expose anonymous proofs to Finance)
+        if (g.isAnonymous === true && !isZet(role) && !isAuthor) {
+          return { ...g, proofAttachment: undefined };
+        }
+        if (g.isAnonymous !== true && !canSeeTreasury && !isAuthor) {
+          return { ...g, proofAttachment: undefined };
+        }
+        return g;
+      });
   }
 
   // 6. Weekends: mask loveOfferingTotal & virtualPasscode for non-officers
@@ -770,6 +816,18 @@ const PILLAR_ALLOWED_KEYS: Record<string, string[]> = {
     'communityEvents',
     'eventRoleAssignments',
     'pillarSubmissions',
+  ],
+  pillar_structure_finance: [
+    'ledgerEntries',
+    'ticketCampaigns',
+    'ticketAssignments',
+    'weekendFinancialReports',
+    'financeAnnualBudget',
+    'financeSpecialFunding',
+    'financeCheckbook',
+    'financeTalk12Offerings',
+    'financeComplianceFilings',
+    'financeTransmissionBundle',
   ],
 };
 

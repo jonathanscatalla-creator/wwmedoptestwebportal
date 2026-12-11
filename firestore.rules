@@ -529,15 +529,24 @@ service cloud.firestore {
           'entryDate', 'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'id', 'category', 'description', 'entryType', 'amount',
-          'entryDate', 'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
+          'id', 'weekendId', 'category', 'description', 'entryType', 'amount',
+          'entryDate', 'paymentMethod', 'referenceNumber', 'notes', 'status',
+          'voidReason', 'attachmentPaths',
+          'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
+        && (!('weekendId' in data) || isOptionalValidId(data.weekendId))
         && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
         && data.description is string && data.description.size() >= 1 && data.description.size() <= 240
         && data.entryType in ['inflow', 'outflow']
         && data.amount is number && data.amount >= 0
         && data.entryDate is string && data.entryDate.size() <= 40
+        && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'gcash', 'bank_transfer', 'check', 'other'])
+        && (!('referenceNumber' in data) || (data.referenceNumber is string && data.referenceNumber.size() <= 100))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && (!('status' in data) || data.status in ['active', 'voided'])
+        && (!('voidReason' in data) || (data.voidReason is string && data.voidReason.size() <= 300))
+        && (!('attachmentPaths' in data) || isValidStringList(data.attachmentPaths, 10, 220))
         && isValidId(data.createdByUid)
         && isValidUidList(data.authorizedUids, 20)
         && data.createdAt is timestamp
@@ -740,8 +749,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'weekendId', 'userUid', 'giftType', 'amountOrScope', 'estimatedAmountPhp',
-          'isAnonymous', 'donorProfileId', 'donorDisplayName', 'notes', 'status',
-          'flaggedPillars', 'authorizedUids', 'confirmedAt', 'createdAt', 'updatedAt'
+          'isAnonymous', 'donorProfileId', 'donorDisplayName', 'notes', 'proofAttachmentPath',
+          'status', 'flaggedPillars', 'authorizedUids', 'confirmedAt', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && isValidId(data.weekendId)
@@ -753,6 +762,14 @@ service cloud.firestore {
         && isOptionalValidId(data.donorProfileId)
         && data.donorDisplayName is string && data.donorDisplayName.size() >= 1 && data.donorDisplayName.size() <= 140
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && (!('proofAttachmentPath' in data) || (
+          data.proofAttachmentPath is string
+          && data.proofAttachmentPath.size() <= 220
+          && (
+            (data.isAnonymous == true && data.proofAttachmentPath.matches('^zet_anon_gifts/[a-zA-Z0-9_\\-\\.]+$'))
+            || (data.isAnonymous == false && data.proofAttachmentPath.matches('^named_gifts/[a-zA-Z0-9_\\-\\.]+$'))
+          )
+        ))
         && data.status in ['pledged', 'confirmed']
         && isValidFlaggedPillars(data.flaggedPillars)
         && (
@@ -1731,7 +1748,9 @@ service cloud.firestore {
           || (
             isStructureFinance()
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'category', 'description', 'entryType', 'amount', 'entryDate', 'authorizedUids', 'updatedAt'
+              'weekendId', 'category', 'description', 'entryType', 'amount', 'entryDate',
+              'paymentMethod', 'referenceNumber', 'notes', 'status', 'voidReason',
+              'attachmentPaths', 'authorizedUids', 'updatedAt'
             ])
           )
         );
@@ -2245,7 +2264,7 @@ service cloud.firestore {
             existing().userUid == request.auth.uid
             && existing().status == 'pledged'
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'giftType', 'amountOrScope', 'estimatedAmountPhp', 'notes', 'updatedAt'
+              'giftType', 'amountOrScope', 'estimatedAmountPhp', 'notes', 'proofAttachmentPath', 'updatedAt'
             ])
           )
         );

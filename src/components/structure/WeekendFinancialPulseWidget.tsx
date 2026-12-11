@@ -56,6 +56,7 @@ export function WeekendFinancialPulseWidget({
     (s) => s.weekendAnonymousGiftSummaries
   );
   const financeTalk12Offerings = useCommunioStore((s) => s.financeTalk12Offerings);
+  const ledgerEntries = useCommunioStore((s) => s.ledgerEntries);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const auditWeekendFinancialReport = useCommunioStore(
     (s) => s.auditWeekendFinancialReport
@@ -94,6 +95,7 @@ export function WeekendFinancialPulseWidget({
         visibleNamedGifts,
         anonymousGiftSummaries: weekendAnonymousGiftSummaries,
         talk12Offerings: financeTalk12Offerings,
+        ledgerEntries,
       }),
     [
       weekends,
@@ -102,6 +104,7 @@ export function WeekendFinancialPulseWidget({
       visibleNamedGifts,
       weekendAnonymousGiftSummaries,
       financeTalk12Offerings,
+      ledgerEntries,
     ]
   );
 
@@ -588,6 +591,26 @@ export function WeekendFinancialPulseWidget({
                   {formatPHP(pulse.upcoming.talk12FulfilledForWeekendPhp)}
                 </dd>
               </div>
+              {pulse.upcoming.manualLedgerInflowsPhp > 0 && (
+                <div className="flex items-center justify-between py-2">
+                  <dt className="text-[#53565A]/80">
+                    Manual Treasury Ledger Inflows Linked to Batch
+                  </dt>
+                  <dd className="font-semibold text-emerald-700 tabular-nums">
+                    +{formatPHP(pulse.upcoming.manualLedgerInflowsPhp)}
+                  </dd>
+                </div>
+              )}
+              {pulse.upcoming.manualLedgerOutflowsPhp > 0 && (
+                <div className="flex items-center justify-between py-2">
+                  <dt className="text-[#53565A]/80">
+                    Additional Manual Expenses Linked to Batch
+                  </dt>
+                  <dd className="font-semibold text-[#CB333B] tabular-nums">
+                    +{formatPHP(pulse.upcoming.manualLedgerOutflowsPhp)}
+                  </dd>
+                </div>
+              )}
             </dl>
           </div>
 

@@ -933,16 +933,39 @@ export async function syncLedgerEntryToFirestore(
     new Set([sanitizeFirestoreId(actorUid, 'usr'), ...authorizedUids.map((u) => sanitizeFirestoreId(u, 'usr'))])
   ).slice(0, BLUEPRINT_LIMITS.maxUidList);
 
+  const attachmentPaths = (entry.attachments ?? [])
+    .map((a) => clampString(a.path, 220))
+    .filter((p) => p.length > 0)
+    .slice(0, 10);
+
   const payload: Record<string, unknown> = {
     id,
-    category: clampString(entry.category || 'General', BLUEPRINT_LIMITS.ledgerCategory),
+    category: clampString(entry.category || 'pillar_4_admin', BLUEPRINT_LIMITS.ledgerCategory),
     description: clampString(entry.description || 'Treasury Entry', BLUEPRINT_LIMITS.ledgerDescription),
     entryType: entry.entryType === 'expense' ? 'outflow' : 'inflow',
     amount: Math.max(0, Number(entry.amount ?? 0)),
     entryDate: clampString(entry.recordedAt || new Date().toISOString().slice(0, 10), BLUEPRINT_LIMITS.dateString),
+    paymentMethod: entry.paymentMethod ?? 'cash',
+    status: entry.status === 'voided' ? 'voided' : 'active',
     authorizedUids: uidList,
     updatedAt: serverTimestamp(),
   };
+
+  if (entry.weekendId) {
+    payload.weekendId = clampString(entry.weekendId, BLUEPRINT_LIMITS.id);
+  }
+  if (entry.referenceNumber) {
+    payload.referenceNumber = clampString(entry.referenceNumber, 100);
+  }
+  if (entry.notes) {
+    payload.notes = clampString(entry.notes, 600);
+  }
+  if (entry.voidReason) {
+    payload.voidReason = clampString(entry.voidReason, 300);
+  }
+  if (attachmentPaths.length > 0) {
+    payload.attachmentPaths = attachmentPaths;
+  }
 
   try {
     if (existingSnap.exists()) {

@@ -316,14 +316,66 @@ export interface FormationCandidate {
   notes: string;
 }
 
+export type TreasuryTransactionPaymentMethod =
+  | 'cash'
+  | 'gcash'
+  | 'bank_transfer'
+  | 'check'
+  | 'other';
+
+export type TreasuryLedgerCategory =
+  | 'pillar_1_weekend'
+  | 'pillar_2_formation'
+  | 'pillar_3_community'
+  | 'pillar_4_admin'
+  | 'interdependence'
+  | 'talk_12_sponsorship'
+  | 'approved_fundraising'
+  // Legacy seeded categories preserved for full backwards compatibility
+  | 'candidate_fees'
+  | 'love_offering'
+  | 'hotel_venue'
+  | 'supplies'
+  | 'liturgy'
+  | 'misc';
+
+export interface FinanceReceiptAttachment {
+  id: string;
+  /** Private server path under finance_receipts/*, zet_anon_gifts/*, or named_gifts/* (served via /api/photos/view) */
+  path: string;
+  fileName: string;
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+  sizeBytes?: number;
+  uploadedAt: string;
+  uploadedByName: string;
+  caption?: string;
+}
+
+export type WeekendExpenseReceiptKey =
+  | 'A_lodging'
+  | 'B_supplies'
+  | 'C_food'
+  | 'D_stipend'
+  | 'E_conference'
+  | 'F_aircon'
+  | 'G_other';
+
 export interface WeekendLedgerEntry {
   id: string;
   weekendId: string;
   entryType: 'income' | 'expense';
-  category: 'candidate_fees' | 'love_offering' | 'hotel_venue' | 'supplies' | 'liturgy' | 'misc';
+  category: TreasuryLedgerCategory;
   description: string;
   amount: number;
   recordedAt: string;
+  paymentMethod?: TreasuryTransactionPaymentMethod;
+  referenceNumber?: string;
+  notes?: string;
+  attachments?: FinanceReceiptAttachment[];
+  status?: 'active' | 'voided';
+  voidedAt?: string;
+  voidedByName?: string;
+  voidReason?: string;
 }
 
 export type PaymentMethod = 'gcash' | 'bank_transfer' | 'cash' | 'direct_hotel';
@@ -1368,6 +1420,8 @@ export interface WeekendCheckCollection {
   amount: number;
   isPostDated: boolean;
   cleared: boolean;
+  /** Finance & ZET-only proof images (deposit slip / check scan) */
+  attachments?: FinanceReceiptAttachment[];
 }
 
 export interface WeekendCommittedPledge {
@@ -1376,6 +1430,8 @@ export interface WeekendCommittedPledge {
   targetFulfillmentDate: string;
   amount: number;
   isFulfilled: boolean;
+  /** Finance & ZET-only proof images (GCash / bank transfer receipt on fulfillment) */
+  attachments?: FinanceReceiptAttachment[];
 }
 
 export interface WeekendFinancialReport {
@@ -1417,6 +1473,9 @@ export interface WeekendFinancialReport {
   expenseAirconFee: number;
   expenseOtherAmount: number;
   expenseOtherDescription: string;
+
+  /** Finance & ZET-only receipt photos / PDFs per Weekend Expense line item (A–G) */
+  expenseReceipts?: Partial<Record<WeekendExpenseReceiptKey, FinanceReceiptAttachment[]>>;
 
   // Workflow, Confidentiality & Certification
   status: FinancialReportStatus;
@@ -2059,6 +2118,12 @@ export interface WeekendGift {
   donorProfileId: string;
   donorDisplayName: string;
   notes?: string;
+  /**
+   * Optional proof-of-transfer screenshot uploaded by the donor.
+   * STRICT ZET-ONLY RULE: When `isAnonymous === true`, stored under `zet_anon_gifts/*`
+   * and NEVER viewable by Finance or copied onto `WeekendAnonymousGiftSummary`.
+   */
+  proofAttachment?: FinanceReceiptAttachment;
   status: 'pledged' | 'confirmed';
   flaggedPillars: SustainFlaggedPillar[];
   confirmedAt?: string;

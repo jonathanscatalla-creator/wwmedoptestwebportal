@@ -51,6 +51,7 @@ import type {
   EncounteredCouple,
   EventRoleAssignment,
   EventRsvp,
+  FinanceReceiptAttachment,
   FormationCandidate,
   FormationStage,
   LibraryDocument,
@@ -84,6 +85,7 @@ import type {
   TicketCampaign,
   UserRole,
   WeekendBatch,
+  WeekendExpenseReceiptKey,
   WeekendLedgerEntry,
   WeekendSundayProgram,
   WeekendTeamAssignment,
@@ -420,8 +422,9 @@ interface CommunioState {
 
   // Finance
   ledgerEntries: WeekendLedgerEntry[];
-  addLedgerEntry: (entry: Omit<WeekendLedgerEntry, 'id'>) => void;
+  addLedgerEntry: (entry: Omit<WeekendLedgerEntry, 'id'>) => WeekendLedgerEntry;
   updateLedgerEntry: (id: string, patch: Partial<Omit<WeekendLedgerEntry, 'id'>>) => void;
+  voidLedgerEntry: (id: string, voidReason: string, voidedByName?: string) => void;
   financeAnnualBudget: FinanceAnnualBudgetLine[];
   updateFinanceBudgetLine: (
     id: string,
@@ -681,6 +684,36 @@ interface CommunioState {
   ) => { ok: boolean; error?: string };
   toggleFinancialCheckCleared: (reportId: string, checkId: string) => void;
   toggleFinancialPledgeFulfilled: (reportId: string, pledgeId: string) => void;
+  attachReportExpenseReceipt: (
+    reportId: string,
+    expenseKey: WeekendExpenseReceiptKey,
+    attachment: FinanceReceiptAttachment
+  ) => void;
+  removeReportExpenseReceipt: (
+    reportId: string,
+    expenseKey: WeekendExpenseReceiptKey,
+    attachmentId: string
+  ) => void;
+  attachReportCheckReceipt: (
+    reportId: string,
+    checkId: string,
+    attachment: FinanceReceiptAttachment
+  ) => void;
+  removeReportCheckReceipt: (
+    reportId: string,
+    checkId: string,
+    attachmentId: string
+  ) => void;
+  attachReportPledgeReceipt: (
+    reportId: string,
+    pledgeId: string,
+    attachment: FinanceReceiptAttachment
+  ) => void;
+  removeReportPledgeReceipt: (
+    reportId: string,
+    pledgeId: string,
+    attachmentId: string
+  ) => void;
 
   // Weekend Staging Sub-Portal & T-60 Collaborative Command Center (Migration 025)
   weekendStagingCockpits: WeekendStagingCockpit[];
@@ -910,6 +943,7 @@ interface CommunioState {
     donorProfileId: string;
     donorDisplayName: string;
     notes?: string;
+    proofAttachment?: FinanceReceiptAttachment;
   }) => WeekendGift;
   confirmWeekendGift: (giftId: string) => WeekendAnonymousGiftSummary | null;
   deleteWeekendGift: (giftId: string) => void;
@@ -2135,9 +2169,13 @@ export const useCommunioStore = create<CommunioState>()(
         })),
 
       ledgerEntries: SEED_LEDGER_ENTRIES,
-      addLedgerEntry: (entry) =>
+      addLedgerEntry: (entry) => {
+        const newEntry: WeekendLedgerEntry = {
+          ...entry,
+          id: `led-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          status: entry.status ?? 'active',
+        };
         set((state) => {
-          const newEntry: WeekendLedgerEntry = { ...entry, id: `led-${Date.now()}` };
           const auditEntry = createNextAuditEntry(
             state.auditLogs,
             state.authEmail || state.activeRole,
@@ -2154,6 +2192,10 @@ export const useCommunioStore = create<CommunioState>()(
                 amount: newEntry.amount,
                 description: newEntry.description,
                 recordedAt: newEntry.recordedAt,
+                paymentMethod: newEntry.paymentMethod ?? 'cash',
+                referenceNumber: newEntry.referenceNumber ?? null,
+                attachmentsCount: newEntry.attachments?.length ?? 0,
+                status: newEntry.status ?? 'active',
               },
             }
           );
@@ -2161,12 +2203,14 @@ export const useCommunioStore = create<CommunioState>()(
             ledgerEntries: [newEntry, ...state.ledgerEntries],
             auditLogs: [...state.auditLogs, auditEntry],
           };
-        }),
+        });
+        return newEntry;
+      },
       updateLedgerEntry: (id, patch) =>
         set((state) => {
           const existing = state.ledgerEntries.find((e) => e.id === id);
           if (!existing) return state;
-          const updated = { ...existing, ...patch };
+          const updated: WeekendLedgerEntry = { ...existing, ...patch };
           const auditEntry = createNextAuditEntry(
             state.auditLogs,
             state.authEmail || state.activeRole,
@@ -2181,12 +2225,61 @@ export const useCommunioStore = create<CommunioState>()(
                 category: existing.category,
                 amount: existing.amount,
                 description: existing.description,
+                paymentMethod: existing.paymentMethod ?? null,
+                referenceNumber: existing.referenceNumber ?? null,
+                attachmentsCount: existing.attachments?.length ?? 0,
+                status: existing.status ?? 'active',
               },
               new_data: {
                 entryType: updated.entryType,
                 category: updated.category,
                 amount: updated.amount,
                 description: updated.description,
+                paymentMethod: updated.paymentMethod ?? null,
+                referenceNumber: updated.referenceNumber ?? null,
+                attachmentsCount: updated.attachments?.length ?? 0,
+                status: updated.status ?? 'active',
+              },
+            }
+          );
+          return {
+            ledgerEntries: state.ledgerEntries.map((e) => (e.id === id ? updated : e)),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      voidLedgerEntry: (id, voidReason, voidedByName) =>
+        set((state) => {
+          const existing = state.ledgerEntries.find((e) => e.id === id);
+          if (!existing || existing.status === 'voided') return state;
+          const nowIso = new Date().toISOString();
+          const trimmedReason = voidReason.trim() || 'Voided by Finance Couple';
+          const actorLabel = voidedByName?.trim() || state.authEmail || state.activeRole;
+          const updated: WeekendLedgerEntry = {
+            ...existing,
+            status: 'voided',
+            voidedAt: nowIso,
+            voidedByName: actorLabel,
+            voidReason: trimmedReason,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'treasury_ledger',
+              tab_name: 'Diocesan_Treasury_Ledger',
+              entry_id: id,
+              parent_record_id: existing.weekendId || null,
+              action: 'UPDATE',
+              old_data: {
+                status: existing.status ?? 'active',
+                amount: existing.amount,
+                description: existing.description,
+              },
+              new_data: {
+                status: 'voided',
+                voidReason: trimmedReason,
+                voidedByName: actorLabel,
+                voidedAt: nowIso,
               },
             }
           );
@@ -4495,6 +4588,231 @@ export const useCommunioStore = create<CommunioState>()(
                 isFulfilled: nextFulfilled,
                 amount: targetPledge.amount,
               },
+            }
+          );
+          return {
+            weekendFinancialReports: state.weekendFinancialReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      attachReportExpenseReceipt: (reportId, expenseKey, attachment) =>
+        set((state) => {
+          const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const prevMap = existing.expenseReceipts ?? {};
+          const prevList = prevMap[expenseKey] ?? [];
+          const nextList = [...prevList.filter((a) => a.id !== attachment.id), attachment].slice(0, 10);
+          const updated: WeekendFinancialReport = {
+            ...existing,
+            expenseReceipts: { ...prevMap, [expenseKey]: nextList },
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_financial_receipt',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: attachment.id,
+              parent_record_id: reportId,
+              action: 'CREATE',
+              old_data: null,
+              new_data: {
+                expenseKey,
+                fileName: attachment.fileName,
+                path: attachment.path,
+              },
+            }
+          );
+          return {
+            weekendFinancialReports: state.weekendFinancialReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      removeReportExpenseReceipt: (reportId, expenseKey, attachmentId) =>
+        set((state) => {
+          const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const prevMap = existing.expenseReceipts ?? {};
+          const prevList = prevMap[expenseKey] ?? [];
+          const removed = prevList.find((a) => a.id === attachmentId);
+          const nextList = prevList.filter((a) => a.id !== attachmentId);
+          const updated: WeekendFinancialReport = {
+            ...existing,
+            expenseReceipts: { ...prevMap, [expenseKey]: nextList },
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_financial_receipt',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: attachmentId,
+              parent_record_id: reportId,
+              action: 'DELETE',
+              old_data: removed ? { expenseKey, fileName: removed.fileName } : { expenseKey },
+              new_data: null,
+            }
+          );
+          return {
+            weekendFinancialReports: state.weekendFinancialReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      attachReportCheckReceipt: (reportId, checkId, attachment) =>
+        set((state) => {
+          const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const updated: WeekendFinancialReport = {
+            ...existing,
+            checks: existing.checks.map((c) =>
+              c.id === checkId
+                ? {
+                    ...c,
+                    attachments: [
+                      ...(c.attachments ?? []).filter((a) => a.id !== attachment.id),
+                      attachment,
+                    ].slice(0, 6),
+                  }
+                : c
+            ),
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_financial_check_receipt',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: attachment.id,
+              parent_record_id: `${reportId}:${checkId}`,
+              action: 'CREATE',
+              old_data: null,
+              new_data: { checkId, fileName: attachment.fileName },
+            }
+          );
+          return {
+            weekendFinancialReports: state.weekendFinancialReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      removeReportCheckReceipt: (reportId, checkId, attachmentId) =>
+        set((state) => {
+          const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const updated: WeekendFinancialReport = {
+            ...existing,
+            checks: existing.checks.map((c) =>
+              c.id === checkId
+                ? {
+                    ...c,
+                    attachments: (c.attachments ?? []).filter((a) => a.id !== attachmentId),
+                  }
+                : c
+            ),
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_financial_check_receipt',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: attachmentId,
+              parent_record_id: `${reportId}:${checkId}`,
+              action: 'DELETE',
+              old_data: { checkId, attachmentId },
+              new_data: null,
+            }
+          );
+          return {
+            weekendFinancialReports: state.weekendFinancialReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      attachReportPledgeReceipt: (reportId, pledgeId, attachment) =>
+        set((state) => {
+          const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const updated: WeekendFinancialReport = {
+            ...existing,
+            pledges: existing.pledges.map((p) =>
+              p.id === pledgeId
+                ? {
+                    ...p,
+                    attachments: [
+                      ...(p.attachments ?? []).filter((a) => a.id !== attachment.id),
+                      attachment,
+                    ].slice(0, 6),
+                  }
+                : p
+            ),
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_financial_pledge_receipt',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: attachment.id,
+              parent_record_id: `${reportId}:${pledgeId}`,
+              action: 'CREATE',
+              old_data: null,
+              new_data: { pledgeId, fileName: attachment.fileName },
+            }
+          );
+          return {
+            weekendFinancialReports: state.weekendFinancialReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      removeReportPledgeReceipt: (reportId, pledgeId, attachmentId) =>
+        set((state) => {
+          const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const updated: WeekendFinancialReport = {
+            ...existing,
+            pledges: existing.pledges.map((p) =>
+              p.id === pledgeId
+                ? {
+                    ...p,
+                    attachments: (p.attachments ?? []).filter((a) => a.id !== attachmentId),
+                  }
+                : p
+            ),
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_financial_pledge_receipt',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: attachmentId,
+              parent_record_id: `${reportId}:${pledgeId}`,
+              action: 'DELETE',
+              old_data: { pledgeId, attachmentId },
+              new_data: null,
             }
           );
           return {
@@ -7516,6 +7834,7 @@ export const useCommunioStore = create<CommunioState>()(
           donorProfileId: payload.donorProfileId,
           donorDisplayName: payload.donorDisplayName,
           notes: payload.notes,
+          proofAttachment: payload.proofAttachment,
           status: 'pledged',
           flaggedPillars,
           createdAt: nowIso,

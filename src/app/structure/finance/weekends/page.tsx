@@ -32,7 +32,13 @@ import {
   formatPesoWhole,
 } from '@/lib/weekend-financial-report';
 import { WeekendFinancialReportModal } from '@/components/weekend/WeekendFinancialReportModal';
+import {
+  ReceiptCountPill,
+  SingleModalReceiptViewerPane,
+} from '@/components/structure/FinanceReceiptVaultUI';
+import { UniversalCardModal } from '@/components/ui/UniversalCardModal';
 import type {
+  FinanceReceiptAttachment,
   FinancialReportStatus,
   WeekendBatch,
   WeekendFinancialReport,
@@ -49,6 +55,8 @@ const MODE_LABELS: Record<string, string> = {
 
 export default function StructureFinanceWeekendsPage() {
   const activeRole = useCommunioStore((s) => s.activeRole);
+  const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
+  const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekends = useCommunioStore((s) => s.weekends);
   const weekendFinancialReports = useCommunioStore((s) => s.weekendFinancialReports);
   const auditLogs = useCommunioStore((s) => s.auditLogs);
@@ -56,6 +64,15 @@ export default function StructureFinanceWeekendsPage() {
   const toggleFinancialPledgeFulfilled = useCommunioStore(
     (s) => s.toggleFinancialPledgeFulfilled
   );
+  const attachReportCheckReceipt = useCommunioStore((s) => s.attachReportCheckReceipt);
+  const removeReportCheckReceipt = useCommunioStore((s) => s.removeReportCheckReceipt);
+  const attachReportPledgeReceipt = useCommunioStore((s) => s.attachReportPledgeReceipt);
+  const removeReportPledgeReceipt = useCommunioStore((s) => s.removeReportPledgeReceipt);
+
+  const actorName = useMemo(() => {
+    const profile = communityProfiles.find((p) => p.id === claimedProfileId);
+    return profile?.displayName || 'Pillar 4 Finance Couple';
+  }, [communityProfiles, claimedProfileId]);
 
   const [selectedYear, setSelectedYear] = useState<string>('ALL');
   const [selectedVenue, setSelectedVenue] = useState<string>('ALL');
@@ -64,6 +81,11 @@ export default function StructureFinanceWeekendsPage() {
   const [showSettledReceivables, setShowSettledReceivables] = useState<boolean>(false);
   const [activeWeekend, setActiveWeekend] = useState<WeekendBatch | null>(null);
   const [selectedNewWeekendId, setSelectedNewWeekendId] = useState<string>('');
+  const [receiptModalTarget, setReceiptModalTarget] = useState<
+    | { kind: 'check'; reportId: string; itemId: string; title: string; subtitle: string }
+    | { kind: 'pledge'; reportId: string; itemId: string; title: string; subtitle: string }
+    | null
+  >(null);
   const [auditVerifyStatus, setAuditVerifyStatus] = useState<{
     state: 'idle' | 'checking' | 'valid' | 'error';
     message: string;
@@ -226,6 +248,7 @@ export default function StructureFinanceWeekendsPage() {
       checkNumber: string;
       amount: number;
       cleared: boolean;
+      attachments: FinanceReceiptAttachment[];
     }> = [];
     for (const row of filteredRows) {
       for (const chk of row.report.checks) {
@@ -240,6 +263,7 @@ export default function StructureFinanceWeekendsPage() {
           checkNumber: chk.checkNumber,
           amount: chk.amount,
           cleared: chk.cleared,
+          attachments: chk.attachments ?? [],
         });
       }
     }
@@ -255,6 +279,7 @@ export default function StructureFinanceWeekendsPage() {
       targetFulfillmentDate: string;
       amount: number;
       isFulfilled: boolean;
+      attachments: FinanceReceiptAttachment[];
     }> = [];
     for (const row of filteredRows) {
       for (const plg of row.report.pledges) {
@@ -267,11 +292,22 @@ export default function StructureFinanceWeekendsPage() {
           targetFulfillmentDate: plg.targetFulfillmentDate,
           amount: plg.amount,
           isFulfilled: plg.isFulfilled,
+          attachments: plg.attachments ?? [],
         });
       }
     }
     return items.sort((a, b) => a.targetFulfillmentDate.localeCompare(b.targetFulfillmentDate));
   }, [filteredRows, showSettledReceivables]);
+
+  const activeReceiptAttachments = useMemo(() => {
+    if (!receiptModalTarget) return [];
+    const report = weekendFinancialReports.find((r) => r.id === receiptModalTarget.reportId);
+    if (!report) return [];
+    if (receiptModalTarget.kind === 'check') {
+      return report.checks.find((c) => c.id === receiptModalTarget.itemId)?.attachments ?? [];
+    }
+    return report.pledges.find((p) => p.id === receiptModalTarget.itemId)?.attachments ?? [];
+  }, [receiptModalTarget, weekendFinancialReports]);
 
   const weekendsWithoutReport = useMemo(() => {
     const reportedIds = new Set(weekendFinancialReports.map((r) => r.weekendId));
@@ -952,16 +988,31 @@ export default function StructureFinanceWeekendsPage() {
                         {item.batchCode} · Maturity: {item.checkDate}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-extrabold text-slate-900">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-extrabold text-slate-900 tabular-nums">
                         {formatPeso(item.amount)}
                       </span>
+                      <ReceiptCountPill
+                        count={item.attachments.length}
+                        showWhenEmpty
+                        compact
+                        className="print:hidden"
+                        onClick={() =>
+                          setReceiptModalTarget({
+                            kind: 'check',
+                            reportId: item.reportId,
+                            itemId: item.checkId,
+                            title: `pdc proof · ${item.bankName || 'Check'} #${item.checkNumber || '—'}`,
+                            subtitle: `${item.batchCode} · Maturity ${item.checkDate} · ${formatPeso(item.amount)}`,
+                          })
+                        }
+                      />
                       <button
                         type="button"
                         onClick={() =>
                           toggleFinancialCheckCleared(item.reportId, item.checkId)
                         }
-                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition print:hidden ${
+                        className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition print:hidden ${
                           item.cleared
                             ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                             : 'bg-amber-100 text-amber-900 hover:bg-amber-200'
@@ -1004,16 +1055,31 @@ export default function StructureFinanceWeekendsPage() {
                         {item.batchCode} · Target Date: {item.targetFulfillmentDate}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-extrabold text-slate-900">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-extrabold text-slate-900 tabular-nums">
                         {formatPeso(item.amount)}
                       </span>
+                      <ReceiptCountPill
+                        count={item.attachments.length}
+                        showWhenEmpty
+                        compact
+                        className="print:hidden"
+                        onClick={() =>
+                          setReceiptModalTarget({
+                            kind: 'pledge',
+                            reportId: item.reportId,
+                            itemId: item.pledgeId,
+                            title: `pledge proof · ${item.donorLabel}`,
+                            subtitle: `${item.batchCode} · Target ${item.targetFulfillmentDate} · ${formatPeso(item.amount)}`,
+                          })
+                        }
+                      />
                       <button
                         type="button"
                         onClick={() =>
                           toggleFinancialPledgeFulfilled(item.reportId, item.pledgeId)
                         }
-                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition print:hidden ${
+                        className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition print:hidden ${
                           item.isFulfilled
                             ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                             : 'bg-amber-100 text-amber-900 hover:bg-amber-200'
@@ -1058,6 +1124,83 @@ export default function StructureFinanceWeekendsPage() {
         weekend={activeWeekend}
         initialMode="audit"
       />
+
+      {/* Single-Modal PDC / Pledge Receipt Vault Viewer */}
+      <UniversalCardModal
+        open={Boolean(receiptModalTarget)}
+        onOpenChange={(open) => {
+          if (!open) setReceiptModalTarget(null);
+        }}
+        title={receiptModalTarget?.title ?? 'receivable receipt vault'}
+        entityCategory="Pillar 4 · Finance Receipt Vault"
+        subtitle={receiptModalTarget?.subtitle}
+        canEdit={false}
+      >
+        {receiptModalTarget && (
+          <SingleModalReceiptViewerPane
+            attachments={activeReceiptAttachments}
+            canManage={canAccessCollation}
+            uploadKind="finance_receipt"
+            uploadedByName={actorName}
+            maxFiles={4}
+            onAddMore={(att) => {
+              if (receiptModalTarget.kind === 'check') {
+                attachReportCheckReceipt(
+                  receiptModalTarget.reportId,
+                  receiptModalTarget.itemId,
+                  att
+                );
+              } else {
+                attachReportPledgeReceipt(
+                  receiptModalTarget.reportId,
+                  receiptModalTarget.itemId,
+                  att
+                );
+              }
+            }}
+            onReplace={(oldAtt, newAtt) => {
+              if (receiptModalTarget.kind === 'check') {
+                removeReportCheckReceipt(
+                  receiptModalTarget.reportId,
+                  receiptModalTarget.itemId,
+                  oldAtt.id
+                );
+                attachReportCheckReceipt(
+                  receiptModalTarget.reportId,
+                  receiptModalTarget.itemId,
+                  newAtt
+                );
+              } else {
+                removeReportPledgeReceipt(
+                  receiptModalTarget.reportId,
+                  receiptModalTarget.itemId,
+                  oldAtt.id
+                );
+                attachReportPledgeReceipt(
+                  receiptModalTarget.reportId,
+                  receiptModalTarget.itemId,
+                  newAtt
+                );
+              }
+            }}
+            onDelete={(att) => {
+              if (receiptModalTarget.kind === 'check') {
+                removeReportCheckReceipt(
+                  receiptModalTarget.reportId,
+                  receiptModalTarget.itemId,
+                  att.id
+                );
+              } else {
+                removeReportPledgeReceipt(
+                  receiptModalTarget.reportId,
+                  receiptModalTarget.itemId,
+                  att.id
+                );
+              }
+            }}
+          />
+        )}
+      </UniversalCardModal>
     </div>
   );
 }

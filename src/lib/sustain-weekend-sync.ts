@@ -681,6 +681,10 @@ export async function upsertWeekendGiftInFirestore(
         new Set([safeUid, ...authorizedUids.map((u) => sanitizeFirestoreId(u, 'usr'))])
       ).slice(0, BLUEPRINT_LIMITS.maxUidList);
 
+  const proofAttachmentPath = gift.proofAttachment?.path
+    ? clampString(gift.proofAttachment.path, 220)
+    : undefined;
+
   try {
     if (existingSnap.exists()) {
       await updateDoc(ref, {
@@ -688,6 +692,7 @@ export async function upsertWeekendGiftInFirestore(
         amountOrScope: clampString(gift.amountOrScope, BLUEPRINT_LIMITS.amountOrScope),
         estimatedAmountPhp: Math.max(0, Math.min(500000, Math.round(gift.estimatedAmountPhp ?? 0))),
         notes: clampString(gift.notes ?? '', BLUEPRINT_LIMITS.giftNotes),
+        ...(proofAttachmentPath ? { proofAttachmentPath } : {}),
         updatedAt: serverTimestamp(),
       });
     } else {
@@ -702,6 +707,7 @@ export async function upsertWeekendGiftInFirestore(
         donorProfileId: sanitizeFirestoreId(gift.donorProfileId || safeUid, 'cp'),
         donorDisplayName: clampString(gift.donorDisplayName || 'Encountered Member', BLUEPRINT_LIMITS.displayName),
         notes: clampString(gift.notes ?? '', BLUEPRINT_LIMITS.giftNotes),
+        ...(proofAttachmentPath ? { proofAttachmentPath } : {}),
         status: 'pledged',
         flaggedPillars,
         authorizedUids: safeAuthorized,

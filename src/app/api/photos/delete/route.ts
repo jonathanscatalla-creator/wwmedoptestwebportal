@@ -1,39 +1,50 @@
 import { connection, NextResponse } from 'next/server';
-import { getSessionFromRequest } from '@/lib/server/portal-session';
-import { getSupabaseAdmin } from '@/lib/server/portal-state-store';
-import { canDeletePhoto, isSafePhotoPath, PHOTO_BUCKET } from '@/lib/server/photo-storage';
+import {
+  canDeletePhoto,
+  isSafePhotoPath,
+  removePrivatePhoto,
+  resolvePhotoCaller,
+} from '@/lib/server/photo-storage';
 import { verifySameOrigin } from '@/lib/server/security-guards';
 
-/** POST /api/photos/delete { path } — owner/uploader or ZET only. */
+/**
+ * POST /api/photos/delete { path }
+ * Strictly verifies same-origin, authentication, and path-prefix RBAC:
+ * - `finance_receipts/*`: Pillar 4 Finance & ZET only
+ * - `zet_anon_gifts/*`: ZET or uploading donor only (never Finance)
+ * - `named_gifts/*`: Finance, ZET, or uploading donor only
+ * - `profiles/*` & `events/*`: owner/uploader or ZET
+ */
 export async function POST(request: Request) {
   await connection();
   if (!verifySameOrigin(request)) {
     return NextResponse.json(
-      { ok: false, error: 'Cross-origin photo deletions are not allowed.' },
+      { ok: false, error: 'Cross-origin file deletions are not allowed.' },
       { status: 403 }
     );
   }
-  const session = getSessionFromRequest(request);
-  if (!session) {
+  const caller = await resolvePhotoCaller(request);
+  if (!caller) {
     return NextResponse.json({ ok: false, error: 'Please sign in again.' }, { status: 401 });
   }
   try {
     const { path } = (await request.json()) as { path?: string };
     if (!path || !isSafePhotoPath(path)) {
-      return NextResponse.json({ ok: false, error: 'Invalid photo.' }, { status: 400 });
+      return NextResponse.json({ ok: false, error: 'Invalid file path.' }, { status: 400 });
     }
-    if (!canDeletePhoto(session, path)) {
+    if (!canDeletePhoto(caller, path)) {
       return NextResponse.json(
-        { ok: false, error: 'You do not have permission to delete this photo.' },
+        { ok: false, error: 'You do not have permission to delete this file.' },
         { status: 403 }
       );
     }
-    const supabase = getSupabaseAdmin();
-    if (!supabase) {
-      return NextResponse.json({ ok: false, error: 'Photo storage not connected.' }, { status: 503 });
+    const res = await removePrivatePhoto(path);
+    if (!res.ok) {
+      return NextResponse.json(
+        { ok: false, error: res.error || 'Unable to delete file.' },
+        { status: 500 }
+      );
     }
-    const { error } = await supabase.storage.from(PHOTO_BUCKET).remove([path]);
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ ok: false, error: 'Invalid request.' }, { status: 400 });

@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   Banknote,
   Building2,
   Calculator,
@@ -23,6 +24,10 @@ import {
 } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
+  ReceiptCountPill,
+  SingleModalReceiptViewerPane,
+} from '@/components/structure/FinanceReceiptVaultUI';
+import {
   FINANCIAL_REPORT_STATUS_META,
   computeWeekendFinancialTotals,
   createBlankWeekendFinancialReport,
@@ -30,10 +35,12 @@ import {
 } from '@/lib/weekend-financial-report';
 import { formatWeekendName } from '@/lib/utils';
 import type {
+  FinanceReceiptAttachment,
   FinancialTeamSignOffSlot,
   WeekendBatch,
   WeekendCheckCollection,
   WeekendCommittedPledge,
+  WeekendExpenseReceiptKey,
   WeekendFinancialReport,
 } from '@/types/communio';
 
@@ -188,7 +195,7 @@ export function WeekendFinancialReportModal({
 
   return (
     <WeekendFinancialReportModalBody
-      key={`${weekend.id}-${existingReport?.id ?? 'draft'}-${existingReport?.updatedAt ?? 'fresh'}-${initialMode}`}
+      key={`${weekend.id}-${existingReport?.id ?? 'draft'}-${initialMode}`}
       weekend={weekend}
       initialReport={initialReport}
       isPersisted={Boolean(existingReport)}
@@ -230,6 +237,12 @@ function WeekendFinancialReportModalBody({
   const saveWeekendFinancialReport = useCommunioStore((s) => s.saveWeekendFinancialReport);
   const submitWeekendFinancialReport = useCommunioStore((s) => s.submitWeekendFinancialReport);
   const auditWeekendFinancialReport = useCommunioStore((s) => s.auditWeekendFinancialReport);
+  const attachReportExpenseReceipt = useCommunioStore((s) => s.attachReportExpenseReceipt);
+  const removeReportExpenseReceipt = useCommunioStore((s) => s.removeReportExpenseReceipt);
+  const attachReportCheckReceipt = useCommunioStore((s) => s.attachReportCheckReceipt);
+  const removeReportCheckReceipt = useCommunioStore((s) => s.removeReportCheckReceipt);
+  const attachReportPledgeReceipt = useCommunioStore((s) => s.attachReportPledgeReceipt);
+  const removeReportPledgeReceipt = useCommunioStore((s) => s.removeReportPledgeReceipt);
 
   const [draft, setDraft] = useState<WeekendFinancialReport>(initialReport);
   const [activeTab, setActiveTab] = useState<ModalTab>(
@@ -240,6 +253,12 @@ function WeekendFinancialReportModalBody({
     null
   );
   const [dirty, setDirty] = useState<boolean>(!isPersisted);
+  const [receiptViewer, setReceiptViewer] = useState<
+    | { kind: 'expense'; key: WeekendExpenseReceiptKey; label: string }
+    | { kind: 'check'; checkId: string; label: string }
+    | { kind: 'pledge'; pledgeId: string; label: string }
+    | null
+  >(null);
 
   const totals = useMemo(() => computeWeekendFinancialTotals(draft), [draft]);
   const statusMeta = FINANCIAL_REPORT_STATUS_META[draft.status];
@@ -312,6 +331,124 @@ function WeekendFinancialReportModalBody({
 
   const removePledgeRow = (id: string) => {
     patchDraft({ pledges: draft.pledges.filter((p) => p.id !== id) });
+  };
+
+  // --- Finance & ZET Receipt Vault Handlers (Zero Nested Modals) ---
+  const currentViewerAttachments: FinanceReceiptAttachment[] = useMemo(() => {
+    if (!receiptViewer || !perms.canAuditFinance) return [];
+    if (receiptViewer.kind === 'expense') {
+      return draft.expenseReceipts?.[receiptViewer.key] ?? [];
+    }
+    if (receiptViewer.kind === 'check') {
+      return draft.checks.find((c) => c.id === receiptViewer.checkId)?.attachments ?? [];
+    }
+    return draft.pledges.find((p) => p.id === receiptViewer.pledgeId)?.attachments ?? [];
+  }, [receiptViewer, perms.canAuditFinance, draft]);
+
+  const handleAddVaultReceipt = (att: FinanceReceiptAttachment) => {
+    if (!receiptViewer || !perms.canAuditFinance) return;
+    if (receiptViewer.kind === 'expense') {
+      setDraft((prev) => ({
+        ...prev,
+        expenseReceipts: {
+          ...(prev.expenseReceipts ?? {}),
+          [receiptViewer.key]: [...(prev.expenseReceipts?.[receiptViewer.key] ?? []), att],
+        },
+      }));
+      if (isPersisted && draft.id) {
+        attachReportExpenseReceipt(draft.id, receiptViewer.key, att);
+      } else {
+        setDirty(true);
+      }
+      return;
+    }
+    if (receiptViewer.kind === 'check') {
+      setDraft((prev) => ({
+        ...prev,
+        checks: prev.checks.map((c) =>
+          c.id === receiptViewer.checkId
+            ? { ...c, attachments: [...(c.attachments ?? []), att] }
+            : c
+        ),
+      }));
+      if (isPersisted && draft.id) {
+        attachReportCheckReceipt(draft.id, receiptViewer.checkId, att);
+      } else {
+        setDirty(true);
+      }
+      return;
+    }
+    setDraft((prev) => ({
+      ...prev,
+      pledges: prev.pledges.map((p) =>
+        p.id === receiptViewer.pledgeId
+          ? { ...p, attachments: [...(p.attachments ?? []), att] }
+          : p
+      ),
+    }));
+    if (isPersisted && draft.id) {
+      attachReportPledgeReceipt(draft.id, receiptViewer.pledgeId, att);
+    } else {
+      setDirty(true);
+    }
+  };
+
+  const handleDeleteVaultReceipt = (att: FinanceReceiptAttachment) => {
+    if (!receiptViewer || !perms.canAuditFinance) return;
+    if (receiptViewer.kind === 'expense') {
+      setDraft((prev) => ({
+        ...prev,
+        expenseReceipts: {
+          ...(prev.expenseReceipts ?? {}),
+          [receiptViewer.key]: (prev.expenseReceipts?.[receiptViewer.key] ?? []).filter(
+            (item) => item.id !== att.id
+          ),
+        },
+      }));
+      if (isPersisted && draft.id) {
+        removeReportExpenseReceipt(draft.id, receiptViewer.key, att.id);
+      } else {
+        setDirty(true);
+      }
+      return;
+    }
+    if (receiptViewer.kind === 'check') {
+      setDraft((prev) => ({
+        ...prev,
+        checks: prev.checks.map((c) =>
+          c.id === receiptViewer.checkId
+            ? { ...c, attachments: (c.attachments ?? []).filter((item) => item.id !== att.id) }
+            : c
+        ),
+      }));
+      if (isPersisted && draft.id) {
+        removeReportCheckReceipt(draft.id, receiptViewer.checkId, att.id);
+      } else {
+        setDirty(true);
+      }
+      return;
+    }
+    setDraft((prev) => ({
+      ...prev,
+      pledges: prev.pledges.map((p) =>
+        p.id === receiptViewer.pledgeId
+          ? { ...p, attachments: (p.attachments ?? []).filter((item) => item.id !== att.id) }
+          : p
+      ),
+    }));
+    if (isPersisted && draft.id) {
+      removeReportPledgeReceipt(draft.id, receiptViewer.pledgeId, att.id);
+    } else {
+      setDirty(true);
+    }
+  };
+
+  const handleReplaceVaultReceipt = (
+    oldAtt: FinanceReceiptAttachment,
+    newAtt: FinanceReceiptAttachment
+  ) => {
+    handleDeleteVaultReceipt(oldAtt);
+    handleAddVaultReceipt(newAtt);
   };
 
   const handleToggleSignOff = (slot: FinancialTeamSignOffSlot) => {
@@ -500,9 +637,9 @@ function WeekendFinancialReportModalBody({
             type="button"
             onClick={onClose}
             aria-label="Close Weekend Financial Report modal"
-            className="absolute right-3.5 top-3.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white hover:bg-white/25 transition print:hidden"
+            className="absolute right-3 top-3 z-10 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition print:hidden"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
@@ -634,7 +771,34 @@ function WeekendFinancialReportModalBody({
           </button>
         </div>
 
-        {/* Scrollable Content */}
+        {/* Single-Modal View Swap: Receipt Vault Viewer (Finance & ZET Only) OR Report Body */}
+        {receiptViewer && perms.canAuditFinance ? (
+          <div className="flex-1 overflow-y-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3">
+              <button
+                type="button"
+                onClick={() => setReceiptViewer(null)}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#CB333B] hover:bg-red-50 transition"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" />
+                <span>Back to Financial Report</span>
+              </button>
+              <span className="text-xs font-extrabold text-slate-800">
+                Receipts · {receiptViewer.label}
+              </span>
+            </div>
+            <SingleModalReceiptViewerPane
+              attachments={currentViewerAttachments}
+              canManage={perms.canAuditFinance}
+              uploadKind="finance_receipt"
+              uploadedByName={actorName}
+              maxFiles={5}
+              onAddMore={handleAddVaultReceipt}
+              onReplace={handleReplaceVaultReceipt}
+              onDelete={handleDeleteVaultReceipt}
+            />
+          </div>
+        ) : (
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
           {/* Strict Confidentiality Protocol Notice */}
           <div className="rounded-xl border border-[#F0B323]/60 bg-[#F0B323]/12 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -827,6 +991,9 @@ function WeekendFinancialReportModalBody({
                           <th className="px-3 py-2 text-center">Post-Dated?</th>
                           <th className="px-3 py-2 text-right">Amount (₱)</th>
                           <th className="px-3 py-2 text-center">Cleared?</th>
+                          {perms.canAuditFinance && (
+                            <th className="px-3 py-2 text-right print:hidden">Proof</th>
+                          )}
                           {canEditNumbers && <th className="px-2 py-2" />}
                         </tr>
                       </thead>
@@ -905,6 +1072,22 @@ function WeekendFinancialReportModalBody({
                                 className="h-4 w-4 accent-emerald-600"
                               />
                             </td>
+                            {perms.canAuditFinance && (
+                              <td className="px-3 py-2 text-right print:hidden">
+                                <ReceiptCountPill
+                                  count={chk.attachments?.length ?? 0}
+                                  showWhenEmpty
+                                  compact
+                                  onClick={() =>
+                                    setReceiptViewer({
+                                      kind: 'check',
+                                      checkId: chk.id,
+                                      label: `Check ${chk.bankName || ''} #${chk.checkNumber || '—'}`.trim(),
+                                    })
+                                  }
+                                />
+                              </td>
+                            )}
                             {canEditNumbers && (
                               <td className="px-2 py-2 text-right">
                                 <button
@@ -967,6 +1150,9 @@ function WeekendFinancialReportModalBody({
                           <th className="px-3 py-2">Target Fulfillment Date</th>
                           <th className="px-3 py-2 text-right">Amount (₱)</th>
                           <th className="px-3 py-2 text-center">Fulfilled?</th>
+                          {perms.canAuditFinance && (
+                            <th className="px-3 py-2 text-right print:hidden">Proof</th>
+                          )}
                           {canEditNumbers && <th className="px-2 py-2" />}
                         </tr>
                       </thead>
@@ -1024,6 +1210,22 @@ function WeekendFinancialReportModalBody({
                                 className="h-4 w-4 accent-emerald-600"
                               />
                             </td>
+                            {perms.canAuditFinance && (
+                              <td className="px-3 py-2 text-right print:hidden">
+                                <ReceiptCountPill
+                                  count={plg.attachments?.length ?? 0}
+                                  showWhenEmpty
+                                  compact
+                                  onClick={() =>
+                                    setReceiptViewer({
+                                      kind: 'pledge',
+                                      pledgeId: plg.id,
+                                      label: `Pledge · ${plg.donorLabel}`,
+                                    })
+                                  }
+                                />
+                              </td>
+                            )}
                             {canEditNumbers && (
                               <td className="px-2 py-2 text-right">
                                 <button
@@ -1108,13 +1310,30 @@ function WeekendFinancialReportModalBody({
                 <div className="divide-y divide-slate-100 p-4 space-y-4">
                   {/* A. Board & Lodging */}
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#CB333B]">
                         A. Board &amp; Lodging (Retreat House / Venue)
                       </h4>
-                      <span className="text-xs font-extrabold text-slate-800">
-                        Subtotal: {formatPeso(totals.totalBoardAndLodging)}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {perms.canAuditFinance && (
+                          <ReceiptCountPill
+                            count={draft.expenseReceipts?.A_lodging?.length ?? 0}
+                            showWhenEmpty
+                            compact
+                            className="print:hidden"
+                            onClick={() =>
+                              setReceiptViewer({
+                                kind: 'expense',
+                                key: 'A_lodging',
+                                label: 'A. Board & Lodging',
+                              })
+                            }
+                          />
+                        )}
+                        <span className="text-xs font-extrabold text-slate-800">
+                          Subtotal: {formatPeso(totals.totalBoardAndLodging)}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -1302,10 +1521,27 @@ function WeekendFinancialReportModalBody({
 
                   {/* B–G Operating Line Items */}
                   <div className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <label className="rounded-xl border border-slate-200 p-3 flex flex-col justify-between gap-1.5">
-                      <span className="text-xs font-bold text-slate-800">
-                        B. Supplies &amp; Materials
-                      </span>
+                    <div className="rounded-xl border border-slate-200 p-3 flex flex-col justify-between gap-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-800">
+                          B. Supplies &amp; Materials
+                        </span>
+                        {perms.canAuditFinance && (
+                          <ReceiptCountPill
+                            count={draft.expenseReceipts?.B_supplies?.length ?? 0}
+                            showWhenEmpty
+                            compact
+                            className="print:hidden"
+                            onClick={() =>
+                              setReceiptViewer({
+                                kind: 'expense',
+                                key: 'B_supplies',
+                                label: 'B. Supplies & Materials',
+                              })
+                            }
+                          />
+                        )}
+                      </div>
                       <span className="text-[11px] text-slate-500">
                         Workbooks, pens, name tags, badges, folders &amp; stationery
                       </span>
@@ -1322,12 +1558,29 @@ function WeekendFinancialReportModalBody({
                         }
                         className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-right text-xs font-extrabold text-slate-900"
                       />
-                    </label>
+                    </div>
 
-                    <label className="rounded-xl border border-slate-200 p-3 flex flex-col justify-between gap-1.5">
-                      <span className="text-xs font-bold text-slate-800">
-                        C. Additional Food, Drinks &amp; Toiletries
-                      </span>
+                    <div className="rounded-xl border border-slate-200 p-3 flex flex-col justify-between gap-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-800">
+                          C. Additional Food, Drinks &amp; Toiletries
+                        </span>
+                        {perms.canAuditFinance && (
+                          <ReceiptCountPill
+                            count={draft.expenseReceipts?.C_food?.length ?? 0}
+                            showWhenEmpty
+                            compact
+                            className="print:hidden"
+                            onClick={() =>
+                              setReceiptViewer({
+                                kind: 'expense',
+                                key: 'C_food',
+                                label: 'C. Food, Drinks & Toiletries',
+                              })
+                            }
+                          />
+                        )}
+                      </div>
                       <span className="text-[11px] text-slate-500">
                         Coffee station, snacks, drinking water &amp; room toiletries
                       </span>
@@ -1344,12 +1597,29 @@ function WeekendFinancialReportModalBody({
                         }
                         className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-right text-xs font-extrabold text-slate-900"
                       />
-                    </label>
+                    </div>
 
-                    <label className="rounded-xl border border-slate-200 p-3 flex flex-col justify-between gap-1.5">
-                      <span className="text-xs font-bold text-slate-800">
-                        D. Priest&apos;s Honorarium / Stipend
-                      </span>
+                    <div className="rounded-xl border border-slate-200 p-3 flex flex-col justify-between gap-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-800">
+                          D. Priest&apos;s Honorarium / Stipend
+                        </span>
+                        {perms.canAuditFinance && (
+                          <ReceiptCountPill
+                            count={draft.expenseReceipts?.D_stipend?.length ?? 0}
+                            showWhenEmpty
+                            compact
+                            className="print:hidden"
+                            onClick={() =>
+                              setReceiptViewer({
+                                kind: 'expense',
+                                key: 'D_stipend',
+                                label: "D. Priest's Stipend",
+                              })
+                            }
+                          />
+                        )}
+                      </div>
                       <span className="text-[11px] text-slate-500">
                         Canonical love gift / stipend for the Weekend Team Priest
                       </span>
@@ -1366,12 +1636,29 @@ function WeekendFinancialReportModalBody({
                         }
                         className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-right text-xs font-extrabold text-slate-900"
                       />
-                    </label>
+                    </div>
 
-                    <label className="rounded-xl border border-slate-200 p-3 flex flex-col justify-between gap-1.5">
-                      <span className="text-xs font-bold text-slate-800">
-                        E. Conference Room Rental
-                      </span>
+                    <div className="rounded-xl border border-slate-200 p-3 flex flex-col justify-between gap-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-800">
+                          E. Conference Room Rental
+                        </span>
+                        {perms.canAuditFinance && (
+                          <ReceiptCountPill
+                            count={draft.expenseReceipts?.E_conference?.length ?? 0}
+                            showWhenEmpty
+                            compact
+                            className="print:hidden"
+                            onClick={() =>
+                              setReceiptViewer({
+                                kind: 'expense',
+                                key: 'E_conference',
+                                label: 'E. Conference Room Rental',
+                              })
+                            }
+                          />
+                        )}
+                      </div>
                       <span className="text-[11px] text-slate-500">
                         Session hall, chapel audio/AV, or parish function room fee
                       </span>
@@ -1388,17 +1675,34 @@ function WeekendFinancialReportModalBody({
                         }
                         className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-right text-xs font-extrabold text-slate-900"
                       />
-                    </label>
+                    </div>
 
                     {/* F. Air-Conditioning Utility Fees */}
                     <div className="rounded-xl border border-slate-200 p-3 space-y-2">
-                      <div>
-                        <span className="text-xs font-bold text-slate-800 block">
-                          F. Air-Conditioning Utility Fees
-                        </span>
-                        <span className="text-[11px] text-slate-500">
-                          Number of rooms × per-room utility rate
-                        </span>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <span className="text-xs font-bold text-slate-800 block">
+                            F. Air-Conditioning Utility Fees
+                          </span>
+                          <span className="text-[11px] text-slate-500">
+                            Number of rooms × per-room utility rate
+                          </span>
+                        </div>
+                        {perms.canAuditFinance && (
+                          <ReceiptCountPill
+                            count={draft.expenseReceipts?.F_aircon?.length ?? 0}
+                            showWhenEmpty
+                            compact
+                            className="print:hidden"
+                            onClick={() =>
+                              setReceiptViewer({
+                                kind: 'expense',
+                                key: 'F_aircon',
+                                label: 'F. Air-Conditioning Fees',
+                              })
+                            }
+                          />
+                        )}
                       </div>
                       <div className="grid grid-cols-3 gap-2">
                         <label className="text-[11px] text-slate-600">
@@ -1456,9 +1760,26 @@ function WeekendFinancialReportModalBody({
 
                     {/* G. Other Miscellaneous Expenses */}
                     <div className="rounded-xl border border-slate-200 p-3 space-y-2">
-                      <span className="text-xs font-bold text-slate-800 block">
-                        G. Other Miscellaneous Expenses
-                      </span>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-800 block">
+                          G. Other Miscellaneous Expenses
+                        </span>
+                        {perms.canAuditFinance && (
+                          <ReceiptCountPill
+                            count={draft.expenseReceipts?.G_other?.length ?? 0}
+                            showWhenEmpty
+                            compact
+                            className="print:hidden"
+                            onClick={() =>
+                              setReceiptViewer({
+                                kind: 'expense',
+                                key: 'G_other',
+                                label: 'G. Other Miscellaneous Expenses',
+                              })
+                            }
+                          />
+                        )}
+                      </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <input
                           type="text"
@@ -1749,6 +2070,7 @@ function WeekendFinancialReportModalBody({
             </div>
           )}
         </div>
+        )}
 
         {/* Sticky Footer */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3 shrink-0 print:hidden">

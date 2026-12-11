@@ -17,6 +17,10 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
+import {
+  ReceiptCountPill,
+  SingleModalReceiptViewerPane,
+} from '@/components/structure/FinanceReceiptVaultUI';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
@@ -25,7 +29,7 @@ import {
   filterWeekendGiftsForRole,
 } from '@/lib/sustain-weekend-sync';
 import { formatPHP, formatWeekendName, getNextUpcomingWeekend } from '@/lib/utils';
-import type { UserRole, WeekendLogisticsOfferType } from '@/types/communio';
+import type { UserRole, WeekendGift, WeekendLogisticsOfferType } from '@/types/communio';
 
 interface PillarFlaggedEffortsStripProps {
   pillar: 'pillar_weekend' | 'pillar_community' | 'pillar_structure_finance' | 'zet';
@@ -101,6 +105,9 @@ export function PillarFlaggedEffortsStrip({
 
   const [expanded, setExpanded] = useState(pillar === 'zet' || pillar === 'pillar_structure_finance');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [stripModalOpen, setStripModalOpen] = useState(false);
+  const [openedProofFromInline, setOpenedProofFromInline] = useState(false);
+  const [viewingGiftProof, setViewingGiftProof] = useState<WeekendGift | null>(null);
 
   const activeWeekend = useMemo(() => {
     if (weekendId) {
@@ -236,6 +243,20 @@ export function PillarFlaggedEffortsStrip({
     );
   };
 
+  const openGiftProof = (gift: WeekendGift, fromInline: boolean) => {
+    setViewingGiftProof(gift);
+    setOpenedProofFromInline(fromInline);
+    setStripModalOpen(true);
+  };
+
+  const handleBackFromProof = () => {
+    setViewingGiftProof(null);
+    if (openedProofFromInline) {
+      setStripModalOpen(false);
+      setOpenedProofFromInline(false);
+    }
+  };
+
   return (
     <AdaptiveWidgetCard
       title={meta.heading}
@@ -244,6 +265,41 @@ export function PillarFlaggedEffortsStrip({
       icon={<Sparkles className="h-5 w-5" />}
       iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
       accent="gold"
+      open={stripModalOpen}
+      onOpenChange={(next) => {
+        setStripModalOpen(next);
+        if (!next) {
+          setViewingGiftProof(null);
+          setOpenedProofFromInline(false);
+        }
+      }}
+      detailView={
+        viewingGiftProof?.proofAttachment ? (
+          <SingleModalReceiptViewerPane
+            attachments={[viewingGiftProof.proofAttachment]}
+            canManage={false}
+            privacyBadgeText={
+              viewingGiftProof.isAnonymous
+                ? 'Strict ZET-Only Anonymous Gift Proof · Hidden from Pillar 4 Finance'
+                : 'Protected Gift Proof · Visible to Pillar 4 Finance & ZET'
+            }
+          />
+        ) : undefined
+      }
+      detailTitle={
+        viewingGiftProof
+          ? `Proof of Transfer · ${viewingGiftProof.amountOrScope}`
+          : undefined
+      }
+      detailSubtitle={
+        viewingGiftProof
+          ? viewingGiftProof.isAnonymous
+            ? 'Confidential ZET-only gift attachment (never exposed to Finance or other pillars)'
+            : `Named gift by ${viewingGiftProof.donorDisplayName}`
+          : undefined
+      }
+      backLabel={openedProofFromInline ? 'Back' : 'Back to Flagged Efforts'}
+      onBackToList={handleBackFromProof}
       metrics={[
         { value: scopedData.pendingReferrals.length, label: 'Referrals', tone: 'red' },
         { value: scopedData.openVigilHours, label: 'Open Vigil Hrs', tone: 'gold' },
@@ -251,6 +307,7 @@ export function PillarFlaggedEffortsStrip({
       modalMaxWidthClass="sm:max-w-3xl"
       inlineClassName={`border ${meta.accentBorder} shadow-none`}
     >
+    {({ isInModal }) => (
     <section
       aria-label={meta.heading}
       className="p-4 sm:p-5 space-y-3"
@@ -400,21 +457,31 @@ export function PillarFlaggedEffortsStrip({
                           <p className="text-[11px] text-[#53565A]/70">{gift.notes}</p>
                         )}
                       </div>
-                      {gift.status === 'confirmed' ? (
-                        <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Confirmed · Unattributed Line Published
-                        </span>
-                      ) : (
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => void handleConfirmGift(gift.id, true)}
-                          className="h-8 text-[11px]"
-                        >
-                          Confirm &amp; Publish Unattributed Line Item
-                        </Button>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {gift.proofAttachment && (
+                          <ReceiptCountPill
+                            count={1}
+                            label="Proof"
+                            compact
+                            onClick={() => openGiftProof(gift, !isInModal)}
+                          />
+                        )}
+                        {gift.status === 'confirmed' ? (
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Confirmed · Unattributed Line Published
+                          </span>
+                        ) : (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => void handleConfirmGift(gift.id, true)}
+                            className="min-h-[38px] text-[11px]"
+                          >
+                            Confirm &amp; Publish Unattributed Line Item
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -449,21 +516,32 @@ export function PillarFlaggedEffortsStrip({
                             {gift.estimatedAmountPhp ? ` · ${formatPHP(gift.estimatedAmountPhp)}` : ''}
                           </p>
                         </div>
-                        {gift.status === 'confirmed' ? (
-                          <span className="text-[11px] font-semibold text-emerald-700">
-                            Confirmed ✓
-                          </span>
-                        ) : pillar === 'pillar_structure_finance' || pillar === 'zet' ? (
-                          <button
-                            type="button"
-                            onClick={() => void handleConfirmGift(gift.id, false)}
-                            className="cursor-pointer rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
-                          >
-                            Confirm Receipt
-                          </button>
-                        ) : (
-                          <span className="text-[11px] text-[#53565A]/70">Pledged</span>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {gift.proofAttachment &&
+                            (pillar === 'pillar_structure_finance' || pillar === 'zet') && (
+                              <ReceiptCountPill
+                                count={1}
+                                label="Proof"
+                                compact
+                                onClick={() => openGiftProof(gift, !isInModal)}
+                              />
+                            )}
+                          {gift.status === 'confirmed' ? (
+                            <span className="text-[11px] font-semibold text-emerald-700">
+                              Confirmed ✓
+                            </span>
+                          ) : pillar === 'pillar_structure_finance' || pillar === 'zet' ? (
+                            <button
+                              type="button"
+                              onClick={() => void handleConfirmGift(gift.id, false)}
+                              className="min-h-[38px] cursor-pointer rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                            >
+                              Confirm Receipt
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-[#53565A]/70">Pledged</span>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -600,6 +678,7 @@ export function PillarFlaggedEffortsStrip({
         </div>
       )}
     </section>
+    )}
     </AdaptiveWidgetCard>
   );
 }

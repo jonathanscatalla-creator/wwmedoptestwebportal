@@ -3,6 +3,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
+  Ban,
   Check,
   CheckCircle2,
   FileCheck2,
@@ -18,17 +19,33 @@ import {
 } from 'lucide-react';
 import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { Button, Input, Select, Textarea } from '@/components/ui/primitives';
-import { UniversalCardModal } from '@/components/ui/UniversalCardModal';
+import {
+  ReceiptCountPill,
+  ReceiptUploaderField,
+  SingleModalReceiptViewerPane,
+} from '@/components/structure/FinanceReceiptVaultUI';
+import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
+import {
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_METHOD_OPTIONS,
+  TREASURY_CATEGORY_LABELS,
+  TREASURY_CATEGORY_OPTIONS,
+  computeDynamicBudgetLines,
+} from '@/lib/finance-stewardship-seed';
+import { syncLedgerEntryToFirestore } from '@/lib/firebase-sync';
 import { filterWeekendGiftsForRole } from '@/lib/sustain-weekend-sync';
 import { auth } from '@/lib/firebase';
 import { cn, formatPHP } from '@/lib/utils';
 import type {
   FinanceAnnualBudgetLine,
   FinanceComplianceAuthority,
+  FinanceReceiptAttachment,
   FinanceSpecialFundingKind,
   Talk12OfferingKind,
+  TreasuryLedgerCategory,
+  TreasuryTransactionPaymentMethod,
   WeekendLedgerEntry,
 } from '@/types/communio';
 
@@ -41,15 +58,34 @@ interface AuditVerifyState {
   message: string;
 }
 
+type TreasuryDrillView =
+  | { kind: 'tx_form'; editingId?: string }
+  | { kind: 'void_confirm'; entryId: string }
+  | { kind: 'receipts'; entryId: string }
+  | { kind: 'checkbook' }
+  | { kind: 'budget'; lineId: string }
+  | { kind: 'special' }
+  | null;
+
+type Talk12DrillView =
+  | { kind: 'add_offering' }
+  | { kind: 'gift_proof'; giftId: string }
+  | null;
+
+type ComplianceDrillView = { kind: 'add_filing' } | null;
+
 export function FinanceStewardshipWorkspace({
   onNotify,
 }: FinanceStewardshipWorkspaceProps) {
   const { role, profile, canEditStructurePortfolio } = usePermissions();
+  const { firebaseUser } = useFirebaseAuth();
   const canEditFinance = canEditStructurePortfolio('finance');
+  const actorName = profile?.coupleNickname || 'Pillar 4 Finance Couple';
 
   const ledgerEntries = useCommunioStore((s) => s.ledgerEntries);
   const addLedgerEntry = useCommunioStore((s) => s.addLedgerEntry);
   const updateLedgerEntry = useCommunioStore((s) => s.updateLedgerEntry);
+  const voidLedgerEntry = useCommunioStore((s) => s.voidLedgerEntry);
   const financeAnnualBudget = useCommunioStore((s) => s.financeAnnualBudget);
   const updateFinanceBudgetLine = useCommunioStore((s) => s.updateFinanceBudgetLine);
   const financeSpecialFunding = useCommunioStore((s) => s.financeSpecialFunding);
@@ -83,18 +119,32 @@ export function FinanceStewardshipWorkspace({
   const auditLogs = useCommunioStore((s) => s.auditLogs);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
 
-  // Widget 1: Ledger & Annual Budget state
+  // Widget 1: Controlled Single-Modal Drill-Down State (Zero Nested Modals)
+  const [treasuryModalOpen, setTreasuryModalOpen] = useState(false);
+  const [treasuryDrill, setTreasuryDrill] = useState<TreasuryDrillView>(null);
+  const [treasuryOpenedFromInline, setTreasuryOpenedFromInline] = useState(false);
+
   const [ledgerFilter, setLedgerFilter] = useState<'all' | 'income' | 'expense'>('all');
-  const [ledgerModalOpen, setLedgerModalOpen] = useState(false);
-  const [editingLedgerId, setEditingLedgerId] = useState<string | null>(null);
+  const [showVoided, setShowVoided] = useState(true);
+
+  // Manual Transaction Logger Form State
   const [ledDesc, setLedDesc] = useState('');
   const [ledAmount, setLedAmount] = useState('');
   const [ledType, setLedType] = useState<'income' | 'expense'>('income');
   const [ledCategory, setLedCategory] =
-    useState<WeekendLedgerEntry['category']>('love_offering');
+    useState<TreasuryLedgerCategory>('pillar_1_weekend');
   const [ledDate, setLedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [ledPaymentMethod, setLedPaymentMethod] =
+    useState<TreasuryTransactionPaymentMethod>('gcash');
+  const [ledReference, setLedReference] = useState('');
+  const [ledWeekendId, setLedWeekendId] = useState('');
+  const [ledNotes, setLedNotes] = useState('');
+  const [ledAttachments, setLedAttachments] = useState<FinanceReceiptAttachment[]>([]);
 
-  const [checkbookModalOpen, setCheckbookModalOpen] = useState(false);
+  // Void confirmation form state
+  const [voidReason, setVoidReason] = useState('');
+
+  // Checkbook form state
   const [cbBankLabel, setCbBankLabel] = useState(financeCheckbook.bankAccountLabel);
   const [cbOpening, setCbOpening] = useState(String(financeCheckbook.openingBankBalancePhp));
   const [cbOutstanding, setCbOutstanding] = useState(
@@ -102,13 +152,12 @@ export function FinanceStewardshipWorkspace({
   );
   const [cbDate, setCbDate] = useState(financeCheckbook.lastReconciledDate);
 
-  const [editingBudgetLine, setEditingBudgetLine] =
-    useState<FinanceAnnualBudgetLine | null>(null);
+  // Budget edit form state
   const [bAllocated, setBAllocated] = useState('');
   const [bActual, setBActual] = useState('');
   const [bNotes, setBNotes] = useState('');
 
-  const [specialModalOpen, setSpecialModalOpen] = useState(false);
+  // Special funding form state
   const [sfKind, setSfKind] = useState<FinanceSpecialFundingKind>('deeper_pro_rata');
   const [sfTitle, setSfTitle] = useState('');
   const [sfPartner, setSfPartner] = useState('');
@@ -122,8 +171,10 @@ export function FinanceStewardshipWorkspace({
     message: '',
   });
 
-  // Widget 2: Talk 12 Ongoing Love Offerings & Pledges state
+  // Widget 2: Controlled Single-Modal Drill-Down State
   const [talk12ModalOpen, setTalk12ModalOpen] = useState(false);
+  const [talk12Drill, setTalk12Drill] = useState<Talk12DrillView>(null);
+  const [talk12OpenedFromInline, setTalk12OpenedFromInline] = useState(false);
   const [t12Kind, setT12Kind] = useState<Talk12OfferingKind>('love_offering');
   const [t12Donor, setT12Donor] = useState('');
   const [t12Amount, setT12Amount] = useState('');
@@ -132,20 +183,34 @@ export function FinanceStewardshipWorkspace({
   const [t12WeekendId, setT12WeekendId] = useState('');
   const [t12Notes, setT12Notes] = useState('');
 
-  // Widget 3: Civil, Canonical & Leadership Transmission state
-  const [filingModalOpen, setFilingModalOpen] = useState(false);
+  // Widget 3: Controlled Single-Modal Drill-Down State
+  const [complianceModalOpen, setComplianceModalOpen] = useState(false);
+  const [complianceDrill, setComplianceDrill] = useState<ComplianceDrillView>(null);
+  const [complianceOpenedFromInline, setComplianceOpenedFromInline] = useState(false);
   const [filTitle, setFilTitle] = useState('');
   const [filAuthority, setFilAuthority] =
     useState<FinanceComplianceAuthority>('zone_board');
   const [filDueDate, setFilDueDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [filNotes, setFilNotes] = useState('');
 
-  // Computed Treasury Metrics
+  const weekendById = useMemo(
+    () => new Map(weekends.map((w) => [w.id, w])),
+    [weekends]
+  );
+
+  // Dynamic 4-Pillar Annual Budget lines reflecting manual Treasury Ledger outflows live
+  const dynamicBudgetLines = useMemo(
+    () => computeDynamicBudgetLines(financeAnnualBudget, ledgerEntries),
+    [financeAnnualBudget, ledgerEntries]
+  );
+
+  // Computed Treasury Metrics (voided transactions are excluded from active balances)
   const treasuryStats = useMemo(() => {
-    const totalIncome = ledgerEntries
+    const activeEntries = ledgerEntries.filter((e) => e.status !== 'voided');
+    const totalIncome = activeEntries
       .filter((e) => e.entryType === 'income')
       .reduce((sum, e) => sum + e.amount, 0);
-    const totalExpense = ledgerEntries
+    const totalExpense = activeEntries
       .filter((e) => e.entryType === 'expense')
       .reduce((sum, e) => sum + e.amount, 0);
     const netLedgerBalance = totalIncome - totalExpense;
@@ -154,12 +219,12 @@ export function FinanceStewardshipWorkspace({
       netLedgerBalance -
       financeCheckbook.outstandingChecksPhp;
 
-    const totalBudgetAllocated = financeAnnualBudget.reduce(
+    const totalBudgetAllocated = dynamicBudgetLines.reduce(
       (sum, b) => sum + b.allocatedPhp,
       0
     );
-    const totalBudgetActual = financeAnnualBudget.reduce(
-      (sum, b) => sum + b.actualSpentPhp,
+    const totalBudgetActual = dynamicBudgetLines.reduce(
+      (sum, b) => sum + b.effectiveSpentPhp,
       0
     );
     const budgetPercent =
@@ -167,6 +232,8 @@ export function FinanceStewardshipWorkspace({
         ? Math.round((totalBudgetActual / totalBudgetAllocated) * 100)
         : 0;
     return {
+      activeCount: activeEntries.length,
+      voidedCount: ledgerEntries.length - activeEntries.length,
       totalIncome,
       totalExpense,
       netLedgerBalance,
@@ -175,12 +242,15 @@ export function FinanceStewardshipWorkspace({
       totalBudgetActual,
       budgetPercent,
     };
-  }, [ledgerEntries, financeCheckbook, financeAnnualBudget]);
+  }, [ledgerEntries, financeCheckbook, dynamicBudgetLines]);
 
   const filteredLedgerEntries = useMemo(() => {
-    if (ledgerFilter === 'all') return ledgerEntries;
-    return ledgerEntries.filter((e) => e.entryType === ledgerFilter);
-  }, [ledgerEntries, ledgerFilter]);
+    return ledgerEntries.filter((e) => {
+      if (!showVoided && e.status === 'voided') return false;
+      if (ledgerFilter !== 'all' && e.entryType !== ledgerFilter) return false;
+      return true;
+    });
+  }, [ledgerEntries, ledgerFilter, showVoided]);
 
   // Strict ZET-only anonymous gift filter:
   // Finance sees ONLY named gifts + unattributed ZET-confirmed anonymous gift summaries.
@@ -220,25 +290,74 @@ export function FinanceStewardshipWorkspace({
     (f) => f.status === 'current'
   ).length;
 
-  // --- Handlers ---
-  const openAddLedger = () => {
-    setEditingLedgerId(null);
+  // --- Single-Modal Navigation Helpers ---
+  const openTreasuryDrill = (drill: Exclude<TreasuryDrillView, null>, fromInline: boolean) => {
+    setTreasuryDrill(drill);
+    setTreasuryOpenedFromInline(fromInline);
+    setTreasuryModalOpen(true);
+  };
+
+  const closeOrReturnTreasuryDrill = () => {
+    setTreasuryDrill(null);
+    if (treasuryOpenedFromInline) {
+      setTreasuryModalOpen(false);
+      setTreasuryOpenedFromInline(false);
+    }
+  };
+
+  const openRecordTransaction = (fromInline: boolean) => {
     setLedDesc('');
     setLedAmount('');
     setLedType('income');
-    setLedCategory('love_offering');
+    setLedCategory('pillar_1_weekend');
     setLedDate(new Date().toISOString().slice(0, 10));
-    setLedgerModalOpen(true);
+    setLedPaymentMethod('gcash');
+    setLedReference('');
+    setLedWeekendId('');
+    setLedNotes('');
+    setLedAttachments([]);
+    openTreasuryDrill({ kind: 'tx_form' }, fromInline);
   };
 
-  const openEditLedger = (entry: WeekendLedgerEntry) => {
-    setEditingLedgerId(entry.id);
+  const openEditLedger = (entry: WeekendLedgerEntry, fromInline: boolean) => {
     setLedDesc(entry.description);
     setLedAmount(String(entry.amount));
     setLedType(entry.entryType);
     setLedCategory(entry.category);
     setLedDate(entry.recordedAt);
-    setLedgerModalOpen(true);
+    setLedPaymentMethod(entry.paymentMethod ?? 'cash');
+    setLedReference(entry.referenceNumber ?? '');
+    setLedWeekendId(entry.weekendId ?? '');
+    setLedNotes(entry.notes ?? '');
+    setLedAttachments(entry.attachments ?? []);
+    openTreasuryDrill({ kind: 'tx_form', editingId: entry.id }, fromInline);
+  };
+
+  const openVoidLedger = (entry: WeekendLedgerEntry, fromInline: boolean) => {
+    setVoidReason('');
+    openTreasuryDrill({ kind: 'void_confirm', entryId: entry.id }, fromInline);
+  };
+
+  const openCheckbookDrill = (fromInline: boolean) => {
+    setCbBankLabel(financeCheckbook.bankAccountLabel);
+    setCbOpening(String(financeCheckbook.openingBankBalancePhp));
+    setCbOutstanding(String(financeCheckbook.outstandingChecksPhp));
+    setCbDate(financeCheckbook.lastReconciledDate);
+    openTreasuryDrill({ kind: 'checkbook' }, fromInline);
+  };
+
+  const openBudgetDrill = (line: FinanceAnnualBudgetLine, fromInline: boolean) => {
+    setBAllocated(String(line.allocatedPhp));
+    setBActual(String(line.actualSpentPhp));
+    setBNotes(line.notes ?? '');
+    openTreasuryDrill({ kind: 'budget', lineId: line.id }, fromInline);
+  };
+
+  const syncLedgerEntryIfSignedIn = (entry: WeekendLedgerEntry | undefined) => {
+    if (!entry || !firebaseUser?.emailVerified) return;
+    void syncLedgerEntryToFirestore(entry, firebaseUser.uid, [firebaseUser.uid]).catch(() => {
+      // Optimistic Zustand state preserved; PortalCloudSyncProvider reconciles
+    });
   };
 
   const handleSaveLedger = (e: FormEvent) => {
@@ -246,27 +365,58 @@ export function FinanceStewardshipWorkspace({
     const numeric = Number(ledAmount);
     if (!ledDesc.trim() || !Number.isFinite(numeric) || numeric <= 0) return;
 
-    if (editingLedgerId) {
-      updateLedgerEntry(editingLedgerId, {
-        description: ledDesc.trim(),
-        amount: Math.round(numeric),
-        entryType: ledType,
-        category: ledCategory,
-        recordedAt: ledDate,
-      });
-      onNotify?.('Treasury ledger entry updated and logged to audit trail.');
+    const editingId = treasuryDrill?.kind === 'tx_form' ? treasuryDrill.editingId : undefined;
+    const cleanedPayload = {
+      weekendId: ledWeekendId || '',
+      description: ledDesc.trim(),
+      amount: Math.round(numeric),
+      entryType: ledType,
+      category: ledCategory,
+      recordedAt: ledDate,
+      paymentMethod: ledPaymentMethod,
+      referenceNumber: ledReference.trim() || undefined,
+      notes: ledNotes.trim() || undefined,
+      attachments: ledAttachments,
+    };
+
+    if (editingId) {
+      updateLedgerEntry(editingId, cleanedPayload);
+      const updated = useCommunioStore
+        .getState()
+        .ledgerEntries.find((item) => item.id === editingId);
+      syncLedgerEntryIfSignedIn(updated);
+      onNotify?.('Manual transaction updated, recalculated, and logged to SHA-256 audit trail.');
     } else {
-      addLedgerEntry({
-        weekendId: weekends[0]?.id ?? 'wknd-oct-26',
-        description: ledDesc.trim(),
-        amount: Math.round(numeric),
-        entryType: ledType,
-        category: ledCategory,
-        recordedAt: ledDate,
-      });
-      onNotify?.('New Treasury ledger entry recorded and chained to audit trail.');
+      const created = addLedgerEntry(cleanedPayload);
+      syncLedgerEntryIfSignedIn(created);
+      onNotify?.('Manual transaction recorded, synced to Firestore, and chained to audit trail.');
     }
-    setLedgerModalOpen(false);
+    closeOrReturnTreasuryDrill();
+  };
+
+  const handleConfirmVoid = (e: FormEvent) => {
+    e.preventDefault();
+    if (treasuryDrill?.kind !== 'void_confirm' || !voidReason.trim()) return;
+    voidLedgerEntry(treasuryDrill.entryId, voidReason.trim(), actorName);
+    const updated = useCommunioStore
+      .getState()
+      .ledgerEntries.find((item) => item.id === treasuryDrill.entryId);
+    syncLedgerEntryIfSignedIn(updated);
+    onNotify?.('Transaction voided (preserved for audit trail) and balances recalculated.');
+    closeOrReturnTreasuryDrill();
+  };
+
+  const handleUpdateEntryAttachments = (
+    entryId: string,
+    nextAttachments: FinanceReceiptAttachment[],
+    notifyMsg: string
+  ) => {
+    updateLedgerEntry(entryId, { attachments: nextAttachments });
+    const updated = useCommunioStore
+      .getState()
+      .ledgerEntries.find((item) => item.id === entryId);
+    syncLedgerEntryIfSignedIn(updated);
+    onNotify?.(notifyMsg);
   };
 
   const handleSaveCheckbook = (e: FormEvent) => {
@@ -281,25 +431,27 @@ export function FinanceStewardshipWorkspace({
       openingBankBalancePhp: Math.round(openVal),
       outstandingChecksPhp: Math.round(outVal),
       lastReconciledDate: cbDate || new Date().toISOString().slice(0, 10),
-      lastReconciledBy: profile?.coupleNickname || 'Pillar 4 Finance Couple',
+      lastReconciledBy: actorName,
     });
-    setCheckbookModalOpen(false);
+    closeOrReturnTreasuryDrill();
     onNotify?.('Checkbook reconciliation updated and recorded in audit trail.');
   };
 
   const handleSaveBudgetLine = (e: FormEvent) => {
     e.preventDefault();
-    if (!editingBudgetLine) return;
+    if (treasuryDrill?.kind !== 'budget') return;
+    const targetLine = financeAnnualBudget.find((b) => b.id === treasuryDrill.lineId);
+    if (!targetLine) return;
     const alloc = Number(bAllocated);
     const act = Number(bActual);
     if (!Number.isFinite(alloc) || alloc < 0 || !Number.isFinite(act) || act < 0) return;
-    updateFinanceBudgetLine(editingBudgetLine.id, {
+    updateFinanceBudgetLine(targetLine.id, {
       allocatedPhp: Math.round(alloc),
       actualSpentPhp: Math.round(act),
       notes: bNotes.trim(),
     });
-    setEditingBudgetLine(null);
-    onNotify?.(`Updated annual budget for ${editingBudgetLine.pillarLabel}.`);
+    closeOrReturnTreasuryDrill();
+    onNotify?.(`Updated annual budget for ${targetLine.pillarLabel}.`);
   };
 
   const handleAddSpecialFunding = (e: FormEvent) => {
@@ -329,8 +481,16 @@ export function FinanceStewardshipWorkspace({
     setSfTarget('');
     setSfReceived('');
     setSfNotes('');
-    setSpecialModalOpen(false);
+    closeOrReturnTreasuryDrill();
     onNotify?.('Special funding / pro-rata cost-sharing record added.');
+  };
+
+  const closeOrReturnTalk12Drill = () => {
+    setTalk12Drill(null);
+    if (talk12OpenedFromInline) {
+      setTalk12ModalOpen(false);
+      setTalk12OpenedFromInline(false);
+    }
   };
 
   const handleAddTalk12 = (e: FormEvent) => {
@@ -349,8 +509,16 @@ export function FinanceStewardshipWorkspace({
     setT12Donor('');
     setT12Amount('');
     setT12Notes('');
-    setTalk12ModalOpen(false);
+    closeOrReturnTalk12Drill();
     onNotify?.('Talk 12 love offering / pledge logged for Finance tracking.');
+  };
+
+  const closeOrReturnComplianceDrill = () => {
+    setComplianceDrill(null);
+    if (complianceOpenedFromInline) {
+      setComplianceModalOpen(false);
+      setComplianceOpenedFromInline(false);
+    }
   };
 
   const handleAddComplianceFiling = (e: FormEvent) => {
@@ -387,7 +555,7 @@ export function FinanceStewardshipWorkspace({
     });
     setFilTitle('');
     setFilNotes('');
-    setFilingModalOpen(false);
+    closeOrReturnComplianceDrill();
     onNotify?.('Compliance filing added to reporting schedule.');
   };
 
@@ -452,18 +620,808 @@ export function FinanceStewardshipWorkspace({
     return 'Talk 12 Love Offering';
   };
 
+  // --- Widget 1 Single-Modal Drill-Down Views ---
+  const treasuryDetailMeta = useMemo(() => {
+    if (!treasuryDrill) return null;
+
+    if (treasuryDrill.kind === 'tx_form') {
+      const isEditing = Boolean(treasuryDrill.editingId);
+      const isLegacyCategory = !TREASURY_CATEGORY_OPTIONS.some((o) => o.value === ledCategory);
+      return {
+        title: isEditing ? 'edit manual transaction' : 'record manual transaction',
+        subtitle:
+          'Manual stewardship entry — no live bank or e-wallet connections. Logged to Firestore & SHA-256 audit chain.',
+        view: (
+          <form onSubmit={handleSaveLedger} className="space-y-4 p-4 sm:p-6">
+            <div className="rounded-xl border border-[#00A3AD]/25 bg-[#F4FBFB] px-3.5 py-2.5 text-xs text-[#005f66]">
+              <strong>Manual Stewardship Record:</strong> Finance records cash, GCash, bank transfer,
+              or check movements directly from official receipts and screenshots — zero external bank
+              or e-wallet APIs are connected.
+            </div>
+
+            {/* Type Toggle: Inflow vs Outflow */}
+            <div>
+              <span className="mb-1.5 block text-xs font-semibold text-[#53565A]">
+                Transaction Type <span className="text-[#CB333B]">*</span>
+              </span>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setLedType('income')}
+                  className={cn(
+                    'min-h-[44px] cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold transition-colors',
+                    ledType === 'income'
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                      : 'border-gray-200 bg-white text-[#53565A] hover:bg-gray-50'
+                  )}
+                >
+                  + Inflow (Income / Offering)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLedType('expense')}
+                  className={cn(
+                    'min-h-[44px] cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold transition-colors',
+                    ledType === 'expense'
+                      ? 'border-[#CB333B] bg-[#FFF5F5] text-[#CB333B]'
+                      : 'border-gray-200 bg-white text-[#53565A] hover:bg-gray-50'
+                  )}
+                >
+                  − Outflow (Expense / Remittance)
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="fin-led-desc" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Description <span className="text-[#CB333B]">*</span>
+              </label>
+              <Input
+                id="fin-led-desc"
+                value={ledDesc}
+                onChange={(e) => setLedDesc(e.target.value)}
+                placeholder="e.g., Venue deposit for October Weekend or GCash Talk 12 offering"
+                className="min-h-[44px]"
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="fin-led-amt" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Amount (Php) <span className="text-[#CB333B]">*</span>
+                </label>
+                <Input
+                  id="fin-led-amt"
+                  type="number"
+                  min={1}
+                  step="1"
+                  value={ledAmount}
+                  onChange={(e) => setLedAmount(e.target.value)}
+                  placeholder="e.g., 8500"
+                  className="min-h-[44px] tabular-nums"
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="fin-led-date" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Date <span className="text-[#CB333B]">*</span>
+                </label>
+                <Input
+                  id="fin-led-date"
+                  type="date"
+                  value={ledDate}
+                  onChange={(e) => setLedDate(e.target.value)}
+                  className="min-h-[44px]"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="fin-led-method" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Payment Method <span className="text-[#CB333B]">*</span>
+                </label>
+                <Select
+                  id="fin-led-method"
+                  value={ledPaymentMethod}
+                  onChange={(e) =>
+                    setLedPaymentMethod(e.target.value as TreasuryTransactionPaymentMethod)
+                  }
+                  className="min-h-[44px]"
+                >
+                  {PAYMENT_METHOD_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <label htmlFor="fin-led-ref" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Reference / Check No. (optional)
+                </label>
+                <Input
+                  id="fin-led-ref"
+                  value={ledReference}
+                  onChange={(e) => setLedReference(e.target.value)}
+                  placeholder="e.g., GCash Ref #884210 / BPI Check #00421"
+                  className="min-h-[44px]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="fin-led-cat" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Category <span className="text-[#CB333B]">*</span>
+                </label>
+                <Select
+                  id="fin-led-cat"
+                  value={ledCategory}
+                  onChange={(e) =>
+                    setLedCategory(e.target.value as TreasuryLedgerCategory)
+                  }
+                  className="min-h-[44px]"
+                >
+                  {TREASURY_CATEGORY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                  {isLegacyCategory && (
+                    <option value={ledCategory}>
+                      {TREASURY_CATEGORY_LABELS[ledCategory] ?? ledCategory}
+                    </option>
+                  )}
+                </Select>
+              </div>
+              <div>
+                <label htmlFor="fin-led-wknd" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Link to Weekend (optional)
+                </label>
+                <Select
+                  id="fin-led-wknd"
+                  value={ledWeekendId}
+                  onChange={(e) => setLedWeekendId(e.target.value)}
+                  className="min-h-[44px]"
+                >
+                  <option value="">General Diocesan Treasury (No specific Weekend)</option>
+                  {weekends.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.title || `Batch #${w.batchNumber}`} ({w.startDate})
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="fin-led-notes" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Notes (optional)
+              </label>
+              <Textarea
+                id="fin-led-notes"
+                rows={2}
+                value={ledNotes}
+                onChange={(e) => setLedNotes(e.target.value)}
+                placeholder="Retreat house OR #, bank branch, or context for Zone Board review…"
+              />
+            </div>
+
+            <div className="rounded-xl border border-gray-200 bg-white p-3.5">
+              <ReceiptUploaderField
+                kind="finance_receipt"
+                uploadedByName={actorName}
+                attachments={ledAttachments}
+                onChange={setLedAttachments}
+                maxFiles={5}
+                label="Receipt Photos, GCash / Bank Screenshots, or PDFs"
+                helperText="Locked strictly to Pillar 4 Finance & ZET only (RA 10173). Never visible to Pillars 1, 2, 3, or regular members."
+              />
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeOrReturnTreasuryDrill}
+                className="min-h-[44px]"
+              >
+                Cancel
+              </Button>
+              <Button type="submit" className="min-h-[44px]">
+                <CheckCircle2 className="h-4 w-4" />
+                {isEditing ? 'Update Transaction' : 'Save Transaction'}
+              </Button>
+            </div>
+          </form>
+        ),
+      };
+    }
+
+    if (treasuryDrill.kind === 'void_confirm') {
+      const target = ledgerEntries.find((e) => e.id === treasuryDrill.entryId);
+      if (!target) return null;
+      return {
+        title: 'void ledger transaction',
+        subtitle:
+          'Voiding removes this amount from active balances & budget actuals while preserving the record in the immutable audit trail.',
+        view: (
+          <form onSubmit={handleConfirmVoid} className="space-y-4 p-4 sm:p-6">
+            <div className="rounded-xl border border-red-200 bg-[#FFF5F5] p-4 text-xs space-y-1">
+              <p className="font-semibold text-[#CB333B]">{target.description}</p>
+              <p className="text-[#53565A] tabular-nums">
+                {target.entryType === 'income' ? '+' : '−'}
+                {formatPHP(target.amount)} · {target.recordedAt}
+                {target.paymentMethod ? ` · ${PAYMENT_METHOD_LABELS[target.paymentMethod]}` : ''}
+                {target.referenceNumber ? ` · Ref: ${target.referenceNumber}` : ''}
+              </p>
+            </div>
+            <div>
+              <label htmlFor="void-reason" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Reason for Voiding <span className="text-[#CB333B]">*</span>
+              </label>
+              <Textarea
+                id="void-reason"
+                rows={3}
+                value={voidReason}
+                onChange={(e) => setVoidReason(e.target.value)}
+                placeholder="e.g., Duplicate entry — replaced by corrected GCash receipt ref #99412"
+                required
+              />
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeOrReturnTreasuryDrill}
+                className="min-h-[44px]"
+              >
+                Cancel
+              </Button>
+              <Button type="submit" className="min-h-[44px]">
+                <Ban className="h-4 w-4" />
+                Confirm Void Entry
+              </Button>
+            </div>
+          </form>
+        ),
+      };
+    }
+
+    if (treasuryDrill.kind === 'receipts') {
+      const target = ledgerEntries.find((e) => e.id === treasuryDrill.entryId);
+      if (!target) return null;
+      const currentAttachments = target.attachments ?? [];
+      return {
+        title: `receipts · ${target.description}`,
+        subtitle: `${target.recordedAt} · ${target.entryType === 'income' ? '+' : '−'}${formatPHP(target.amount)}${
+          target.paymentMethod ? ` · ${PAYMENT_METHOD_LABELS[target.paymentMethod]}` : ''
+        }${target.referenceNumber ? ` · Ref ${target.referenceNumber}` : ''}`,
+        view: (
+          <SingleModalReceiptViewerPane
+            attachments={currentAttachments}
+            canManage={canEditFinance && target.status !== 'voided'}
+            uploadKind="finance_receipt"
+            uploadedByName={actorName}
+            maxFiles={5}
+            onAddMore={(newAtt) => {
+              handleUpdateEntryAttachments(
+                target.id,
+                [...currentAttachments, newAtt],
+                'Receipt attached to Treasury transaction and logged to audit trail.'
+              );
+            }}
+            onReplace={(oldAtt, newAtt) => {
+              handleUpdateEntryAttachments(
+                target.id,
+                currentAttachments.map((a) => (a.id === oldAtt.id ? newAtt : a)),
+                'Receipt replaced and logged to SHA-256 audit trail.'
+              );
+            }}
+            onDelete={(att) => {
+              handleUpdateEntryAttachments(
+                target.id,
+                currentAttachments.filter((a) => a.id !== att.id),
+                'Receipt removed from Treasury transaction and logged to audit trail.'
+              );
+            }}
+          />
+        ),
+      };
+    }
+
+    if (treasuryDrill.kind === 'checkbook') {
+      return {
+        title: 'reconcile diocesan checkbook',
+        subtitle:
+          'Keep chapter bank balance and outstanding checks aligned for Zone Board & Leadership Transmission.',
+        view: (
+          <form onSubmit={handleSaveCheckbook} className="space-y-4 p-4 sm:p-6">
+            <div>
+              <label htmlFor="cb-bank" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Bank Account Label
+              </label>
+              <Input
+                id="cb-bank"
+                value={cbBankLabel}
+                onChange={(e) => setCbBankLabel(e.target.value)}
+                className="min-h-[44px]"
+                required
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="cb-open" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Opening Bank Balance (PHP)
+                </label>
+                <Input
+                  id="cb-open"
+                  type="number"
+                  min={0}
+                  value={cbOpening}
+                  onChange={(e) => setCbOpening(e.target.value)}
+                  className="min-h-[44px] tabular-nums"
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="cb-out" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Outstanding Checks (PHP)
+                </label>
+                <Input
+                  id="cb-out"
+                  type="number"
+                  min={0}
+                  value={cbOutstanding}
+                  onChange={(e) => setCbOutstanding(e.target.value)}
+                  className="min-h-[44px] tabular-nums"
+                  required
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="cb-date" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Last Reconciled Date
+              </label>
+              <Input
+                id="cb-date"
+                type="date"
+                value={cbDate}
+                onChange={(e) => setCbDate(e.target.value)}
+                className="min-h-[44px]"
+                required
+              />
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeOrReturnTreasuryDrill}
+                className="min-h-[44px]"
+              >
+                Cancel
+              </Button>
+              <Button type="submit" className="min-h-[44px]">
+                Save Reconciliation
+              </Button>
+            </div>
+          </form>
+        ),
+      };
+    }
+
+    if (treasuryDrill.kind === 'budget') {
+      const targetLine = dynamicBudgetLines.find((b) => b.id === treasuryDrill.lineId);
+      if (!targetLine) return null;
+      return {
+        title: `edit budget · ${targetLine.pillarLabel.toLowerCase()}`,
+        subtitle:
+          targetLine.ledgerOutflowsDeltaPhp > 0
+            ? `Includes +${formatPHP(targetLine.ledgerOutflowsDeltaPhp)} automatically tallied from manual ledger outflows.`
+            : 'FY 2026 Annual Budget allocation and baseline YTD spend.',
+        view: (
+          <form onSubmit={handleSaveBudgetLine} className="space-y-4 p-4 sm:p-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="b-alloc" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Annual Allocation (PHP)
+                </label>
+                <Input
+                  id="b-alloc"
+                  type="number"
+                  min={0}
+                  value={bAllocated}
+                  onChange={(e) => setBAllocated(e.target.value)}
+                  className="min-h-[44px] tabular-nums"
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="b-act" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Baseline Spent YTD (PHP)
+                </label>
+                <Input
+                  id="b-act"
+                  type="number"
+                  min={0}
+                  value={bActual}
+                  onChange={(e) => setBActual(e.target.value)}
+                  className="min-h-[44px] tabular-nums"
+                  required
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="b-notes" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Stewardship Notes
+              </label>
+              <Textarea
+                id="b-notes"
+                rows={2}
+                value={bNotes}
+                onChange={(e) => setBNotes(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeOrReturnTreasuryDrill}
+                className="min-h-[44px]"
+              >
+                Cancel
+              </Button>
+              <Button type="submit" className="min-h-[44px]">
+                Update Budget
+              </Button>
+            </div>
+          </form>
+        ),
+      };
+    }
+
+    if (treasuryDrill.kind === 'special') {
+      return {
+        title: 'record pro-rata share or fundraiser',
+        subtitle:
+          'Track Deeper Weekend pro-rata cost-sharing across zones, NET interdependence remittances, or ZET/Board-approved fundraising.',
+        view: (
+          <form onSubmit={handleAddSpecialFunding} className="space-y-4 p-4 sm:p-6">
+            <div>
+              <label htmlFor="sf-kind" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Track
+              </label>
+              <Select
+                id="sf-kind"
+                value={sfKind}
+                onChange={(e) => setSfKind(e.target.value as FinanceSpecialFundingKind)}
+                className="min-h-[44px]"
+              >
+                <option value="deeper_pro_rata">Deeper Weekend Pro-Rata Cost-Sharing</option>
+                <option value="interdependence">Interdependence Resource Sharing</option>
+                <option value="zet_fundraising">ZET / Board-Approved Fundraising</option>
+              </Select>
+            </div>
+            <div>
+              <label htmlFor="sf-title" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Title
+              </label>
+              <Input
+                id="sf-title"
+                value={sfTitle}
+                onChange={(e) => setSfTitle(e.target.value)}
+                placeholder="e.g., Q4 Joint Deeper Weekend Venue Share"
+                className="min-h-[44px]"
+                required
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="sf-partner" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Partner Zones / Sponsor
+                </label>
+                <Input
+                  id="sf-partner"
+                  value={sfPartner}
+                  onChange={(e) => setSfPartner(e.target.value)}
+                  placeholder="e.g., DOP & Las Piñas Zones"
+                  className="min-h-[44px]"
+                />
+              </div>
+              <div>
+                <label htmlFor="sf-pct" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Pro-Rata % (optional)
+                </label>
+                <Input
+                  id="sf-pct"
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={sfSharePct}
+                  onChange={(e) => setSfSharePct(e.target.value)}
+                  placeholder="35"
+                  className="min-h-[44px] tabular-nums"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="sf-target" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Target / Share (PHP)
+                </label>
+                <Input
+                  id="sf-target"
+                  type="number"
+                  min={1}
+                  value={sfTarget}
+                  onChange={(e) => setSfTarget(e.target.value)}
+                  className="min-h-[44px] tabular-nums"
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="sf-rec" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Settled / Raised So Far (PHP)
+                </label>
+                <Input
+                  id="sf-rec"
+                  type="number"
+                  min={0}
+                  value={sfReceived}
+                  onChange={(e) => setSfReceived(e.target.value)}
+                  className="min-h-[44px] tabular-nums"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="sf-notes" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Notes
+              </label>
+              <Textarea
+                id="sf-notes"
+                rows={2}
+                value={sfNotes}
+                onChange={(e) => setSfNotes(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeOrReturnTreasuryDrill}
+                className="min-h-[44px]"
+              >
+                Cancel
+              </Button>
+              <Button type="submit" className="min-h-[44px]">
+                Save Record
+              </Button>
+            </div>
+          </form>
+        ),
+      };
+    }
+
+    return null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    treasuryDrill,
+    ledDesc,
+    ledAmount,
+    ledType,
+    ledCategory,
+    ledDate,
+    ledPaymentMethod,
+    ledReference,
+    ledWeekendId,
+    ledNotes,
+    ledAttachments,
+    voidReason,
+    cbBankLabel,
+    cbOpening,
+    cbOutstanding,
+    cbDate,
+    bAllocated,
+    bActual,
+    bNotes,
+    sfKind,
+    sfTitle,
+    sfPartner,
+    sfSharePct,
+    sfTarget,
+    sfReceived,
+    sfNotes,
+    ledgerEntries,
+    dynamicBudgetLines,
+    weekends,
+    canEditFinance,
+    actorName,
+  ]);
+
+  // --- Widget 2 Single-Modal Drill-Down Views ---
+  const talk12DetailMeta = useMemo(() => {
+    if (!talk12Drill) return null;
+    if (talk12Drill.kind === 'gift_proof') {
+      const gift = visibleNamedGifts.find((g) => g.id === talk12Drill.giftId);
+      if (!gift?.proofAttachment) return null;
+      return {
+        title: `proof of transfer · ${gift.donorDisplayName}`,
+        subtitle: `${gift.amountOrScope} · Named Sponsorship`,
+        view: (
+          <SingleModalReceiptViewerPane
+            attachments={[gift.proofAttachment]}
+            canManage={false}
+            privacyBadgeText="Protected Gift Proof · Visible to Pillar 4 Finance & ZET"
+          />
+        ),
+      };
+    }
+    return {
+      title: 'record talk 12 love offering or pledge',
+      subtitle:
+        'Log post-Weekend Talk 12 offerings, named sponsorships, or ongoing pledges with target fulfillment dates.',
+      view: (
+        <form onSubmit={handleAddTalk12} className="space-y-4 p-4 sm:p-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="t12-kind" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Offering Kind
+              </label>
+              <Select
+                id="t12-kind"
+                value={t12Kind}
+                onChange={(e) => setT12Kind(e.target.value as Talk12OfferingKind)}
+                className="min-h-[44px]"
+              >
+                <option value="love_offering">Talk 12 Love Offering</option>
+                <option value="named_sponsorship">Named Sponsorship</option>
+                <option value="ongoing_pledge">Ongoing Pledge</option>
+              </Select>
+            </div>
+            <div>
+              <label htmlFor="t12-status" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Status
+              </label>
+              <Select
+                id="t12-status"
+                value={t12Status}
+                onChange={(e) => setT12Status(e.target.value as 'pledged' | 'fulfilled')}
+                className="min-h-[44px]"
+              >
+                <option value="fulfilled">Fulfilled / Received</option>
+                <option value="pledged">Pledged (Pending)</option>
+              </Select>
+            </div>
+          </div>
+          <div>
+            <label htmlFor="t12-donor" className="mb-1 block text-xs font-semibold text-[#53565A]">
+              Named Couple / Love Circle Label
+            </label>
+            <Input
+              id="t12-donor"
+              value={t12Donor}
+              onChange={(e) => setT12Donor(e.target.value)}
+              placeholder="e.g., St. Andrew Love Circle"
+              className="min-h-[44px]"
+              required
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="t12-amt" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Amount (PHP)
+              </label>
+              <Input
+                id="t12-amt"
+                type="number"
+                min={1}
+                value={t12Amount}
+                onChange={(e) => setT12Amount(e.target.value)}
+                className="min-h-[44px] tabular-nums"
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="t12-date" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                Fulfillment Date
+              </label>
+              <Input
+                id="t12-date"
+                type="date"
+                value={t12Date}
+                onChange={(e) => setT12Date(e.target.value)}
+                className="min-h-[44px]"
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="t12-wknd" className="mb-1 block text-xs font-semibold text-[#53565A]">
+              Allocate to Weekend Batch (optional)
+            </label>
+            <Select
+              id="t12-wknd"
+              value={t12WeekendId}
+              onChange={(e) => setT12WeekendId(e.target.value)}
+              className="min-h-[44px]"
+            >
+              <option value="">General Diocesan Treasury</option>
+              {weekends.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.title || `Batch #${w.batchNumber}`} ({w.startDate})
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <label htmlFor="t12-notes" className="mb-1 block text-xs font-semibold text-[#53565A]">
+              Notes
+            </label>
+            <Textarea
+              id="t12-notes"
+              rows={2}
+              value={t12Notes}
+              onChange={(e) => setT12Notes(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={closeOrReturnTalk12Drill}
+              className="min-h-[44px]"
+            >
+              Cancel
+            </Button>
+            <Button type="submit" className="min-h-[44px]">
+              Save Offering
+            </Button>
+          </div>
+        </form>
+      ),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    talk12Drill,
+    visibleNamedGifts,
+    t12Kind,
+    t12Status,
+    t12Donor,
+    t12Amount,
+    t12Date,
+    t12WeekendId,
+    t12Notes,
+    weekends,
+  ]);
+
   return (
     <div id="portfolio-finance" className="space-y-6 min-w-0">
       {/* =====================================================================
-          WIDGET 1: DIOCESAN TREASURY LEDGER & ANNUAL BUDGET
+          WIDGET 1: DIOCESAN TREASURY LEDGER & ANNUAL BUDGET (SINGLE-MODAL DRILL-DOWN)
          ===================================================================== */}
       <AdaptiveWidgetCard
         title="diocesan treasury ledger & annual budget"
         category="Pillar 4 · Finance · Treasury & Annual Plan"
-        subtitle="Chapter bank balance, checkbook reconciliation, 4-pillar budget, Deeper pro-rata & audit chain"
+        subtitle="Manual transaction logger, receipt vault, checkbook reconciliation, 4-pillar budget & audit chain"
         icon={<Landmark className="h-5 w-5" />}
         iconContainerClass="bg-[#F0B323]/15 text-[#8A6200]"
         accent="gold"
+        open={treasuryModalOpen}
+        onOpenChange={(next) => {
+          setTreasuryModalOpen(next);
+          if (!next) {
+            setTreasuryDrill(null);
+            setTreasuryOpenedFromInline(false);
+          }
+        }}
+        detailView={treasuryDetailMeta?.view}
+        detailTitle={treasuryDetailMeta?.title}
+        detailSubtitle={treasuryDetailMeta?.subtitle}
+        backLabel={treasuryOpenedFromInline ? 'Back' : 'Back to Treasury Ledger'}
+        onBackToList={closeOrReturnTreasuryDrill}
         metrics={[
           {
             value: formatPHP(treasuryStats.reconciledBankBalance),
@@ -479,7 +1437,7 @@ export function FinanceStewardshipWorkspace({
         modalMaxWidthClass="sm:max-w-4xl"
       >
         {({ isInModal }) => (
-          <div className={cn('space-y-5 min-w-0', !isInModal && 'p-4 sm:p-6')}>
+          <div className={cn('space-y-5 min-w-0', !isInModal ? 'p-4 sm:p-6' : 'p-4 sm:p-5')}>
             {!isInModal && (
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
                 <div className="space-y-0.5 min-w-0">
@@ -490,7 +1448,8 @@ export function FinanceStewardshipWorkspace({
                     diocesan treasury ledger &amp; annual budget
                   </h2>
                   <p className="text-xs text-[#53565A]/75">
-                    Chapter cash &amp; bank balance, checkbook reconciliation, Pillars 1–4 budget vs. actuals, Deeper pro-rata cost-sharing, Interdependence, and ZET-approved fundraising.
+                    Manual cash, GCash, bank transfer, and check logging with private receipt vault,
+                    checkbook reconciliation, Pillars 1–4 budget vs. actuals, and SHA-256 audit chain.
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 shrink-0">
@@ -521,7 +1480,7 @@ export function FinanceStewardshipWorkspace({
                   {formatPHP(treasuryStats.totalIncome)}
                 </p>
                 <p className="mt-0.5 text-[11px] text-[#53565A]/70">
-                  Includes audited Weekend postings
+                  Active manual &amp; audited postings
                 </p>
               </div>
               <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-3.5">
@@ -548,7 +1507,7 @@ export function FinanceStewardshipWorkspace({
               </div>
             </div>
 
-            {/* Action Toolbar: Add Entry, Checkbook Reconciliation, Verify Audit Chain */}
+            {/* Action Toolbar: + Record Transaction, Checkbook Reconciliation, Verify Audit Chain */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 border-y border-gray-100 py-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(['all', 'income', 'expense'] as const).map((tab) => (
@@ -557,15 +1516,35 @@ export function FinanceStewardshipWorkspace({
                     type="button"
                     onClick={() => setLedgerFilter(tab)}
                     className={cn(
-                      'min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer capitalize',
+                      'min-h-[44px] sm:min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
                       ledgerFilter === tab
                         ? 'bg-[#53565A] text-white'
                         : 'bg-[#FAF9F6] text-[#53565A] hover:bg-gray-100'
                     )}
                   >
-                    {tab === 'all' ? `All (${ledgerEntries.length})` : tab}
+                    {tab === 'all'
+                      ? `All (${treasuryStats.activeCount})`
+                      : tab === 'income'
+                        ? 'Inflows'
+                        : 'Outflows'}
                   </button>
                 ))}
+                {treasuryStats.voidedCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowVoided((prev) => !prev)}
+                    className={cn(
+                      'min-h-[44px] sm:min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
+                      showVoided
+                        ? 'border-gray-300 bg-white text-[#53565A]'
+                        : 'border-gray-200 bg-[#FAF9F6] text-[#53565A]/65'
+                    )}
+                  >
+                    {showVoided
+                      ? `Hide Voided (${treasuryStats.voidedCount})`
+                      : `Show Voided (${treasuryStats.voidedCount})`}
+                  </button>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -574,27 +1553,21 @@ export function FinanceStewardshipWorkspace({
                     <Button
                       type="button"
                       size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setCbBankLabel(financeCheckbook.bankAccountLabel);
-                        setCbOpening(String(financeCheckbook.openingBankBalancePhp));
-                        setCbOutstanding(String(financeCheckbook.outstandingChecksPhp));
-                        setCbDate(financeCheckbook.lastReconciledDate);
-                        setCheckbookModalOpen(true);
-                      }}
-                      className="min-h-[40px]"
+                      onClick={() => openRecordTransaction(!isInModal)}
+                      className="min-h-[44px]"
                     >
-                      <Wallet className="h-3.5 w-3.5" />
-                      Reconcile Checkbook
+                      <Plus className="h-4 w-4" />
+                      Record Transaction
                     </Button>
                     <Button
                       type="button"
                       size="sm"
-                      onClick={openAddLedger}
-                      className="min-h-[40px]"
+                      variant="outline"
+                      onClick={() => openCheckbookDrill(!isInModal)}
+                      className="min-h-[44px] sm:min-h-[40px]"
                     >
-                      <Plus className="h-3.5 w-3.5" />
-                      Add Ledger Entry
+                      <Wallet className="h-3.5 w-3.5" />
+                      Reconcile Checkbook
                     </Button>
                   </>
                 )}
@@ -604,7 +1577,7 @@ export function FinanceStewardshipWorkspace({
                   variant="outline"
                   onClick={() => void handleVerifyAuditChain()}
                   disabled={auditVerify.status === 'verifying'}
-                  className="min-h-[40px]"
+                  className="min-h-[44px] sm:min-h-[40px]"
                 >
                   <ShieldCheck className="h-3.5 w-3.5 text-[#00A3AD]" />
                   {auditVerify.status === 'verifying' ? 'Verifying…' : 'Verify Audit Chain'}
@@ -630,95 +1603,162 @@ export function FinanceStewardshipWorkspace({
               </div>
             )}
 
-            {/* Ledger Table */}
-            <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-              <table className="w-full min-w-[520px] text-left text-xs">
-                <thead className="border-b border-gray-100 bg-[#FAF9F6] text-[11px] uppercase tracking-wide text-[#53565A]/75">
-                  <tr>
-                    <th className="px-3.5 py-2.5 font-semibold">Date</th>
-                    <th className="px-3.5 py-2.5 font-semibold">Description &amp; Category</th>
-                    <th className="px-3.5 py-2.5 font-semibold text-right">Amount</th>
-                    {canEditFinance && (
-                      <th className="px-3.5 py-2.5 font-semibold text-right">Edit</th>
+            {/* Responsive Ledger Cards / Rows (Zero horizontal overflow at 360px) */}
+            <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white overflow-hidden">
+              {filteredLedgerEntries.slice(0, 15).map((entry) => {
+                const isVoided = entry.status === 'voided';
+                const linkedWeekend = entry.weekendId
+                  ? weekendById.get(entry.weekendId)
+                  : undefined;
+                const attachmentCount = entry.attachments?.length ?? 0;
+
+                return (
+                  <div
+                    key={entry.id}
+                    className={cn(
+                      'flex flex-col gap-2.5 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between text-xs transition-colors',
+                      isVoided ? 'bg-gray-50/90 opacity-75' : 'hover:bg-[#FAF9F6]/70'
                     )}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {filteredLedgerEntries.slice(0, 8).map((entry) => (
-                    <tr key={entry.id} className="hover:bg-[#FAF9F6]/60">
-                      <td className="px-3.5 py-2.5 font-mono text-[11px] text-[#53565A]/75 whitespace-nowrap">
-                        {entry.recordedAt}
-                      </td>
-                      <td className="px-3.5 py-2.5">
-                        <p className="font-medium text-[#53565A]">{entry.description}</p>
-                        <p className="text-[11px] text-[#53565A]/65 capitalize">
-                          {entry.category.replace('_', ' ')}
-                          {entry.id.startsWith('led-wfr-') && (
-                            <span className="ml-1.5 font-semibold text-emerald-700">
-                              · Posted from Audited Weekend Report
-                            </span>
-                          )}
-                        </p>
-                      </td>
-                      <td
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-[11px] text-[#53565A]/75">
+                          {entry.recordedAt}
+                        </span>
+                        <span className="rounded-md bg-[#FAF9F6] border border-gray-200 px-1.5 py-0.5 text-[10px] font-semibold text-[#53565A]">
+                          {TREASURY_CATEGORY_LABELS[entry.category] ?? entry.category}
+                        </span>
+                        {entry.paymentMethod && (
+                          <span className="rounded-md bg-[#F0FAFB] border border-[#00A3AD]/25 px-1.5 py-0.5 text-[10px] font-semibold text-[#007a82]">
+                            {PAYMENT_METHOD_LABELS[entry.paymentMethod]}
+                          </span>
+                        )}
+                        {isVoided && (
+                          <span className="rounded-md bg-red-50 border border-red-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#CB333B]">
+                            Voided
+                          </span>
+                        )}
+                      </div>
+
+                      <p
                         className={cn(
-                          'px-3.5 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap',
-                          entry.entryType === 'income'
-                            ? 'text-emerald-700'
-                            : 'text-[#CB333B]'
+                          'font-semibold text-[#53565A] break-words',
+                          isVoided && 'line-through text-[#53565A]/65'
+                        )}
+                      >
+                        {entry.description}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#53565A]/70">
+                        {entry.referenceNumber && (
+                          <span className="font-mono">Ref: {entry.referenceNumber}</span>
+                        )}
+                        {linkedWeekend && (
+                          <span className="text-[#8A6200] font-medium">
+                            · {linkedWeekend.title || `Batch #${linkedWeekend.batchNumber}`}
+                          </span>
+                        )}
+                        {entry.id.startsWith('led-wfr-') && (
+                          <span className="font-semibold text-emerald-700">
+                            · Posted from Audited Weekend Report
+                          </span>
+                        )}
+                        {entry.notes && <span className="break-words">· {entry.notes}</span>}
+                        {isVoided && entry.voidReason && (
+                          <span className="font-medium text-[#CB333B]">
+                            · Void reason: {entry.voidReason}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end shrink-0">
+                      <span
+                        className={cn(
+                          'font-heading text-sm font-bold tabular-nums whitespace-nowrap',
+                          isVoided
+                            ? 'line-through text-[#53565A]/50'
+                            : entry.entryType === 'income'
+                              ? 'text-emerald-700'
+                              : 'text-[#CB333B]'
                         )}
                       >
                         {entry.entryType === 'income' ? '+' : '−'}
                         {formatPHP(entry.amount)}
-                      </td>
-                      {canEditFinance && (
-                        <td className="px-3.5 py-2.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => openEditLedger(entry)}
-                            aria-label={`Edit ${entry.description}`}
-                            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/45 hover:text-[#CB333B] cursor-pointer"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                  {filteredLedgerEntries.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={canEditFinance ? 4 : 3}
-                        className="px-4 py-6 text-center text-[#53565A]/70"
-                      >
-                        No ledger entries match this filter yet.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                      </span>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(attachmentCount > 0 || (canEditFinance && !isVoided)) && (
+                          <ReceiptCountPill
+                            count={attachmentCount}
+                            showWhenEmpty={canEditFinance && !isVoided}
+                            compact
+                            label={
+                              attachmentCount === 1
+                                ? '1 Receipt'
+                                : attachmentCount > 1
+                                  ? `${attachmentCount} Images`
+                                  : undefined
+                            }
+                            onClick={() =>
+                              openTreasuryDrill({ kind: 'receipts', entryId: entry.id }, !isInModal)
+                            }
+                          />
+                        )}
+
+                        {canEditFinance && !isVoided && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditLedger(entry, !isInModal)}
+                              aria-label={`Edit ${entry.description}`}
+                              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-gray-200 bg-white text-[#53565A] hover:border-[#00A3AD]/50 hover:text-[#007a82] cursor-pointer"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openVoidLedger(entry, !isInModal)}
+                              aria-label={`Void ${entry.description}`}
+                              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/45 hover:text-[#CB333B] cursor-pointer"
+                            >
+                              <Ban className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {filteredLedgerEntries.length === 0 && (
+                <p className="px-4 py-6 text-center text-xs text-[#53565A]/70">
+                  No ledger entries match this filter yet.
+                </p>
+              )}
             </div>
 
-            {/* Row 2: Annual Budget vs. Actuals Across Pillars 1–4 */}
+            {/* Row 2: Annual Budget vs. Actuals Across Pillars 1–4 (Dynamic Live Recalculation) */}
             <div className="space-y-2.5 pt-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-heading text-sm font-medium lowercase text-[#53565A]">
                   annual budget vs. actuals (pillars 1–4)
                 </h3>
                 <span className="text-[11px] text-[#53565A]/70 tabular-nums">
-                  FY 2026 Diocesan Operating Plan
+                  FY 2026 Live Operating Plan
                 </span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                {financeAnnualBudget.map((line) => {
+                {dynamicBudgetLines.map((line) => {
                   const pct =
                     line.allocatedPhp > 0
                       ? Math.min(
                           100,
-                          Math.round((line.actualSpentPhp / line.allocatedPhp) * 100)
+                          Math.round((line.effectiveSpentPhp / line.allocatedPhp) * 100)
                         )
                       : 0;
-                  const over = line.actualSpentPhp > line.allocatedPhp;
+                  const over = line.effectiveSpentPhp > line.allocatedPhp;
                   return (
                     <div
                       key={line.id}
@@ -736,12 +1776,7 @@ export function FinanceStewardshipWorkspace({
                         {canEditFinance && (
                           <button
                             type="button"
-                            onClick={() => {
-                              setEditingBudgetLine(line);
-                              setBAllocated(String(line.allocatedPhp));
-                              setBActual(String(line.actualSpentPhp));
-                              setBNotes(line.notes ?? '');
-                            }}
+                            onClick={() => openBudgetDrill(line, !isInModal)}
                             className="inline-flex min-h-[38px] min-w-[38px] shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/45 hover:text-[#CB333B] cursor-pointer"
                             aria-label={`Edit budget for ${line.pillarLabel}`}
                           >
@@ -751,12 +1786,17 @@ export function FinanceStewardshipWorkspace({
                       </div>
                       <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
                         <span className="font-semibold text-[#53565A]">
-                          {formatPHP(line.actualSpentPhp)} spent
+                          {formatPHP(line.effectiveSpentPhp)} spent
                         </span>
                         <span className="text-[#53565A]/75">
                           / {formatPHP(line.allocatedPhp)} ({pct}%)
                         </span>
                       </div>
+                      {line.ledgerOutflowsDeltaPhp > 0 && (
+                        <p className="text-[10px] font-medium text-[#007a82] tabular-nums">
+                          Includes +{formatPHP(line.ledgerOutflowsDeltaPhp)} from manual ledger outflows
+                        </p>
+                      )}
                       <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200/80">
                         <div
                           className={cn(
@@ -783,8 +1823,8 @@ export function FinanceStewardshipWorkspace({
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => setSpecialModalOpen(true)}
-                    className="min-h-[40px]"
+                    onClick={() => openTreasuryDrill({ kind: 'special' }, !isInModal)}
+                    className="min-h-[44px] sm:min-h-[40px]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Record Share / Fundraiser
@@ -870,7 +1910,7 @@ export function FinanceStewardshipWorkspace({
       </AdaptiveWidgetCard>
 
       {/* =====================================================================
-          WIDGET 2: TALK 12 ONGOING LOVE OFFERINGS & PLEDGES
+          WIDGET 2: TALK 12 ONGOING LOVE OFFERINGS & PLEDGES (SINGLE-MODAL)
          ===================================================================== */}
       <AdaptiveWidgetCard
         title="talk 12 ongoing love offerings & pledges"
@@ -879,6 +1919,19 @@ export function FinanceStewardshipWorkspace({
         icon={<HeartHandshake className="h-5 w-5" />}
         iconContainerClass="bg-[#00A3AD]/12 text-[#007a82]"
         accent="teal"
+        open={talk12ModalOpen}
+        onOpenChange={(next) => {
+          setTalk12ModalOpen(next);
+          if (!next) {
+            setTalk12Drill(null);
+            setTalk12OpenedFromInline(false);
+          }
+        }}
+        detailView={talk12DetailMeta?.view}
+        detailTitle={talk12DetailMeta?.title}
+        detailSubtitle={talk12DetailMeta?.subtitle}
+        backLabel={talk12OpenedFromInline ? 'Back' : 'Back to Offerings'}
+        onBackToList={closeOrReturnTalk12Drill}
         metrics={[
           {
             value: formatPHP(talk12Stats.totalActiveSupport),
@@ -894,7 +1947,7 @@ export function FinanceStewardshipWorkspace({
         modalMaxWidthClass="sm:max-w-3xl"
       >
         {({ isInModal }) => (
-          <div className={cn('space-y-4 min-w-0', !isInModal && 'p-4 sm:p-6')}>
+          <div className={cn('space-y-4 min-w-0', !isInModal ? 'p-4 sm:p-6' : 'p-4 sm:p-5')}>
             {!isInModal && (
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
                 <div className="space-y-0.5 min-w-0">
@@ -918,14 +1971,18 @@ export function FinanceStewardshipWorkspace({
             {/* Privacy & Non-Duplication Banner */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#00A3AD]/25 bg-[#F4FBFB] px-3.5 py-2.5 text-xs text-[#005f66]">
               <span>
-                Members give through <strong>Sustain the Next Weekend</strong> below. Anonymous donor identities remain strictly ZET-only — Finance records only unattributed confirmed line items.
+                Members give through <strong>Sustain the Next Weekend</strong> below. Anonymous donor identities and proof screenshots remain strictly ZET-only — Finance sees only unattributed confirmed line items.
               </span>
               {canEditFinance && (
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() => setTalk12ModalOpen(true)}
-                  className="min-h-[40px] shrink-0"
+                  onClick={() => {
+                    setTalk12Drill({ kind: 'add_offering' });
+                    setTalk12OpenedFromInline(!isInModal);
+                    setTalk12ModalOpen(true);
+                  }}
+                  className="min-h-[44px] sm:min-h-[40px] shrink-0"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Record Offering / Pledge
@@ -1005,7 +2062,7 @@ export function FinanceStewardshipWorkspace({
                 </div>
               ))}
 
-              {/* Unattributed ZET-Confirmed Anonymous Gift Summaries (ZERO donor identity) */}
+              {/* Unattributed ZET-Confirmed Anonymous Gift Summaries (ZERO donor identity or proof) */}
               {weekendAnonymousGiftSummaries.map((summary) => (
                 <div
                   key={summary.id}
@@ -1044,11 +2101,25 @@ export function FinanceStewardshipWorkspace({
                       {gift.amountOrScope} · Keep the Dream Alive ({gift.status})
                     </p>
                   </div>
-                  <span className="font-heading text-sm font-bold text-[#53565A] tabular-nums shrink-0">
-                    {gift.estimatedAmountPhp
-                      ? formatPHP(gift.estimatedAmountPhp)
-                      : 'Sponsorship'}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {gift.proofAttachment && (
+                      <ReceiptCountPill
+                        count={1}
+                        label="Proof"
+                        compact
+                        onClick={() => {
+                          setTalk12Drill({ kind: 'gift_proof', giftId: gift.id });
+                          setTalk12OpenedFromInline(!isInModal);
+                          setTalk12ModalOpen(true);
+                        }}
+                      />
+                    )}
+                    <span className="font-heading text-sm font-bold text-[#53565A] tabular-nums">
+                      {gift.estimatedAmountPhp
+                        ? formatPHP(gift.estimatedAmountPhp)
+                        : 'Sponsorship'}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1066,6 +2137,95 @@ export function FinanceStewardshipWorkspace({
         icon={<FileCheck2 className="h-5 w-5" />}
         iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
         accent="red"
+        open={complianceModalOpen}
+        onOpenChange={(next) => {
+          setComplianceModalOpen(next);
+          if (!next) {
+            setComplianceDrill(null);
+            setComplianceOpenedFromInline(false);
+          }
+        }}
+        detailView={
+          complianceDrill?.kind === 'add_filing' ? (
+            <form onSubmit={handleAddComplianceFiling} className="space-y-4 p-4 sm:p-6">
+              <div>
+                <label htmlFor="fil-title" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Filing / Statement Title
+                </label>
+                <Input
+                  id="fil-title"
+                  value={filTitle}
+                  onChange={(e) => setFilTitle(e.target.value)}
+                  placeholder="e.g., Mid-Year Zone Financial Review"
+                  className="min-h-[44px]"
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="fil-auth" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                    Reporting Authority
+                  </label>
+                  <Select
+                    id="fil-auth"
+                    value={filAuthority}
+                    onChange={(e) =>
+                      setFilAuthority(e.target.value as FinanceComplianceAuthority)
+                    }
+                    className="min-h-[44px]"
+                  >
+                    <option value="zone_board">Zone Board</option>
+                    <option value="national_net">National Ecclesial Team (NET)</option>
+                    <option value="world_council">Asian Secretariat / World Council</option>
+                    <option value="civil_sec">Civil Registry / SEC</option>
+                    <option value="diocesan_chancery">Diocese of Parañaque Chancery</option>
+                  </Select>
+                </div>
+                <div>
+                  <label htmlFor="fil-due" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                    Due Date
+                  </label>
+                  <Input
+                    id="fil-due"
+                    type="date"
+                    value={filDueDate}
+                    onChange={(e) => setFilDueDate(e.target.value)}
+                    className="min-h-[44px]"
+                    required
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="fil-notes" className="mb-1 block text-xs font-semibold text-[#53565A]">
+                  Notes
+                </label>
+                <Textarea
+                  id="fil-notes"
+                  rows={2}
+                  value={filNotes}
+                  onChange={(e) => setFilNotes(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-wrap justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={closeOrReturnComplianceDrill}
+                  className="min-h-[44px]"
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" className="min-h-[44px]">
+                  Add Filing
+                </Button>
+              </div>
+            </form>
+          ) : undefined
+        }
+        detailTitle="add civil or canonical financial filing"
+        detailSubtitle="Track Zone Board, NET, World Council, SEC, and Chancery financial filings."
+        backLabel={complianceOpenedFromInline ? 'Back' : 'Back to Filings'}
+        onBackToList={closeOrReturnComplianceDrill}
         metrics={[
           {
             value: `${filingsCurrentCount}/${financeComplianceFilings.length}`,
@@ -1081,7 +2241,7 @@ export function FinanceStewardshipWorkspace({
         modalMaxWidthClass="sm:max-w-3xl"
       >
         {({ isInModal }) => (
-          <div className={cn('space-y-5 min-w-0', !isInModal && 'p-4 sm:p-6')}>
+          <div className={cn('space-y-5 min-w-0', !isInModal ? 'p-4 sm:p-6' : 'p-4 sm:p-5')}>
             {!isInModal && (
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
                 <div className="space-y-0.5 min-w-0">
@@ -1112,8 +2272,12 @@ export function FinanceStewardshipWorkspace({
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => setFilingModalOpen(true)}
-                    className="min-h-[40px]"
+                    onClick={() => {
+                      setComplianceDrill({ kind: 'add_filing' });
+                      setComplianceOpenedFromInline(!isInModal);
+                      setComplianceModalOpen(true);
+                    }}
+                    className="min-h-[44px] sm:min-h-[40px]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add Filing
@@ -1184,7 +2348,7 @@ export function FinanceStewardshipWorkspace({
                   size="sm"
                   variant="outline"
                   onClick={() => window.print()}
-                  className="min-h-[40px] shrink-0"
+                  className="min-h-[44px] sm:min-h-[40px] shrink-0"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   Print Handover Packet
@@ -1198,10 +2362,7 @@ export function FinanceStewardshipWorkspace({
                     type="button"
                     disabled={!canEditFinance}
                     onClick={() => {
-                      toggleFinanceTransmissionItem(
-                        item.id,
-                        profile?.coupleNickname || 'Finance Couple'
-                      );
+                      toggleFinanceTransmissionItem(item.id, actorName);
                     }}
                     className={cn(
                       'flex min-h-[48px] w-full items-start gap-3 rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors',
@@ -1235,570 +2396,6 @@ export function FinanceStewardshipWorkspace({
           </div>
         )}
       </AdaptiveWidgetCard>
-
-      {/* =====================================================================
-          MODALS FOR WIDGET 1, 2 & 3 EDITS
-         ===================================================================== */}
-      <UniversalCardModal
-        open={ledgerModalOpen}
-        onOpenChange={setLedgerModalOpen}
-        title={editingLedgerId ? 'edit treasury ledger entry' : 'add treasury ledger entry'}
-        entityCategory="Pillar 4 · Diocesan Treasury"
-        subtitle="Every ledger creation or edit is automatically recorded in the SHA-256 audit log."
-        canEdit={false}
-      >
-        <form onSubmit={handleSaveLedger} className="space-y-4">
-          <div>
-            <label htmlFor="fin-led-desc" className="block text-xs font-semibold text-[#53565A] mb-1">
-              Description
-            </label>
-            <Input
-              id="fin-led-desc"
-              value={ledDesc}
-              onChange={(e) => setLedDesc(e.target.value)}
-              placeholder="e.g., Venue deposit for October Weekend"
-              required
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="fin-led-type" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Entry Type
-              </label>
-              <Select
-                id="fin-led-type"
-                value={ledType}
-                onChange={(e) => setLedType(e.target.value as 'income' | 'expense')}
-              >
-                <option value="income">Income / Inflow</option>
-                <option value="expense">Expense / Disbursement</option>
-              </Select>
-            </div>
-            <div>
-              <label htmlFor="fin-led-cat" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Category
-              </label>
-              <Select
-                id="fin-led-cat"
-                value={ledCategory}
-                onChange={(e) =>
-                  setLedCategory(e.target.value as WeekendLedgerEntry['category'])
-                }
-              >
-                <option value="love_offering">Love Offering</option>
-                <option value="candidate_fees">Candidate Fees</option>
-                <option value="hotel_venue">Hotel &amp; Venue</option>
-                <option value="supplies">Supplies &amp; Printing</option>
-                <option value="liturgy">Liturgy &amp; Stipend</option>
-                <option value="misc">Miscellaneous</option>
-              </Select>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="fin-led-amt" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Amount (PHP)
-              </label>
-              <Input
-                id="fin-led-amt"
-                type="number"
-                min={1}
-                step="1"
-                value={ledAmount}
-                onChange={(e) => setLedAmount(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="fin-led-date" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Date
-              </label>
-              <Input
-                id="fin-led-date"
-                type="date"
-                value={ledDate}
-                onChange={(e) => setLedDate(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setLedgerModalOpen(false)}
-              className="min-h-[44px]"
-            >
-              Cancel
-            </Button>
-            <Button type="submit" className="min-h-[44px]">
-              <CheckCircle2 className="h-4 w-4" />
-              Save Entry
-            </Button>
-          </div>
-        </form>
-      </UniversalCardModal>
-
-      <UniversalCardModal
-        open={checkbookModalOpen}
-        onOpenChange={setCheckbookModalOpen}
-        title="reconcile diocesan checkbook"
-        entityCategory="Pillar 4 · Bank & Checkbook"
-        subtitle="Keep chapter bank balance and outstanding checks aligned for Zone Board & Leadership Transmission."
-        canEdit={false}
-      >
-        <form onSubmit={handleSaveCheckbook} className="space-y-4">
-          <div>
-            <label htmlFor="cb-bank" className="block text-xs font-semibold text-[#53565A] mb-1">
-              Bank Account Label
-            </label>
-            <Input
-              id="cb-bank"
-              value={cbBankLabel}
-              onChange={(e) => setCbBankLabel(e.target.value)}
-              required
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="cb-open" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Opening Bank Balance (PHP)
-              </label>
-              <Input
-                id="cb-open"
-                type="number"
-                min={0}
-                value={cbOpening}
-                onChange={(e) => setCbOpening(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="cb-out" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Outstanding Checks (PHP)
-              </label>
-              <Input
-                id="cb-out"
-                type="number"
-                min={0}
-                value={cbOutstanding}
-                onChange={(e) => setCbOutstanding(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="cb-date" className="block text-xs font-semibold text-[#53565A] mb-1">
-              Last Reconciled Date
-            </label>
-            <Input
-              id="cb-date"
-              type="date"
-              value={cbDate}
-              onChange={(e) => setCbDate(e.target.value)}
-              required
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setCheckbookModalOpen(false)}
-              className="min-h-[44px]"
-            >
-              Cancel
-            </Button>
-            <Button type="submit" className="min-h-[44px]">
-              Save Reconciliation
-            </Button>
-          </div>
-        </form>
-      </UniversalCardModal>
-
-      <UniversalCardModal
-        open={Boolean(editingBudgetLine)}
-        onOpenChange={(open) => {
-          if (!open) setEditingBudgetLine(null);
-        }}
-        title={
-          editingBudgetLine
-            ? `edit budget · ${editingBudgetLine.pillarLabel.toLowerCase()}`
-            : 'edit annual budget'
-        }
-        entityCategory="FY 2026 Annual Budget"
-        canEdit={false}
-      >
-        <form onSubmit={handleSaveBudgetLine} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="b-alloc" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Annual Allocation (PHP)
-              </label>
-              <Input
-                id="b-alloc"
-                type="number"
-                min={0}
-                value={bAllocated}
-                onChange={(e) => setBAllocated(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="b-act" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Actual Spent YTD (PHP)
-              </label>
-              <Input
-                id="b-act"
-                type="number"
-                min={0}
-                value={bActual}
-                onChange={(e) => setBActual(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="b-notes" className="block text-xs font-semibold text-[#53565A] mb-1">
-              Stewardship Notes
-            </label>
-            <Textarea
-              id="b-notes"
-              rows={2}
-              value={bNotes}
-              onChange={(e) => setBNotes(e.target.value)}
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setEditingBudgetLine(null)}
-              className="min-h-[44px]"
-            >
-              Cancel
-            </Button>
-            <Button type="submit" className="min-h-[44px]">
-              Update Budget
-            </Button>
-          </div>
-        </form>
-      </UniversalCardModal>
-
-      <UniversalCardModal
-        open={specialModalOpen}
-        onOpenChange={setSpecialModalOpen}
-        title="record pro-rata share or fundraiser"
-        entityCategory="Pillar 4 · Interdependence & Shared Weekends"
-        subtitle="Track Deeper Weekend pro-rata cost-sharing across zones, NET interdependence remittances, or ZET/Board-approved fundraising."
-        canEdit={false}
-      >
-        <form onSubmit={handleAddSpecialFunding} className="space-y-4">
-          <div>
-            <label htmlFor="sf-kind" className="block text-xs font-semibold text-[#53565A] mb-1">
-              Track
-            </label>
-            <Select
-              id="sf-kind"
-              value={sfKind}
-              onChange={(e) => setSfKind(e.target.value as FinanceSpecialFundingKind)}
-            >
-              <option value="deeper_pro_rata">Deeper Weekend Pro-Rata Cost-Sharing</option>
-              <option value="interdependence">Interdependence Resource Sharing</option>
-              <option value="zet_fundraising">ZET / Board-Approved Fundraising</option>
-            </Select>
-          </div>
-          <div>
-            <label htmlFor="sf-title" className="block text-xs font-semibold text-[#53565A] mb-1">
-              Title
-            </label>
-            <Input
-              id="sf-title"
-              value={sfTitle}
-              onChange={(e) => setSfTitle(e.target.value)}
-              placeholder="e.g., Q4 Joint Deeper Weekend Venue Share"
-              required
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="sf-partner" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Partner Zones / Sponsor
-              </label>
-              <Input
-                id="sf-partner"
-                value={sfPartner}
-                onChange={(e) => setSfPartner(e.target.value)}
-                placeholder="e.g., DOP & Las Piñas Zones"
-              />
-            </div>
-            <div>
-              <label htmlFor="sf-pct" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Pro-Rata % (optional)
-              </label>
-              <Input
-                id="sf-pct"
-                type="number"
-                min={1}
-                max={100}
-                value={sfSharePct}
-                onChange={(e) => setSfSharePct(e.target.value)}
-                placeholder="35"
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="sf-target" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Target / Share (PHP)
-              </label>
-              <Input
-                id="sf-target"
-                type="number"
-                min={1}
-                value={sfTarget}
-                onChange={(e) => setSfTarget(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="sf-rec" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Settled / Raised So Far (PHP)
-              </label>
-              <Input
-                id="sf-rec"
-                type="number"
-                min={0}
-                value={sfReceived}
-                onChange={(e) => setSfReceived(e.target.value)}
-              />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="sf-notes" className="block text-xs font-semibold text-[#53565A] mb-1">
-              Notes
-            </label>
-            <Textarea
-              id="sf-notes"
-              rows={2}
-              value={sfNotes}
-              onChange={(e) => setSfNotes(e.target.value)}
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setSpecialModalOpen(false)}
-              className="min-h-[44px]"
-            >
-              Cancel
-            </Button>
-            <Button type="submit" className="min-h-[44px]">
-              Save Record
-            </Button>
-          </div>
-        </form>
-      </UniversalCardModal>
-
-      <UniversalCardModal
-        open={talk12ModalOpen}
-        onOpenChange={setTalk12ModalOpen}
-        title="record talk 12 love offering or pledge"
-        entityCategory="Pillar 4 · Talk 12 Stewardship"
-        subtitle="Log post-Weekend Talk 12 offerings, named sponsorships, or ongoing pledges with target fulfillment dates."
-        canEdit={false}
-      >
-        <form onSubmit={handleAddTalk12} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="t12-kind" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Offering Kind
-              </label>
-              <Select
-                id="t12-kind"
-                value={t12Kind}
-                onChange={(e) => setT12Kind(e.target.value as Talk12OfferingKind)}
-              >
-                <option value="love_offering">Talk 12 Love Offering</option>
-                <option value="named_sponsorship">Named Sponsorship</option>
-                <option value="ongoing_pledge">Ongoing Pledge</option>
-              </Select>
-            </div>
-            <div>
-              <label htmlFor="t12-status" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Status
-              </label>
-              <Select
-                id="t12-status"
-                value={t12Status}
-                onChange={(e) => setT12Status(e.target.value as 'pledged' | 'fulfilled')}
-              >
-                <option value="fulfilled">Fulfilled / Received</option>
-                <option value="pledged">Pledged (Pending)</option>
-              </Select>
-            </div>
-          </div>
-          <div>
-            <label htmlFor="t12-donor" className="block text-xs font-semibold text-[#53565A] mb-1">
-              Named Couple / Love Circle Label
-            </label>
-            <Input
-              id="t12-donor"
-              value={t12Donor}
-              onChange={(e) => setT12Donor(e.target.value)}
-              placeholder="e.g., St. Andrew Love Circle"
-              required
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="t12-amt" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Amount (PHP)
-              </label>
-              <Input
-                id="t12-amt"
-                type="number"
-                min={1}
-                value={t12Amount}
-                onChange={(e) => setT12Amount(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="t12-date" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Fulfillment Date
-              </label>
-              <Input
-                id="t12-date"
-                type="date"
-                value={t12Date}
-                onChange={(e) => setT12Date(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="t12-wknd" className="block text-xs font-semibold text-[#53565A] mb-1">
-              Allocate to Weekend Batch (optional)
-            </label>
-            <Select
-              id="t12-wknd"
-              value={t12WeekendId}
-              onChange={(e) => setT12WeekendId(e.target.value)}
-            >
-              <option value="">General Diocesan Treasury</option>
-              {weekends.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.title || `Batch #${w.batchNumber}`} ({w.startDate})
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <label htmlFor="t12-notes" className="block text-xs font-semibold text-[#53565A] mb-1">
-              Notes
-            </label>
-            <Textarea
-              id="t12-notes"
-              rows={2}
-              value={t12Notes}
-              onChange={(e) => setT12Notes(e.target.value)}
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setTalk12ModalOpen(false)}
-              className="min-h-[44px]"
-            >
-              Cancel
-            </Button>
-            <Button type="submit" className="min-h-[44px]">
-              Save Offering
-            </Button>
-          </div>
-        </form>
-      </UniversalCardModal>
-
-      <UniversalCardModal
-        open={filingModalOpen}
-        onOpenChange={setFilingModalOpen}
-        title="add civil or canonical financial filing"
-        entityCategory="Pillar 4 · Compliance & Reporting Chain"
-        canEdit={false}
-      >
-        <form onSubmit={handleAddComplianceFiling} className="space-y-4">
-          <div>
-            <label htmlFor="fil-title" className="block text-xs font-semibold text-[#53565A] mb-1">
-              Filing / Statement Title
-            </label>
-            <Input
-              id="fil-title"
-              value={filTitle}
-              onChange={(e) => setFilTitle(e.target.value)}
-              placeholder="e.g., Mid-Year Zone Financial Review"
-              required
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="fil-auth" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Reporting Authority
-              </label>
-              <Select
-                id="fil-auth"
-                value={filAuthority}
-                onChange={(e) =>
-                  setFilAuthority(e.target.value as FinanceComplianceAuthority)
-                }
-              >
-                <option value="zone_board">Zone Board</option>
-                <option value="national_net">National Ecclesial Team (NET)</option>
-                <option value="world_council">Asian Secretariat / World Council</option>
-                <option value="civil_sec">Civil Registry / SEC</option>
-                <option value="diocesan_chancery">Diocese of Parañaque Chancery</option>
-              </Select>
-            </div>
-            <div>
-              <label htmlFor="fil-due" className="block text-xs font-semibold text-[#53565A] mb-1">
-                Due Date
-              </label>
-              <Input
-                id="fil-due"
-                type="date"
-                value={filDueDate}
-                onChange={(e) => setFilDueDate(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="fil-notes" className="block text-xs font-semibold text-[#53565A] mb-1">
-              Notes
-            </label>
-            <Textarea
-              id="fil-notes"
-              rows={2}
-              value={filNotes}
-              onChange={(e) => setFilNotes(e.target.value)}
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setFilingModalOpen(false)}
-              className="min-h-[44px]"
-            >
-              Cancel
-            </Button>
-            <Button type="submit" className="min-h-[44px]">
-              Add Filing
-            </Button>
-          </div>
-        </form>
-      </UniversalCardModal>
     </div>
   );
 }

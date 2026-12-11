@@ -51,6 +51,7 @@ import {
 } from '@/lib/utils';
 import type {
   CommunityProfile,
+  FinanceReceiptAttachment,
   PrayerCoupleLoveLetterMode,
   WeekendBatch,
   WeekendGiftType,
@@ -634,6 +635,7 @@ export function SustainWeekendCard({
     estimatedAmountPhp?: number;
     isAnonymous: boolean;
     notes?: string;
+    proofAttachment?: FinanceReceiptAttachment;
   }) => {
     const saved = createWeekendGift({
       weekendId: nextWeekend.id,
@@ -1283,6 +1285,7 @@ export function SustainWeekendCard({
         open={keepDreamAliveOpen}
         weekend={nextWeekend}
         myGifts={myGiftsForWeekend}
+        donorDisplayName={displayName}
         onClose={() => setKeepDreamAliveOpen(false)}
         onCreateGift={handleCreateWeekendGift}
         onDeleteGift={deleteWeekendGift}
