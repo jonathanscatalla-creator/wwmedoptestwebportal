@@ -23,6 +23,12 @@ interface RoleDashboardHeroProps {
   sustainWeekend?: WeekendBatch | null;
   /** Show the universal "Sustain the Next Weekend" card directly below the hero grid (default true). */
   showSustainWeekend?: boolean;
+  /** Hide duplicate Countdown & Confirmed Sign-Ups header pills inside SustainWeekendCard. */
+  hideSustainSummaryHeader?: boolean;
+  /** Render SustainWeekendCard with the 2px pop-up border + top-right expand cue. */
+  sustainBorderedWidget?: boolean;
+  /** Optional extra className for the 2-column Hero grid (e.g., `p1-hero-grid` for 4-mode layout). */
+  heroGridClassName?: string;
   /** Optional custom handler when the Original Weekend Banner is clicked. */
   onOpenWeekendDetail?: (weekendId: string) => void;
   /** Optional accessible section label. */
@@ -44,6 +50,9 @@ export function RoleDashboardHero({
   originalWeekend: weekendOverride,
   sustainWeekend,
   showSustainWeekend = true,
+  hideSustainSummaryHeader = false,
+  sustainBorderedWidget = false,
+  heroGridClassName,
   onOpenWeekendDetail,
   ariaLabel = 'Role Dashboard Hero',
 }: RoleDashboardHeroProps) {
@@ -127,19 +136,36 @@ export function RoleDashboardHero({
         />
       )}
 
-      {/* Universal 2-Column Hero Grid (1 col on mobile/tablet/narrow sidebar, 7/5 split on xl desktop) */}
-      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 xl:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
+      {/* Universal 2-Column Hero Grid (1 col on mobile/tablet portrait, 45/55 on tablet landscape via p1-hero-grid, 7/5 on desktop) */}
+      <div
+        className={
+          heroGridClassName
+            ? `grid grid-cols-1 items-start gap-4 sm:gap-5 lg:grid-cols-12 lg:gap-6 ${heroGridClassName}`
+            : 'grid grid-cols-1 items-start gap-4 sm:gap-6 xl:grid-cols-12'
+        }
+      >
+        <div
+          className={
+            heroGridClassName
+              ? 'flex min-w-0 flex-col gap-4 lg:col-span-7'
+              : 'flex min-w-0 flex-col gap-4 xl:col-span-7'
+          }
+        >
           <div className="min-w-0 space-y-4">{leftSlot ?? children}</div>
         </div>
-        <div className="min-w-0 xl:col-span-5">
+        <div className={heroGridClassName ? 'min-w-0 lg:col-span-5' : 'min-w-0 xl:col-span-5'}>
           <DailyDialogueGeneratorCard myProfile={myProfile} />
         </div>
       </div>
 
       {/* Zone 3: Universal "Sustain the Next Weekend" Card (All Roles) */}
       {showSustainWeekend && (
-        <SustainWeekendCard profile={myProfile} weekendOverride={sustainWeekend} />
+        <SustainWeekendCard
+          profile={myProfile}
+          weekendOverride={sustainWeekend}
+          hideSummaryHeader={hideSustainSummaryHeader}
+          borderedWidget={sustainBorderedWidget}
+        />
       )}
 
       {/* Internal Original Weekend Detail Modal (when no custom handler supplied) */}

@@ -493,8 +493,7 @@ html[data-view-mode="phone"] .app-workspace-canvas main .grid:not([class*="grid-
   grid-column: span 1 / span 1 !important;
 }
 
-/* Tablet View (iPad / Android Tablets): slide-over drawer for full width, compact adaptive widgets */
-html[data-view-mode="tablet"] .app-desktop-sidebar,
+/* Tablet View (iPad / Android Tablets): compact adaptive widgets */
 html[data-view-mode="tablet"] .app-adaptive-inline-card {
   display: none !important;
 }
@@ -503,24 +502,37 @@ html[data-view-mode="tablet"] .app-adaptive-widget-trigger {
   display: flex !important;
 }
 
-html[data-view-mode="tablet"] .app-mobile-menu-btn {
-  display: inline-flex !important;
-}
-
-html[data-view-mode="tablet"] .app-mobile-drawer {
-  display: flex !important;
-}
-
-html[data-view-mode="tablet"] .app-mobile-bottom-nav {
+/* Tablet Portrait: slide-over drawer + thumb bottom nav */
+html[data-view-mode="tablet"][data-orientation="portrait"] .app-desktop-sidebar {
   display: none !important;
 }
 
+html[data-view-mode="tablet"][data-orientation="portrait"] .app-mobile-menu-btn {
+  display: inline-flex !important;
+}
+
+html[data-view-mode="tablet"][data-orientation="portrait"] .app-mobile-drawer {
+  display: flex !important;
+}
+
+html[data-view-mode="tablet"][data-orientation="portrait"] .app-mobile-bottom-nav,
 html[data-device="tablet"][data-orientation="portrait"] .app-mobile-bottom-nav {
   display: block !important;
 }
 
+html[data-view-mode="tablet"][data-orientation="portrait"] .app-workspace-canvas main,
 html[data-device="tablet"][data-orientation="portrait"] .app-workspace-canvas main {
   padding-bottom: 5.5rem !important;
+}
+
+/* Tablet Landscape: collapsed 76px icon rail sidebar (expandable on tap) + slim top header */
+html[data-view-mode="tablet"][data-orientation="landscape"] .app-desktop-sidebar {
+  display: flex !important;
+}
+
+html[data-view-mode="tablet"][data-orientation="landscape"] .app-mobile-menu-btn,
+html[data-view-mode="tablet"][data-orientation="landscape"] .app-mobile-bottom-nav {
+  display: none !important;
 }
 
 @media (min-width: 640px) {
@@ -542,6 +554,34 @@ html[data-device="tablet"][data-orientation="portrait"] .app-workspace-canvas ma
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
+}
+
+/* Pillar 1 (/weekend) 4-Mode Responsive Layout Rules:
+   - Mode 1 (Phone Portrait): 1-column above-the-fold stack + 1-column widgets below
+   - Mode 2 (Tablet Portrait): 1-column above-the-fold stack + 2-column widgets below
+   - Mode 3 (Tablet Landscape): 45% / 55% side-by-side Hero widgets + 2-column widgets below
+   - Mode 4 (Desktop 1024px+): 2-column inline borderless Hero + 2-column inline workspaces below */
+html[data-view-mode="tablet"][data-orientation="landscape"] .p1-hero-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr) !important;
+  gap: 1rem !important;
+  align-items: start !important;
+}
+
+html[data-view-mode="tablet"][data-orientation="landscape"] .p1-hero-grid > * {
+  grid-column: span 1 / span 1 !important;
+}
+
+html[data-view-mode="tablet"] .p1-below-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+}
+
+html[data-view-mode="phone"] .p1-below-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0.875rem !important;
 }
 
 /* Desktop View: crisp 16px base typography and full multi-column workspace */

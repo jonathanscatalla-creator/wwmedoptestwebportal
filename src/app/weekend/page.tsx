@@ -910,11 +910,14 @@ export default function WeekendPillarWorkspacePage() {
         originalWeekend={myOriginalWeekend}
         onOpenWeekendDetail={(id) => setBannerDetailWeekendId(id)}
         ariaLabel="Pillar 1 Weekend Dashboard Hero"
+        heroGridClassName="p1-hero-grid"
+        hideSustainSummaryHeader
+        sustainBorderedWidget
         leftSlot={
           <AdaptiveWidgetCard
             title={`preparing the weekend — ${activeTitleName}`}
             category="Pillar 1 · The Weekend"
-            subtitle={`${activeWeekend.venueName} · ${activeWeekend.startDate}`}
+            subtitle={`${confirmedCount} Confirmed · ${registrations.filter((r) => r.status === 'pending_reservation').length} Pending · ${activeWeekend.venueName}`}
             icon={<CalendarDays className="h-5 w-5" />}
             iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
             accent="gold"
@@ -1090,23 +1093,45 @@ export default function WeekendPillarWorkspacePage() {
                       <Users className="h-3.5 w-3.5 text-[#CB333B]" />
                       Sign-Ups List — {activeTitleName} Weekend ({registrations.length})
                     </span>
-                    {canEdit && (
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <Button
                         type="button"
-                        variant="primary"
+                        variant="outline"
                         size="sm"
-                        onClick={() => {
-                          if (isInModal) {
-                            setDrillDownAttendee({ mode: 'create', registration: null });
-                          } else {
-                            setAttendeeModal({ open: true, mode: 'create', registration: null });
-                          }
-                        }}
+                        onClick={handleExportAttendeesCSV}
                       >
-                        <Plus className="h-3.5 w-3.5 text-[#F0B323]" />
-                        Add Sign-Up
+                        <Download className="h-3.5 w-3.5 text-[#53565A]" />
+                        CSV
                       </Button>
-                    )}
+                      {canEdit && (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          onClick={() => {
+                            if (isInModal) {
+                              setDrillDownAttendee({ mode: 'create', registration: null });
+                            } else {
+                              setAttendeeModal({ open: true, mode: 'create', registration: null });
+                            }
+                          }}
+                        >
+                          <Plus className="h-3.5 w-3.5 text-[#F0B323]" />
+                          Add Sign-Up
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Quick Search Input */}
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#53565A]/50" />
+                    <Input
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search couple, priest, sponsor, or prayer couple..."
+                      className="pl-8 text-xs bg-white"
+                    />
                   </div>
 
                   {/* Quick Status Filter Chips for the 5 Canonical Statuses */}
@@ -1449,380 +1474,11 @@ export default function WeekendPillarWorkspacePage() {
       <PillarFlaggedEffortsStrip pillar="pillar_weekend" weekendId={activeWeekend.id} />
 
       {/* ===================================================================== */}
-      {/* SECTION 2: Prospective Attendees (Bordered Widget <lg, Inline lg+)     */}
-      {/* Single-Modal Drill-Down on Tablet & Phone (← Back to List + ✕)        */}
-      {/* ===================================================================== */}
-      <AdaptiveWidgetCard
-        title={`Prospective Attendees — ${activeTitleName} Weekend`}
-        category="Pillar 1 · Weekend Sign-Ups"
-        subtitle="Search, filter, and edit couples, priests, fees, and 1:1 Prayer Couples"
-        icon={<Users className="h-5 w-5" />}
-        iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
-        accent="gold"
-        metrics={[
-          { value: registrations.length, label: 'Sign-Ups', tone: 'gold' },
-          {
-            value: `${confirmedCount}/${TARGET_COUPLES_CAPACITY}`,
-            label: 'Confirmed',
-            tone: confirmedCount >= MINIMUM_COUPLES_REQUIRED ? 'emerald' : 'red',
-          },
-        ]}
-        open={attendeesWidgetOpen}
-        onOpenChange={(open) => {
-          setAttendeesWidgetOpen(open);
-          if (!open) setDrillDownAttendee(null);
-        }}
-        modalMaxWidthClass="sm:max-w-3xl"
-        inlineClassName="overflow-hidden"
-        backLabel="Back to List"
-        onBackToList={() => setDrillDownAttendee(null)}
-        detailTitle={
-          drillDownAttendee
-            ? drillDownAttendee.mode === 'create'
-              ? 'Add Prospective Attendee'
-              : drillDownAttendee.registration?.applicantType === 'priest'
-                ? drillDownAttendee.registration.husbandName
-                : drillDownAttendee.registration?.wifeName
-                  ? `${drillDownAttendee.registration.husbandName} & ${drillDownAttendee.registration.wifeName}`
-                  : drillDownAttendee.registration?.husbandName || 'Attendee Registration'
-            : undefined
-        }
-        detailSubtitle={
-          drillDownAttendee
-            ? drillDownAttendee.mode === 'create'
-              ? 'Encode a walk-in or referred couple, priest, or religious for this Weekend.'
-              : 'Editable prospective attendee registration dossier • Pillar 1 & ZET'
-            : undefined
-        }
-        detailView={
-          drillDownAttendee ? (
-            <AttendeeRegistrationFormBody
-              key={
-                drillDownAttendee.registration
-                  ? `${drillDownAttendee.registration.id}-${drillDownAttendee.registration.updatedAt}`
-                  : 'new-attendee-drilldown'
-              }
-              mode={drillDownAttendee.mode}
-              weekendId={activeWeekend.id}
-              formatMode={activeFormatMode}
-              registration={drillDownAttendee.registration}
-              canEdit={canEdit}
-              onClose={() => setDrillDownAttendee(null)}
-              onSave={async (draft) => {
-                await handleSaveRegistration(draft);
-                setDrillDownAttendee(null);
-              }}
-              onDelete={async (id) => {
-                await handleDeleteRegistration(id);
-                setDrillDownAttendee(null);
-              }}
-            />
-          ) : undefined
-        }
-      >
-        {({ isInModal }) => (
-          <>
-            <div className="flex flex-col gap-3 border-b border-gray-100 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <h2 className="font-heading text-base font-semibold text-[#53565A] flex items-center gap-2">
-                  <Users className="h-4 w-4 text-[#CB333B]" />
-                  Prospective Attendees — {activeTitleName} Weekend
-                </h2>
-                <p className="mt-0.5 text-xs text-[#53565A]/75">
-                  Tap any applicant to open the editable registration dossier •{' '}
-                  <span className="tabular-nums">{filteredRegistrations.length}</span> of{' '}
-                  <span className="tabular-nums">{registrations.length}</span> entries shown
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative flex-1 sm:flex-none sm:w-56">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                  <Input
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search name, phone, prayer couple..."
-                    className="pl-8 text-xs"
-                  />
-                </div>
-
-                <Select
-                  aria-label="Filter by Sign-Up Status"
-                  value={statusFilter}
-                  onChange={(e) =>
-                    setStatusFilter(e.target.value as 'all' | RegistrationPipelineStatus)
-                  }
-                  className="w-auto py-0 text-xs"
-                >
-                  <option value="all">All Statuses</option>
-                  <option value="confirmed">Confirmed</option>
-                  <option value="pending_reservation">Pending Reservation</option>
-                  <option value="rescheduled">Rescheduled</option>
-                  <option value="unresponsive">Unresponsive</option>
-                  <option value="cancelled">Cancelled Slot</option>
-                </Select>
-
-                <Select
-                  aria-label="Filter by Fee Status"
-                  value={feeFilter}
-                  onChange={(e) => setFeeFilter(e.target.value as 'all' | RegistrationFeeStatus)}
-                  className="w-auto py-0 text-xs"
-                >
-                  <option value="all">All Fees</option>
-                  <option value="paid">Paid</option>
-                  <option value="partial">Partial</option>
-                  <option value="unpaid">Unpaid</option>
-                  <option value="waived_sponsored">Waived / Sponsored</option>
-                </Select>
-
-                {canEdit && isInModal && (
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    onClick={() => setDrillDownAttendee({ mode: 'create', registration: null })}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Add
-                  </Button>
-                )}
-
-                <Button type="button" variant="outline" size="sm" onClick={handleExportAttendeesCSV}>
-                  <Download className="h-3.5 w-3.5" />
-                  CSV
-                </Button>
-              </div>
-            </div>
-
-            {filteredRegistrations.length === 0 ? (
-              <div className="p-8 text-center space-y-3">
-                <p className="text-sm font-medium text-[#53565A]">
-                  {registrations.length === 0
-                    ? 'No prospective attendees encoded for this Weekend yet.'
-                    : 'No attendees match your current search or filter.'}
-                </p>
-                <p className="text-xs text-[#53565A]/70">
-                  Encode walk-in couples, priests, or referred applicants to track fees, Prayer
-                  Couples, and Salubong readiness.
-                </p>
-                {canEdit && registrations.length === 0 && (
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    onClick={() => {
-                      if (isInModal) {
-                        setDrillDownAttendee({ mode: 'create', registration: null });
-                      } else {
-                        setAttendeeModal({ open: true, mode: 'create', registration: null });
-                      }
-                    }}
-                  >
-                    <Plus className="h-4 w-4" />
-                    Add First Attendee
-                  </Button>
-                )}
-              </div>
-            ) : isInModal ? (
-              /* Single-Modal Drill-Down Stacked Applicant Cards for Tablet & Phone (< lg) */
-              <div className="divide-y divide-gray-100 p-3 sm:p-4 space-y-2">
-                {filteredRegistrations.map((reg, idx) => {
-                  const isPriest =
-                    reg.applicantType === 'priest' ||
-                    (!reg.wifeName.trim() && /^fr\.?\s/i.test(reg.husbandName.trim()));
-                  const displayName = isPriest
-                    ? reg.husbandName
-                    : `${reg.husbandNickname || reg.husbandName} ❤️ ${reg.wifeNickname || reg.wifeName}`;
-                  const feeMeta = FEE_STATUS_META[reg.registrationFeeStatus];
-                  const statusMeta = PIPELINE_STATUS_META[reg.status];
-
-                  return (
-                    <button
-                      key={reg.id}
-                      type="button"
-                      onClick={() => setDrillDownAttendee({ mode: 'edit', registration: reg })}
-                      className="flex min-h-[60px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-200/80 bg-white p-3.5 text-left transition-colors hover:border-[#CB333B]/45 hover:bg-[#FFFDF7] active:scale-[0.99]"
-                    >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-[11px] text-[#53565A]/55 tabular-nums">
-                            {idx + 1}.
-                          </span>
-                          <span className="font-heading text-sm font-semibold text-[#53565A] break-words">
-                            {displayName}
-                          </span>
-                          {isPriest && (
-                            <span className="inline-flex items-center rounded-full bg-[#CB333B]/10 px-2 py-0.5 text-[10px] font-semibold text-[#CB333B]">
-                              Priest
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-[#53565A]/75 break-words">
-                          {reg.homeParish || 'Parish TBD'}
-                          {reg.prayerCoupleName ? ` · Prayer Couple: ${reg.prayerCoupleName}` : ''}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span
-                          className={cn(
-                            'inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold',
-                            feeMeta.className
-                          )}
-                        >
-                          {feeMeta.label}
-                        </span>
-                        <span
-                          className={cn(
-                            'inline-flex items-center gap-1 text-[10px] font-semibold',
-                            statusMeta.textClass
-                          )}
-                        >
-                          <span className={cn('h-1.5 w-1.5 rounded-full', statusMeta.dotClass)} />
-                          {statusMeta.label}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="w-full overflow-x-auto">
-                <table className="w-full min-w-[1060px] border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-[#FAFAF8] text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/75">
-                  <th className="px-4 py-3">Who Registered</th>
-                  <th className="px-3 py-3">Husband / Priest</th>
-                  <th className="px-3 py-3">Wife / Companion</th>
-                  <th className="px-3 py-3">Cellphone Number</th>
-                  <th className="px-3 py-3">Facebook Messenger</th>
-                  <th className="px-3 py-3">Reg. Fee Status</th>
-                  <th className="px-3 py-3">Prayer Couple</th>
-                  <th className="px-3 py-3">Remarks</th>
-                  <th className="px-4 py-3 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredRegistrations.map((reg) => {
-                  const feeMeta = FEE_STATUS_META[reg.registrationFeeStatus];
-                  const statusMeta = PIPELINE_STATUS_META[reg.status];
-                  const cross = crossCheckByRegId.get(reg.id);
-                  const prayerWarning = cross && cross.status !== 'ready' && reg.status !== 'cancelled';
-
-                  return (
-                    <tr
-                      key={reg.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() =>
-                        setAttendeeModal({ open: true, mode: 'edit', registration: reg })
-                      }
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setAttendeeModal({ open: true, mode: 'edit', registration: reg });
-                        }
-                      }}
-                      className="cursor-pointer transition-colors hover:bg-[#FFFDF7] focus:bg-[#FFFDF7] focus:outline-none"
-                    >
-                      <td className="px-4 py-3 text-[#53565A]/85 max-w-[150px] truncate">
-                        {reg.registeredBy || 'Self-registered'}
-                      </td>
-                      <td className="px-3 py-3 font-semibold text-[#53565A] whitespace-nowrap">
-                        {reg.husbandName}
-                        {isLiveIn && reg.roomAssignment && (
-                          <span className="ml-1.5 text-[10px] font-medium text-[#007a82]">
-                            Rm {reg.roomAssignment}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 font-medium text-[#53565A] whitespace-nowrap">
-                        {reg.wifeName.trim() ? reg.wifeName : '—'}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        <div className="flex flex-col gap-1">
-                          <span className="font-mono text-[11px] font-medium text-[#53565A] tabular-nums">
-                            {reg.cellphoneNumber || '—'}
-                          </span>
-                          {(reg.hasWhatsApp || reg.hasViber) && (
-                            <div className="flex items-center gap-1">
-                              {reg.hasWhatsApp && (
-                                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200/80">
-                                  WhatsApp
-                                </span>
-                              )}
-                              {reg.hasViber && (
-                                <span className="rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-semibold text-purple-700 border border-purple-200/80">
-                                  Viber
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-3 py-3 text-[#53565A]/85 max-w-[140px] truncate">
-                        {reg.messengerName || '—'}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        <div className="flex flex-col gap-0.5 items-start">
-                          <span
-                            className={cn(
-                              'inline-flex rounded-md border px-2 py-0.5 text-[11px] font-semibold',
-                              feeMeta.className
-                            )}
-                          >
-                            {feeMeta.label}
-                          </span>
-                          {reg.amountPaid > 0 && (
-                            <span className="font-mono text-[10px] text-[#53565A]/70 tabular-nums">
-                              {formatPHP(reg.amountPaid)}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[#53565A] font-medium">
-                            {reg.prayerCoupleName || 'Unassigned'}
-                          </span>
-                          {prayerWarning && (
-                            <span
-                              title="Prayer Couple Salubong RSVP or Palanca/Vigil Candle pending"
-                              className="inline-block h-2 w-2 rounded-full bg-amber-500 shrink-0"
-                            />
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-3 py-3 text-[#53565A]/75 max-w-[200px] truncate">
-                        {reg.remarks || '—'}
-                      </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <span
-                          className={cn(
-                            'inline-flex items-center gap-1.5 text-[11px] font-semibold',
-                            statusMeta.textClass
-                          )}
-                        >
-                          <span className={cn('h-1.5 w-1.5 rounded-full', statusMeta.dotClass)} />
-                          {statusMeta.label}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            </div>
-            )}
-          </>
-        )}
-      </AdaptiveWidgetCard>
-
-      {/* ===================================================================== */}
       {/* SECTION 3: Weekend Task List & Weekend Info (2-Column, Full Edit)      */}
       {/* ===================================================================== */}
       <section
         aria-label="Weekend Task List and Weekend Info"
-        className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start"
+        className="p1-below-grid grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12 items-start"
       >
         {/* Left: Weekend Task List */}
         <div className="lg:col-span-7 min-w-0">
@@ -1993,7 +1649,7 @@ export default function WeekendPillarWorkspacePage() {
               setInfoModalOpen(true);
             }
           }}
-          className="lg:col-span-5 cursor-pointer rounded-2xl border-2 border-[#00A3AD]/65 bg-white shadow-xs transition-all duration-150 hover:border-[#00A3AD] hover:shadow-md active:scale-[0.99] overflow-hidden"
+          className="lg:col-span-5 cursor-pointer rounded-2xl border-2 border-[#00A3AD]/65 lg:border lg:border-gray-100/80 bg-white shadow-sm transition-all duration-150 hover:border-[#00A3AD] hover:shadow-md active:scale-[0.99] overflow-hidden"
         >
           <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3.5 sm:px-5">
             <div>
@@ -2126,7 +1782,7 @@ export default function WeekendPillarWorkspacePage() {
               setSalubongModalOpen(true);
             }
           }}
-          className="cursor-pointer rounded-2xl border-2 border-[#F0B323]/75 bg-white p-4 sm:p-5 space-y-3 sm:space-y-4 shadow-xs transition-all hover:border-[#F0B323] hover:shadow-md active:scale-[0.99]"
+          className="cursor-pointer rounded-2xl border-2 border-[#F0B323]/75 lg:border lg:border-gray-100/80 bg-white p-4 sm:p-5 space-y-3 sm:space-y-4 shadow-sm transition-all hover:border-[#F0B323] hover:shadow-md active:scale-[0.99]"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -2238,7 +1894,7 @@ export default function WeekendPillarWorkspacePage() {
               setFinanceModalOpen(true);
             }
           }}
-          className="cursor-pointer rounded-2xl border-2 border-[#00A3AD]/65 bg-white p-4 sm:p-5 space-y-3 sm:space-y-4 shadow-xs transition-all hover:border-[#00A3AD] hover:shadow-md active:scale-[0.99]"
+          className="cursor-pointer rounded-2xl border-2 border-[#00A3AD]/65 lg:border lg:border-gray-100/80 bg-white p-4 sm:p-5 space-y-3 sm:space-y-4 shadow-sm transition-all hover:border-[#00A3AD] hover:shadow-md active:scale-[0.99]"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">

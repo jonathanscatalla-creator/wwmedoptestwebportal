@@ -14,6 +14,7 @@ import {
   Heart,
   HeartHandshake,
   MapPin,
+  Maximize2,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -73,6 +74,10 @@ interface SustainWeekendCardProps {
   onOpenFullPortal?: () => void;
   /** Loading state when bridging from the direct launcher modal into the Full Portal. */
   openingPortal?: boolean;
+  /** Hide duplicate Countdown & Confirmed Sign-Ups header pills (used on /weekend where preparing the weekend already displays them). */
+  hideSummaryHeader?: boolean;
+  /** Render with the 2px bordered pop-up widget signal + top-right expand icon (⤢). */
+  borderedWidget?: boolean;
 }
 
 /**
@@ -90,6 +95,8 @@ export function SustainWeekendCard({
   onCloseModal,
   onOpenFullPortal,
   openingPortal = false,
+  hideSummaryHeader = false,
+  borderedWidget = false,
 }: SustainWeekendCardProps) {
   const { firebaseUser } = useFirebaseAuth();
 
@@ -1060,16 +1067,29 @@ export function SustainWeekendCard({
             aria-label="Sustain the Next Weekend"
             className={
               bentoMode
-                ? 'flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 space-y-4'
-                : 'block min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
+                ? 'relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-4 sm:p-6 space-y-4'
+                : borderedWidget
+                  ? 'relative block min-w-0 overflow-hidden rounded-2xl border-2 border-[#F0B323]/75 bg-white p-4 sm:p-5 space-y-4 shadow-xs transition-shadow hover:border-[#F0B323] hover:shadow-md'
+                  : 'relative block min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4'
             }
           >
+            {borderedWidget && (
+              <button
+                type="button"
+                onClick={() => setMobileGlanceOpen(true)}
+                aria-label="Expand Sustain the Next Weekend"
+                className="absolute right-3 top-3 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-[#F0B323]/20 text-[#8C6400] transition-colors hover:bg-[#F0B323] hover:text-slate-900"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+
             {/* Row 1: Next Upcoming Weekend Context + Quiet Personal Continuity Counter */}
             <div
               className={
                 bentoMode
                   ? 'flex min-w-0 flex-col gap-2'
-                  : 'flex min-w-0 flex-col gap-2.5 md:flex-row md:items-center md:justify-between'
+                  : `flex min-w-0 flex-col gap-2.5 md:flex-row md:items-center md:justify-between ${borderedWidget ? 'pr-10' : ''}`
               }
             >
               <div className="min-w-0 space-y-1">
@@ -1080,35 +1100,39 @@ export function SustainWeekendCard({
                   <h2 className="font-heading text-base font-medium lowercase text-[#53565A] sm:text-lg break-words">
                     sustain {weekendName.toLowerCase()} weekend
                   </h2>
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#53565A]/75 tabular-nums">
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3 w-3 shrink-0 text-[#CB333B]" />
-                      {formattedDates}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="inline-flex min-w-0 items-center gap-1">
-                      <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
-                      <span className="break-words">{nextWeekend.venueName}</span>
-                    </span>
-                  </span>
-                </div>
-
-                {/* Countdown & Confirmed Sign-Ups Pills (Always Visible on Phone, Tablet & Desktop) */}
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {daysUntil >= 0 && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] px-2.5 py-1 text-xs font-semibold text-[#CB333B] tabular-nums">
-                      <Calendar className="h-3.5 w-3.5 shrink-0" />
-                      {daysUntil === 0
-                        ? 'This Weekend'
-                        : `${daysUntil} ${daysUntil === 1 ? 'day' : 'days'} to go`}
+                  {!hideSummaryHeader && (
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#53565A]/75 tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                        {formattedDates}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex min-w-0 items-center gap-1">
+                        <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                        <span className="break-words">{nextWeekend.venueName}</span>
+                      </span>
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 tabular-nums">
-                    <HeartHandshake className="h-3.5 w-3.5 shrink-0" />
-                    {confirmedSignUpsCount} Confirmed{' '}
-                    {confirmedSignUpsCount === 1 ? 'Sign-Up' : 'Sign-Ups'}
-                  </span>
                 </div>
+
+                {/* Countdown & Confirmed Sign-Ups Pills (Hidden on /weekend where preparing the weekend already owns them) */}
+                {!hideSummaryHeader && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {daysUntil >= 0 && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] px-2.5 py-1 text-xs font-semibold text-[#CB333B] tabular-nums">
+                        <Calendar className="h-3.5 w-3.5 shrink-0" />
+                        {daysUntil === 0
+                          ? 'This Weekend'
+                          : `${daysUntil} ${daysUntil === 1 ? 'day' : 'days'} to go`}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 tabular-nums">
+                      <HeartHandshake className="h-3.5 w-3.5 shrink-0" />
+                      {confirmedSignUpsCount} Confirmed{' '}
+                      {confirmedSignUpsCount === 1 ? 'Sign-Up' : 'Sign-Ups'}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Quiet Personal Continuity Counter (private to signed-in member — never a leaderboard) */}

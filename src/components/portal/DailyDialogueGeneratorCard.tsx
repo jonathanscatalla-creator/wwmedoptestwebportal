@@ -296,11 +296,18 @@ export function DailyDialogueGeneratorCard({
             <Maximize2 className="h-3.5 w-3.5" />
           </span>
 
-          {/* Title */}
-          <div className="flex items-center gap-2 pr-9">
+          {/* Title + Active Mode Pill */}
+          <div className="flex flex-wrap items-center gap-2 pr-9">
             <MessageCircleHeart className="h-4 w-4 shrink-0 text-[#CB333B]" />
             <span className="font-heading text-base font-medium lowercase text-[#53565A]">
               {dialectCopy.dqHeading}
+            </span>
+            <span className="inline-flex items-center rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
+              {dqMode === 'feast_365'
+                ? '365-Day Feast'
+                : dqMode === 'journey_90'
+                  ? `90-Day · Day ${safeJourneyDay}`
+                  : 'Random'}
             </span>
           </div>
 

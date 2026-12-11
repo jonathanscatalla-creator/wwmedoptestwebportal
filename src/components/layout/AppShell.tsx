@@ -137,15 +137,29 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const syncMode = () => {
-      const state = resolveActiveViewportState();
+    let lastLayoutKey = '';
+    const applyLayout = (state: ViewportModeChangeDetail) => {
       setViewMode(state.resolved);
+      const layoutKey = `${state.resolved}:${state.orientation}`;
+      if (layoutKey !== lastLayoutKey) {
+        lastLayoutKey = layoutKey;
+        if (state.resolved === 'tablet' && state.orientation === 'landscape') {
+          setSidebarCollapsed(true);
+        } else if (state.resolved === 'desktop') {
+          try {
+            setSidebarCollapsed(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true');
+          } catch {
+            setSidebarCollapsed(false);
+          }
+        }
+      }
     };
+    const syncMode = () => applyLayout(resolveActiveViewportState());
     queueMicrotask(syncMode);
     const onModeChange = (event: Event) => {
       const custom = event as CustomEvent<ViewportModeChangeDetail>;
       if (custom.detail?.resolved) {
-        setViewMode(custom.detail.resolved);
+        applyLayout(custom.detail);
       }
     };
     window.addEventListener(VIEWPORT_MODE_EVENT, onModeChange);
