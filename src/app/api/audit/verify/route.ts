@@ -5,6 +5,7 @@ import { verifyAuditChain, type AuditLogEntry } from '@/lib/audit-chain';
 import {
   getSheetsConfig,
   readAuditLogsFromSheet,
+  verifyFirebaseIdTokenFromRequest,
 } from '@/lib/google-sheets-server';
 import { getSessionFromRequest } from '@/lib/server/portal-session';
 import { verifySameOrigin } from '@/lib/server/security-guards';
@@ -16,6 +17,9 @@ const AUDIT_VERIFY_ROLES = new Set([
   'pillar_teams',
   'pillar_community',
   'pillar_structure',
+  'pillar_structure_secretariat',
+  'pillar_structure_finance',
+  'pillar_structure_governance',
 ]);
 
 function nodeSha256(payload: string): string {
@@ -33,10 +37,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: 'Invalid origin.' }, { status: 403 });
   }
   const session = getSessionFromRequest(request);
-  if (!session || !AUDIT_VERIFY_ROLES.has(session.role)) {
+  const firebaseCaller = session ? null : await verifyFirebaseIdTokenFromRequest(request);
+
+  if (session && !AUDIT_VERIFY_ROLES.has(session.role)) {
     return NextResponse.json(
       { ok: false, error: 'Only ZET and Pillar Coordinators can verify the audit log.' },
-      { status: session ? 403 : 401 }
+      { status: 403 }
+    );
+  }
+  if (!session && !firebaseCaller) {
+    return NextResponse.json(
+      { ok: false, error: 'Authentication required to verify the audit log.' },
+      { status: 401 }
     );
   }
 
@@ -47,7 +59,9 @@ export async function POST(request: Request) {
       preferSupabase?: boolean;
     };
 
-    let logsToVerify: AuditLogEntry[] = Array.isArray(body.logs) ? body.logs : [];
+    let logsToVerify: AuditLogEntry[] = Array.isArray(body.logs)
+      ? body.logs.slice(0, 2000)
+      : [];
     let source: 'google_sheets' | 'supabase' | 'client_chain' = 'client_chain';
 
     const { isConfigured } = getSheetsConfig();

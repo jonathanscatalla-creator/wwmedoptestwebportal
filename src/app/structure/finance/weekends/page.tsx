@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatWeekendName } from '@/lib/utils';
+import { auth } from '@/lib/firebase';
 import {
   FINANCIAL_REPORT_STATUS_META,
   computeWeekendFinancialTotals,
@@ -50,6 +51,7 @@ export default function StructureFinanceWeekendsPage() {
   const activeRole = useCommunioStore((s) => s.activeRole);
   const weekends = useCommunioStore((s) => s.weekends);
   const weekendFinancialReports = useCommunioStore((s) => s.weekendFinancialReports);
+  const auditLogs = useCommunioStore((s) => s.auditLogs);
   const toggleFinancialCheckCleared = useCommunioStore((s) => s.toggleFinancialCheckCleared);
   const toggleFinancialPledgeFulfilled = useCommunioStore(
     (s) => s.toggleFinancialPledgeFulfilled
@@ -62,6 +64,53 @@ export default function StructureFinanceWeekendsPage() {
   const [showSettledReceivables, setShowSettledReceivables] = useState<boolean>(false);
   const [activeWeekend, setActiveWeekend] = useState<WeekendBatch | null>(null);
   const [selectedNewWeekendId, setSelectedNewWeekendId] = useState<string>('');
+  const [auditVerifyStatus, setAuditVerifyStatus] = useState<{
+    state: 'idle' | 'checking' | 'valid' | 'error';
+    message: string;
+  }>({ state: 'idle', message: '' });
+
+  const handleVerifyAuditChain = async () => {
+    setAuditVerifyStatus({ state: 'checking', message: 'Verifying SHA-256 audit chain…' });
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        const idToken = await currentUser.getIdToken();
+        if (idToken) headers['x-firebase-id-token'] = idToken;
+      }
+      const res = await fetch('/api/audit/verify', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers,
+        body: JSON.stringify({ logs: auditLogs, preferSheet: false }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        valid?: boolean;
+        totalChecked?: number;
+        tamperedSequence?: number | null;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setAuditVerifyStatus({
+          state: 'error',
+          message: data.error || 'Unable to verify audit chain.',
+        });
+        return;
+      }
+      setAuditVerifyStatus({
+        state: data.valid ? 'valid' : 'error',
+        message: data.valid
+          ? `SHA-256 Audit Chain Verified ✓ (${data.totalChecked ?? auditLogs.length} immutable records intact)`
+          : `Hash mismatch detected at sequence #${data.tamperedSequence ?? '?'}.`,
+      });
+    } catch {
+      setAuditVerifyStatus({
+        state: 'error',
+        message: 'Network error while verifying audit chain.',
+      });
+    }
+  };
 
   const canAccessCollation =
     activeRole === 'pillar_structure' ||
@@ -438,23 +487,49 @@ export default function StructureFinanceWeekendsPage() {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => void handleVerifyAuditChain()}
+              disabled={auditVerifyStatus.state === 'checking'}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white/15 border border-white/25 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-white/25 transition cursor-pointer"
+            >
+              <ShieldCheck className="h-4 w-4 text-[#F0B323]" />
+              {auditVerifyStatus.state === 'checking' ? 'Verifying…' : 'Verify Audit Chain'}
+            </button>
+            <button
+              type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-slate-900 shadow-sm hover:bg-slate-100 transition"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-extrabold text-slate-900 shadow-sm hover:bg-slate-100 transition cursor-pointer"
             >
               <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
-              Export Stewardship Summary (CSV)
+              Export CSV
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#F0B323] px-4 py-2.5 text-xs font-extrabold text-slate-900 shadow-sm hover:bg-amber-400 transition"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#F0B323] px-4 py-2 text-xs font-extrabold text-slate-900 shadow-sm hover:bg-amber-400 transition cursor-pointer"
             >
               <FileText className="h-4 w-4 text-slate-900" />
-              Print Statement for Board / NET
+              Print for Board / NET
             </button>
           </div>
         </div>
       </div>
+
+      {auditVerifyStatus.state !== 'idle' && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold print:hidden ${
+            auditVerifyStatus.state === 'valid'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : auditVerifyStatus.state === 'error'
+                ? 'border-red-200 bg-red-50 text-[#CB333B]'
+                : 'border-slate-200 bg-slate-50 text-slate-700'
+          }`}
+        >
+          <span>{auditVerifyStatus.message}</span>
+          <Link href="/audit-log" className="underline">
+            View Immutable Audit Log
+          </Link>
+        </div>
+      )}
 
       {/* 5 Executive Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">

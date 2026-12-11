@@ -99,11 +99,25 @@ import type {
   WeekendPreTeamDiscernmentVote,
   WeekendStagingCockpit,
   WeekendTalkReadinessItem,
+  FinanceAnnualBudgetLine,
+  FinanceSpecialFundingRecord,
+  FinanceCheckbookSummary,
+  FinanceTalk12Offering,
+  FinanceComplianceFilingRecord,
+  FinanceTransmissionBundleItem,
 } from '@/types/communio';
 import {
   SEED_WEEKEND_FINANCIAL_REPORTS,
   computeWeekendFinancialTotals,
 } from '@/lib/weekend-financial-report';
+import {
+  SEED_FINANCE_ANNUAL_BUDGET,
+  SEED_FINANCE_CHECKBOOK,
+  SEED_FINANCE_COMPLIANCE_FILINGS,
+  SEED_FINANCE_SPECIAL_FUNDING,
+  SEED_FINANCE_TALK12_OFFERINGS,
+  SEED_FINANCE_TRANSMISSION_BUNDLE,
+} from '@/lib/finance-stewardship-seed';
 import {
   SEED_WEEKEND_STAGING_COCKPITS,
   createDefaultStagingCockpit,
@@ -408,6 +422,33 @@ interface CommunioState {
   ledgerEntries: WeekendLedgerEntry[];
   addLedgerEntry: (entry: Omit<WeekendLedgerEntry, 'id'>) => void;
   updateLedgerEntry: (id: string, patch: Partial<Omit<WeekendLedgerEntry, 'id'>>) => void;
+  financeAnnualBudget: FinanceAnnualBudgetLine[];
+  updateFinanceBudgetLine: (
+    id: string,
+    patch: Partial<Pick<FinanceAnnualBudgetLine, 'allocatedPhp' | 'actualSpentPhp' | 'notes'>>
+  ) => void;
+  financeSpecialFunding: FinanceSpecialFundingRecord[];
+  addFinanceSpecialFunding: (
+    record: Omit<FinanceSpecialFundingRecord, 'id' | 'updatedAt'>
+  ) => void;
+  updateFinanceSpecialFunding: (
+    id: string,
+    patch: Partial<Omit<FinanceSpecialFundingRecord, 'id' | 'updatedAt'>>
+  ) => void;
+  financeCheckbook: FinanceCheckbookSummary;
+  updateFinanceCheckbook: (patch: Partial<FinanceCheckbookSummary>) => void;
+  financeTalk12Offerings: FinanceTalk12Offering[];
+  addFinanceTalk12Offering: (
+    offering: Omit<FinanceTalk12Offering, 'id' | 'recordedAt' | 'updatedAt'>
+  ) => void;
+  toggleFinanceTalk12Status: (id: string) => void;
+  financeComplianceFilings: FinanceComplianceFilingRecord[];
+  cycleFinanceComplianceStatus: (id: string) => void;
+  addFinanceComplianceFiling: (
+    filing: Omit<FinanceComplianceFilingRecord, 'id' | 'updatedAt'>
+  ) => void;
+  financeTransmissionBundle: FinanceTransmissionBundleItem[];
+  toggleFinanceTransmissionItem: (id: string, verifierName: string) => void;
   ticketCampaigns: TicketCampaign[];
   ticketAssignments: TicketAssignment[];
   addTicketAssignment: (assignment: Omit<TicketAssignment, 'id' | 'updatedAt'>) => void;
@@ -2095,15 +2136,335 @@ export const useCommunioStore = create<CommunioState>()(
 
       ledgerEntries: SEED_LEDGER_ENTRIES,
       addLedgerEntry: (entry) =>
-        set((state) => ({
-          ledgerEntries: [{ ...entry, id: `led-${Date.now()}` }, ...state.ledgerEntries],
-        })),
+        set((state) => {
+          const newEntry: WeekendLedgerEntry = { ...entry, id: `led-${Date.now()}` };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'treasury_ledger',
+              tab_name: 'Diocesan_Treasury_Ledger',
+              entry_id: newEntry.id,
+              parent_record_id: newEntry.weekendId || null,
+              action: 'CREATE',
+              old_data: null,
+              new_data: {
+                entryType: newEntry.entryType,
+                category: newEntry.category,
+                amount: newEntry.amount,
+                description: newEntry.description,
+                recordedAt: newEntry.recordedAt,
+              },
+            }
+          );
+          return {
+            ledgerEntries: [newEntry, ...state.ledgerEntries],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
       updateLedgerEntry: (id, patch) =>
-        set((state) => ({
-          ledgerEntries: state.ledgerEntries.map((e) =>
-            e.id === id ? { ...e, ...patch } : e
-          ),
-        })),
+        set((state) => {
+          const existing = state.ledgerEntries.find((e) => e.id === id);
+          if (!existing) return state;
+          const updated = { ...existing, ...patch };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'treasury_ledger',
+              tab_name: 'Diocesan_Treasury_Ledger',
+              entry_id: id,
+              parent_record_id: updated.weekendId || null,
+              action: 'UPDATE',
+              old_data: {
+                entryType: existing.entryType,
+                category: existing.category,
+                amount: existing.amount,
+                description: existing.description,
+              },
+              new_data: {
+                entryType: updated.entryType,
+                category: updated.category,
+                amount: updated.amount,
+                description: updated.description,
+              },
+            }
+          );
+          return {
+            ledgerEntries: state.ledgerEntries.map((e) => (e.id === id ? updated : e)),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+
+      financeAnnualBudget: SEED_FINANCE_ANNUAL_BUDGET,
+      updateFinanceBudgetLine: (id, patch) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const existing = state.financeAnnualBudget.find((b) => b.id === id);
+          if (!existing) return state;
+          const updated: FinanceAnnualBudgetLine = {
+            ...existing,
+            ...patch,
+            allocatedPhp: Math.max(0, Math.round(patch.allocatedPhp ?? existing.allocatedPhp)),
+            actualSpentPhp: Math.max(0, Math.round(patch.actualSpentPhp ?? existing.actualSpentPhp)),
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'finance_annual_budget',
+              tab_name: 'Finance_Annual_Budget',
+              entry_id: id,
+              parent_record_id: existing.pillarKey,
+              action: 'UPDATE',
+              old_data: {
+                allocatedPhp: existing.allocatedPhp,
+                actualSpentPhp: existing.actualSpentPhp,
+              },
+              new_data: {
+                allocatedPhp: updated.allocatedPhp,
+                actualSpentPhp: updated.actualSpentPhp,
+              },
+            }
+          );
+          return {
+            financeAnnualBudget: state.financeAnnualBudget.map((b) =>
+              b.id === id ? updated : b
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+
+      financeSpecialFunding: SEED_FINANCE_SPECIAL_FUNDING,
+      addFinanceSpecialFunding: (record) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const created: FinanceSpecialFundingRecord = {
+            ...record,
+            id: `fsf-${Date.now()}`,
+            targetOrSharePhp: Math.max(0, Math.round(record.targetOrSharePhp)),
+            receivedOrSettledPhp: Math.max(0, Math.round(record.receivedOrSettledPhp)),
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'finance_special_funding',
+              tab_name: 'Finance_Special_Funding',
+              entry_id: created.id,
+              parent_record_id: created.kind,
+              action: 'CREATE',
+              old_data: null,
+              new_data: {
+                kind: created.kind,
+                title: created.title,
+                targetOrSharePhp: created.targetOrSharePhp,
+                receivedOrSettledPhp: created.receivedOrSettledPhp,
+                status: created.status,
+              },
+            }
+          );
+          return {
+            financeSpecialFunding: [created, ...state.financeSpecialFunding],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      updateFinanceSpecialFunding: (id, patch) =>
+        set((state) => {
+          const existing = state.financeSpecialFunding.find((r) => r.id === id);
+          if (!existing) return state;
+          const nowIso = new Date().toISOString();
+          const updated: FinanceSpecialFundingRecord = {
+            ...existing,
+            ...patch,
+            targetOrSharePhp: Math.max(
+              0,
+              Math.round(patch.targetOrSharePhp ?? existing.targetOrSharePhp)
+            ),
+            receivedOrSettledPhp: Math.max(
+              0,
+              Math.round(patch.receivedOrSettledPhp ?? existing.receivedOrSettledPhp)
+            ),
+            updatedAt: nowIso,
+          };
+          return {
+            financeSpecialFunding: state.financeSpecialFunding.map((r) =>
+              r.id === id ? updated : r
+            ),
+          };
+        }),
+
+      financeCheckbook: SEED_FINANCE_CHECKBOOK,
+      updateFinanceCheckbook: (patch) =>
+        set((state) => {
+          const updated: FinanceCheckbookSummary = {
+            ...state.financeCheckbook,
+            ...patch,
+            openingBankBalancePhp: Math.max(
+              0,
+              Math.round(patch.openingBankBalancePhp ?? state.financeCheckbook.openingBankBalancePhp)
+            ),
+            outstandingChecksPhp: Math.max(
+              0,
+              Math.round(patch.outstandingChecksPhp ?? state.financeCheckbook.outstandingChecksPhp)
+            ),
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'finance_checkbook',
+              tab_name: 'Finance_Checkbook',
+              entry_id: 'diocesan-checkbook',
+              parent_record_id: null,
+              action: 'UPDATE',
+              old_data: {
+                openingBankBalancePhp: state.financeCheckbook.openingBankBalancePhp,
+                outstandingChecksPhp: state.financeCheckbook.outstandingChecksPhp,
+                lastReconciledDate: state.financeCheckbook.lastReconciledDate,
+              },
+              new_data: {
+                openingBankBalancePhp: updated.openingBankBalancePhp,
+                outstandingChecksPhp: updated.outstandingChecksPhp,
+                lastReconciledDate: updated.lastReconciledDate,
+              },
+            }
+          );
+          return {
+            financeCheckbook: updated,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+
+      financeTalk12Offerings: SEED_FINANCE_TALK12_OFFERINGS,
+      addFinanceTalk12Offering: (offering) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const created: FinanceTalk12Offering = {
+            ...offering,
+            id: `t12-${Date.now()}`,
+            amountPhp: Math.max(0, Math.round(offering.amountPhp)),
+            recordedAt: nowIso,
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'talk12_love_offering',
+              tab_name: 'Finance_Talk12_Offerings',
+              entry_id: created.id,
+              parent_record_id: created.weekendId ?? null,
+              action: 'CREATE',
+              old_data: null,
+              new_data: {
+                kind: created.kind,
+                amountPhp: created.amountPhp,
+                status: created.status,
+                fulfillmentDate: created.fulfillmentDate,
+              },
+            }
+          );
+          return {
+            financeTalk12Offerings: [created, ...state.financeTalk12Offerings],
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      toggleFinanceTalk12Status: (id) =>
+        set((state) => {
+          const existing = state.financeTalk12Offerings.find((o) => o.id === id);
+          if (!existing) return state;
+          const nextStatus: FinanceTalk12Offering['status'] =
+            existing.status === 'fulfilled' ? 'pledged' : 'fulfilled';
+          const nowIso = new Date().toISOString();
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'talk12_love_offering',
+              tab_name: 'Finance_Talk12_Offerings',
+              entry_id: id,
+              parent_record_id: existing.weekendId ?? null,
+              action: 'UPDATE',
+              old_data: { status: existing.status },
+              new_data: { status: nextStatus, amountPhp: existing.amountPhp },
+            }
+          );
+          return {
+            financeTalk12Offerings: state.financeTalk12Offerings.map((o) =>
+              o.id === id ? { ...o, status: nextStatus, updatedAt: nowIso } : o
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+
+      financeComplianceFilings: SEED_FINANCE_COMPLIANCE_FILINGS,
+      cycleFinanceComplianceStatus: (id) =>
+        set((state) => {
+          const existing = state.financeComplianceFilings.find((f) => f.id === id);
+          if (!existing) return state;
+          const nextStatus: FinanceComplianceFilingRecord['status'] =
+            existing.status === 'scheduled'
+              ? 'preparing'
+              : existing.status === 'preparing'
+                ? 'current'
+                : 'scheduled';
+          const nowIso = new Date().toISOString();
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'finance_compliance_filing',
+              tab_name: 'Finance_Compliance_Filings',
+              entry_id: id,
+              parent_record_id: existing.authority,
+              action: 'UPDATE',
+              old_data: { status: existing.status },
+              new_data: { status: nextStatus, title: existing.title },
+            }
+          );
+          return {
+            financeComplianceFilings: state.financeComplianceFilings.map((f) =>
+              f.id === id ? { ...f, status: nextStatus, updatedAt: nowIso } : f
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+      addFinanceComplianceFiling: (filing) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          const created: FinanceComplianceFilingRecord = {
+            ...filing,
+            id: `fcomp-${Date.now()}`,
+            updatedAt: nowIso,
+          };
+          return {
+            financeComplianceFilings: [created, ...state.financeComplianceFilings],
+          };
+        }),
+
+      financeTransmissionBundle: SEED_FINANCE_TRANSMISSION_BUNDLE,
+      toggleFinanceTransmissionItem: (id, verifierName) =>
+        set((state) => {
+          const existing = state.financeTransmissionBundle.find((t) => t.id === id);
+          if (!existing) return state;
+          const nextCompleted = !existing.completed;
+          const today = new Date().toISOString().slice(0, 10);
+          return {
+            financeTransmissionBundle: state.financeTransmissionBundle.map((t) =>
+              t.id === id
+                ? {
+                    ...t,
+                    completed: nextCompleted,
+                    verifiedBy: nextCompleted ? verifierName : undefined,
+                    verifiedAt: nextCompleted ? today : undefined,
+                  }
+                : t
+            ),
+          };
+        }),
 
       ticketCampaigns: SEED_TICKET_CAMPAIGNS,
       ticketAssignments: SEED_TICKET_ASSIGNMENTS,
@@ -3969,6 +4330,10 @@ export const useCommunioStore = create<CommunioState>()(
             : existing.weekendId;
           const nextStatus =
             decision === 'approve' ? 'audited_approved' : 'returned_for_revision';
+          const postedLedgerEntryId =
+            decision === 'approve'
+              ? existing.postedLedgerEntryId || `led-wfr-${existing.weekendId}`
+              : existing.postedLedgerEntryId;
 
           const updated: WeekendFinancialReport = {
             ...existing,
@@ -3977,8 +4342,37 @@ export const useCommunioStore = create<CommunioState>()(
             financeAuditedByName: auditorName,
             financeAuditNotes: notes.trim() || existing.financeAuditNotes,
             auditedAt: nowIso,
+            postedLedgerEntryId,
             updatedAt: nowIso,
           };
+
+          const computedTotals = computeWeekendFinancialTotals(updated);
+          const netPos = computedTotals.netFinancialPosition;
+
+          // Automatically post (or idempotently update) the audited net Excess/(Deficit)
+          // into the Diocesan Treasury Ledger when Finance marks the report Audited ✓
+          let nextLedgerEntries = state.ledgerEntries;
+          if (decision === 'approve' && postedLedgerEntryId) {
+            const postedEntry: WeekendLedgerEntry = {
+              id: postedLedgerEntryId,
+              weekendId: existing.weekendId,
+              entryType: netPos >= 0 ? 'income' : 'expense',
+              category: netPos >= 0 ? 'love_offering' : 'hotel_venue',
+              description: `${weekendCode} — Audited Weekend Net ${
+                netPos >= 0 ? 'Excess' : 'Deficit'
+              } (Take ₱${computedTotals.totalWeekendTake.toLocaleString('en-PH')} less Expenses ₱${computedTotals.totalExpenses.toLocaleString('en-PH')})`,
+              amount: Math.abs(Math.round(netPos)),
+              recordedAt: nowIso.slice(0, 10),
+            };
+            const alreadyPosted = state.ledgerEntries.some(
+              (entry) => entry.id === postedLedgerEntryId
+            );
+            nextLedgerEntries = alreadyPosted
+              ? state.ledgerEntries.map((entry) =>
+                  entry.id === postedLedgerEntryId ? postedEntry : entry
+                )
+              : [postedEntry, ...state.ledgerEntries];
+          }
 
           const notification: PortalNotification = {
             id: `notif-wfr-audit-${Date.now()}`,
@@ -3986,11 +4380,11 @@ export const useCommunioStore = create<CommunioState>()(
             eventType: 'general',
             title:
               decision === 'approve'
-                ? `Financial Report Audited & Approved — ${weekendCode}`
+                ? `Financial Report Audited & Posted to Treasury — ${weekendCode}`
                 : `Financial Report Returned for Revision — ${weekendCode}`,
             message:
               decision === 'approve'
-                ? `${auditorName} reviewed and confirmed the ${weekendCode} Weekend Financial Report for the Diocesan Stewardship Ledger.`
+                ? `${auditorName} audited and approved the ${weekendCode} Weekend Financial Report and posted the net position to the Diocesan Treasury Ledger.`
                 : `${auditorName} returned the ${weekendCode} Weekend Financial Report with notes: ${notes.trim()}`,
             applicantName: auditorName,
             weekendCode,
@@ -4015,6 +4409,8 @@ export const useCommunioStore = create<CommunioState>()(
                 financeAuditedByName: auditorName,
                 financeAuditNotes: updated.financeAuditNotes,
                 auditedAt: nowIso,
+                postedLedgerEntryId: decision === 'approve' ? postedLedgerEntryId : undefined,
+                netWeekendFinancialPosition: netPos,
               },
             }
           );
@@ -4024,6 +4420,7 @@ export const useCommunioStore = create<CommunioState>()(
             weekendFinancialReports: state.weekendFinancialReports.map((r) =>
               r.id === reportId ? updated : r
             ),
+            ledgerEntries: nextLedgerEntries,
             portalNotifications: [notification, ...state.portalNotifications],
             auditLogs: [...state.auditLogs, auditEntry],
           };
@@ -4034,36 +4431,77 @@ export const useCommunioStore = create<CommunioState>()(
         set((state) => {
           const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
           if (!existing) return state;
+          const targetCheck = existing.checks.find((c) => c.id === checkId);
+          if (!targetCheck) return state;
           const nowIso = new Date().toISOString();
+          const nextCleared = !targetCheck.cleared;
           const updated: WeekendFinancialReport = {
             ...existing,
             checks: existing.checks.map((c) =>
-              c.id === checkId ? { ...c, cleared: !c.cleared } : c
+              c.id === checkId ? { ...c, cleared: nextCleared } : c
             ),
             updatedAt: nowIso,
           };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_financial_check',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: checkId,
+              parent_record_id: reportId,
+              action: 'UPDATE',
+              old_data: { cleared: targetCheck.cleared, checkNumber: targetCheck.checkNumber },
+              new_data: {
+                cleared: nextCleared,
+                checkNumber: targetCheck.checkNumber,
+                amount: targetCheck.amount,
+              },
+            }
+          );
           return {
             weekendFinancialReports: state.weekendFinancialReports.map((r) =>
               r.id === reportId ? updated : r
             ),
+            auditLogs: [...state.auditLogs, auditEntry],
           };
         }),
       toggleFinancialPledgeFulfilled: (reportId, pledgeId) =>
         set((state) => {
           const existing = state.weekendFinancialReports.find((r) => r.id === reportId);
           if (!existing) return state;
+          const targetPledge = existing.pledges.find((p) => p.id === pledgeId);
+          if (!targetPledge) return state;
           const nowIso = new Date().toISOString();
+          const nextFulfilled = !targetPledge.isFulfilled;
           const updated: WeekendFinancialReport = {
             ...existing,
             pledges: existing.pledges.map((p) =>
-              p.id === pledgeId ? { ...p, isFulfilled: !p.isFulfilled } : p
+              p.id === pledgeId ? { ...p, isFulfilled: nextFulfilled } : p
             ),
             updatedAt: nowIso,
           };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'weekend_financial_pledge',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: pledgeId,
+              parent_record_id: reportId,
+              action: 'UPDATE',
+              old_data: { isFulfilled: targetPledge.isFulfilled },
+              new_data: {
+                isFulfilled: nextFulfilled,
+                amount: targetPledge.amount,
+              },
+            }
+          );
           return {
             weekendFinancialReports: state.weekendFinancialReports.map((r) =>
               r.id === reportId ? updated : r
             ),
+            auditLogs: [...state.auditLogs, auditEntry],
           };
         }),
 
@@ -7608,6 +8046,8 @@ export const useCommunioStore = create<CommunioState>()(
         const excludedInCloud = new Set([
           'registeredAccounts',
           'ledgerEntries',
+          'financeTalk12Offerings',
+          'financeCheckbook',
           'ticketCampaigns',
           'ticketAssignments',
           'weekendFinancialReports',
@@ -7790,6 +8230,27 @@ export const useCommunioStore = create<CommunioState>()(
           deeperWeekends: persisted.deeperWeekends ?? currentState.deeperWeekends,
           deeperWeekendParticipants:
             persisted.deeperWeekendParticipants ?? currentState.deeperWeekendParticipants,
+          financeAnnualBudget:
+            persisted.financeAnnualBudget && persisted.financeAnnualBudget.length > 0
+              ? persisted.financeAnnualBudget
+              : currentState.financeAnnualBudget,
+          financeSpecialFunding:
+            persisted.financeSpecialFunding && persisted.financeSpecialFunding.length > 0
+              ? persisted.financeSpecialFunding
+              : currentState.financeSpecialFunding,
+          financeCheckbook: persisted.financeCheckbook ?? currentState.financeCheckbook,
+          financeTalk12Offerings:
+            persisted.financeTalk12Offerings && persisted.financeTalk12Offerings.length > 0
+              ? persisted.financeTalk12Offerings
+              : currentState.financeTalk12Offerings,
+          financeComplianceFilings:
+            persisted.financeComplianceFilings && persisted.financeComplianceFilings.length > 0
+              ? persisted.financeComplianceFilings
+              : currentState.financeComplianceFilings,
+          financeTransmissionBundle:
+            persisted.financeTransmissionBundle && persisted.financeTransmissionBundle.length > 0
+              ? persisted.financeTransmissionBundle
+              : currentState.financeTransmissionBundle,
         };
       },
     }

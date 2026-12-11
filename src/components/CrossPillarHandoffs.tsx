@@ -14,8 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
-import { computeWeekendFinancialTotals } from '@/lib/weekend-financial-report';
-import { formatPHP, formatWeekendName, cn } from '@/lib/utils';
+import { formatWeekendName, cn } from '@/lib/utils';
 import {
   CLICKABLE_CARD_CLASS,
   CardViewDetailsCue,
@@ -110,14 +109,11 @@ export function CrossPillarHandoffs({
       (v) => v.confirmed && (!upcomingId || v.weekendId === upcomingId)
     );
 
-    // Latest audited financial report (AGGREGATE ONLY — never expose individual donors!)
+    // Latest audited financial report (STATUS ONLY — never compute or expose raw Weekend Take or individual donors!)
     const auditedReports = weekendFinancialReports
       .filter((r) => r.status === 'audited_approved')
       .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
     const latestAuditedReport = auditedReports[0] ?? weekendFinancialReports[0] ?? null;
-    const latestReportTotals = latestAuditedReport
-      ? computeWeekendFinancialTotals(latestAuditedReport)
-      : null;
     const latestReportWeekend = latestAuditedReport
       ? weekends.find((w) => w.id === latestAuditedReport.weekendId) ?? null
       : null;
@@ -234,7 +230,6 @@ export function CrossPillarHandoffs({
       salubongHeadcount,
       confirmedVolunteers,
       latestAuditedReport,
-      latestReportTotals,
       latestReportWeekend,
       latestBoardMeeting,
       previousWeekendLabel,
@@ -455,33 +450,26 @@ export function CrossPillarHandoffs({
         {
           id: 'p1-from-p4',
           sourcePillarLabel: 'From Pillar 4 · Finance & Governance',
-          sourceOwnerNote: 'Stewarded by Pillar 4 (Finance & Governance) — aggregate read-only.',
-          title: 'Previous Weekend Take & Board Status',
-          headlineMetric: handoffData.latestReportTotals
-            ? formatPHP(handoffData.latestReportTotals.cashPosition)
-            : 'Pending audit',
+          sourceOwnerNote: 'Stewarded by Pillar 4 (Finance & Governance) — aggregate readiness only.',
+          title: 'Weekend Financial Audit & Board Status',
+          headlineMetric: handoffData.latestAuditedReport
+            ? 'Audited & Balanced'
+            : 'Audit in Progress',
           headlineSubtext: handoffData.latestReportWeekend
-            ? `Net position · ${formatWeekendName(handoffData.latestReportWeekend.startDate)}`
-            : 'Aggregate audited summary only',
+            ? `Latest review · ${formatWeekendName(handoffData.latestReportWeekend.startDate)}`
+            : 'Aggregate readiness status only',
           accentBarClass: 'bg-amber-600',
           iconBgClass: 'bg-amber-50 text-amber-800',
           icon: <Landmark className="h-4 w-4" />,
           highlights: [
             {
-              label: 'Last Audited Weekend Take',
-              value: handoffData.latestReportTotals
-                ? formatPHP(handoffData.latestReportTotals.totalWeekendTake)
-                : 'Awaiting collation',
+              label: 'Latest Weekend Audit Status',
+              value: handoffData.latestAuditedReport ? 'Audited ✓' : 'Pending Finance Review',
+              tone: handoffData.latestAuditedReport ? 'emerald' : 'amber',
             },
             {
-              label: 'Net Cash Position (Aggregate)',
-              value: handoffData.latestReportTotals
-                ? formatPHP(handoffData.latestReportTotals.cashPosition)
-                : '—',
-              tone:
-                (handoffData.latestReportTotals?.cashPosition ?? 0) >= 0
-                  ? 'emerald'
-                  : 'crimson',
+              label: 'Weekend Reports Collated',
+              value: `${handoffData.auditedReportsCount} audited · ${handoffData.pendingAuditReportsCount} in queue`,
             },
             {
               label: 'Zone Board Schedule Approval',
@@ -494,36 +482,25 @@ export function CrossPillarHandoffs({
           modalBody: (
             <div className="space-y-4 text-xs text-[#53565A]">
               <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-amber-950">
-                <strong>Aggregate Read-Only Summary:</strong> Only Pillar 4 Finance and ZET may
-                edit audited Weekend Financial Reports. Individual donor details are never exposed
-                outside Finance &amp; ZET.
+                <strong>Strict Weekend Take Confidentiality:</strong> In keeping with WWME
+                Philippines stewardship guidelines, Weekend Take amounts, individual donor/pledge
+                lists, and audit notes are kept strictly confidential to Pillar 4 Finance and ZET.
+                Pillar 1 receives non-sensitive readiness confirmation below.
               </p>
-              {handoffData.latestAuditedReport && handoffData.latestReportTotals ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3">
-                    <p className="text-[11px] text-[#53565A]/70">Total Weekend Take</p>
-                    <p className="mt-1 font-heading text-base font-bold text-[#53565A] tabular-nums">
-                      {formatPHP(handoffData.latestReportTotals.totalWeekendTake)}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3">
-                    <p className="text-[11px] text-[#53565A]/70">Total Expenses</p>
-                    <p className="mt-1 font-heading text-base font-bold text-[#53565A] tabular-nums">
-                      {formatPHP(handoffData.latestReportTotals.totalExpenses)}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3">
-                    <p className="text-[11px] text-[#53565A]/70">Net Cash Position</p>
-                    <p className="mt-1 font-heading text-base font-bold text-emerald-700 tabular-nums">
-                      {formatPHP(handoffData.latestReportTotals.cashPosition)}
-                    </p>
-                  </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3">
+                  <p className="text-[11px] text-[#53565A]/70">Audited Reports</p>
+                  <p className="mt-1 font-heading text-base font-bold text-emerald-700 tabular-nums">
+                    {handoffData.auditedReportsCount} audited ✓
+                  </p>
                 </div>
-              ) : (
-                <p className="rounded-xl border border-dashed border-gray-200 bg-[#FAFAF8] p-3 text-[#53565A]/70">
-                  No audited Weekend financial summary has been published yet.
-                </p>
-              )}
+                <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3">
+                  <p className="text-[11px] text-[#53565A]/70">Pending Finance Review</p>
+                  <p className="mt-1 font-heading text-base font-bold text-[#53565A] tabular-nums">
+                    {handoffData.pendingAuditReportsCount} in queue
+                  </p>
+                </div>
+              </div>
               <div className="rounded-xl border border-gray-200 bg-white p-3.5">
                 <p className="font-semibold text-[#53565A]">Zone Board Special Schedules</p>
                 <p className="mt-1 text-[#53565A]/80">

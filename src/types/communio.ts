@@ -1440,9 +1440,105 @@ export interface WeekendFinancialReport {
   financeAuditedByName?: string;
   financeAuditNotes?: string;
   auditedAt?: string;
+  /** Linked Diocesan Treasury Ledger entry posted automatically upon Finance Audit approval */
+  postedLedgerEntryId?: string;
 
   createdAt: string;
   updatedAt: string;
+}
+
+// ==============================================================================
+// Pillar 4 Finance Stewardship Collections (Treasury, Annual Budget, Talk 12 & Transmission)
+// ==============================================================================
+export type FinanceBudgetPillarKey =
+  | 'pillar_weekend'
+  | 'pillar_teams'
+  | 'pillar_community'
+  | 'pillar_structure';
+
+export interface FinanceAnnualBudgetLine {
+  id: string;
+  fiscalYear: number;
+  pillarKey: FinanceBudgetPillarKey;
+  pillarLabel: string;
+  categoryLabel: string;
+  allocatedPhp: number;
+  actualSpentPhp: number;
+  notes?: string;
+  updatedAt: string;
+}
+
+export type FinanceSpecialFundingKind =
+  | 'deeper_pro_rata'
+  | 'interdependence'
+  | 'zet_fundraising';
+
+export interface FinanceSpecialFundingRecord {
+  id: string;
+  kind: FinanceSpecialFundingKind;
+  title: string;
+  partnerZonesOrSponsor: string;
+  proRataSharePercent?: number;
+  targetOrSharePhp: number;
+  receivedOrSettledPhp: number;
+  status: 'planned' | 'active' | 'settled';
+  approvedByZetOrBoard: boolean;
+  referenceDate: string;
+  notes?: string;
+  updatedAt: string;
+}
+
+export interface FinanceCheckbookSummary {
+  bankAccountLabel: string;
+  openingBankBalancePhp: number;
+  lastReconciledDate: string;
+  lastReconciledBy: string;
+  outstandingChecksPhp: number;
+  checkbookCustodian: string;
+}
+
+export type Talk12OfferingKind = 'love_offering' | 'named_sponsorship' | 'ongoing_pledge';
+
+export interface FinanceTalk12Offering {
+  id: string;
+  weekendId?: string;
+  kind: Talk12OfferingKind;
+  donorLabel: string;
+  amountPhp: number;
+  fulfillmentDate: string;
+  status: 'pledged' | 'fulfilled';
+  notes?: string;
+  recordedAt: string;
+  updatedAt: string;
+}
+
+export type FinanceComplianceAuthority =
+  | 'zone_board'
+  | 'national_net'
+  | 'world_council'
+  | 'civil_sec'
+  | 'diocesan_chancery';
+
+export interface FinanceComplianceFilingRecord {
+  id: string;
+  title: string;
+  authority: FinanceComplianceAuthority;
+  authorityLabel: string;
+  reportingChainStep: 'Zone Board' | 'NET' | 'World Council' | 'Civil / Chancery';
+  dueDate: string;
+  status: 'current' | 'preparing' | 'scheduled';
+  notes?: string;
+  updatedAt: string;
+}
+
+export interface FinanceTransmissionBundleItem {
+  id: string;
+  label: string;
+  category: 'financial_report' | 'checkbook' | 'audit_trail' | 'bank_signatories';
+  completed: boolean;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  notes?: string;
 }
 
 // ==============================================================================

@@ -1688,27 +1688,36 @@ function WeekendFinancialReportModalBody({
                         <strong>Last Stewardship Review:</strong> {draft.financeAuditedByName || 'Finance Couple'}{' '}
                         ({formatDateTime(draft.auditedAt)})
                       </span>
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${statusMeta.badgeClass}`}
-                      >
-                        {statusMeta.shortLabel}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {draft.status === 'audited_approved' && (
+                          <span className="rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                            Posted to Diocesan Treasury Ledger ✓
+                          </span>
+                        )}
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${statusMeta.badgeClass}`}
+                        >
+                          {statusMeta.shortLabel}
+                        </span>
+                      </div>
                     </div>
                   )}
 
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Finance Couple Notes &amp; Receipt Verification
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={auditNotes}
-                      disabled={!perms.canAuditFinance}
-                      onChange={(e) => setAuditNotes(e.target.value)}
-                      placeholder="Record retreat house OR numbers, deposit reference, or helpful notes for the Weekend Admin Couple..."
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-[#00A3AD] focus:outline-none disabled:bg-slate-50"
-                    />
-                  </div>
+                  {(perms.canAuditFinance || draft.status === 'returned_for_revision') && (
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Finance Couple Notes &amp; Receipt Verification
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={auditNotes}
+                        disabled={!perms.canAuditFinance}
+                        onChange={(e) => setAuditNotes(e.target.value)}
+                        placeholder="Record retreat house OR numbers, deposit reference, or helpful notes for the Weekend Admin Couple..."
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-[#00A3AD] focus:outline-none disabled:bg-slate-50"
+                      />
+                    </div>
+                  )}
 
                   {perms.canAuditFinance ? (
                     <div className="flex flex-wrap items-center justify-end gap-2 pt-1">

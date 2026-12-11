@@ -12,9 +12,7 @@ import {
   ClipboardList,
   Coins,
   Eye,
-  FileCheck2,
   HeartHandshake,
-  Landmark,
   Lock,
   Pencil,
   Plus,
@@ -32,18 +30,19 @@ import {
 } from '@/components/ui/UniversalCardModal';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
 import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
-import { PillarFlaggedEffortsStrip } from '@/components/sustain/PillarFlaggedEffortsStrip';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { HistoricalMandatesCsvImportCard } from '@/components/leadership/HistoricalMandatesCsvImportCard';
 import { GovernanceSatellitesAndReportCard } from '@/components/structure/GovernanceSatellitesAndReportCard';
+import { WeekendFinancialPulseWidget } from '@/components/structure/WeekendFinancialPulseWidget';
+import { FinanceStewardshipWorkspace } from '@/components/structure/FinanceStewardshipWorkspace';
+import { WeekendFinancialReportModal } from '@/components/weekend/WeekendFinancialReportModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { isMandateCurrentlyActive } from '@/lib/leadership-seed';
-import { formatPHP, cn } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import type {
   BoardMeeting,
   StructurePortfolio,
-  WeekendLedgerEntry,
 } from '@/types/communio';
 
 interface AdHocCommittee {
@@ -62,27 +61,26 @@ interface BishopLiaisonNote {
   summary: string;
 }
 
-interface ComplianceFiling {
-  id: string;
-  title: string;
-  authority: string;
-  dueDate: string;
-  status: 'Current' | 'Preparing' | 'Scheduled';
-}
-
 const INITIAL_ADHOC_COMMITTEES: AdHocCommittee[] = [
   {
     id: 'adhoc-1',
-    name: 'Diocesan Family Day Hospitality Circle',
-    leadCouple: 'Rico & Tess Mendoza',
-    purpose: 'Coordinating parish welcoming booths and Eucharistic celebration logistics.',
+    name: 'World Marriage Day Diocesan Celebration Committee',
+    leadCouple: 'Ed & Maricel Ramos',
+    purpose: 'Coordinate diocesan Mass, renewal of vows, and fellowship across Parañaque, Las Piñas, and Muntinlupa parishes.',
     status: 'Active',
   },
   {
     id: 'adhoc-2',
-    name: '2026 Leadership Transmission Preparation',
-    leadCouple: 'Allan & Bettina Santos',
-    purpose: 'Gentle accompaniment and handover checklists for incoming Pillar coordinators.',
+    name: 'Diocesan Family Day & Anniversary Steering Team',
+    leadCouple: 'Rene & Tess Mendoza',
+    purpose: 'Plan annual community gathering, venue stewardship, and parish invitations in harmony with Pillar 3.',
+    status: 'Discerning',
+  },
+  {
+    id: 'adhoc-3',
+    name: 'Leadership Transmission & Manual Archive Task Force',
+    leadCouple: 'Jun & Liza Villanueva',
+    purpose: 'Assemble handover records and canonical archives for incoming Zone Board & Pillar leaders.',
     status: 'Active',
   },
 ];
@@ -103,30 +101,6 @@ const INITIAL_BISHOP_LIAISON_LOGS: BishopLiaisonNote[] = [
     contactOffice: 'Cathedral Parish of St. Andrew',
     summary:
       'Confirmed liturgical roles, renewal of marriage vows, and diocesan priest participation.',
-  },
-];
-
-const INITIAL_COMPLIANCE_FILINGS: ComplianceFiling[] = [
-  {
-    id: 'comp-1',
-    title: 'Annual SEC / Non-Stock Information Sheet',
-    authority: 'Civil Registry / SEC',
-    dueDate: '2026-05-31',
-    status: 'Current',
-  },
-  {
-    id: 'comp-2',
-    title: 'Diocesan Commission on Family & Life Financial Report',
-    authority: 'Diocese of Parañaque Chancery',
-    dueDate: '2026-06-30',
-    status: 'Preparing',
-  },
-  {
-    id: 'comp-3',
-    title: 'WWME Philippines National Treasury Remittance',
-    authority: 'National Ecclesial Team (NET)',
-    dueDate: '2026-07-15',
-    status: 'Scheduled',
   },
 ];
 
@@ -152,8 +126,7 @@ export default function PillarStructurePage() {
   const toggleActionItem = useCommunioStore((s) => s.toggleActionItem);
   const addActionItem = useCommunioStore((s) => s.addActionItem);
   const ledgerEntries = useCommunioStore((s) => s.ledgerEntries);
-  const addLedgerEntry = useCommunioStore((s) => s.addLedgerEntry);
-  const updateLedgerEntry = useCommunioStore((s) => s.updateLedgerEntry);
+  const weekends = useCommunioStore((s) => s.weekends);
   const weekendFinancialReports = useCommunioStore((s) => s.weekendFinancialReports);
   const libraryDocuments = useCommunioStore((s) => s.libraryDocuments);
   const safeguardingAudits = useCommunioStore((s) => s.safeguardingAudits);
@@ -163,17 +136,15 @@ export default function PillarStructurePage() {
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const ecclesialMandates = useCommunioStore((s) => s.ecclesialMandates);
 
-  // Local Governance & Finance stewardship lists
+  // Local Governance stewardship lists
   const [adHocCommittees, setAdHocCommittees] = useState<AdHocCommittee[]>(
     INITIAL_ADHOC_COMMITTEES
   );
   const [bishopLogs, setBishopLogs] = useState<BishopLiaisonNote[]>(INITIAL_BISHOP_LIAISON_LOGS);
-  const [complianceFilings, setComplianceFilings] = useState<ComplianceFiling[]>(
-    INITIAL_COMPLIANCE_FILINGS
-  );
 
   // Modals: Read-Only Sibling Pop-Up & Editable Modals
   const [readOnlySummaryModal, setReadOnlySummaryModal] = useState<ReadOnlySummaryKind>(null);
+  const [activeFinancialModalWeekendId, setActiveFinancialModalWeekendId] = useState<string | null>(null);
   const [editingMeeting, setEditingMeeting] = useState<BoardMeeting | null>(null);
   const [meetTitle, setMeetTitle] = useState('');
   const [meetDate, setMeetDate] = useState('');
@@ -182,15 +153,6 @@ export default function PillarStructurePage() {
 
   const [newActionText, setNewActionText] = useState('');
   const [newActionOwner, setNewActionOwner] = useState('');
-
-  // Finance Ledger Add/Edit Modal
-  const [ledgerModalOpen, setLedgerModalOpen] = useState(false);
-  const [editingLedgerId, setEditingLedgerId] = useState<string | null>(null);
-  const [ledDesc, setLedDesc] = useState('');
-  const [ledAmount, setLedAmount] = useState('');
-  const [ledType, setLedType] = useState<'income' | 'expense'>('income');
-  const [ledCategory, setLedCategory] = useState<WeekendLedgerEntry['category']>('love_offering');
-  const [ledDate, setLedDate] = useState('2026-03-15');
 
   // Governance Modals (Ad Hoc Committee, Bishop Liaison, Confidential Safeguarding Vault)
   const [committeeModalOpen, setCommitteeModalOpen] = useState(false);
@@ -330,57 +292,6 @@ export default function PillarStructurePage() {
     showToast('Board follow-up item added.');
   };
 
-  const openNewLedgerModal = () => {
-    if (!canEditFinance) return;
-    setEditingLedgerId(null);
-    setLedDesc('');
-    setLedAmount('');
-    setLedType('income');
-    setLedCategory('love_offering');
-    setLedDate(new Date().toISOString().slice(0, 10));
-    setLedgerModalOpen(true);
-  };
-
-  const openEditLedgerModal = (entry: WeekendLedgerEntry) => {
-    if (!canEditFinance) return;
-    setEditingLedgerId(entry.id);
-    setLedDesc(entry.description);
-    setLedAmount(String(entry.amount));
-    setLedType(entry.entryType);
-    setLedCategory(entry.category);
-    setLedDate(entry.recordedAt);
-    setLedgerModalOpen(true);
-  };
-
-  const handleSaveLedger = (e: FormEvent) => {
-    e.preventDefault();
-    if (!canEditFinance || !ledDesc.trim()) return;
-    const parsed = Number(ledAmount);
-    const amount = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-    if (editingLedgerId) {
-      updateLedgerEntry(editingLedgerId, {
-        description: ledDesc.trim(),
-        amount,
-        entryType: ledType,
-        category: ledCategory,
-        recordedAt: ledDate,
-      });
-      showToast('Treasury ledger entry updated.');
-    } else {
-      addLedgerEntry({
-        weekendId: 'diocesan-treasury',
-        description: ledDesc.trim(),
-        amount,
-        entryType: ledType,
-        category: ledCategory,
-        recordedAt: ledDate,
-      });
-      showToast('New treasury ledger entry recorded.');
-    }
-    setLedgerModalOpen(false);
-    setEditingLedgerId(null);
-  };
-
   const handleAddCommittee = (e: FormEvent) => {
     e.preventDefault();
     if (!canEditGovernance || !commName.trim()) return;
@@ -438,18 +349,6 @@ export default function PillarStructurePage() {
     setIncSummary('');
     setIncSeverity('advisory');
     showToast('Confidential safeguarding care record logged for ZET & Governance review.');
-  };
-
-  const cycleComplianceStatus = (id: string) => {
-    if (!canEditFinance) return;
-    const order: ComplianceFiling['status'][] = ['Scheduled', 'Preparing', 'Current'];
-    setComplianceFilings((prev) =>
-      prev.map((c) => {
-        if (c.id !== id) return c;
-        const next = order[(order.indexOf(c.status) + 1) % order.length];
-        return { ...c, status: next };
-      })
-    );
   };
 
   const activePortfolioLabel =
@@ -774,7 +673,8 @@ export default function PillarStructurePage() {
     );
   };
 
-  const renderFinanceSection = (isPrimary: boolean) => {
+  const renderFinanceSection = (_isPrimary: boolean) => {
+    void _isPrimary;
     const editable = canEditFinance;
 
     if (!editable) {
@@ -861,193 +761,8 @@ export default function PillarStructurePage() {
       );
     }
 
-    // FULL EDITABLE FINANCE STEWARDSHIP
-    return (
-      <AdaptiveWidgetCard
-        key="finance"
-        id="portfolio-finance"
-        title="treasury ledger, love offerings & weekend finances"
-        category="Pillar 4 · Finance Stewardship"
-        subtitle="Manage diocesan ledger entries, Talk 12 Love Offerings, and Weekend financial reports"
-        icon={<Coins className="h-5 w-5" />}
-        iconContainerClass="bg-emerald-50 text-emerald-700"
-        accent="teal"
-        metrics={[
-          { value: formatPHP(metrics.netBalance), label: 'Net Balance', tone: 'emerald' },
-          { value: ledgerEntries.length, label: 'Entries', tone: 'teal' },
-        ]}
-        modalMaxWidthClass="sm:max-w-3xl"
-        inlineClassName={cn(
-          'border shadow-none',
-          isPrimary ? 'border-emerald-500 ring-1 ring-emerald-500/25 shadow-xs' : 'border-gray-200'
-        )}
-      >
-      <section
-        aria-label="Finance Stewardship"
-        className="p-4 sm:p-6 space-y-5"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
-          <div className="space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
-              Pillar 4 · Finance Stewardship
-            </p>
-            <h2 className="font-heading text-xl font-medium lowercase text-[#53565A]">
-              diocesan treasury, budget, weekend audits &amp; filings
-            </h2>
-            <p className="text-xs text-[#53565A]/75">
-              Faithful financial stewardship of our Diocesan Treasury Ledger, Annual Operating
-              Budget, Weekend Financial Reports (including Sunday Talk 12 Take), and civil/canonical
-              filings.
-            </p>
-          </div>
-          {renderPortfolioBadge(true)}
-        </div>
-
-        {/* Treasury Summary Strip */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
-            <p className="text-[11px] font-semibold text-emerald-900/80">Net Treasury Balance</p>
-            <p className="mt-1 font-heading text-xl font-bold text-emerald-800 tabular-nums">
-              {formatPHP(metrics.netBalance)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3.5">
-            <p className="text-[11px] text-[#53565A]/70">Total Inflows Recorded</p>
-            <p className="mt-1 font-heading text-lg font-bold text-[#53565A] tabular-nums">
-              {formatPHP(metrics.totalIncome)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3.5">
-            <p className="text-[11px] text-[#53565A]/70">Total Disbursements</p>
-            <p className="mt-1 font-heading text-lg font-bold text-[#53565A] tabular-nums">
-              {formatPHP(metrics.totalExpense)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
-            <p className="text-[11px] text-amber-900/80">Weekend Audits</p>
-            <p className="mt-1 font-heading text-lg font-bold text-amber-800 tabular-nums">
-              {metrics.auditedWeekendReports} audited · {metrics.pendingWeekendReports} pending
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* Diocesan Treasury Ledger */}
-          <div className="lg:col-span-7 rounded-xl border border-gray-200 bg-[#FAFAF8] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 font-heading text-sm font-semibold text-[#53565A]">
-                <Coins className="h-4 w-4 text-emerald-700" />
-                Diocesan Treasury Ledger
-              </h3>
-              <Button type="button" size="sm" variant="primary" onClick={openNewLedgerModal}>
-                <Plus className="h-3.5 w-3.5" />
-                Record Entry
-              </Button>
-            </div>
-
-            <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
-              {ledgerEntries.length === 0 ? (
-                <p className="p-4 text-center text-xs text-[#53565A]/65">
-                  No ledger entries recorded yet.
-                </p>
-              ) : (
-                ledgerEntries.map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-[#53565A]">{entry.description}</p>
-                      <p className="text-[11px] text-[#53565A]/65 tabular-nums">
-                        {entry.recordedAt} · {entry.category.replace('_', ' ')}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className={cn(
-                          'font-heading text-sm font-bold tabular-nums',
-                          entry.entryType === 'income' ? 'text-emerald-700' : 'text-[#CB333B]'
-                        )}
-                      >
-                        {entry.entryType === 'income' ? '+' : '-'}
-                        {formatPHP(entry.amount)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openEditLedgerModal(entry)}
-                        className="cursor-pointer rounded-lg border border-gray-200 p-1.5 text-[#53565A] hover:border-emerald-400 hover:text-emerald-800"
-                        aria-label={`Edit ${entry.description}`}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Weekend Financial Reports Collation + Annual Budget & Compliance Filings */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-4 space-y-3">
-              <h3 className="flex items-center gap-2 font-heading text-sm font-semibold text-[#53565A]">
-                <Landmark className="h-4 w-4 text-emerald-700" />
-                Weekend Audits &amp; Sunday Talk 12 Take
-              </h3>
-              <p className="text-xs text-[#53565A]/75">
-                Review Presenting Team certified Weekend Financial Reports, reconcile checks &amp;
-                pledges, and publish aggregate Take summaries for Pillar 1.
-              </p>
-              <Link
-                href="/structure/finance/weekends"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
-              >
-                Open Weekend Financial Collation
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
-            <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-4 space-y-3">
-              <h3 className="flex items-center gap-2 font-heading text-sm font-semibold text-[#53565A]">
-                <FileCheck2 className="h-4 w-4 text-amber-700" />
-                Annual Budget &amp; Civil / Canonical Filings
-              </h3>
-              <div className="space-y-2">
-                {complianceFilings.map((f) => (
-                  <div
-                    key={f.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold text-[#53565A]">{f.title}</p>
-                      <p className="text-[11px] text-[#53565A]/65 tabular-nums">
-                        {f.authority} · Due {f.dueDate}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => cycleComplianceStatus(f.id)}
-                      className={cn(
-                        'cursor-pointer shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
-                        f.status === 'Current'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : f.status === 'Preparing'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-gray-100 text-[#53565A]'
-                      )}
-                      title="Click to cycle status"
-                    >
-                      {f.status}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      </AdaptiveWidgetCard>
-    );
+    // FULL EDITABLE FINANCE STEWARDSHIP (3 dedicated AdaptiveWidgetCard below-the-fold widgets)
+    return <FinanceStewardshipWorkspace key="finance" onNotify={showToast} />;
   };
 
   const renderGovernanceSection = (isPrimary: boolean) => {
@@ -1382,62 +1097,60 @@ export default function PillarStructurePage() {
         heroGridClassName="p1-hero-grid"
         sustainBorderedWidget
         leftSlot={
-          <AdaptiveWidgetCard
-            title={
-              role === 'pillar_structure_secretariat'
-                ? 'secretariat & board stewardship'
-                : role === 'pillar_structure_finance'
-                  ? 'treasury & weekend audits'
+          canEditFinance ? (
+            <WeekendFinancialPulseWidget
+              onOpenFullReportModal={(weekendId) =>
+                setActiveFinancialModalWeekendId(weekendId)
+              }
+              onNotify={showToast}
+            />
+          ) : (
+            <AdaptiveWidgetCard
+              title={
+                role === 'pillar_structure_secretariat'
+                  ? 'secretariat & board stewardship'
                   : role === 'pillar_structure_governance'
                     ? 'safeguarding & ra 10173 care'
                     : 'organizing our love — together'
-            }
-            category={`Pillar 4 · ${activePortfolioLabel}`}
-            subtitle={
-              role === 'pillar_structure_secretariat'
-                ? 'Zone Board agenda, 7-day Claim Links & NET reports'
-                : role === 'pillar_structure_finance'
-                  ? 'Diocesan treasury health & per-Weekend financial audits'
+              }
+              category={`Pillar 4 · ${activePortfolioLabel}`}
+              subtitle={
+                role === 'pillar_structure_secretariat'
+                  ? 'Zone Board agenda, 7-day Claim Links & NET reports'
                   : role === 'pillar_structure_governance'
                     ? 'Safeguarding vault, RA 10173 readiness & active mandates'
                     : 'Secretariat, Finance, and Governance & Care stewardship'
-            }
-            icon={
-              role === 'pillar_structure_secretariat' ? (
-                <ScrollText className="h-5 w-5" />
-              ) : role === 'pillar_structure_finance' ? (
-                <Coins className="h-5 w-5" />
-              ) : role === 'pillar_structure_governance' ? (
-                <ShieldCheck className="h-5 w-5" />
-              ) : (
-                <Building2 className="h-5 w-5" />
-              )
-            }
-            iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
-            accent={
-              role === 'pillar_structure_secretariat'
-                ? 'gold'
-                : role === 'pillar_structure_finance'
-                  ? 'teal'
-                  : 'red'
-            }
-            metrics={
-              role === 'pillar_structure_secretariat'
-                ? [
-                    { value: metrics.openActionCount, label: 'Follow-Ups', tone: 'gold' },
-                    { value: metrics.unclaimedProfilesCount, label: 'Claim Links', tone: 'teal' },
-                    { value: boardMeetings.length, label: 'Minutes', tone: 'default' },
-                  ]
-                : role === 'pillar_structure_finance'
+              }
+              icon={
+                role === 'pillar_structure_secretariat' ? (
+                  <ScrollText className="h-5 w-5" />
+                ) : role === 'pillar_structure_governance' ? (
+                  <ShieldCheck className="h-5 w-5" />
+                ) : (
+                  <Building2 className="h-5 w-5" />
+                )
+              }
+              iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+              accent={role === 'pillar_structure_secretariat' ? 'gold' : 'red'}
+              metrics={
+                role === 'pillar_structure_secretariat'
                   ? [
-                      { value: formatPHP(metrics.netBalance), label: 'Balance', tone: 'emerald' },
-                      { value: metrics.pendingWeekendReports, label: 'Audits Due', tone: 'gold' },
-                      { value: metrics.auditedWeekendReports, label: 'Audited', tone: 'teal' },
+                      { value: metrics.openActionCount, label: 'Follow-Ups', tone: 'gold' },
+                      { value: metrics.unclaimedProfilesCount, label: 'Claim Links', tone: 'teal' },
+                      { value: boardMeetings.length, label: 'Minutes', tone: 'default' },
                     ]
                   : role === 'pillar_structure_governance'
                     ? [
-                        { value: `${metrics.compliantAudits}/${safeguardingAudits.length}`, label: 'RA 10173', tone: 'emerald' },
-                        { value: metrics.overdueReviews, label: 'Reviews Due', tone: metrics.overdueReviews > 0 ? 'red' : 'teal' },
+                        {
+                          value: `${metrics.compliantAudits}/${safeguardingAudits.length}`,
+                          label: 'RA 10173',
+                          tone: 'emerald',
+                        },
+                        {
+                          value: metrics.overdueReviews,
+                          label: 'Reviews Due',
+                          tone: metrics.overdueReviews > 0 ? 'red' : 'teal',
+                        },
                         { value: metrics.activeMandates.length, label: 'Mandates', tone: 'gold' },
                       ]
                     : [
@@ -1445,95 +1158,83 @@ export default function PillarStructurePage() {
                         { value: metrics.unclaimedProfilesCount, label: 'Claim Links', tone: 'gold' },
                         { value: metrics.overdueReviews, label: 'Reviews Due', tone: 'teal' },
                       ]
-            }
-            modalMaxWidthClass="sm:max-w-2xl"
-            inlineClassName="border-0 bg-transparent shadow-none"
-          >
-          <Card className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
-                  <Building2 className="h-3.5 w-3.5" />
-                  Pillar 4 · Shared Home for Structure
-                </p>
-                <span className="rounded-full border border-gray-200 bg-[#FAFAF8] px-2.5 py-0.5 text-[11px] font-semibold text-[#53565A]">
-                  {activePortfolioLabel}
-                </span>
-              </div>
-              <h1 className="font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
-                organizing our love — together
-              </h1>
-              <p className="text-xs leading-relaxed text-[#53565A]/80">
-                One shared home for our three Pillar 4 couples—<strong>Secretariat</strong>,{' '}
-                <strong>Finance</strong>, and <strong>Governance &amp; Care</strong>. Your own
-                stewardship appears first with full editing care, while your sibling portfolios
-                share calm read-only status updates below.
-              </p>
-            </div>
+              }
+              modalMaxWidthClass="sm:max-w-2xl"
+              inlineClassName="border-0 bg-transparent shadow-none"
+            >
+              <Card className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                      <Building2 className="h-3.5 w-3.5" />
+                      Pillar 4 · Shared Home for Structure
+                    </p>
+                    <span className="rounded-full border border-gray-200 bg-[#FAFAF8] px-2.5 py-0.5 text-[11px] font-semibold text-[#53565A]">
+                      {activePortfolioLabel}
+                    </span>
+                  </div>
+                  <h1 className="font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
+                    organizing our love — together
+                  </h1>
+                  <p className="text-xs leading-relaxed text-[#53565A]/80">
+                    One shared home for our three Pillar 4 couples—<strong>Secretariat</strong>,{' '}
+                    <strong>Finance</strong>, and <strong>Governance &amp; Care</strong>. Your own
+                    stewardship appears first with full editing care, while your sibling portfolios
+                    share calm read-only status updates below.
+                  </p>
+                </div>
 
-            {/* 3-Couple Portfolio Status Bar */}
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
-              <div
-                className={cn(
-                  'rounded-xl border p-3',
-                  canEditSecretariat
-                    ? 'border-[#F0B323] bg-[#FFFDF7]'
-                    : 'border-gray-200 bg-[#FAFAF8]'
-                )}
-              >
-                <p className="text-[11px] font-semibold text-amber-900">Secretariat</p>
-                <p className="mt-1 font-semibold text-[#53565A] tabular-nums">
-                  {metrics.unclaimedProfilesCount} unclaimed links
-                </p>
-                <p className="mt-0.5 text-[10px] text-[#53565A]/70">
-                  {canEditSecretariat ? 'Editable' : 'Read-only status'}
-                </p>
-              </div>
-              <div
-                className={cn(
-                  'rounded-xl border p-3',
-                  canEditFinance
-                    ? 'border-emerald-400 bg-emerald-50/50'
-                    : 'border-gray-200 bg-[#FAFAF8]'
-                )}
-              >
-                <p className="text-[11px] font-semibold text-emerald-900">Finance</p>
-                <p className="mt-1 font-semibold text-[#53565A]">
-                  {canEditFinance
-                    ? formatPHP(metrics.netBalance)
-                    : metrics.treasuryHealthLabel}
-                </p>
-                <p className="mt-0.5 text-[10px] text-[#53565A]/70">
-                  {canEditFinance ? 'Editable' : 'Read-only aggregate'}
-                </p>
-              </div>
-              <div
-                className={cn(
-                  'rounded-xl border p-3',
-                  canEditGovernance
-                    ? 'border-[#CB333B]/50 bg-[#FFF8F8]'
-                    : 'border-gray-200 bg-[#FAFAF8]'
-                )}
-              >
-                <p className="text-[11px] font-semibold text-[#8A1C22]">Governance &amp; Care</p>
-                <p className="mt-1 font-semibold text-[#53565A] tabular-nums">
-                  {metrics.overdueReviews === 0
-                    ? 'Protocols current'
-                    : `${metrics.overdueReviews} review due`}
-                </p>
-                <p className="mt-0.5 text-[10px] text-[#53565A]/70">
-                  {canEditGovernance ? 'Editable' : 'Read-only status'}
-                </p>
-              </div>
-            </div>
-          </Card>
-          </AdaptiveWidgetCard>
+                {/* 3-Couple Portfolio Status Bar */}
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
+                  <div
+                    className={cn(
+                      'rounded-xl border p-3',
+                      canEditSecretariat
+                        ? 'border-[#F0B323] bg-[#FFFDF7]'
+                        : 'border-gray-200 bg-[#FAFAF8]'
+                    )}
+                  >
+                    <p className="text-[11px] font-semibold text-amber-900">Secretariat</p>
+                    <p className="mt-1 font-semibold text-[#53565A] tabular-nums">
+                      {metrics.unclaimedProfilesCount} unclaimed links
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-[#53565A]/70">
+                      {canEditSecretariat ? 'Editable' : 'Read-only status'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3">
+                    <p className="text-[11px] font-semibold text-emerald-900">Finance</p>
+                    <p className="mt-1 font-semibold text-[#53565A]">
+                      {metrics.treasuryHealthLabel}
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-[#53565A]/70">
+                      Read-only aggregate
+                    </p>
+                  </div>
+                  <div
+                    className={cn(
+                      'rounded-xl border p-3',
+                      canEditGovernance
+                        ? 'border-[#CB333B]/50 bg-[#FFF8F8]'
+                        : 'border-gray-200 bg-[#FAFAF8]'
+                    )}
+                  >
+                    <p className="text-[11px] font-semibold text-[#8A1C22]">Governance &amp; Care</p>
+                    <p className="mt-1 font-semibold text-[#53565A] tabular-nums">
+                      {metrics.overdueReviews === 0
+                        ? 'Protocols current'
+                        : `${metrics.overdueReviews} review due`}
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-[#53565A]/70">
+                      {canEditGovernance ? 'Editable' : 'Read-only status'}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            </AdaptiveWidgetCard>
+          )
         }
       />
-
-      {(canEditFinance || isZET) && (
-        <PillarFlaggedEffortsStrip pillar="pillar_structure_finance" />
-      )}
 
       {/* Three Distinct Portfolios — Own Stewardship FIRST, Siblings Read-Only Below */}
       <div className="p1-below-grid space-y-6 lg:block">
@@ -1710,85 +1411,6 @@ export default function PillarStructurePage() {
             <Button type="submit" variant="primary">
               <Check className="h-3.5 w-3.5" />
               Save Minutes
-            </Button>
-          </div>
-        </form>
-      </UniversalCardModal>
-
-      <UniversalCardModal
-        open={ledgerModalOpen}
-        onOpenChange={setLedgerModalOpen}
-        title={editingLedgerId ? 'Edit Treasury Ledger Entry' : 'Record Treasury Ledger Entry'}
-        entityCategory="Pillar 4 · Finance"
-        canEdit={false}
-      >
-        <form onSubmit={handleSaveLedger} className="space-y-3 text-xs">
-          <div>
-            <label className="mb-1 block font-semibold text-[#53565A]">Description</label>
-            <Input
-              required
-              value={ledDesc}
-              onChange={(e) => setLedDesc(e.target.value)}
-              placeholder="e.g., March Weekend Retreat House Balance"
-            />
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block font-semibold text-[#53565A]">Entry Type</label>
-              <Select
-                value={ledType}
-                onChange={(e) => setLedType(e.target.value as 'income' | 'expense')}
-              >
-                <option value="income">Inflow (Offering / Registration)</option>
-                <option value="expense">Outflow (Venue / Ministry Expense)</option>
-              </Select>
-            </div>
-            <div>
-              <label className="mb-1 block font-semibold text-[#53565A]">Amount (PHP)</label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                value={ledAmount}
-                onChange={(e) => setLedAmount(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block font-semibold text-[#53565A]">Category</label>
-              <Select
-                value={ledCategory}
-                onChange={(e) =>
-                  setLedCategory(e.target.value as WeekendLedgerEntry['category'])
-                }
-              >
-                <option value="love_offering">Love Offering</option>
-                <option value="candidate_fees">Candidate Registration Fees</option>
-                <option value="hotel_venue">Retreat House / Venue</option>
-                <option value="supplies">Supplies &amp; Hospitality</option>
-                <option value="liturgy">Liturgy &amp; Worship</option>
-                <option value="misc">Other Ministry Support</option>
-              </Select>
-            </div>
-            <div>
-              <label className="mb-1 block font-semibold text-[#53565A]">Date</label>
-              <Input
-                type="date"
-                required
-                value={ledDate}
-                onChange={(e) => setLedDate(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setLedgerModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary">
-              <Check className="h-3.5 w-3.5" />
-              Save Entry
             </Button>
           </div>
         </form>
@@ -1985,6 +1607,19 @@ export default function PillarStructurePage() {
           </div>
         </UniversalCardModal>
       )}
+
+      {/* Full Weekend Financial Report Editor Modal (opened from Weekend Financial Pulse drill-down) */}
+      {canEditFinance && activeFinancialModalWeekendId && (() => {
+        const targetWeekend = weekends.find((w) => w.id === activeFinancialModalWeekendId);
+        if (!targetWeekend) return null;
+        return (
+          <WeekendFinancialReportModal
+            weekend={targetWeekend}
+            open={Boolean(activeFinancialModalWeekendId)}
+            onClose={() => setActiveFinancialModalWeekendId(null)}
+          />
+        );
+      })()}
     </div>
   );
 }
