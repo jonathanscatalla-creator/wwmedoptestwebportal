@@ -4780,7 +4780,7 @@ export const useCommunioStore = create<CommunioState>()(
             const copyIfPresent = <K extends keyof CommunityProfile>(key: K) => {
               const val = item[key];
               if (typeof val === 'string' && val.trim() && val.trim() !== existing[key]) {
-                patch[key] = val.trim() as CommunityProfile[K];
+                patch[key] = val.trim() as unknown as CommunityProfile[K];
               }
             };
             copyIfPresent('displayName');

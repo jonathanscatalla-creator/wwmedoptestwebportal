@@ -866,8 +866,12 @@ export async function readCommunityProfilesFromSheet(): Promise<{
   }
 
   const [couplesRes, clergyRes] = await Promise.all([
-    sheetsFetch(`/values/${encodeURIComponent('Couples Directory!A2:AF')}`),
-    sheetsFetch(`/values/${encodeURIComponent('Priests & Religious!A2:S')}`),
+    sheetsFetch<{ values?: string[][] }>(
+      `/values/${encodeURIComponent('Couples Directory!A2:AF')}`
+    ),
+    sheetsFetch<{ values?: string[][] }>(
+      `/values/${encodeURIComponent('Priests & Religious!A2:S')}`
+    ),
   ]);
 
   const profiles: SheetPulledProfile[] = [];
