@@ -172,6 +172,100 @@ export function CoupleProfileCard({
             </EntityTagButton>
           )}
 
+          {(profile.presentingTeamStatus ||
+            (profile.ao2019UpdatedSets && profile.ao2019UpdatedSets.length > 0)) && (
+            <EntityTagButton
+              variant={
+                profile.presentingTeamStatus === 'non_active'
+                  ? 'slate'
+                  : profile.presentingTeamStatus === 'pre_team'
+                    ? 'orange'
+                    : 'yellow'
+              }
+              icon={<Sparkles className="h-3 w-3" />}
+              target={{
+                kind: 'info',
+                category: 'ao 2019 presenting team',
+                title: canonicalName,
+                subtitle:
+                  profile.presentingTeamStatus === 'active_bicol'
+                    ? 'Active Bicol Presenting Team'
+                    : profile.presentingTeamStatus === 'active_dop'
+                      ? 'Active DOP 2026 Presenting Team'
+                      : profile.presentingTeamStatus === 'pre_team'
+                        ? 'Pre-Team in Formation'
+                        : 'Non-Active Team (2026)',
+                facts: [
+                  ...(profile.qualifiedTalkSets?.length
+                    ? [
+                        {
+                          label: 'Qualified Sets',
+                          value: profile.qualifiedTalkSets
+                            .map((s) => s.replace('set_', 'Set '))
+                            .join(', '),
+                        },
+                      ]
+                    : []),
+                  ...(profile.writingTalkSet
+                    ? [
+                        {
+                          label: 'Currently Writing',
+                          value: profile.writingTalkSet.replace('set_', 'Set '),
+                        },
+                      ]
+                    : []),
+                  ...(profile.ao2019UpdatedSets?.length
+                    ? [
+                        {
+                          label: 'AO 2019 Updated Talks',
+                          value: profile.ao2019UpdatedSets
+                            .map((s) => s.replace('set_', 'Set '))
+                            .join(', '),
+                        },
+                      ]
+                    : []),
+                  ...(profile.ao2019TeamMeetingUpdated
+                    ? [{ label: 'Team Meeting Talk Update', value: 'Completed ✓' }]
+                    : []),
+                  ...(profile.workshopperStatus && profile.workshopperStatus !== 'none'
+                    ? [
+                        {
+                          label: "Workshopper's Workshop",
+                          value:
+                            profile.workshopperStatus === 'facilitator'
+                              ? 'Facilitator'
+                              : profile.workshopperStatus === 'attended'
+                                ? 'Attended'
+                                : 'Invited',
+                        },
+                      ]
+                    : []),
+                  ...(profile.presentingSetCounts
+                    ? [{ label: 'Presentation Tally', value: profile.presentingSetCounts }]
+                    : []),
+                  ...(profile.presentingRemarks
+                    ? [{ label: 'Notes', value: profile.presentingRemarks }]
+                    : []),
+                ],
+                tags: [
+                  {
+                    label: 'Open Full Couple Profile',
+                    variant: 'red',
+                    target: { kind: 'profile', profileId: profile.id },
+                  },
+                ],
+              }}
+            >
+              {profile.presentingTeamStatus === 'pre_team'
+                ? 'Pre-Team'
+                : profile.presentingTeamStatus === 'non_active'
+                  ? 'Non-Active Team'
+                  : profile.ao2019UpdatedSets && profile.ao2019UpdatedSets.length > 0
+                    ? `AO2019: ${profile.ao2019UpdatedSets.map((s) => s.replace('set_', 'S')).join('·')}`
+                    : 'Presenting Team'}
+            </EntityTagButton>
+          )}
+
           {isWidowed && (
             <EntityTagButton
               variant="purple"

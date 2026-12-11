@@ -278,6 +278,36 @@ export default function PresentingTeamPortalPage() {
             <p className="text-xs text-[#53565A]/75">
               Signed in as <strong className="text-[#53565A]">{myDisplayName}</strong> — volunteer to serve on upcoming scheduled Weekends and coordinate your assigned Weekend.
             </p>
+            {(myProfile?.qualifiedTalkSets?.length ||
+              myProfile?.ao2019UpdatedSets?.length ||
+              myProfile?.workshopperStatus) && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                {myProfile.qualifiedTalkSets && myProfile.qualifiedTalkSets.length > 0 && (
+                  <span className="rounded-full border border-[#00A3AD]/35 bg-[#00A3AD]/10 px-2.5 py-0.5 font-semibold text-[#007a82]">
+                    Qualified: {myProfile.qualifiedTalkSets.map((s) => s.replace('set_', 'Set ')).join(' · ')}
+                  </span>
+                )}
+                {myProfile.writingTalkSet && (
+                  <span className="rounded-full border border-[#CB333B]/30 bg-rose-50 px-2.5 py-0.5 font-semibold text-[#CB333B]">
+                    Writing {myProfile.writingTalkSet.replace('set_', 'Set ')}
+                  </span>
+                )}
+                {myProfile.ao2019UpdatedSets && myProfile.ao2019UpdatedSets.length > 0 && (
+                  <span className="rounded-full border border-[#F0B323]/60 bg-[#FFFDF2] px-2.5 py-0.5 font-semibold text-amber-900">
+                    AO 2019 Updated: {myProfile.ao2019UpdatedSets.map((s) => s.replace('set_', 'S')).join(' · ')}
+                  </span>
+                )}
+                {myProfile.workshopperStatus && myProfile.workshopperStatus !== 'none' && (
+                  <span className="rounded-full bg-sky-100 px-2.5 py-0.5 font-semibold text-sky-800">
+                    {myProfile.workshopperStatus === 'facilitator'
+                      ? 'Workshopper Facilitator'
+                      : myProfile.workshopperStatus === 'attended'
+                        ? 'Workshopper Certified'
+                        : 'Workshopper Invited'}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
           {assignedWeekend && (
             <Link

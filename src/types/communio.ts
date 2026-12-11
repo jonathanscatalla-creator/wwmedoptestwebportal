@@ -706,6 +706,16 @@ export interface CommunityProfile {
   deeperPresentingPriest?: string;
   preTeamStatus?: PreTeamStage;
 
+  // AO 2019 Presenting Team Status & Talk Set Readiness (WWME DOP Teams Roster)
+  presentingTeamStatus?: 'active_dop' | 'active_bicol' | 'pre_team' | 'non_active';
+  qualifiedTalkSets?: ('set_1' | 'set_2' | 'set_3')[];
+  writingTalkSet?: 'set_1' | 'set_2' | 'set_3';
+  ao2019UpdatedSets?: ('set_1' | 'set_2' | 'set_3')[];
+  ao2019TeamMeetingUpdated?: boolean;
+  workshopperStatus?: 'facilitator' | 'attended' | 'invited' | 'none';
+  presentingSetCounts?: string;
+  presentingRemarks?: string;
+
   // Zone Board Composition (Migration 019)
   activeBoardRole?: ZoneBoardRole;
   boardAssignedAt?: string;

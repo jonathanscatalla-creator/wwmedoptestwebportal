@@ -178,6 +178,94 @@ function TeamHeartbeatBody({
           </div>
         )}
 
+        {/* AO 2019 Talk Readiness & Workshopper Status */}
+        {(team.ao2019UpdatedSets.length > 0 ||
+          team.writingTalkSet ||
+          team.workshopperStatus ||
+          team.presentingTeamStatus ||
+          team.presentingSetCounts ||
+          team.presentingRemarks) && (
+          <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF7] p-4 space-y-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-[#53565A] flex items-center gap-1.5">
+                <Award className="h-4 w-4 text-[#CB333B]" />
+                AO 2019 Presenting Team Status
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {team.presentingTeamStatus === 'active_bicol' && (
+                  <span className="rounded-full bg-[#00A3AD]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#007a82]">
+                    Bicol Team
+                  </span>
+                )}
+                {team.presentingTeamStatus === 'active_dop' && (
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                    Active DOP 2026
+                  </span>
+                )}
+                {team.presentingTeamStatus === 'non_active' && (
+                  <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                    Non-Active 2026
+                  </span>
+                )}
+                {team.workshopperStatus && team.workshopperStatus !== 'none' && (
+                  <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800">
+                    {team.workshopperStatus === 'facilitator'
+                      ? "Workshopper's Workshop Facilitator"
+                      : team.workshopperStatus === 'attended'
+                        ? "Workshopper's Workshop Attended"
+                        : "Workshopper's Workshop Invited"}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="rounded-lg border border-gray-200/80 bg-white px-3 py-2">
+                <p className="text-[10px] font-medium uppercase tracking-wide text-[#53565A]/60">
+                  AO 2019 Updated Talks
+                </p>
+                <p className="mt-0.5 font-semibold text-[#53565A]">
+                  {team.ao2019UpdatedSets.length > 0
+                    ? team.ao2019UpdatedSets.map((s) => s.replace('set_', 'Set ')).join(' · ')
+                    : 'Pending update'}
+                </p>
+                {team.ao2019TeamMeetingUpdated && (
+                  <p className="mt-0.5 text-[10px] font-medium text-emerald-700">
+                    ✓ Team meeting talk update
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-gray-200/80 bg-white px-3 py-2">
+                <p className="text-[10px] font-medium uppercase tracking-wide text-[#53565A]/60">
+                  Talk Writing / Ratio
+                </p>
+                <p className="mt-0.5 font-semibold text-[#53565A]">
+                  {team.writingTalkSet
+                    ? `Writing ${team.writingTalkSet.replace('set_', 'Set ')}`
+                    : team.setsWritten.length === 3
+                      ? 'All 3 Sets Qualified'
+                      : 'Active Presenter'}
+                </p>
+                {team.presentingSetCounts && (
+                  <p className="mt-0.5 text-[10px] text-[#53565A]/75 tabular-nums">
+                    Set tally: {team.presentingSetCounts}
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-gray-200/80 bg-white px-3 py-2">
+                <p className="text-[10px] font-medium uppercase tracking-wide text-[#53565A]/60">
+                  Roster Notes
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#53565A]/85">
+                  {team.presentingRemarks || 'Active in WWME DOP AO 2019 presenting rotation.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Set Progression & Adminization Context */}
         <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-1.5 text-xs">
           <p className="font-semibold text-[#53565A] flex items-center gap-1.5">

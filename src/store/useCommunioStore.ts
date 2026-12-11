@@ -7653,7 +7653,30 @@ export const useCommunioStore = create<CommunioState>()(
           ),
         ];
 
-        const savedProfiles = persisted.communityProfiles ?? [];
+        const seedProfileById = new Map(
+          currentState.communityProfiles.map((p) => [p.id, p])
+        );
+        const savedProfiles = (persisted.communityProfiles ?? []).map((p) => {
+          const seed = seedProfileById.get(p.id);
+          if (!seed || !seed.presentingTeamStatus) return p;
+          return {
+            ...p,
+            memberStatus:
+              seed.memberStatus === 'presenter' && p.memberStatus === 'encountered'
+                ? 'presenter'
+                : p.memberStatus,
+            presentingTeamStatus: p.presentingTeamStatus ?? seed.presentingTeamStatus,
+            qualifiedTalkSets: p.qualifiedTalkSets ?? seed.qualifiedTalkSets,
+            writingTalkSet: p.writingTalkSet ?? seed.writingTalkSet,
+            ao2019UpdatedSets: p.ao2019UpdatedSets ?? seed.ao2019UpdatedSets,
+            ao2019TeamMeetingUpdated:
+              p.ao2019TeamMeetingUpdated ?? seed.ao2019TeamMeetingUpdated,
+            workshopperStatus: p.workshopperStatus ?? seed.workshopperStatus,
+            presentingSetCounts: p.presentingSetCounts ?? seed.presentingSetCounts,
+            presentingRemarks: p.presentingRemarks ?? seed.presentingRemarks,
+            preTeamStatus: p.preTeamStatus ?? seed.preTeamStatus,
+          };
+        });
         const savedProfileIds = new Set(savedProfiles.map((p) => p.id));
         const mergedProfiles = [
           ...savedProfiles,

@@ -35,7 +35,20 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_dop",
+    "qualifiedTalkSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019UpdatedSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019TeamMeetingUpdated": true,
+    "workshopperStatus": "attended"
   },
   {
     "id": "cp-dop-001",
@@ -57,7 +70,20 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_dop",
+    "qualifiedTalkSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019UpdatedSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019TeamMeetingUpdated": true,
+    "workshopperStatus": "invited"
   },
   {
     "id": "cp-dop-002",
@@ -79,7 +105,20 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_dop",
+    "qualifiedTalkSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019UpdatedSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019TeamMeetingUpdated": true,
+    "workshopperStatus": "invited"
   },
   {
     "id": "cp-dop-003",
@@ -101,7 +140,18 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_dop",
+    "qualifiedTalkSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019UpdatedSets": [
+      "set_3"
+    ],
+    "ao2019TeamMeetingUpdated": false,
+    "workshopperStatus": "invited"
   },
   {
     "id": "cp-dop-004",
@@ -123,7 +173,9 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "non_active",
+    "presentingRemarks": "Non-active — Noy in NZ"
   },
   {
     "id": "cp-dop-005",
@@ -145,7 +197,17 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_dop",
+    "qualifiedTalkSets": [
+      "set_1",
+      "set_2"
+    ],
+    "ao2019UpdatedSets": [
+      "set_2"
+    ],
+    "ao2019TeamMeetingUpdated": true,
+    "presentingSetCounts": "2:2:0"
   },
   {
     "id": "cp-dop-006",
@@ -167,7 +229,18 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_dop",
+    "qualifiedTalkSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019UpdatedSets": [
+      "set_2"
+    ],
+    "ao2019TeamMeetingUpdated": false,
+    "workshopperStatus": "facilitator"
   },
   {
     "id": "cp-dop-007",
@@ -189,7 +262,9 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "non_active",
+    "presentingRemarks": "Non-active 2026 — health concerns"
   },
   {
     "id": "cp-dop-008",
@@ -211,7 +286,9 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "non_active",
+    "presentingRemarks": "Non-active 2026 — health concerns, no team gathering attendance"
   },
   {
     "id": "cp-dop-009",
@@ -233,7 +310,9 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "non_active",
+    "presentingRemarks": "Non-active 2026 — no weekend nor attendance to team gatherings"
   },
   {
     "id": "cp-dop-010",
@@ -255,7 +334,20 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_dop",
+    "qualifiedTalkSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019UpdatedSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019TeamMeetingUpdated": true,
+    "workshopperStatus": "facilitator"
   },
   {
     "id": "cp-dop-011",
@@ -299,7 +391,17 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_dop",
+    "qualifiedTalkSets": [
+      "set_1",
+      "set_2"
+    ],
+    "ao2019UpdatedSets": [
+      "set_2"
+    ],
+    "ao2019TeamMeetingUpdated": true,
+    "presentingSetCounts": "2:2:0"
   },
   {
     "id": "cp-dop-014",
@@ -321,7 +423,20 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_dop",
+    "qualifiedTalkSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019UpdatedSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019TeamMeetingUpdated": true,
+    "workshopperStatus": "attended"
   },
   {
     "id": "cp-dop-015",
@@ -431,7 +546,9 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "non_active",
+    "presentingRemarks": "Non-active 2026 — no weekend nor attendance to team gatherings"
   },
   {
     "id": "cp-dop-020",
@@ -453,7 +570,15 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_dop",
+    "qualifiedTalkSets": [
+      "set_1"
+    ],
+    "ao2019UpdatedSets": [
+      "set_1"
+    ],
+    "presentingRemarks": "Active DOP Presenting Team (2026)"
   },
   {
     "id": "cp-dop-021",
@@ -519,7 +644,17 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_bicol",
+    "qualifiedTalkSets": [
+      "set_1"
+    ],
+    "writingTalkSet": "set_2",
+    "ao2019UpdatedSets": [
+      "set_1"
+    ],
+    "presentingSetCounts": "2:0:0",
+    "presentingRemarks": "Bicol Presenting Team"
   },
   {
     "id": "cp-dop-024",
@@ -688,14 +823,24 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "homeParish": "Diocese of Parañaque",
     "batchNumber": 119,
     "weekendDate": "May 2018",
-    "memberStatus": "encountered",
+    "memberStatus": "presenter",
     "approvalStatus": "approved",
     "isClaimed": false,
     "consentGiven": true,
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_bicol",
+    "qualifiedTalkSets": [
+      "set_1"
+    ],
+    "writingTalkSet": "set_2",
+    "ao2019UpdatedSets": [
+      "set_1"
+    ],
+    "presentingSetCounts": "2:0:0",
+    "presentingRemarks": "Bicol Presenting Team"
   },
   {
     "id": "cp-dop-032",
@@ -849,7 +994,11 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "pre_team",
+    "preTeamStatus": "deeper_completed",
+    "writingTalkSet": "set_1",
+    "presentingRemarks": "PT Formation, Deeper & Sweep done; Set 1 talk writing with Enjie & Edna Vargas"
   },
   {
     "id": "cp-dop-039",
@@ -893,7 +1042,11 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "pre_team",
+    "preTeamStatus": "deeper_completed",
+    "writingTalkSet": "set_1",
+    "presentingRemarks": "PT Formation, Deeper & Sweep done; Set 1 talk writing with Enjie & Edna Vargas"
   },
   {
     "id": "cp-dop-041",
@@ -1509,7 +1662,11 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "pre_team",
+    "preTeamStatus": "deeper_completed",
+    "writingTalkSet": "set_1",
+    "presentingRemarks": "PT Formation & Deeper done; Workshopper: Mags & Iris Limcaco"
   },
   {
     "id": "cp-dop-069",
@@ -2008,7 +2165,10 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "pre_team",
+    "preTeamStatus": "kickoff_1_completed",
+    "presentingRemarks": "PT Formation in progress"
   },
   {
     "id": "cp-dop-091",
@@ -2192,7 +2352,10 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "pre_team",
+    "preTeamStatus": "discerned",
+    "presentingRemarks": "Discerned Pre-Team"
   },
   {
     "id": "cp-dop-099",
@@ -2284,7 +2447,10 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "pre_team",
+    "preTeamStatus": "discerned",
+    "presentingRemarks": "Discerned Pre-Team"
   },
   {
     "id": "cp-dop-103",
@@ -2974,7 +3140,17 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_dop",
+    "qualifiedTalkSets": [
+      "set_1"
+    ],
+    "writingTalkSet": "set_2",
+    "ao2019UpdatedSets": [
+      "set_1"
+    ],
+    "ao2019TeamMeetingUpdated": true,
+    "presentingSetCounts": "3:0:0"
   },
   {
     "id": "cp-dop-rhy-cla",
@@ -2992,7 +3168,15 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_dop",
+    "qualifiedTalkSets": [
+      "set_1"
+    ],
+    "ao2019UpdatedSets": [
+      "set_1"
+    ],
+    "presentingRemarks": "Rookie 2026 (Workshopper: Bobby & Alma Dela Cruz)"
   },
   {
     "id": "cp-dop-132",
@@ -3926,14 +4110,27 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "homeParish": "Camalig, Albay",
     "batchNumber": 125,
     "weekendDate": "Sept 2019",
-    "memberStatus": "encountered",
+    "memberStatus": "presenter",
     "approvalStatus": "approved",
     "isClaimed": false,
     "consentGiven": true,
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_bicol",
+    "qualifiedTalkSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "ao2019UpdatedSets": [
+      "set_1",
+      "set_2",
+      "set_3"
+    ],
+    "presentingSetCounts": "13/13 done",
+    "presentingRemarks": "Rookie Feb 2026 — 13/13 Priest Talks Done"
   },
   {
     "id": "pr-dop-002",
@@ -3951,14 +4148,19 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "homeParish": "St. Peter & Paul Parish, Polangui, Albay; Imperial Court Subd. 2, Legazpi City",
     "batchNumber": 115,
     "weekendDate": "May 2017",
-    "memberStatus": "encountered",
+    "memberStatus": "presenter",
     "approvalStatus": "approved",
     "isClaimed": false,
     "consentGiven": true,
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "active_bicol",
+    "qualifiedTalkSets": [
+      "set_1"
+    ],
+    "presentingRemarks": "Bicol Presenting Priest"
   },
   {
     "id": "pr-dop-003",
@@ -4054,7 +4256,10 @@ export const MASTER_DIRECTORY_PROFILES: CommunityProfile[] = [
     "directoryOptIn": true,
     "mediaOptIn": true,
     "createdByRole": "zet_couple",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-10",
+    "presentingTeamStatus": "pre_team",
+    "preTeamStatus": "discerned",
+    "presentingRemarks": "Assigned to Parish of the Last Supper"
   },
   {
     "id": "pr-dop-007",

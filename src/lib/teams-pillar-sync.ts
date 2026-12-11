@@ -304,6 +304,14 @@ export interface TeamHeartbeatRow {
   progressionDetail: string;
   affirmations: RookieWeekendRecord[];
   presentationHistory: { weekendLabel: string; date: string; role: string }[];
+  // AO 2019 Presenting Team Roster metadata
+  presentingTeamStatus?: 'active_dop' | 'active_bicol' | 'pre_team' | 'non_active';
+  writingTalkSet?: 'set_1' | 'set_2' | 'set_3';
+  ao2019UpdatedSets: ('set_1' | 'set_2' | 'set_3')[];
+  ao2019TeamMeetingUpdated?: boolean;
+  workshopperStatus?: 'facilitator' | 'attended' | 'invited' | 'none';
+  presentingSetCounts?: string;
+  presentingRemarks?: string;
 }
 
 export function buildTeamHeartbeatRows(params: {
@@ -346,6 +354,13 @@ export function buildTeamHeartbeatRows(params: {
       set2Count: number;
       set3Count: number;
       history: { weekendLabel: string; date: string; role: string }[];
+      presentingTeamStatus?: 'active_dop' | 'active_bicol' | 'pre_team' | 'non_active';
+      writingTalkSet?: 'set_1' | 'set_2' | 'set_3';
+      ao2019UpdatedSets: Set<'set_1' | 'set_2' | 'set_3'>;
+      ao2019TeamMeetingUpdated?: boolean;
+      workshopperStatus?: 'facilitator' | 'attended' | 'invited' | 'none';
+      presentingSetCounts?: string;
+      presentingRemarks?: string;
     }
   >();
 
@@ -372,6 +387,7 @@ export function buildTeamHeartbeatRows(params: {
         set2Count: 0,
         set3Count: 0,
         history: [],
+        ao2019UpdatedSets: new Set(),
       };
       byKey.set(key, entry);
     } else {
@@ -387,9 +403,13 @@ export function buildTeamHeartbeatRows(params: {
 
   // Seed from Community Profiles that have Presenting Team history or active board roles
   for (const p of communityProfiles) {
+    // Pre-teams belong in the Pre-Team Discernment Pipeline unless they are already presenters
+    if (p.presentingTeamStatus === 'pre_team' && p.memberStatus !== 'presenter') continue;
     const isPresenting =
       p.memberStatus === 'presenter' ||
-      Boolean(p.preTeamStatus) ||
+      p.presentingTeamStatus === 'active_dop' ||
+      p.presentingTeamStatus === 'active_bicol' ||
+      p.presentingTeamStatus === 'non_active' ||
       Boolean(p.activeBoardRole);
     if (!isPresenting) continue;
     const entry = upsertTeam(
@@ -397,11 +417,32 @@ export function buildTeamHeartbeatRows(params: {
       p.entityType === 'clergy_religious' ? 'priest' : 'couple',
       p.homeParish,
       p.id,
-      p.memberStatus
+      p.presentingTeamStatus === 'non_active' ? 'on_leave' : p.memberStatus
     );
     if (!entry) continue;
-    if (p.memberStatus === 'presenter') {
+    if (p.presentingTeamStatus) entry.presentingTeamStatus = p.presentingTeamStatus;
+    if (p.writingTalkSet) entry.writingTalkSet = p.writingTalkSet;
+    if (p.ao2019TeamMeetingUpdated !== undefined) {
+      entry.ao2019TeamMeetingUpdated = p.ao2019TeamMeetingUpdated;
+    }
+    if (p.workshopperStatus) entry.workshopperStatus = p.workshopperStatus;
+    if (p.presentingSetCounts) {
+      entry.presentingSetCounts = p.presentingSetCounts;
+      const ratioMatch = p.presentingSetCounts.match(/^(\d+):(\d+):(\d+)$/);
+      if (ratioMatch) {
+        entry.set1Count = Math.max(entry.set1Count, Number(ratioMatch[1]));
+        entry.set2Count = Math.max(entry.set2Count, Number(ratioMatch[2]));
+        entry.set3Count = Math.max(entry.set3Count, Number(ratioMatch[3]));
+      }
+    }
+    if (p.presentingRemarks) entry.presentingRemarks = p.presentingRemarks;
+    if (p.qualifiedTalkSets && p.qualifiedTalkSets.length > 0) {
+      for (const s of p.qualifiedTalkSets) entry.setsWritten.add(s);
+    } else if (p.memberStatus === 'presenter') {
       entry.setsWritten.add('set_1');
+    }
+    if (p.ao2019UpdatedSets && p.ao2019UpdatedSets.length > 0) {
+      for (const s of p.ao2019UpdatedSets) entry.ao2019UpdatedSets.add(s);
     }
   }
 
@@ -652,6 +693,13 @@ export function buildTeamHeartbeatRows(params: {
       progressionDetail,
       affirmations,
       presentationHistory: entry.history,
+      presentingTeamStatus: entry.presentingTeamStatus,
+      writingTalkSet: entry.writingTalkSet,
+      ao2019UpdatedSets: Array.from(entry.ao2019UpdatedSets).sort(),
+      ao2019TeamMeetingUpdated: entry.ao2019TeamMeetingUpdated,
+      workshopperStatus: entry.workshopperStatus,
+      presentingSetCounts: entry.presentingSetCounts,
+      presentingRemarks: entry.presentingRemarks,
     });
   }
 
@@ -685,7 +733,10 @@ export function buildCertifiedWorkshopperPool(
   }
 
   const threeSetters = heartbeatRows.filter(
-    (r) => r.entityType === 'couple' && r.setsWritten.includes('set_3')
+    (r) =>
+      r.entityType === 'couple' &&
+      r.setsWritten.includes('set_3') &&
+      r.presentingTeamStatus !== 'non_active'
   );
 
   // Ensure every workshopper referenced in active pairings appears in the pool too
@@ -697,6 +748,8 @@ export function buildCertifiedWorkshopperPool(
     includedKeys.add(key);
     const prof = profileByKey.get(key);
     const ov = overrides[row.profileId || row.id] ?? {};
+    const wsStatus = row.workshopperStatus ?? prof?.workshopperStatus;
+    const wsDone = wsStatus === 'facilitator' || wsStatus === 'attended';
     records.push({
       profileId: row.profileId || row.id,
       coupleName: row.displayName,
@@ -705,8 +758,9 @@ export function buildCertifiedWorkshopperPool(
       allThreeSetsWritten: ov.allThreeSetsWritten ?? true,
       activePresenterPast12m:
         ov.activePresenterPast12m ??
-        (row.monthsSinceLastPresented === null || row.monthsSinceLastPresented <= 12),
-      workshoppersWorkshopDone: ov.workshoppersWorkshopDone ?? true,
+        (row.presentingTeamStatus !== 'non_active' &&
+          (row.monthsSinceLastPresented === null || row.monthsSinceLastPresented <= 12)),
+      workshoppersWorkshopDone: ov.workshoppersWorkshopDone ?? wsDone,
       activeInSharingGroup: ov.activeInSharingGroup ?? true,
       zetAndNationalConfirmed: ov.zetAndNationalConfirmed ?? true,
       activeMenteeCount: loadByKey.get(key) ?? 0,
@@ -1520,71 +1574,159 @@ export function buildInitialPreTeamCandidates(
 
   const defaults: PreTeamCandidate[] = [
     {
-      id: 'pt-seed-1',
-      profileId: 'cp-jay-goyi',
-      coupleName: 'Jay❤️Goyi Layug',
+      id: 'pt-dop-abrajano',
+      profileId: 'cp-dop-038',
+      coupleName: 'Butch❤️Mariel Abrajano',
       entityType: 'couple',
-      homeParish: "St. Andrew's Cathedral, Parañaque",
+      homeParish: 'Diocese of Parañaque',
       discernmentSource: 'weekend',
-      discernedWeekendLabel: "Aug '26 Weekend (Villa Silvina)",
+      discernedWeekendLabel: 'WWME DOP Weekend',
       catholicValidMarriage: true,
       dailyDialogue: true,
       kickOff1Done: true,
-      kickOff1Date: '2026-10-18',
+      kickOff1Date: '2024-02-10',
       kickOff2Done: true,
-      kickOff2Date: '2026-11-15',
+      kickOff2Date: '2024-03-16',
       zetEndorsed: true,
       zetEndorsedBy: 'Jonathan❤️Eden Catalla (ZET)',
-      deeperBatchId: 'dp-net-2027-q1',
-      status: 'ready_for_deeper',
+      deeperBatchId: 'dp-net-2026-q2',
+      status: 'attended_deeper',
       pastoralNotes:
-        'Married 12 years; faithful daily 10/10 dialogue rhythm; endorsed by ZET for Q1 National Deeper.',
+        'PT Formation, Deeper & Sweep completed; Set 1 AO2019 talk writing with Enjie❤️Edna Vargas.',
       createdAt: nowIso,
       updatedAt: nowIso,
     },
     {
-      id: 'pt-seed-2',
-      profileId: 'cp-doods-rochelle',
-      coupleName: 'Doods❤️Rochelle Albis',
+      id: 'pt-dop-llado',
+      profileId: 'cp-dop-040',
+      coupleName: 'Gorby❤️Dani Llado',
       entityType: 'couple',
-      homeParish: 'Presentation of the Child Jesus, BF Homes',
-      discernmentSource: 'love_circle',
-      discernedWeekendLabel: 'BF Homes Love Circle',
+      homeParish: 'Diocese of Parañaque',
+      discernmentSource: 'weekend',
+      discernedWeekendLabel: 'WWME DOP Weekend',
       catholicValidMarriage: true,
       dailyDialogue: true,
       kickOff1Done: true,
-      kickOff1Date: '2026-11-08',
+      kickOff1Date: '2023-10-14',
+      kickOff2Done: true,
+      kickOff2Date: '2023-11-18',
+      zetEndorsed: true,
+      zetEndorsedBy: 'Jonathan❤️Eden Catalla (ZET)',
+      deeperBatchId: 'dp-net-2026-q2',
+      status: 'attended_deeper',
+      pastoralNotes:
+        'PT Formation, Deeper & Sweep completed; Set 1 AO2019 talk writing with Enjie❤️Edna Vargas.',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'pt-dop-mangussad-pg',
+      profileId: 'cp-dop-068',
+      coupleName: 'Peter❤️Gaby Mangussad',
+      entityType: 'couple',
+      homeParish: 'Diocese of Parañaque',
+      discernmentSource: 'love_circle',
+      discernedWeekendLabel: 'WWME DOP Weekend',
+      catholicValidMarriage: true,
+      dailyDialogue: true,
+      kickOff1Done: true,
+      kickOff1Date: '2025-05-10',
+      kickOff2Done: true,
+      kickOff2Date: '2025-06-14',
+      zetEndorsed: true,
+      zetEndorsedBy: 'Jonathan❤️Eden Catalla (ZET)',
+      deeperBatchId: 'dp-net-2026-q2',
+      status: 'attended_deeper',
+      pastoralNotes:
+        'PT Formation & Deeper completed; paired with Workshopper Mags❤️Iris Limcaco for Set 1 AO2019 talks.',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'pt-dop-cosme',
+      profileId: 'pr-dop-006',
+      coupleName: 'Fr. Kevin Joshua Cosme',
+      entityType: 'priest',
+      homeParish: 'Parish of the Last Supper',
+      discernmentSource: 'bridge',
+      discernedWeekendLabel: 'Clergy Discernment',
+      catholicValidMarriage: true,
+      dailyDialogue: true,
+      kickOff1Done: false,
+      kickOff1Date: '',
+      kickOff2Done: false,
+      kickOff2Date: '',
+      zetEndorsed: false,
+      zetEndorsedBy: '',
+      deeperBatchId: '',
+      status: 'discerned',
+      pastoralNotes: 'Assigned to Parish of the Last Supper.',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'pt-dop-pollicar',
+      profileId: 'cp-dop-090',
+      coupleName: 'Jay Pollicar❤️Coy Raymundo',
+      entityType: 'couple',
+      homeParish: 'Diocese of Parañaque',
+      discernmentSource: 'love_circle',
+      discernedWeekendLabel: 'WWME DOP Weekend',
+      catholicValidMarriage: true,
+      dailyDialogue: true,
+      kickOff1Done: true,
+      kickOff1Date: '2026-08-15',
       kickOff2Done: false,
       kickOff2Date: '',
       zetEndorsed: false,
       zetEndorsedBy: '',
       deeperBatchId: '',
       status: 'kick_off_1',
-      pastoralNotes:
-        'Completed Kick-Off 1 warmly; Kick-Off 2 scheduled with Pillar 2 before ZET discernment.',
+      pastoralNotes: 'PT Formation in progress; praying warmly for their family.',
       createdAt: nowIso,
       updatedAt: nowIso,
     },
     {
-      id: 'pt-seed-3',
-      profileId: 'cp-fr-marco',
-      coupleName: 'Fr. Marco Villanueva',
-      entityType: 'priest',
-      homeParish: 'Mary Immaculate Parish, Las Piñas',
-      discernmentSource: 'bridge',
-      discernedWeekendLabel: 'Clergy Post-Weekend Bridge',
+      id: 'pt-dop-abellon',
+      profileId: 'cp-dop-098',
+      coupleName: 'Homer❤️Lori Abellon',
+      entityType: 'couple',
+      homeParish: 'Diocese of Parañaque',
+      discernmentSource: 'weekend',
+      discernedWeekendLabel: 'WWME DOP Weekend',
       catholicValidMarriage: true,
       dailyDialogue: true,
-      kickOff1Done: true,
-      kickOff1Date: '2026-10-25',
-      kickOff2Done: true,
-      kickOff2Date: '2026-11-22',
-      zetEndorsed: true,
-      zetEndorsedBy: 'Fr. Edgar Moron (ZET Priest)',
-      deeperBatchId: 'dp-net-2027-q1',
-      status: 'ready_for_deeper',
-      pastoralNotes:
-        'Strong pastoral heart for married couples; endorsed by ZET Priest for National Deeper Weekend.',
+      kickOff1Done: false,
+      kickOff1Date: '',
+      kickOff2Done: false,
+      kickOff2Date: '',
+      zetEndorsed: false,
+      zetEndorsedBy: '',
+      deeperBatchId: '',
+      status: 'discerned',
+      pastoralNotes: 'Discerned Pre-Team couple for upcoming Kick-Off 1.',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'pt-dop-castillo-ja',
+      profileId: 'cp-dop-102',
+      coupleName: 'Jason❤️Agnes Castillo',
+      entityType: 'couple',
+      homeParish: 'Diocese of Parañaque',
+      discernmentSource: 'weekend',
+      discernedWeekendLabel: 'WWME DOP Weekend',
+      catholicValidMarriage: true,
+      dailyDialogue: true,
+      kickOff1Done: false,
+      kickOff1Date: '',
+      kickOff2Done: false,
+      kickOff2Date: '',
+      zetEndorsed: false,
+      zetEndorsedBy: '',
+      deeperBatchId: '',
+      status: 'discerned',
+      pastoralNotes: 'Discerned Pre-Team couple for upcoming Kick-Off 1.',
       createdAt: nowIso,
       updatedAt: nowIso,
     },
@@ -1609,28 +1751,28 @@ export function buildInitialDeeperWeekends(): DeeperWeekendBatch[] {
       venue: 'Villa Silvina Retreat House, Tagaytay',
       nationalPresentingCouple: 'Rene❤️Liza Mendoza (NET)',
       nationalPresentingPriest: 'Fr. Noel Azupardo (NET)',
-      attendeeProfileIds: ['cp-jay-goyi', 'cp-fr-marco'],
+      attendeeProfileIds: ['cp-dop-090', 'cp-dop-098'],
       attendeeHandoffs: {
-        'cp-jay-goyi': {
-          profileId: 'cp-jay-goyi',
-          coupleName: 'Jay❤️Goyi Layug',
+        'cp-dop-090': {
+          profileId: 'cp-dop-090',
+          coupleName: 'Jay Pollicar❤️Coy Raymundo',
           attended: false,
           outlineProvided: true,
           workshopperName: 'Dado❤️Cory Hipolito',
-          workshopperProfileId: 'cp-dado-cory',
+          workshopperProfileId: 'cp-dop-001',
           targetRookieWeekendId: 'wknd-may-27',
         },
-        'cp-fr-marco': {
-          profileId: 'cp-fr-marco',
-          coupleName: 'Fr. Marco Villanueva',
+        'cp-dop-098': {
+          profileId: 'cp-dop-098',
+          coupleName: 'Homer❤️Lori Abellon',
           attended: false,
           outlineProvided: true,
           workshopperName: 'Jonathan❤️Eden Catalla',
-          workshopperProfileId: 'cp-jonathan-eden',
+          workshopperProfileId: 'cp-master-zet',
           targetRookieWeekendId: 'wknd-may-27',
         },
       },
-      notes: 'NET-owned National Deeper Weekend; Diocese of Parañaque sponsoring 2 endorsed pre-teams.',
+      notes: 'NET-owned National Deeper Weekend; Diocese of Parañaque sponsoring endorsed pre-teams.',
       createdAt: nowIso,
       updatedAt: nowIso,
     },
@@ -1643,28 +1785,37 @@ export function buildInitialDeeperWeekends(): DeeperWeekendBatch[] {
       venue: 'Betania Retreat House, Tagaytay',
       nationalPresentingCouple: 'Manny❤️Tessie Reyes (NET)',
       nationalPresentingPriest: 'Fr. Joel Sulse (NET)',
-      attendeeProfileIds: ['cp-jay-ana', 'cp-chino-inca'],
+      attendeeProfileIds: ['cp-dop-038', 'cp-dop-040', 'cp-dop-068'],
       attendeeHandoffs: {
-        'cp-jay-ana': {
-          profileId: 'cp-jay-ana',
-          coupleName: 'Jay❤️Ana Mangussad',
+        'cp-dop-038': {
+          profileId: 'cp-dop-038',
+          coupleName: 'Butch❤️Mariel Abrajano',
           attended: true,
           outlineProvided: true,
-          workshopperName: 'Dado❤️Cory Hipolito',
-          workshopperProfileId: 'cp-dado-cory',
+          workshopperName: 'Enjie❤️Edna Vargas',
+          workshopperProfileId: 'cp-dop-002',
           targetRookieWeekendId: 'wknd-feb-27',
         },
-        'cp-chino-inca': {
-          profileId: 'cp-chino-inca',
-          coupleName: 'Chino❤️Inca Oliva',
+        'cp-dop-040': {
+          profileId: 'cp-dop-040',
+          coupleName: 'Gorby❤️Dani Llado',
           attended: true,
           outlineProvided: true,
-          workshopperName: 'Eric❤️Judy Saclamitao',
-          workshopperProfileId: 'cp-eric-judy',
+          workshopperName: 'Enjie❤️Edna Vargas',
+          workshopperProfileId: 'cp-dop-002',
+          targetRookieWeekendId: 'wknd-feb-27',
+        },
+        'cp-dop-068': {
+          profileId: 'cp-dop-068',
+          coupleName: 'Peter❤️Gaby Mangussad',
+          attended: true,
+          outlineProvided: true,
+          workshopperName: 'Mags❤️Iris Limcaco',
+          workshopperProfileId: 'cp-dop-014',
           targetRookieWeekendId: 'wknd-feb-27',
         },
       },
-      notes: 'All 2 DOP pre-team couples commissioned with AO2019 outlines & Set 1 workshoppers.',
+      notes: 'DOP pre-team couples commissioned with AO2019 outlines & Set 1 workshoppers.',
       createdAt: nowIso,
       updatedAt: nowIso,
     },
@@ -1674,19 +1825,19 @@ export function buildInitialDeeperWeekends(): DeeperWeekendBatch[] {
 export function buildInitialWorkshopPairings(weekends: WeekendBatch[]): WorkshopPairing[] {
   const nowIso = new Date().toISOString();
   const nextWk = weekends.find((w) => w.id === 'wknd-feb-27') ?? weekends[0];
-  const nextWkDate = nextWk?.startDate ?? '2026-12-20';
+  const nextWkDate = nextWk?.startDate ?? '2027-02-19';
   const nextWkLabel = nextWk ? formatWeekendName(nextWk.startDate) : "Feb '27";
 
   return [
     {
-      id: 'wp-seed-1',
-      menteeProfileId: 'cp-jay-ana',
+      id: 'wp-dop-jay-ana-s2',
+      menteeProfileId: 'cp-dop-jay-ana',
       menteeName: 'Jay❤️Ana Mangussad',
       menteeEntityType: 'couple',
-      workshopperProfileId: 'cp-dado-cory',
+      workshopperProfileId: 'cp-dop-001',
       workshopperName: 'Dado❤️Cory Hipolito',
-      talkSet: 'set_1',
-      deeperCompletedDate: '2026-06-21',
+      talkSet: 'set_2',
+      deeperCompletedDate: '2024-06-21',
       startDate: '2026-07-05',
       targetWeekendId: nextWk?.id ?? 'wknd-feb-27',
       targetWeekendLabel: nextWkLabel,
@@ -1694,10 +1845,10 @@ export function buildInitialWorkshopPairings(weekends: WeekendBatch[]): Workshop
       observingAdminCouple: 'Enjie❤️Edna Vargas',
       status: 'in_workshopping',
       talkChecklists: {
-        encounter_with_self: true,
-        listening: true,
-        risking: true,
-        keeping_priority: false,
+        marriage_in_world: true,
+        gods_plan: true,
+        sacrament_matrimony: false,
+        couple_dialogue: false,
       },
       lastSessionAt: '2026-11-24',
       weekendReadyAt: '',
@@ -1706,7 +1857,7 @@ export function buildInitialWorkshopPairings(weekends: WeekendBatch[]): Workshop
         {
           sentAt: '2026-11-10',
           sentBy: 'Pillar 2 Coordinator',
-          message: 'Praying for your Risking talk workshopping session this week!',
+          message: 'Praying for your Set 2 AO2019 talk writing & workshopping sessions!',
           ccZet: false,
         },
       ],
@@ -1714,27 +1865,27 @@ export function buildInitialWorkshopPairings(weekends: WeekendBatch[]): Workshop
       updatedAt: nowIso,
     },
     {
-      id: 'wp-seed-2',
-      menteeProfileId: 'cp-chino-inca',
-      menteeName: 'Chino❤️Inca Oliva',
+      id: 'wp-dop-abrajano-s1',
+      menteeProfileId: 'cp-dop-038',
+      menteeName: 'Butch❤️Mariel Abrajano',
       menteeEntityType: 'couple',
-      workshopperProfileId: 'cp-eric-judy',
-      workshopperName: 'Eric❤️Judy Saclamitao',
+      workshopperProfileId: 'cp-dop-002',
+      workshopperName: 'Enjie❤️Edna Vargas',
       talkSet: 'set_1',
-      deeperCompletedDate: '2026-02-20',
-      startDate: '2026-03-10',
+      deeperCompletedDate: '2024-06-21',
+      startDate: '2024-08-01',
       targetWeekendId: nextWk?.id ?? 'wknd-feb-27',
       targetWeekendLabel: nextWkLabel,
-      targetWeekendDate: '2026-12-19',
+      targetWeekendDate: nextWkDate,
       observingAdminCouple: 'Jonathan❤️Eden Catalla',
-      status: 'drafting',
+      status: 'in_workshopping',
       talkChecklists: {
         encounter_with_self: true,
         listening: true,
         risking: false,
         keeping_priority: false,
       },
-      lastSessionAt: '2026-10-18',
+      lastSessionAt: '2026-11-18',
       weekendReadyAt: '',
       postWeekendFeedback: '',
       checkInLogs: [],
@@ -1742,28 +1893,56 @@ export function buildInitialWorkshopPairings(weekends: WeekendBatch[]): Workshop
       updatedAt: nowIso,
     },
     {
-      id: 'wp-seed-3',
-      menteeProfileId: 'cp-noy-rona',
-      menteeName: 'Noy❤️Rona Tobias',
+      id: 'wp-dop-llado-s1',
+      menteeProfileId: 'cp-dop-040',
+      menteeName: 'Gorby❤️Dani Llado',
       menteeEntityType: 'couple',
-      workshopperProfileId: 'cp-benjie-chita',
-      workshopperName: 'Benjie❤️Chita Datoc',
-      talkSet: 'set_2',
-      deeperCompletedDate: '2024-05-18',
+      workshopperProfileId: 'cp-dop-002',
+      workshopperName: 'Enjie❤️Edna Vargas',
+      talkSet: 'set_1',
+      deeperCompletedDate: '2024-02-20',
+      startDate: '2024-03-10',
+      targetWeekendId: nextWk?.id ?? 'wknd-feb-27',
+      targetWeekendLabel: nextWkLabel,
+      targetWeekendDate: nextWkDate,
+      observingAdminCouple: 'Mags❤️Iris Limcaco',
+      status: 'in_workshopping',
+      talkChecklists: {
+        encounter_with_self: true,
+        listening: true,
+        risking: false,
+        keeping_priority: false,
+      },
+      lastSessionAt: '2026-11-12',
+      weekendReadyAt: '',
+      postWeekendFeedback: '',
+      checkInLogs: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'wp-dop-peter-gaby-s1',
+      menteeProfileId: 'cp-dop-068',
+      menteeName: 'Peter❤️Gaby Mangussad',
+      menteeEntityType: 'couple',
+      workshopperProfileId: 'cp-dop-014',
+      workshopperName: 'Mags❤️Iris Limcaco',
+      talkSet: 'set_1',
+      deeperCompletedDate: '2025-07-15',
       startDate: '2026-08-15',
       targetWeekendId: nextWk?.id ?? 'wknd-feb-27',
       targetWeekendLabel: nextWkLabel,
       targetWeekendDate: nextWkDate,
-      observingAdminCouple: 'Enjie❤️Edna Vargas',
-      status: 'weekend_ready',
+      observingAdminCouple: 'Bob❤️Amy Dela Cruz',
+      status: 'drafting',
       talkChecklists: {
-        marriage_in_world: true,
-        gods_plan: true,
-        sacrament_matrimony: true,
-        couple_dialogue: true,
+        encounter_with_self: true,
+        listening: false,
+        risking: false,
+        keeping_priority: false,
       },
       lastSessionAt: '2026-11-28',
-      weekendReadyAt: '2026-11-28',
+      weekendReadyAt: '',
       postWeekendFeedback: '',
       checkInLogs: [],
       createdAt: nowIso,

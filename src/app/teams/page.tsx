@@ -88,7 +88,7 @@ import type {
 } from '@/types/communio';
 
 type PulseFilter = 'all' | 'preteams' | 'workshopping' | 'active_teams' | 'needs_warmth';
-type HeartbeatFilter = 'all' | 'active' | 'needs_warmth' | 'on_leave' | 'emeritus';
+type HeartbeatFilter = 'all' | 'active' | 'ao2019' | 'needs_warmth' | 'on_leave' | 'emeritus';
 
 const PRETEAM_STAGE_LABEL: Record<PreTeamPipelineStage, string> = {
   discerned: 'Discerned',
@@ -420,6 +420,7 @@ export default function PillarTeamsPage() {
       (p) => p.status !== 'weekend_ready'
     ).length;
     const activePresentingTeams = heartbeatRows.filter((r) => r.status === 'active').length;
+    const ao2019UpdatedTeams = heartbeatRows.filter((r) => r.ao2019UpdatedSets.length > 0).length;
     const needsWarmthOrRecharge = heartbeatRows.filter(
       (r) => r.needsRechargeFlag || r.missedMeetingsFlag || r.status === 'needs_recharge'
     ).length;
@@ -427,6 +428,7 @@ export default function PillarTeamsPage() {
       preTeamsInPipeline,
       writingAndWorkshopping,
       activePresentingTeams,
+      ao2019UpdatedTeams,
       needsWarmthOrRecharge,
     };
   }, [preTeamCandidates, workshopPairings, heartbeatRows]);
@@ -445,6 +447,7 @@ export default function PillarTeamsPage() {
     const q = heartbeatSearch.trim().toLowerCase();
     return heartbeatRows.filter((row) => {
       if (heartbeatFilter === 'active' && row.status !== 'active') return false;
+      if (heartbeatFilter === 'ao2019' && row.ao2019UpdatedSets.length === 0) return false;
       if (
         heartbeatFilter === 'needs_warmth' &&
         !row.needsRechargeFlag &&
@@ -460,7 +463,8 @@ export default function PillarTeamsPage() {
       return (
         row.displayName.toLowerCase().includes(q) ||
         row.homeParish.toLowerCase().includes(q) ||
-        row.nextScheduledWeekend.toLowerCase().includes(q)
+        row.nextScheduledWeekend.toLowerCase().includes(q) ||
+        (row.presentingRemarks ?? '').toLowerCase().includes(q)
       );
     });
   }, [heartbeatRows, heartbeatSearch, heartbeatFilter]);
@@ -1725,13 +1729,13 @@ export default function PillarTeamsPage() {
         <AdaptiveWidgetCard
           title="active team roster & heartbeat"
           category="Pillar 2 · Keeping Hearts Burning"
-          subtitle="Presentation history, Rookie affirmations, and warm check-ins"
+          subtitle="AO 2019 talk readiness, presentation history, Rookie affirmations & warm check-ins"
           icon={<Heart className="h-5 w-5" />}
           iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
           accent="red"
           metrics={[
-            { value: heartbeatRows.length, label: 'Teams', tone: 'teal' },
             { value: pulseCounts.activePresentingTeams, label: 'Active', tone: 'emerald' },
+            { value: pulseCounts.ao2019UpdatedTeams, label: 'AO 2019', tone: 'gold' },
           ]}
           modalMaxWidthClass="sm:max-w-3xl"
           inlineClassName="border-0 bg-transparent shadow-none"
@@ -1743,8 +1747,8 @@ export default function PillarTeamsPage() {
                 Active Team Roster &amp; Heartbeat ({filteredHeartbeatRows.length})
               </h4>
               <p className="text-xs text-[#53565A]/70">
-                Click any Presenting Couple or Priest to view presentation history, Rookie
-                affirmations, and send a warm check-in.
+                Click any Presenting Couple or Priest to view AO 2019 talk updates, presentation
+                history, Rookie affirmations, and send a warm check-in.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1762,8 +1766,9 @@ export default function PillarTeamsPage() {
                   [
                     { key: 'all', label: 'All' },
                     { key: 'active', label: 'Active' },
+                    { key: 'ao2019', label: 'AO 2019 Updated' },
                     { key: 'needs_warmth', label: 'Needs Warmth' },
-                    { key: 'on_leave', label: 'On Leave' },
+                    { key: 'on_leave', label: 'Non-Active / Leave' },
                     { key: 'emeritus', label: 'Emeritus' },
                   ] as const
                 ).map((f) => (
@@ -1785,11 +1790,11 @@ export default function PillarTeamsPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-left text-xs">
+            <table className="w-full min-w-[860px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-gray-100 bg-[#FAFAF8] text-[11px] font-semibold text-[#53565A]/70">
                   <th className="px-4 py-3">Presenting Couple / Priest</th>
-                  <th className="px-3 py-3">Sets Written</th>
+                  <th className="px-3 py-3">Qualified Sets &amp; AO 2019</th>
                   <th className="px-3 py-3">Last Presented</th>
                   <th className="px-3 py-3">Team Meetings</th>
                   <th className="px-3 py-3">Next Scheduled</th>
@@ -1819,16 +1824,64 @@ export default function PillarTeamsPage() {
                       className="cursor-pointer transition-colors hover:bg-[#FFFBF2]"
                     >
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-[#53565A]">{row.displayName}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-semibold text-[#53565A]">{row.displayName}</p>
+                          {row.presentingTeamStatus === 'active_bicol' && (
+                            <span className="rounded-full bg-[#00A3AD]/12 px-2 py-0.5 text-[10px] font-semibold text-[#007a82]">
+                              Bicol
+                            </span>
+                          )}
+                          {row.workshopperStatus === 'facilitator' && (
+                            <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
+                              WS Facilitator
+                            </span>
+                          )}
+                          {row.workshopperStatus === 'attended' && (
+                            <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                              WS Certified
+                            </span>
+                          )}
+                          {row.workshopperStatus === 'invited' && (
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                              WS Invited
+                            </span>
+                          )}
+                        </div>
                         <p className="mt-0.5 text-[11px] text-[#53565A]/65">
                           {row.entityType === 'priest' ? 'Presenting Priest' : 'Presenting Couple'}{' '}
                           · {row.homeParish}
+                          {row.presentingSetCounts ? ` · Tally ${row.presentingSetCounts}` : ''}
                         </p>
                       </td>
-                      <td className="px-3 py-3 font-medium text-[#53565A]">
-                        {row.setsWritten.length > 0
-                          ? row.setsWritten.map((s) => s.replace('_', ' ').toUpperCase()).join(' · ')
-                          : 'Discernment / Set 1'}
+                      <td className="px-3 py-3">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span className="font-medium text-[#53565A]">
+                            {row.setsWritten.length > 0
+                              ? row.setsWritten.map((s) => s.replace('_', ' ').toUpperCase()).join(' · ')
+                              : 'Discernment / Set 1'}
+                          </span>
+                          {row.writingTalkSet && (
+                            <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-[#CB333B]">
+                              Writing {row.writingTalkSet.replace('set_', 'S')}
+                            </span>
+                          )}
+                        </div>
+                        {row.ao2019UpdatedSets.length > 0 ? (
+                          <div className="mt-1 flex flex-wrap items-center gap-1">
+                            <span className="rounded-md border border-[#F0B323]/60 bg-[#FFFDF2] px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                              AO2019: {row.ao2019UpdatedSets.map((s) => s.replace('set_', 'S')).join(' · ')}
+                            </span>
+                            {row.ao2019TeamMeetingUpdated && (
+                              <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                                Talk Update ✓
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="mt-0.5 text-[10px] text-[#53565A]/55">
+                            AO2019 update pending
+                          </p>
+                        )}
                       </td>
                       <td className="px-3 py-3 tabular-nums text-[#53565A]/80">
                         <p>{row.lastPresentedDate || '—'}</p>
@@ -1846,7 +1899,11 @@ export default function PillarTeamsPage() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex flex-col items-end gap-1">
-                          {row.needsRechargeFlag ? (
+                          {row.presentingTeamStatus === 'non_active' ? (
+                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                              Non-Active 2026
+                            </span>
+                          ) : row.needsRechargeFlag ? (
                             <span className="inline-flex items-center gap-1 rounded-md border border-[#F0B323] bg-[#FFFBEB] px-2 py-0.5 text-[11px] font-semibold text-amber-900">
                               <Flame className="h-3 w-3 text-[#F0B323]" />
                               Time to Recharge
@@ -1864,7 +1921,7 @@ export default function PillarTeamsPage() {
                               Emeritus
                             </span>
                           )}
-                          {row.missedMeetingsFlag && (
+                          {row.missedMeetingsFlag && row.presentingTeamStatus !== 'non_active' && (
                             <span className="text-[11px] font-medium text-amber-700">
                               Gentle connection check-in
                             </span>

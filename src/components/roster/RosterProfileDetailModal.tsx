@@ -562,6 +562,99 @@ export function RosterProfileDetailModal({
             </div>
           )}
 
+          {/* AO 2019 Presenting Team Readiness */}
+          {(liveProfile.presentingTeamStatus ||
+            (liveProfile.qualifiedTalkSets && liveProfile.qualifiedTalkSets.length > 0) ||
+            (liveProfile.ao2019UpdatedSets && liveProfile.ao2019UpdatedSets.length > 0)) && (
+            <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF7] p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-heading text-xs font-semibold text-[#53565A] flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-[#CB333B]" />
+                  AO 2019 Presenting Team Readiness
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {liveProfile.presentingTeamStatus === 'active_dop' && (
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                      Active DOP 2026
+                    </span>
+                  )}
+                  {liveProfile.presentingTeamStatus === 'active_bicol' && (
+                    <span className="rounded-full bg-[#00A3AD]/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#007a82]">
+                      Bicol Team
+                    </span>
+                  )}
+                  {liveProfile.presentingTeamStatus === 'pre_team' && (
+                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                      Pre-Team in Formation
+                    </span>
+                  )}
+                  {liveProfile.presentingTeamStatus === 'non_active' && (
+                    <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                      Non-Active 2026
+                    </span>
+                  )}
+                  {liveProfile.workshopperStatus && liveProfile.workshopperStatus !== 'none' && (
+                    <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-semibold text-sky-800">
+                      {liveProfile.workshopperStatus === 'facilitator'
+                        ? 'Workshopper Facilitator'
+                        : liveProfile.workshopperStatus === 'attended'
+                          ? 'Workshopper Certified'
+                          : 'Workshopper Invited'}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 text-[11px]">
+                <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2">
+                  <p className="text-[10px] text-[#53565A]/60">Qualified Sets</p>
+                  <p className="mt-0.5 font-semibold text-[#53565A]">
+                    {liveProfile.qualifiedTalkSets?.length
+                      ? liveProfile.qualifiedTalkSets
+                          .map((s) => s.replace('set_', 'Set '))
+                          .join(' · ')
+                      : liveProfile.presentingTeamStatus === 'pre_team'
+                        ? 'In Formation'
+                        : '—'}
+                  </p>
+                  {liveProfile.writingTalkSet && (
+                    <p className="mt-0.5 text-[10px] font-semibold text-[#CB333B]">
+                      Writing {liveProfile.writingTalkSet.replace('set_', 'Set ')}
+                    </p>
+                  )}
+                </div>
+                <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2">
+                  <p className="text-[10px] text-[#53565A]/60">AO 2019 Updated Talks</p>
+                  <p className="mt-0.5 font-semibold text-[#53565A]">
+                    {liveProfile.ao2019UpdatedSets?.length
+                      ? liveProfile.ao2019UpdatedSets
+                          .map((s) => s.replace('set_', 'Set '))
+                          .join(' · ')
+                      : 'Pending update'}
+                  </p>
+                  {liveProfile.ao2019TeamMeetingUpdated && (
+                    <p className="mt-0.5 text-[10px] font-medium text-emerald-700">
+                      ✓ Team meeting talk update
+                    </p>
+                  )}
+                </div>
+                <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2">
+                  <p className="text-[10px] text-[#53565A]/60">Tally &amp; Notes</p>
+                  <p className="mt-0.5 font-medium text-[#53565A]">
+                    {liveProfile.presentingSetCounts
+                      ? `Tally: ${liveProfile.presentingSetCounts}`
+                      : liveProfile.presentingRemarks || 'Active AO 2019 roster'}
+                  </p>
+                  {liveProfile.presentingSetCounts && liveProfile.presentingRemarks && (
+                    <p className="mt-0.5 text-[10px] text-[#53565A]/75">
+                      {liveProfile.presentingRemarks}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Leadership Mandates */}
           {mandates.length > 0 && (
             <div className="space-y-2">
