@@ -4786,7 +4786,9 @@ export const useCommunioStore = create<CommunioState>()(
             copyIfPresent('displayName');
             copyIfPresent('homeParish');
             copyIfPresent('vicariate');
-            copyIfPresent('batchNumber');
+            if (typeof item.batchNumber === 'number' && item.batchNumber !== existing.batchNumber) {
+              patch.batchNumber = item.batchNumber;
+            }
             copyIfPresent('weekendDate');
             copyIfPresent('originalWeekendVenue');
             copyIfPresent('loveCircleId');
@@ -4858,6 +4860,8 @@ export const useCommunioStore = create<CommunioState>()(
               clergyBirthDate: item.clergyBirthDate,
               clergyMessengerName: item.clergyMessengerName,
               consentGiven: false,
+              directoryOptIn: false,
+              mediaOptIn: false,
               isClaimed: false,
               approvalStatus: 'approved',
               updatedAt: today,

@@ -778,22 +778,41 @@ function slugifySheetKey(raw: string): string {
 
 function normalizeMemberStatusFromSheet(
   raw: string
-): 'encountered' | 'active_presenting_team' | 'inactive' | 'emeritus' {
+): 'candidate' | 'encountered' | 'active' | 'presenter' | 'inactive' {
   const lower = raw.trim().toLowerCase();
-  if (lower.includes('present') || lower.includes('team')) return 'active_presenting_team';
-  if (lower.includes('emeritus')) return 'emeritus';
+  if (lower.includes('present') || lower.includes('team')) return 'presenter';
+  if (lower.includes('active')) return 'active';
+  if (lower.includes('candidate')) return 'candidate';
   if (lower.includes('inactive')) return 'inactive';
   return 'encountered';
+}
+
+function normalizeReligiousVocationFromSheet(
+  raw: string
+): 'diocesan_priest' | 'religious_priest' | 'deacon' | 'religious_brother' | 'religious_sister' {
+  const lower = raw.trim().toLowerCase();
+  if (lower.includes('sister') || lower.includes('nun')) return 'religious_sister';
+  if (lower.includes('brother')) return 'religious_brother';
+  if (lower.includes('deacon')) return 'deacon';
+  if (lower.includes('religious')) return 'religious_priest';
+  return 'diocesan_priest';
+}
+
+function parseBatchNumberFromSheet(raw: string): number | undefined {
+  const digits = raw.replace(/[^0-9]/g, '');
+  if (!digits) return undefined;
+  const n = Number.parseInt(digits, 10);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
 export interface SheetPulledProfile {
   id: string;
   entityType: 'couple' | 'clergy_religious';
   displayName: string;
-  memberStatus: 'encountered' | 'active_presenting_team' | 'inactive' | 'emeritus';
+  memberStatus: 'candidate' | 'encountered' | 'active' | 'presenter' | 'inactive';
   homeParish: string;
   vicariate?: string;
-  batchNumber?: string;
+  batchNumber?: number;
   weekendDate?: string;
   originalWeekendVenue?: string;
   loveCircleId?: string;
@@ -814,7 +833,12 @@ export interface SheetPulledProfile {
   wifeMessengerName?: string;
   churchWeddingDate?: string;
   civilWeddingDate?: string;
-  religiousVocation?: string;
+  religiousVocation?:
+    | 'diocesan_priest'
+    | 'religious_priest'
+    | 'deacon'
+    | 'religious_brother'
+    | 'religious_sister';
   religiousOrder?: string;
   currentAssignment?: string;
   ordinationOrProfessionDate?: string;
@@ -897,7 +921,7 @@ export async function readCommunityProfilesFromSheet(): Promise<{
       civilWeddingDate: cell(11) || undefined,
       homeParish: cell(12) || 'Diocese of Parañaque',
       vicariate: cell(13) || undefined,
-      batchNumber: cell(15) || undefined,
+      batchNumber: parseBatchNumberFromSheet(cell(15)),
       weekendDate: cell(16) || undefined,
       originalWeekendVenue: cell(17) || undefined,
       loveCircleId: cell(18) || undefined,
@@ -929,13 +953,13 @@ export async function readCommunityProfilesFromSheet(): Promise<{
       id,
       entityType: 'clergy_religious',
       displayName,
-      religiousVocation: cell(2) || 'Priest',
+      religiousVocation: normalizeReligiousVocationFromSheet(cell(2)),
       religiousOrder: cell(3) || 'Diocese of Parañaque',
       currentAssignment: cell(4) || undefined,
       homeParish: cell(4) || 'Diocese of Parañaque',
       ordinationOrProfessionDate: cell(5) || undefined,
       clergyEmail: cell(7) || undefined,
-      batchNumber: cell(8) || undefined,
+      batchNumber: parseBatchNumberFromSheet(cell(8)),
       weekendDate: cell(9) || undefined,
       memberStatus: normalizeMemberStatusFromSheet(cell(10)),
       medicalMobilityNotes: cell(11) || undefined,
