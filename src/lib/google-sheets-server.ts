@@ -133,22 +133,72 @@ export function nodeSha256Hex(payload: string): string {
   return createHash('sha256').update(payload, 'utf8').digest('hex');
 }
 
+function normalizeServiceAccountEmail(raw: string | undefined): string {
+  return (raw || '').trim().replace(/^["']|["']$/g, '').trim();
+}
+
+function normalizeServiceAccountPrivateKey(raw: string | undefined): string {
+  if (!raw) return '';
+  let value = raw.trim();
+  // Support pasting the entire Google Service Account JSON file
+  if (value.startsWith('{') && value.includes('private_key')) {
+    try {
+      const parsed = JSON.parse(value) as { private_key?: string };
+      if (typeof parsed.private_key === 'string') {
+        value = parsed.private_key;
+      }
+    } catch {
+      // fall through to raw PEM normalization
+    }
+  }
+  // Strip accidental trailing comma and surrounding quotes from JSON copy-paste
+  value = value.replace(/,\s*$/, '').trim();
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    value = value.slice(1, -1);
+  }
+  return value.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\r\n/g, '\n').trim();
+}
+
 export function getSheetsConfig() {
   const spreadsheetId =
-    process.env.GOOGLE_SHEETS_SPREADSHEET_ID || DEFAULT_SPREADSHEET_ID;
-  const serviceEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || '';
+    (process.env.GOOGLE_SHEETS_SPREADSHEET_ID || DEFAULT_SPREADSHEET_ID).trim();
+  let serviceEmail = normalizeServiceAccountEmail(process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL);
   const rawPrivateKey =
     process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY ||
     process.env.GOOGLE_PRIVATE_KEY ||
+    process.env.GOOGLE_SERVICE_ACCOUNT_JSON ||
     '';
-  const privateKey = rawPrivateKey.replace(/\\n/g, '\n');
+  // If full JSON was pasted into the key var and email wasn't set separately, extract client_email
+  if (!serviceEmail && rawPrivateKey.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(rawPrivateKey.trim()) as { client_email?: string };
+      if (typeof parsed.client_email === 'string') {
+        serviceEmail = normalizeServiceAccountEmail(parsed.client_email);
+      }
+    } catch {
+      // ignore
+    }
+  }
+  const privateKey = normalizeServiceAccountPrivateKey(rawPrivateKey);
   const isConfigured = Boolean(spreadsheetId && serviceEmail && privateKey);
   return { spreadsheetId, serviceEmail, privateKey, isConfigured };
 }
 
-async function getGoogleAccessToken(): Promise<string | null> {
+async function getGoogleAccessTokenDetailed(): Promise<{
+  token: string | null;
+  error?: string;
+}> {
   const { serviceEmail, privateKey, isConfigured } = getSheetsConfig();
-  if (!isConfigured) return null;
+  if (!isConfigured) {
+    return {
+      token: null,
+      error:
+        'Server service account is not configured (missing GOOGLE_SERVICE_ACCOUNT_EMAIL or GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY).',
+    };
+  }
 
   const now = Math.floor(Date.now() / 1000);
   const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
@@ -163,24 +213,65 @@ async function getGoogleAccessToken(): Promise<string | null> {
   );
 
   const unsigned = `${header}.${claim}`;
-  const signer = createSign('RSA-SHA256');
-  signer.update(unsigned);
-  signer.end();
-  const signature = base64UrlEncode(signer.sign(privateKey));
+  let signature: string;
+  try {
+    const signer = createSign('RSA-SHA256');
+    signer.update(unsigned);
+    signer.end();
+    signature = base64UrlEncode(signer.sign(privateKey));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Invalid PEM format';
+    console.error('[Google Sheets SA] Failed to sign JWT with private key:', msg);
+    return {
+      token: null,
+      error: `Service account private key could not be parsed (${msg}). Check GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY in Vercel.`,
+    };
+  }
+
   const assertion = `${unsigned}.${signature}`;
 
-  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion,
-    }),
-  });
+  try {
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion,
+      }),
+    });
 
-  if (!tokenRes.ok) return null;
-  const json = (await tokenRes.json()) as { access_token?: string };
-  return json.access_token ?? null;
+    if (!tokenRes.ok) {
+      let detail = `OAuth token HTTP ${tokenRes.status}`;
+      try {
+        const errJson = (await tokenRes.json()) as {
+          error?: string;
+          error_description?: string;
+        };
+        if (errJson.error || errJson.error_description) {
+          detail = `OAuth ${tokenRes.status} (${errJson.error ?? 'error'}): ${errJson.error_description ?? ''}`.trim();
+        }
+      } catch {
+        // ignore
+      }
+      console.error('[Google Sheets SA] OAuth token exchange failed:', detail);
+      return { token: null, error: `Service account auth failed: ${detail}` };
+    }
+
+    const json = (await tokenRes.json()) as { access_token?: string };
+    if (!json.access_token) {
+      return { token: null, error: 'Google OAuth returned no access_token.' };
+    }
+    return { token: json.access_token };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Network error';
+    console.error('[Google Sheets SA] OAuth token fetch threw:', msg);
+    return { token: null, error: `Service account token request failed: ${msg}` };
+  }
+}
+
+async function getGoogleAccessToken(): Promise<string | null> {
+  const result = await getGoogleAccessTokenDetailed();
+  return result.token;
 }
 
 export function extractBearerToken(request: Request): string | null {
@@ -224,10 +315,15 @@ export async function verifyFirebaseIdTokenFromRequest(
   }
 }
 
-async function resolveEffectiveGoogleToken(accessToken?: string | null): Promise<string | null> {
+async function resolveEffectiveGoogleTokenDetailed(
+  accessToken?: string | null
+): Promise<{ token: string | null; usedOverride: boolean; error?: string }> {
   const cleanOverride = accessToken?.trim();
-  if (cleanOverride) return cleanOverride;
-  return getGoogleAccessToken();
+  if (cleanOverride) {
+    return { token: cleanOverride, usedOverride: true };
+  }
+  const sa = await getGoogleAccessTokenDetailed();
+  return { token: sa.token, usedOverride: false, error: sa.error };
 }
 
 interface SheetsFetchDetailedResult<T> {
@@ -242,17 +338,12 @@ function quoteSheetTab(tabTitle: string): string {
   return `'${escaped}'`;
 }
 
-async function sheetsFetchForSpreadsheetDetailed<T>(
+async function executeSheetsFetch<T>(
   spreadsheetId: string,
   path: string,
-  options: RequestInit = {},
-  accessToken?: string | null
+  options: RequestInit,
+  token: string
 ): Promise<SheetsFetchDetailedResult<T>> {
-  const token = await resolveEffectiveGoogleToken(accessToken);
-  if (!token) {
-    return { ok: false, status: 401, data: null, errorMessage: 'Missing Google access token.' };
-  }
-
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}${path}`;
   const res = await fetch(url, {
     ...options,
@@ -278,6 +369,43 @@ async function sheetsFetchForSpreadsheetDetailed<T>(
   }
 
   return { ok: true, status: res.status, data: (await res.json()) as T };
+}
+
+async function sheetsFetchForSpreadsheetDetailed<T>(
+  spreadsheetId: string,
+  path: string,
+  options: RequestInit = {},
+  accessToken?: string | null
+): Promise<SheetsFetchDetailedResult<T>> {
+  const resolved = await resolveEffectiveGoogleTokenDetailed(accessToken);
+  if (!resolved.token) {
+    return {
+      ok: false,
+      status: 401,
+      data: null,
+      errorMessage: resolved.error || 'Missing Google access token.',
+    };
+  }
+
+  const firstAttempt = await executeSheetsFetch<T>(spreadsheetId, path, options, resolved.token);
+
+  // If a browser-supplied Google OAuth token failed with 401/403 (e.g. expired token or
+  // non-editor account), automatically fall back to the server Service Account when configured.
+  if (
+    !firstAttempt.ok &&
+    resolved.usedOverride &&
+    (firstAttempt.status === 401 || firstAttempt.status === 403) &&
+    getSheetsConfig().isConfigured
+  ) {
+    const sa = await getGoogleAccessTokenDetailed();
+    if (sa.token) {
+      const fallbackAttempt = await executeSheetsFetch<T>(spreadsheetId, path, options, sa.token);
+      if (fallbackAttempt.ok) return fallbackAttempt;
+      return fallbackAttempt;
+    }
+  }
+
+  return firstAttempt;
 }
 
 async function sheetsFetchForSpreadsheet<T>(

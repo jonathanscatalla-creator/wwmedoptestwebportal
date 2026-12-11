@@ -527,11 +527,14 @@ export default function BookWeekendPublicPage() {
           : person1FullName.trim(),
       },
     });
-    setSheetSyncStatus(null);
+    setSheetSyncStatus({
+      tone: 'info',
+      message: 'Syncing your registration to WWME DOP Master Directory (Form responses 1)…',
+    });
 
-    // Auto-push every submission to the Registration Form (Responses) sheet.
-    // Uses the applicant's Google token if connected; otherwise the server
-    // falls back to the service account (GOOGLE_SERVICE_ACCOUNT_* env vars).
+    // Auto-push every submission to the Master Directory ("Form responses 1") sheet.
+    // Uses the applicant's Google token if connected; otherwise (or if expired) the
+    // server falls back to the service account (GOOGLE_SERVICE_ACCOUNT_* env vars).
     if (typeof window !== 'undefined') {
       const autoHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
       if (googleAccessToken) autoHeaders.Authorization = `Bearer ${googleAccessToken}`;
@@ -557,23 +560,43 @@ export default function BookWeekendPublicPage() {
             ok?: boolean;
             formsSyncedCount?: number;
             formsSkippedCount?: number;
+            formsUpdatedRange?: string;
+            formsErrorDetail?: string;
             error?: string;
           };
           if (res.ok && data.ok && (data.formsSyncedCount ?? 0) > 0) {
+            const rangeNote = data.formsUpdatedRange ? ` (${data.formsUpdatedRange})` : '';
             setSheetSyncStatus({
               tone: 'success',
-              message: 'Your registration was recorded in the WWME DOP registration sheet.',
+              message: `Recorded in WWME DOP Master Directory → Form responses 1${rangeNote}.`,
+              showSheetLink: true,
             });
           } else if (res.ok && data.ok && (data.formsSkippedCount ?? 0) > 0) {
             setSheetSyncStatus({
-              tone: 'success',
-              message: 'This registration is already in the WWME DOP registration sheet.',
+              tone: 'info',
+              message:
+                'A registration with this name for this Weekend is already in Form responses 1 (duplicate skipped).',
+              showSheetLink: true,
             });
           } else {
-            console.warn('[apply] auto sheet push did not complete:', res.status, data.error);
+            const detail =
+              data.formsErrorDetail ||
+              data.error ||
+              `Auto-sync returned HTTP ${res.status}.`;
+            console.warn('[apply] auto sheet push did not complete:', res.status, detail);
+            setSheetSyncStatus({
+              tone: 'error',
+              message: `Auto-sync to Google Sheet did not complete: ${detail}`,
+            });
           }
         })
-        .catch((err) => console.warn('[apply] auto sheet push failed:', err));
+        .catch((err) => {
+          console.warn('[apply] auto sheet push failed:', err);
+          setSheetSyncStatus({
+            tone: 'error',
+            message: `Auto-sync request failed: ${err instanceof Error ? err.message : 'network error'}`,
+          });
+        });
     }
 
     if (typeof window !== 'undefined') {
