@@ -113,6 +113,10 @@ export async function POST(request: Request) {
       weekendId?: string;
       changedBy?: string;
       rowValues?: string[];
+      husbandName?: string;
+      wifeName?: string;
+      scheduleYearMonth?: string | null;
+      formsRowValues?: string[];
       recordSummary?: Record<string, unknown>;
       items?: RegistrationPushItem[];
     };
@@ -135,42 +139,32 @@ export async function POST(request: Request) {
       }
 
       const tabsCheck = await ensureRequiredSheetTabs(bearerToken);
-      if (!tabsCheck.synced) {
-        return NextResponse.json(
-          {
-            ok: false,
-            needsReconnect: true,
-            error:
-              'Could not write to the WWME DOP Master Directory Sheet. Please reconnect Google Sheets with an account that has Editor access.',
-          },
-          { status: 403 }
-        );
-      }
-
       let syncedCount = 0;
       const actorEmail = session?.email || firebaseCaller?.email || 'pillar_coordinator';
-      for (const item of body.items.slice(0, 100)) {
-        if (!item.registrationId || !Array.isArray(item.rowValues)) continue;
-        const tabName =
-          item.applicantType === 'couple' ? 'Couple_Registrations' : 'Clergy_Registrations';
-        const ok =
-          item.applicantType === 'couple'
-            ? await appendCoupleRegistrationToSheet(item.rowValues, bearerToken)
-            : await appendClergyRegistrationToSheet(item.rowValues, bearerToken);
-        if (ok) {
-          syncedCount += 1;
-          await appendAuditLogToSheet(
-            {
-              tab_name: tabName,
-              record_id: item.registrationId,
-              parent_record_id: item.weekendId ?? null,
-              action: 'CREATE',
-              changed_by: item.changedBy || actorEmail,
-              old_data: null,
-              new_data: item.recordSummary ?? { registration_id: item.registrationId },
-            },
-            bearerToken
-          );
+      if (tabsCheck.synced) {
+        for (const item of body.items.slice(0, 100)) {
+          if (!item.registrationId || !Array.isArray(item.rowValues)) continue;
+          const tabName =
+            item.applicantType === 'couple' ? 'Couple_Registrations' : 'Clergy_Registrations';
+          const ok =
+            item.applicantType === 'couple'
+              ? await appendCoupleRegistrationToSheet(item.rowValues, bearerToken)
+              : await appendClergyRegistrationToSheet(item.rowValues, bearerToken);
+          if (ok) {
+            syncedCount += 1;
+            await appendAuditLogToSheet(
+              {
+                tab_name: tabName,
+                record_id: item.registrationId,
+                parent_record_id: item.weekendId ?? null,
+                action: 'CREATE',
+                changed_by: item.changedBy || actorEmail,
+                old_data: null,
+                new_data: item.recordSummary ?? { registration_id: item.registrationId },
+              },
+              bearerToken
+            );
+          }
         }
       }
 
@@ -189,9 +183,21 @@ export async function POST(request: Request) {
           ? await appendPortalRegistrationsToFormsSheet(formsItems, bearerToken)
           : { appendedCount: 0, skippedDuplicates: 0, accessDenied: false, spreadsheetId: '' };
 
+      if (!tabsCheck.synced && formsResult.accessDenied) {
+        return NextResponse.json(
+          {
+            ok: false,
+            needsReconnect: true,
+            error:
+              'Could not write to Google Sheets. Please reconnect Google Sheets with a Google account that has Editor access.',
+          },
+          { status: 403 }
+        );
+      }
+
       return NextResponse.json({
         ok: true,
-        synced: syncedCount > 0 || formsResult.appendedCount > 0,
+        synced: syncedCount > 0 || formsResult.appendedCount > 0 || formsResult.skippedDuplicates > 0,
         syncedCount,
         formsSyncedCount: formsResult.appendedCount,
         formsSkippedCount: formsResult.skippedDuplicates,
@@ -201,7 +207,7 @@ export async function POST(request: Request) {
       });
     }
 
-    // Single registration push mode
+    // Single registration push mode (triggered directly by /apply)
     if (!body.applicantType || !body.registrationId || !Array.isArray(body.rowValues)) {
       return NextResponse.json({ ok: false, error: 'Invalid registration payload.' }, { status: 400 });
     }
@@ -215,14 +221,15 @@ export async function POST(request: Request) {
       });
     }
 
-    await ensureRequiredSheetTabs(bearerToken);
+    const tabsCheck = await ensureRequiredSheetTabs(bearerToken);
 
     const tabName =
       body.applicantType === 'couple' ? 'Couple_Registrations' : 'Clergy_Registrations';
-    const appended =
-      body.applicantType === 'couple'
+    const appended = tabsCheck.synced
+      ? body.applicantType === 'couple'
         ? await appendCoupleRegistrationToSheet(body.rowValues, bearerToken)
-        : await appendClergyRegistrationToSheet(body.rowValues, bearerToken);
+        : await appendClergyRegistrationToSheet(body.rowValues, bearerToken)
+      : false;
 
     const auditRecord = appended
       ? await appendAuditLogToSheet(
@@ -239,11 +246,30 @@ export async function POST(request: Request) {
         )
       : null;
 
+    // Also append directly to the 2026-2028 WWME DOP Weekend Registration Form (Responses) Sheet
+    const formsResult =
+      Array.isArray(body.formsRowValues) && body.formsRowValues.length > 0 && body.husbandName
+        ? await appendPortalRegistrationsToFormsSheet(
+            [
+              {
+                husbandName: body.husbandName,
+                wifeName: body.wifeName,
+                scheduleYearMonth: body.scheduleYearMonth,
+                formsRowValues: body.formsRowValues,
+              },
+            ],
+            bearerToken
+          )
+        : { appendedCount: 0, skippedDuplicates: 0, accessDenied: false, spreadsheetId: '' };
+
     return NextResponse.json({
       ok: true,
-      synced: Boolean(appended),
+      synced: Boolean(appended) || formsResult.appendedCount > 0,
       tabName,
       spreadsheetId,
+      formsSyncedCount: formsResult.appendedCount,
+      formsSkippedCount: formsResult.skippedDuplicates,
+      formsAccessDenied: formsResult.accessDenied,
       auditRecord,
     });
   } catch {

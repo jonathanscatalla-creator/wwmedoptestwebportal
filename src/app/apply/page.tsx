@@ -68,7 +68,7 @@ function PreferNotToggle({
 
 export default function BookWeekendPublicPage() {
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
-  const { firebaseUser } = useFirebaseAuth();
+  const { firebaseUser, googleAccessToken } = useFirebaseAuth();
   const weekends = useCommunioStore((s) => s.weekends);
   const addCandidate = useCommunioStore((s) => s.addCandidate);
   const boardNotificationPrefs = useCommunioStore((s) => s.boardNotificationPrefs);
@@ -399,16 +399,50 @@ export default function BookWeekendPublicPage() {
           gcashRefNote.trim(),
         ];
 
+    const scheduleLabel = `${formatWeekendName(selectedWeekend.startDate)} (${selectedWeekend.startDate} to ${selectedWeekend.endDate}) at ${selectedWeekend.venueName}`;
+    const formsRowValues: string[] = [
+      submittedAt,
+      'YES — Data Privacy Policy Consent Recorded (WWME DOP Portal)',
+      consentFillerName.trim() || person1FullName.trim(),
+      effectiveDiscovery || 'WWME DOP Web Portal (/apply)',
+      scheduleLabel,
+      relationshipStatus,
+      effectiveAnniv,
+      person1FullName.trim(),
+      person1Nickname.trim(),
+      person1ReligionPreferNot ? PREFER_NOT : person1Religion.trim(),
+      person1BirthPreferNot ? PREFER_NOT : person1Birthyear.trim(),
+      person1Mobile.trim(),
+      person1Messenger.trim(),
+      effectiveCity,
+      person1Email.trim(),
+      isCouple ? wifeFullName.trim() : '',
+      isCouple ? wifeNickname.trim() : '',
+      isCouple ? (wifeReligionPreferNot ? PREFER_NOT : wifeReligion.trim()) : '',
+      isCouple ? (wifeBirthPreferNot ? PREFER_NOT : wifeBirthyear.trim()) : '',
+      isCouple ? wifeMobile.trim() : '',
+      isCouple ? wifeMessenger.trim() : '',
+      isCouple ? wifeEmail.trim() : '',
+    ];
+
     if (typeof window !== 'undefined') {
+      const sheetHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (googleAccessToken) {
+        sheetHeaders.Authorization = `Bearer ${googleAccessToken}`;
+      }
       fetch('/api/sheets/registrations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: sheetHeaders,
         body: JSON.stringify({
           applicantType,
           registrationId,
           weekendId: selectedWeekend.id,
           changedBy: consentFillerName.trim() || 'public_applicant',
           rowValues,
+          husbandName: person1FullName.trim(),
+          wifeName: isCouple ? wifeFullName.trim() : '',
+          scheduleYearMonth: selectedWeekend.startDate.slice(0, 7),
+          formsRowValues,
           recordSummary: {
             registration_id: registrationId,
             weekend_code: weekendCode,
