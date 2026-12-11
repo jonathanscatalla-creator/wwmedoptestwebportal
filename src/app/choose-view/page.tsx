@@ -135,8 +135,8 @@ export default function ChooseViewPage() {
       </header>
 
       {/* Main centered 3-way choice canvas */}
-      <main className="flex flex-1 min-w-0 items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
-        <div className="w-full max-w-5xl min-w-0 space-y-7 sm:space-y-8">
+      <main className="flex flex-1 min-w-0 items-center justify-center px-4 py-8 sm:px-6 sm:py-10">
+        <div className="w-full max-w-2xl min-w-0 space-y-6 sm:space-y-7">
           {/* Warm, unhurried welcome */}
           <div className="space-y-2.5 text-center">
             <p className="text-xs font-medium text-[#CB333B]/85">
@@ -150,14 +150,14 @@ export default function ChooseViewPage() {
             </p>
           </div>
 
-          {/* Three balanced choice cards (stacked cleanly on mobile portrait, 3-across on md+) */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {/* Three stacked choice cards across all screen sizes */}
+          <div className="grid grid-cols-1 gap-3.5 sm:gap-4">
             {/* Option 1: Standalone 10/10 Dialogue */}
             <button
               type="button"
               disabled={navigatingTo !== null}
               onClick={() => void handleSelectDailyEntry('dialogue')}
-              className="group relative flex h-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-gray-200/90 bg-white p-5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/55 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]/50 disabled:cursor-wait disabled:opacity-75 sm:p-6"
+              className="group relative flex w-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-gray-200/90 bg-white p-5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/55 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]/50 disabled:cursor-wait disabled:opacity-75 sm:p-6"
             >
               <div
                 aria-hidden="true"
