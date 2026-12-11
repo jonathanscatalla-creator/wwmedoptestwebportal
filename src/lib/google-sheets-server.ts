@@ -134,10 +134,11 @@ export function getSheetsConfig() {
   const spreadsheetId =
     process.env.GOOGLE_SHEETS_SPREADSHEET_ID || DEFAULT_SPREADSHEET_ID;
   const serviceEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || '';
-  const privateKey = (process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || '').replace(
-    /\\n/g,
-    '\n'
-  );
+  const rawPrivateKey =
+    process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY ||
+    process.env.GOOGLE_PRIVATE_KEY ||
+    '';
+  const privateKey = rawPrivateKey.replace(/\\n/g, '\n');
   const isConfigured = Boolean(spreadsheetId && serviceEmail && privateKey);
   return { spreadsheetId, serviceEmail, privateKey, isConfigured };
 }
