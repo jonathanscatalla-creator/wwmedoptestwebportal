@@ -529,6 +529,53 @@ export default function BookWeekendPublicPage() {
     });
     setSheetSyncStatus(null);
 
+    // Auto-push every submission to the Registration Form (Responses) sheet.
+    // Uses the applicant's Google token if connected; otherwise the server
+    // falls back to the service account (GOOGLE_SERVICE_ACCOUNT_* env vars).
+    if (typeof window !== 'undefined') {
+      const autoHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (googleAccessToken) autoHeaders.Authorization = `Bearer ${googleAccessToken}`;
+      fetch('/api/sheets/registrations', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: autoHeaders,
+        body: JSON.stringify({
+          applicantType,
+          registrationId,
+          weekendId: selectedWeekend.id,
+          changedBy: consentFillerName.trim() || 'public_applicant',
+          rowValues,
+          husbandName: person1FullName.trim(),
+          wifeName: isCouple ? wifeFullName.trim() : '',
+          scheduleYearMonth: selectedWeekend.startDate.slice(0, 7),
+          formsRowValues,
+          recordSummary: { registration_id: registrationId, weekend_code: weekendCode },
+        }),
+      })
+        .then(async (res) => {
+          const data = (await res.json().catch(() => ({}))) as {
+            ok?: boolean;
+            formsSyncedCount?: number;
+            formsSkippedCount?: number;
+            error?: string;
+          };
+          if (res.ok && data.ok && (data.formsSyncedCount ?? 0) > 0) {
+            setSheetSyncStatus({
+              tone: 'success',
+              message: 'Your registration was recorded in the WWME DOP registration sheet.',
+            });
+          } else if (res.ok && data.ok && (data.formsSkippedCount ?? 0) > 0) {
+            setSheetSyncStatus({
+              tone: 'success',
+              message: 'This registration is already in the WWME DOP registration sheet.',
+            });
+          } else {
+            console.warn('[apply] auto sheet push did not complete:', res.status, data.error);
+          }
+        })
+        .catch((err) => console.warn('[apply] auto sheet push failed:', err));
+    }
+
     if (typeof window !== 'undefined') {
 
       // Dispatch configured ZET & Board notifications (Default: Email to ZET, In-App to Pillar 1, plus any WhatsApp/Messenger/SMS enabled)
