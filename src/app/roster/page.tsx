@@ -145,7 +145,7 @@ function MemberRosterVerificationContent() {
           touchedProfiles.map((prof) =>
             syncProfileToFirestore(prof, firebaseUser.uid, {
               isZetOrContinuity: true,
-              isZet,
+              isZet: isZET,
             })
           )
         );
