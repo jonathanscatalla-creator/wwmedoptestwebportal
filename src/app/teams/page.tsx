@@ -933,7 +933,7 @@ export default function PillarTeamsPage() {
                 { value: pulseCounts.activePresentingTeams, label: 'Active Teams', tone: 'teal' },
                 {
                   value: pillarSubmissions.filter(
-                    (s) => s.status === 'pending' && s.pillar === 'pillar_teams'
+                    (s) => s.status === 'pending' && s.pillarRole === 'pillar_teams'
                   ).length,
                   label: 'Co-Approvals',
                   tone: 'red',
