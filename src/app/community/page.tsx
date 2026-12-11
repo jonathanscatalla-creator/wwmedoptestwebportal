@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  CalendarDays,
   CalendarHeart,
   Check,
   CheckCircle2,
@@ -727,6 +728,20 @@ export default function PillarCommunityHomePage() {
       <RoleDashboardHero
         ariaLabel="Pillar 3 Community Home Hero"
         leftSlot={
+          <AdaptiveWidgetCard
+            title="community home & pulse"
+            category="Pillar 3 · Community Life"
+            subtitle="Love Circles, first-year bridging, prayer vigils, and pastoral care"
+            icon={<Heart className="h-5 w-5" />}
+            iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+            accent="red"
+            metrics={[
+              { value: loveCircles.length, label: 'Love Circles', tone: 'teal' },
+              { value: graduatesNeedingWelcomeCount, label: 'Bridging', tone: 'gold' },
+            ]}
+            modalMaxWidthClass="sm:max-w-2xl"
+            inlineClassName="border-0 bg-transparent shadow-none"
+          >
           <Card className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -817,6 +832,7 @@ export default function PillarCommunityHomePage() {
               </button>
             </div>
           </Card>
+          </AdaptiveWidgetCard>
         }
       />
 
@@ -829,8 +845,22 @@ export default function PillarCommunityHomePage() {
       {/* ================================================================= */}
       {/* SECTION 1: Welcoming New Graduates (1st-Year Bridging)            */}
       {/* ================================================================= */}
-      <Card
+      <AdaptiveWidgetCard
         id="welcoming-graduates"
+        title="welcoming new graduates"
+        category="Pillar 3 · First-Year Bridging"
+        subtitle="Walking alongside recent graduates into their home Love Circle"
+        icon={<HeartHandshake className="h-5 w-5" />}
+        iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+        accent="red"
+        metrics={[
+          { value: graduatesNeedingWelcomeCount, label: 'Bridging', tone: 'gold' },
+          { value: weekendGraduates.length, label: 'Graduates', tone: 'teal' },
+        ]}
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName="border-0 bg-transparent shadow-none"
+      >
+      <Card
         aria-label="Welcoming New Graduates"
         className="rounded-2xl border border-gray-200 bg-white overflow-hidden"
       >
@@ -1020,6 +1050,7 @@ export default function PillarCommunityHomePage() {
           </div>
         )}
       </Card>
+      </AdaptiveWidgetCard>
 
       {/* ================================================================= */}
       {/* SECTION 2: Our Love Circles & LCDJ (Bordered Widget <lg, Inline lg+) */}
@@ -1193,7 +1224,22 @@ export default function PillarCommunityHomePage() {
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
           {/* Card A: Salubong & 24-Hour Prayer Vigil */}
-          <Card className="lg:col-span-6 rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+          <div className="lg:col-span-6 min-w-0">
+          <AdaptiveWidgetCard
+            title="salubong & 24-hour prayer vigil"
+            category="Pillar 3 · Prayer & Welcome"
+            subtitle="Surrounding our upcoming Weekend couples in continuous prayer"
+            icon={<Flame className="h-5 w-5" />}
+            iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
+            accent="gold"
+            metrics={[
+              { value: `${24 - openVigilCount}/24h`, label: 'Covered', tone: 'gold' },
+              { value: openVigilCount, label: 'Open Hours', tone: openVigilCount > 0 ? 'red' : 'emerald' },
+            ]}
+            modalMaxWidthClass="sm:max-w-2xl"
+            inlineClassName="border-0 bg-transparent shadow-none"
+          >
+          <Card className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="flex items-center gap-2 font-heading text-base font-semibold text-[#53565A]">
@@ -1296,9 +1342,30 @@ export default function PillarCommunityHomePage() {
               </button>
             </div>
           </Card>
+          </AdaptiveWidgetCard>
+          </div>
 
           {/* Card B: Serving Together (Weekend Volunteers — Syncs to Pillar 1) */}
-          <div className="lg:col-span-6 rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+          <div className="lg:col-span-6 min-w-0">
+          <AdaptiveWidgetCard
+            title="serving together (weekend volunteers)"
+            category="Pillar 3 · Joyful Helpers"
+            subtitle="Confirmed helpers sync directly to Pillar 1"
+            icon={<HandHeart className="h-5 w-5" />}
+            iconContainerClass="bg-[#00A3AD]/12 text-[#007a82]"
+            accent="teal"
+            metrics={[
+              { value: activeVolunteers.length, label: 'Volunteers', tone: 'teal' },
+              {
+                value: activeVolunteers.filter((v) => v.confirmed).length,
+                label: 'Confirmed',
+                tone: 'emerald',
+              },
+            ]}
+            modalMaxWidthClass="sm:max-w-2xl"
+            inlineClassName="border-0 bg-transparent shadow-none"
+          >
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h3 className="flex items-center gap-2 font-heading text-base font-semibold text-[#53565A]">
@@ -1433,6 +1500,8 @@ export default function PillarCommunityHomePage() {
               </div>
             )}
           </div>
+          </AdaptiveWidgetCard>
+          </div>
         </div>
       </section>
 
@@ -1445,7 +1514,18 @@ export default function PillarCommunityHomePage() {
         className="space-y-6"
       >
         {/* 4A: Community Enrichments & Big Gatherings */}
-        <div className="space-y-3.5">
+        <AdaptiveWidgetCard
+          title="community enrichments & big gatherings"
+          category="Pillar 3 · Celebrations & Enrichments"
+          subtitle="World Marriage Day, World Priest Day, Family Days, and RSVPs"
+          icon={<CalendarDays className="h-5 w-5" />}
+          iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
+          accent="gold"
+          metrics={[{ value: displayedGatherings.length, label: 'Gatherings', tone: 'gold' }]}
+          modalMaxWidthClass="sm:max-w-3xl"
+          inlineClassName="border-0 bg-transparent shadow-none"
+        >
+        <div className="space-y-3.5 p-4 lg:p-0">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-0.5">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9A7000]">
@@ -1549,8 +1629,20 @@ export default function PillarCommunityHomePage() {
             })}
           </div>
         </div>
+        </AdaptiveWidgetCard>
 
         {/* 4B: Community Inviting & Referrals */}
+        <AdaptiveWidgetCard
+          title="community inviting & warm referrals"
+          category="Pillar 3 · Sharing the Gift"
+          subtitle="Warm referrals invited by our community before handoff to Pillar 1"
+          icon={<UserPlus className="h-5 w-5" />}
+          iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+          accent="red"
+          metrics={[{ value: candidateReferrals.length, label: 'Referrals', tone: 'red' }]}
+          modalMaxWidthClass="sm:max-w-3xl"
+          inlineClassName="border-0 bg-transparent shadow-none"
+        >
         <Card className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
             <div className="space-y-0.5">
@@ -1657,11 +1749,24 @@ export default function PillarCommunityHomePage() {
             </div>
           )}
         </Card>
+        </AdaptiveWidgetCard>
 
         {/* 4C: Jubilees & Strictly Private Pastoral Care */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
           {/* Milestone Jubilees */}
-          <Card className="lg:col-span-6 rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+          <div className="lg:col-span-6 min-w-0">
+          <AdaptiveWidgetCard
+            title="milestone jubilees"
+            category="Pillar 3 · Silver · Ruby · Golden"
+            subtitle="25th, 40th, and 50th wedding & ordination anniversaries"
+            icon={<Award className="h-5 w-5" />}
+            iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
+            accent="gold"
+            metrics={[{ value: milestoneCelebrants.length, label: 'Celebrants', tone: 'gold' }]}
+            modalMaxWidthClass="sm:max-w-2xl"
+            inlineClassName="border-0 bg-transparent shadow-none"
+          >
+          <Card className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
             <div className="space-y-0.5">
               <h3 className="flex items-center gap-2 font-heading text-base font-semibold text-[#53565A]">
                 <Award className="h-4.5 w-4.5 text-[#F0B323]" />
@@ -1715,9 +1820,27 @@ export default function PillarCommunityHomePage() {
               </div>
             )}
           </Card>
+          </AdaptiveWidgetCard>
+          </div>
 
           {/* Pastoral Care & Bereavement Support (Strictly Private to Pillar 3 & ZET) */}
-          <Card className="lg:col-span-6 rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+          <div className="lg:col-span-6 min-w-0">
+          <AdaptiveWidgetCard
+            title="pastoral care & bereavement support"
+            category="Pillar 3 · Confidential Sanctuary"
+            subtitle="Tender accompaniment for sick members, widows, and widowers"
+            icon={<Lock className="h-5 w-5" />}
+            iconContainerClass="bg-purple-50 text-[#6B21A8]"
+            accent="red"
+            metrics={[
+              canManage
+                ? { value: activePastoralCareCount, label: 'Active Care', tone: 'red' }
+                : { value: 'RA 10173', label: 'Protected', tone: 'teal' },
+            ]}
+            modalMaxWidthClass="sm:max-w-2xl"
+            inlineClassName="border-0 bg-transparent shadow-none"
+          >
+          <Card className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-0.5">
                 <h3 className="flex items-center gap-2 font-heading text-base font-semibold text-[#53565A]">
@@ -1815,6 +1938,8 @@ export default function PillarCommunityHomePage() {
               </div>
             )}
           </Card>
+          </AdaptiveWidgetCard>
+          </div>
         </div>
       </section>
 

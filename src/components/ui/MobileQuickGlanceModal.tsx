@@ -6,11 +6,27 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, Maximize2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+export interface MobileLauncherMetric {
+  label: string;
+  value: string | number;
+  tone?: 'default' | 'red' | 'gold' | 'teal' | 'emerald';
+}
+
+const LAUNCHER_METRIC_TONE: Record<NonNullable<MobileLauncherMetric['tone']>, string> = {
+  default: 'bg-[#FAF9F6] text-[#53565A] border-gray-200/80',
+  red: 'bg-[#FFF5F5] text-[#CB333B] border-[#CB333B]/25',
+  gold: 'bg-[#FFFDF4] text-[#8C6400] border-[#F0B323]/45',
+  teal: 'bg-[#F0FAFB] text-[#007a82] border-[#00A3AD]/30',
+  emerald: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+};
+
 export interface MobileLauncherCardProps {
   /** Prominent icon rendered inside a styled WWME badge */
   icon: ReactNode;
   /** Exact Spoke or Action title rendered in Montserrat Medium */
   title: string;
+  /** Optional 1–2 minimalist glanceable metrics shown below the title */
+  metrics?: MobileLauncherMetric[];
   /** Tailwind classes for the icon container background & text color */
   iconContainerClass?: string;
   /** Click handler (typically deploys a MobileQuickGlanceModal) */
@@ -24,11 +40,13 @@ export interface MobileLauncherCardProps {
 /**
  * Mobile-only (< md) Border-Signaled Pop-Up Widget launcher card.
  * Displays an all-around 2px accent border, prominent styled WWME icon,
- * exact Spoke/Action title in Montserrat Medium, and a top-right expand icon (⤢).
+ * exact Spoke/Action title in Montserrat Medium, 1–2 concise metrics,
+ * and a top-right expand icon (⤢).
  */
 export function MobileLauncherCard({
   icon,
   title,
+  metrics,
   iconContainerClass = 'bg-[#CB333B]/10 text-[#CB333B]',
   onClick,
   className,
@@ -40,23 +58,42 @@ export function MobileLauncherCard({
       onClick={onClick}
       aria-label={ariaLabel ?? `Open ${title} quick glance`}
       className={cn(
-        'app-mobile-only-card group relative flex md:hidden w-full min-h-[68px] min-w-0 cursor-pointer items-center gap-4 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-4 pr-12 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
+        'app-mobile-only-card group relative flex md:hidden w-full min-h-[68px] min-w-0 cursor-pointer flex-col justify-between gap-2 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-3.5 pr-11 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
         className
       )}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-          iconContainerClass
-        )}
-      >
-        {icon}
-      </span>
+      <div className="flex w-full min-w-0 items-center gap-3">
+        <span
+          aria-hidden="true"
+          className={cn(
+            'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+            iconContainerClass
+          )}
+        >
+          {icon}
+        </span>
 
-      <span className="min-w-0 flex-1 font-heading text-[15px] font-medium leading-snug text-[#53565A] break-words group-hover:text-[#CB333B] transition-colors">
-        {title}
-      </span>
+        <span className="min-w-0 flex-1 font-heading text-[15px] font-medium leading-snug text-[#53565A] break-words group-hover:text-[#CB333B] transition-colors">
+          {title}
+        </span>
+      </div>
+
+      {metrics && metrics.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 pl-[52px]">
+          {metrics.slice(0, 2).map((m) => (
+            <span
+              key={m.label}
+              className={cn(
+                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                LAUNCHER_METRIC_TONE[m.tone ?? 'default']
+              )}
+            >
+              <span>{m.value}</span>
+              <span className="font-normal opacity-85">{m.label}</span>
+            </span>
+          ))}
+        </div>
+      )}
 
       <span
         aria-hidden="true"

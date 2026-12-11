@@ -918,6 +918,20 @@ export default function PillarTeamsPage() {
         leftSlot={
           <div className="space-y-4">
             {/* Workspace Identity & Subtle Sync Toast */}
+            <AdaptiveWidgetCard
+              title="shepherding & formation home"
+              category="Pillar 2 · Teams & Formation"
+              subtitle="Growing new Presenting Teams and keeping active teams' hearts burning"
+              icon={<Users className="h-5 w-5" />}
+              iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+              accent="red"
+              metrics={[
+                { value: pulseCounts.activePresentingTeams, label: 'Active Teams', tone: 'teal' },
+                { value: pulseCounts.writingAndWorkshopping, label: 'Writing', tone: 'gold' },
+              ]}
+              modalMaxWidthClass="sm:max-w-2xl"
+              inlineClassName="border-0 bg-transparent shadow-none"
+            >
             <Card className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div>
@@ -925,7 +939,7 @@ export default function PillarTeamsPage() {
                     Pillar 2 · Teams &amp; Formation Studio
                   </p>
                   <h2 className="mt-0.5 font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
-                    shepherding &amp; formation workspace
+                    shepherding &amp; formation home
                   </h2>
                   <p className="mt-1 text-xs text-[#53565A]/75">
                     Growing new Presenting Teams from discernment through AO2019 workshopping,
@@ -1054,6 +1068,7 @@ export default function PillarTeamsPage() {
                 </button>
               </div>
             </Card>
+            </AdaptiveWidgetCard>
 
             {/* Certified Workshopper Quick-Launch Banner (only for non-Pillar-2 Workshoppers) */}
             {!canManage && myAssignedPairings.length > 0 && (
@@ -1260,7 +1275,19 @@ export default function PillarTeamsPage() {
           </div>
 
           {/* National Deeper Weekend Gateway (NET-owned) */}
-          <Card className="xl:col-span-5 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <div className="xl:col-span-5 min-w-0">
+          <AdaptiveWidgetCard
+            title="national deeper weekend gateway"
+            category="Pillar 2 · NET Formation"
+            subtitle="Attendance & 3-part commissioning handoff"
+            icon={<Compass className="h-5 w-5" />}
+            iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+            accent="red"
+            metrics={[{ value: deeperBatches.length, label: 'Scheduled', tone: 'red' }]}
+            modalMaxWidthClass="sm:max-w-2xl"
+            inlineClassName="border-0 bg-transparent shadow-none"
+          >
+          <Card className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -1366,13 +1393,27 @@ export default function PillarTeamsPage() {
               )}
             </div>
           </Card>
+          </AdaptiveWidgetCard>
+          </div>
         </div>
 
         {/* B. Certified Workshopper Pool & "Who Is Workshopping Whom" Pairing Matrix */}
-        <Card
+        <AdaptiveWidgetCard
           id="workshopper-studio-section"
-          className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden"
+          title="workshopper stewardship studio"
+          category="Pillar 2 · AO2019 Pairings"
+          subtitle="Coordinating pairings, talk sets, and Rookie Weekend conflict checks"
+          icon={<BookOpen className="h-5 w-5" />}
+          iconContainerClass="bg-[#00A3AD]/12 text-[#007a82]"
+          accent="teal"
+          metrics={[
+            { value: workshopPairings.length, label: 'Pairings', tone: 'teal' },
+            { value: pulseCounts.writingAndWorkshopping, label: 'Writing', tone: 'gold' },
+          ]}
+          modalMaxWidthClass="sm:max-w-3xl"
+          inlineClassName="border-0 bg-transparent shadow-none"
         >
+        <Card className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
           <div className="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 md:flex-row md:items-center md:justify-between">
             <div>
               <h4 className="font-heading text-base font-semibold text-[#53565A]">
@@ -1649,6 +1690,7 @@ export default function PillarTeamsPage() {
             </div>
           )}
         </Card>
+        </AdaptiveWidgetCard>
       </section>
 
       {/* ====================================================================
@@ -1670,6 +1712,20 @@ export default function PillarTeamsPage() {
         </div>
 
         {/* Active Team Roster & "Heartbeat" Table */}
+        <AdaptiveWidgetCard
+          title="active team roster & heartbeat"
+          category="Pillar 2 · Keeping Hearts Burning"
+          subtitle="Presentation history, Rookie affirmations, and warm check-ins"
+          icon={<Heart className="h-5 w-5" />}
+          iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+          accent="red"
+          metrics={[
+            { value: heartbeatRows.length, label: 'Teams', tone: 'teal' },
+            { value: pulseCounts.activePresentingTeams, label: 'Active', tone: 'emerald' },
+          ]}
+          modalMaxWidthClass="sm:max-w-3xl"
+          inlineClassName="border-0 bg-transparent shadow-none"
+        >
         <Card className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
           <div className="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -1812,11 +1868,24 @@ export default function PillarTeamsPage() {
             </table>
           </div>
         </Card>
+        </AdaptiveWidgetCard>
 
         {/* Team Community Meetings & Ongoing Formation + Set Progression Tracker */}
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 items-start">
           {/* Team Community Meetings & Ongoing Formation Card List */}
-          <Card className="xl:col-span-7 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <div className="xl:col-span-7 min-w-0">
+          <AdaptiveWidgetCard
+            title="team community meetings & formation"
+            category="Pillar 2 · Ongoing Formation"
+            subtitle="10/10 & Emmaus gatherings, enrichments, and Harana sweeps"
+            icon={<CalendarDays className="h-5 w-5" />}
+            iconContainerClass="bg-[#00A3AD]/12 text-[#007a82]"
+            accent="teal"
+            metrics={[{ value: formationEvents.length, label: 'Gatherings', tone: 'teal' }]}
+            modalMaxWidthClass="sm:max-w-2xl"
+            inlineClassName="border-0 bg-transparent shadow-none"
+          >
+          <Card className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
               <div>
                 <h4 className="font-heading text-base font-semibold text-[#53565A]">
@@ -1891,9 +1960,26 @@ export default function PillarTeamsPage() {
               )}
             </div>
           </Card>
+          </AdaptiveWidgetCard>
+          </div>
 
           {/* Set Progression & "Adminization" Tracker */}
-          <Card className="xl:col-span-5 rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <div className="xl:col-span-5 min-w-0">
+          <AdaptiveWidgetCard
+            title="set progression & adminization"
+            category="Pillar 2 · Canonical Milestones"
+            subtitle="Set 1 → Set 2 and Set 2 → Set 3 / Admin discernment"
+            icon={<Award className="h-5 w-5" />}
+            iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
+            accent="gold"
+            metrics={[
+              { value: progressionCandidates.set2Ready.length, label: 'Set 2 Ready', tone: 'gold' },
+              { value: progressionCandidates.set3AdminReady.length, label: 'Set 3 / Admin', tone: 'red' },
+            ]}
+            modalMaxWidthClass="sm:max-w-2xl"
+            inlineClassName="border-0 bg-transparent shadow-none"
+          >
+          <Card className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
             <div className="border-b border-gray-100 px-5 py-4">
               <div className="flex items-center gap-2">
                 <Award className="h-4 w-4 text-[#CB333B]" />
@@ -1988,11 +2074,24 @@ export default function PillarTeamsPage() {
               </div>
             </div>
           </Card>
+          </AdaptiveWidgetCard>
+          </div>
         </div>
 
         {/* Existing Pillar 2 Co-Approver Queue & Collapsible Rookie Affirmation Tracker */}
         <TeamChangeCoApprovalQueue />
 
+        <AdaptiveWidgetCard
+          title="rookie weekend affirmations & evaluations"
+          category="Pillar 2 · Celebrating Rookies"
+          subtitle="Affirmation letters and Observing Admin evaluations"
+          icon={<Sparkles className="h-5 w-5" />}
+          iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+          accent="red"
+          metrics={[{ value: rookieWeekendRecords.length, label: 'Records', tone: 'gold' }]}
+          modalMaxWidthClass="sm:max-w-3xl"
+          inlineClassName="border-0 bg-transparent shadow-none"
+        >
         <Card className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
           <button
             type="button"
@@ -2018,12 +2117,28 @@ export default function PillarTeamsPage() {
             </div>
           )}
         </Card>
+        </AdaptiveWidgetCard>
       </section>
 
       {/* ====================================================================
           SECTION 4: UPCOMING WEEKEND TEAM SLOTTING & FORMATION LIBRARY
       ==================================================================== */}
-      <section id="workbench-slotting" className="space-y-6">
+      <AdaptiveWidgetCard
+        id="workbench-slotting"
+        title="upcoming weekend team slotting & library"
+        category="Pillar 2 · Slotting & Outlines"
+        subtitle="Slot the 5 canonical presenting roles and access AO2019 outlines"
+        icon={<CalendarDays className="h-5 w-5" />}
+        iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+        accent="red"
+        metrics={[
+          { value: upcomingWeekends.length, label: 'Weekends', tone: 'red' },
+          { value: 'AO2019', label: 'Library', tone: 'teal' },
+        ]}
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName="border-0 bg-transparent shadow-none"
+      >
+      <section className="space-y-6 p-4 lg:p-0">
         <div className="flex flex-col gap-1 border-b border-gray-200 pb-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
@@ -2210,6 +2325,7 @@ export default function PillarTeamsPage() {
           </Link>
         </div>
       </section>
+      </AdaptiveWidgetCard>
 
       {/* ====================================================================
           CROSS-PILLAR INTERCONNECTION (READ-ONLY)

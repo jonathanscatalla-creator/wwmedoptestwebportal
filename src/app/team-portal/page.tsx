@@ -27,6 +27,7 @@ import {
   Input,
 } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
+import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { CommunityHomeCore } from '@/components/portal/CommunityHomeCore';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { useCommunioStore } from '@/store/useCommunioStore';
@@ -306,6 +307,26 @@ export default function PresentingTeamPortalPage() {
         )}
 
         {/* 1. Volunteer to be a Presenting Team on Scheduled Weekends */}
+        <AdaptiveWidgetCard
+          title="volunteer for scheduled weekends"
+          category="Presenting Team · Serve"
+          subtitle="Pick an upcoming Weekend and volunteer for an open presenting role"
+          icon={<HandHeart className="h-5 w-5" />}
+          iconContainerClass="bg-[#00A3AD]/12 text-[#007a82]"
+          accent="teal"
+          metrics={[
+            { value: scheduledWeekends.length, label: 'Upcoming', tone: 'teal' },
+            {
+              value: weekendTeams.filter(
+                (t) => t.coupleOrPriestName.toLowerCase() === myDisplayName.toLowerCase()
+              ).length,
+              label: 'Assigned',
+              tone: 'gold',
+            },
+          ]}
+          modalMaxWidthClass="sm:max-w-3xl"
+          inlineClassName="border-0 bg-transparent shadow-none"
+        >
         <Card accentStrip="teal">
           <CardHeader className="py-4">
             <CardTitle className="flex items-center gap-2 text-base">
@@ -508,11 +529,26 @@ export default function PresentingTeamPortalPage() {
             )}
           </CardContent>
         </Card>
+        </AdaptiveWidgetCard>
 
         {/* 2. Active Assigned Weekend Quick Management */}
         {assignedWeekend && (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 fold-hinge-safe">
+          <div className="grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-2 fold-hinge-safe">
             {/* Minor Weekend Logistics Updates */}
+            <AdaptiveWidgetCard
+              title="assigned weekend details"
+              category={formatWeekendTitleName(assignedWeekend.startDate)}
+              subtitle="Update theme or venue notes for your assigned Weekend"
+              icon={<Edit3 className="h-5 w-5" />}
+              iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+              accent="red"
+              metrics={[
+                { value: formatWeekendName(assignedWeekend.startDate), label: 'Weekend', tone: 'red' },
+                { value: assignedWeekend.venueName || 'Venue TBD', label: 'Venue', tone: 'default' },
+              ]}
+              modalMaxWidthClass="sm:max-w-xl"
+              inlineClassName="border-0 bg-transparent shadow-none"
+            >
             <Card accentStrip="red">
               <CardHeader className="py-4">
                 <CardTitle className="flex items-center gap-2 text-base">
@@ -562,8 +598,27 @@ export default function PresentingTeamPortalPage() {
                 </form>
               </CardContent>
             </Card>
+            </AdaptiveWidgetCard>
 
             {/* Participating Couples on Assigned Weekend */}
+            <AdaptiveWidgetCard
+              title="participating couples"
+              category={formatWeekendTitleName(assignedWeekend.startDate)}
+              subtitle="Check in couples and keep dietary or rooming notes current"
+              icon={<Users className="h-5 w-5" />}
+              iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
+              accent="gold"
+              metrics={[
+                { value: weekendCandidates.length, label: 'Couples', tone: 'gold' },
+                {
+                  value: weekendCandidates.filter((c) => c.checkedIn).length,
+                  label: 'Checked In',
+                  tone: 'emerald',
+                },
+              ]}
+              modalMaxWidthClass="sm:max-w-2xl"
+              inlineClassName="border-0 bg-transparent shadow-none"
+            >
             <Card accentStrip="yellow">
               <CardHeader className="py-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -736,6 +791,7 @@ export default function PresentingTeamPortalPage() {
                 )}
               </CardContent>
             </Card>
+            </AdaptiveWidgetCard>
           </div>
         )}
       </div>

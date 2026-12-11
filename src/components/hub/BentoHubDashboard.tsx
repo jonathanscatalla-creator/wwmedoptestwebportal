@@ -29,9 +29,11 @@ import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { PastWeekendsDirectory } from '@/components/weekend/PastWeekendsDirectory';
 import { DailyDialogueGeneratorCard } from '@/components/portal/DailyDialogueGeneratorCard';
 import { SustainWeekendCard } from '@/components/SustainWeekendCard';
+import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import {
   MobileLauncherCard,
   MobileQuickGlanceModal,
+  type MobileLauncherMetric,
 } from '@/components/ui/MobileQuickGlanceModal';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
@@ -1097,9 +1099,82 @@ export function BentoHubDashboard() {
     }
   };
 
+  const getSpokeTileMetrics = (tileId: HubSpokeTileId): MobileLauncherMetric[] => {
+    switch (tileId) {
+      case 'zet_shepherd':
+        return [
+          { value: `${live.confirmedCandidates}/${TARGET_COUPLES_CAPACITY}`, label: 'Confirmed', tone: 'red' },
+          { value: live.activeTeamsCount, label: 'Teams', tone: 'teal' },
+        ];
+      case 'zet_approvals':
+        return [
+          { value: live.pendingZetApprovals, label: 'Pending', tone: live.pendingZetApprovals > 0 ? 'red' : 'emerald' },
+          ...(live.pendingAnonymousGiftsForZet > 0
+            ? [{ value: live.pendingAnonymousGiftsForZet, label: 'ZET Gifts', tone: 'gold' as const }]
+            : []),
+        ];
+      case 'zet_growth_tools':
+        return [
+          { value: live.activeSatellitesCount, label: 'Satellites', tone: 'teal' },
+          { value: live.invitingMomentumCount, label: 'Referrals', tone: 'gold' },
+        ];
+      case 'pillar_weekend':
+        return [
+          { value: `${live.confirmedCandidates}/${TARGET_COUPLES_CAPACITY}`, label: 'Confirmed', tone: 'red' },
+          { value: live.pendingPrayerPairings, label: 'Open Prayer Pairs', tone: 'gold' },
+        ];
+      case 'presenting_team_home':
+        return [
+          { value: nextWeekend ? formatWeekendName(nextWeekend.startDate) : 'Upcoming', label: 'Next', tone: 'teal' },
+          { value: live.activeTeamsCount, label: 'Active Teams', tone: 'gold' },
+        ];
+      case 'pillar_teams':
+        return [
+          { value: live.activeTeamsCount, label: 'Active Teams', tone: 'teal' },
+          { value: live.preTeamsCount, label: 'Pre-Teams', tone: 'gold' },
+        ];
+      case 'pillar_community':
+        return [
+          { value: loveCircles.length, label: 'Love Circles', tone: 'teal' },
+          { value: live.unbridgedGraduates, label: 'Bridging', tone: 'gold' },
+        ];
+      case 'pillar_structure':
+        return [
+          { value: live.treasuryHealthLabel, label: 'Treasury', tone: 'emerald' },
+          { value: live.unclaimedProfilesCount, label: 'Unclaimed', tone: 'gold' },
+        ];
+      case 'roster':
+        return [
+          { value: live.totalProfiles, label: 'Members', tone: 'teal' },
+          { value: live.distinctParishes, label: 'Parishes', tone: 'default' },
+        ];
+      case 'community_love_circle':
+        return [
+          { value: live.myLoveCircle?.name ?? 'Join a Circle', label: 'Circle', tone: 'teal' },
+          { value: loveCircles.length, label: 'Active', tone: 'gold' },
+        ];
+      case 'scheduler':
+        return [
+          { value: communityEvents.length, label: 'Events', tone: 'teal' },
+          ...(nextWeekend
+            ? [{ value: `${getDaysUntilWeekend(nextWeekend.startDate)}d`, label: 'Next Weekend', tone: 'red' as const }]
+            : []),
+        ];
+      case 'photos':
+        return [{ value: eventPhotos.length, label: 'Memories', tone: 'gold' }];
+      case 'my_profile':
+        return [
+          { value: `${live.profileCompletenessPct}%`, label: 'Complete', tone: 'emerald' },
+          { value: live.hasVoluntaryPhone ? 'Verified' : 'Optional Phone', label: 'RA 10173', tone: 'teal' },
+        ];
+      default:
+        return [];
+    }
+  };
+
   // Render an individual Spoke Bento Tile by ID:
   // - Desktop (>= md): rich Bento card with full micro-widgets (status quo)
-  // - Mobile (< md): minimalist Icon + Title launcher deploying Quick Glance modal
+  // - Mobile (< md): minimalist Icon + Title + concise live metrics launcher deploying Quick Glance modal
   const renderSpokeTile = (tileId: HubSpokeTileId) => {
     const baseTileClass =
       'app-desktop-only-flex group hidden md:flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-gray-200/85 bg-white p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/45 hover:shadow-sm';
@@ -1111,6 +1186,7 @@ export function BentoHubDashboard() {
         icon={meta.icon}
         iconContainerClass={meta.iconContainerClass}
         title={meta.mobileTitle}
+        metrics={getSpokeTileMetrics(tileId)}
         onClick={() => setActiveMobileTileId(tileId)}
       />
     );
@@ -1921,55 +1997,41 @@ export function BentoHubDashboard() {
       {/* Left Column (Role Welcome) + Right 10/10 DQ Card                  */}
       {/* ================================================================= */}
       <div className="grid grid-cols-1 items-start gap-4 lg:gap-6 xl:grid-cols-12">
-        {/* Left Hero Column: Role Welcome Card */}
+        {/* Left Hero Column: Role Welcome Card (minimalist bordered widget on phone/tablet, inline on desktop) */}
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
-          <section
-            aria-label="Role Welcome and Snapshot"
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              if ((e.target as HTMLElement)?.closest('a, button')) return;
-              const targetTile: HubSpokeTileId = isZet
-                ? 'zet_shepherd'
-                : activeRole === 'pillar_weekend'
-                  ? 'pillar_weekend'
-                  : activeRole === 'pillar_teams'
-                    ? 'pillar_teams'
-                    : activeRole === 'pillar_community'
-                      ? 'pillar_community'
-                      : activeRole === 'pillar_structure' ||
-                          activeRole === 'pillar_structure_secretariat' ||
-                          activeRole === 'pillar_structure_finance' ||
-                          activeRole === 'pillar_structure_governance'
-                        ? 'pillar_structure'
-                        : 'my_profile';
-              setActiveMobileTileId(targetTile);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                if ((e.target as HTMLElement)?.closest('a, button')) return;
-                e.preventDefault();
-                const targetTile: HubSpokeTileId = isZet
-                  ? 'zet_shepherd'
-                  : activeRole === 'pillar_weekend'
-                    ? 'pillar_weekend'
-                    : activeRole === 'pillar_teams'
-                      ? 'pillar_teams'
-                      : activeRole === 'pillar_community'
-                        ? 'pillar_community'
-                        : activeRole === 'pillar_structure' ||
-                            activeRole === 'pillar_structure_secretariat' ||
-                            activeRole === 'pillar_structure_finance' ||
-                            activeRole === 'pillar_structure_governance'
-                          ? 'pillar_structure'
-                          : 'my_profile';
-                setActiveMobileTileId(targetTile);
-              }
-            }}
-            className="app-phone-widget-card min-w-0 cursor-pointer overflow-hidden rounded-3xl border-2 border-[#F0B323]/75 md:border md:border-gray-200/85 bg-white p-4 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CB333B]/45 hover:shadow-sm"
+          <AdaptiveWidgetCard
+            title={`welcome, ${myProfile?.displayName ?? roleMeta.shortLabel}`}
+            category={`WWME DOP · ${roleMeta.shortLabel}`}
+            subtitle="Tap for your role snapshot, quick links, and diocesan pulse"
+            icon={<Heart className="h-5 w-5" />}
+            iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+            accent="gold"
+            metrics={[
+              ...(nextWeekend
+                ? [
+                    {
+                      value: `${getDaysUntilWeekend(nextWeekend.startDate)}d`,
+                      label: formatWeekendName(nextWeekend.startDate),
+                      tone: 'red' as const,
+                    },
+                  ]
+                : []),
+              {
+                value: `${live.confirmedCandidates}/${TARGET_COUPLES_CAPACITY}`,
+                label: 'Confirmed',
+                tone: 'teal',
+              },
+            ]}
+            modalMaxWidthClass="sm:max-w-2xl"
+            inlineClassName="rounded-3xl border border-gray-200/85 bg-white shadow-none"
           >
-            {renderRoleWelcomeSummary()}
-          </section>
+            <section
+              aria-label="Role Welcome and Snapshot"
+              className="min-w-0 overflow-hidden p-4 sm:p-6"
+            >
+              {renderRoleWelcomeSummary()}
+            </section>
+          </AdaptiveWidgetCard>
         </div>
 
         {/* Right Hero Column: Fixed 10/10 Dialogue Question Generator */}

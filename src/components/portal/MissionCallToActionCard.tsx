@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui/primitives';
+import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import {
   CLICKABLE_CARD_CLASS,
@@ -267,6 +268,35 @@ export function MissionCallToActionCard({
 
   return (
     <>
+      <AdaptiveWidgetCard
+        title={missionTab === 'give' ? 'give a weekend' : 'share the gift of love'}
+        category={missionTab === 'give' ? 'Presenting Team Mission' : 'Community Inviting'}
+        subtitle={
+          missionTab === 'give'
+            ? 'Express availability to present & view your Rookie affirmations'
+            : 'Invite a couple or priest to experience a WWME Weekend'
+        }
+        icon={missionTab === 'give' ? <Mic className="h-5 w-5" /> : <UserPlus className="h-5 w-5" />}
+        iconContainerClass={
+          missionTab === 'give'
+            ? 'bg-[#F0B323]/20 text-[#8C6400]'
+            : 'bg-[#CB333B]/10 text-[#CB333B]'
+        }
+        accent={missionTab === 'give' ? 'gold' : 'red'}
+        metrics={
+          missionTab === 'give'
+            ? [
+                { value: upcomingWeekends.length, label: 'Upcoming', tone: 'gold' },
+                { value: presentedWeekendsCount, label: 'Presented', tone: 'teal' },
+              ]
+            : [
+                { value: myReferrals.length, label: 'Referrals', tone: 'red' },
+                { value: upcomingWeekends.length, label: 'Weekends', tone: 'gold' },
+              ]
+        }
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName="border-0 bg-transparent shadow-none"
+      >
       <Card
         accentStrip={missionTab === 'give' ? 'yellow' : 'red'}
         role="button"
@@ -662,6 +692,7 @@ export function MissionCallToActionCard({
           </div>
         </CardContent>
       </Card>
+      </AdaptiveWidgetCard>
 
       {/* Full-Screen Mission Pop-Up Modal ("Share the Gift of Love" / "Share Your Love on a Weekend") */}
       {missionPopupOpen && (

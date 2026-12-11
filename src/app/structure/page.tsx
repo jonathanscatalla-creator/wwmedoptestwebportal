@@ -485,8 +485,22 @@ export default function PillarStructurePage() {
     if (!editable) {
       // STRICTLY READ-ONLY SHARED STATUS FOR SIBLING COUPLES
       return (
-        <Card
+        <AdaptiveWidgetCard
           key="secretariat"
+          title="secretariat shared status"
+          category="Pillar 4 · Secretariat (Read-Only)"
+          subtitle="Board follow-ups & 7-day Claim Link status"
+          icon={<ScrollText className="h-5 w-5" />}
+          iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
+          accent="gold"
+          metrics={[
+            { value: metrics.openActionCount, label: 'Follow-Ups', tone: 'gold' },
+            { value: metrics.unclaimedProfilesCount, label: 'Unclaimed', tone: 'teal' },
+          ]}
+          modalMaxWidthClass="sm:max-w-2xl"
+          inlineClassName="border-0 bg-transparent shadow-none"
+        >
+        <Card
           aria-label="Secretariat Shared Status"
           className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4"
         >
@@ -548,6 +562,7 @@ export default function PillarStructurePage() {
             </div>
           </div>
         </Card>
+        </AdaptiveWidgetCard>
       );
     }
 
@@ -765,8 +780,22 @@ export default function PillarStructurePage() {
     if (!editable) {
       // STRICTLY READ-ONLY AGGREGATE STATUS FOR SIBLING COUPLES (ZERO INDIVIDUAL DONOR DETAILS!)
       return (
-        <Card
+        <AdaptiveWidgetCard
           key="finance"
+          title="finance shared status"
+          category="Pillar 4 · Finance (Read-Only)"
+          subtitle="Aggregate diocesan treasury health & Weekend audits"
+          icon={<Coins className="h-5 w-5" />}
+          iconContainerClass="bg-emerald-50 text-emerald-700"
+          accent="teal"
+          metrics={[
+            { value: metrics.treasuryHealthLabel, label: 'Treasury', tone: 'emerald' },
+            { value: metrics.auditedWeekendReports, label: 'Audited', tone: 'teal' },
+          ]}
+          modalMaxWidthClass="sm:max-w-2xl"
+          inlineClassName="border-0 bg-transparent shadow-none"
+        >
+        <Card
           aria-label="Finance Shared Status"
           className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4"
         >
@@ -828,6 +857,7 @@ export default function PillarStructurePage() {
             </div>
           </div>
         </Card>
+        </AdaptiveWidgetCard>
       );
     }
 
@@ -1026,8 +1056,26 @@ export default function PillarStructurePage() {
     if (!editable) {
       // STRICTLY READ-ONLY AGGREGATE STATUS FOR SIBLING COUPLES (NEVER EXPOSE INCIDENTS OR CASE NOTES!)
       return (
-        <Card
+        <AdaptiveWidgetCard
           key="governance"
+          title="governance & care shared status"
+          category="Pillar 4 · Governance & Care (Read-Only)"
+          subtitle="Venue readiness, committees, and active mandates"
+          icon={<ShieldCheck className="h-5 w-5" />}
+          iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+          accent="red"
+          metrics={[
+            { value: metrics.activeMandates.length, label: 'Mandates', tone: 'teal' },
+            {
+              value: metrics.overdueReviews === 0 ? 'All Current' : `${metrics.overdueReviews} Due`,
+              label: 'Reviews',
+              tone: metrics.overdueReviews === 0 ? 'emerald' : 'red',
+            },
+          ]}
+          modalMaxWidthClass="sm:max-w-2xl"
+          inlineClassName="border-0 bg-transparent shadow-none"
+        >
+        <Card
           aria-label="Governance and Care Shared Status"
           className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4"
         >
@@ -1091,6 +1139,7 @@ export default function PillarStructurePage() {
             </div>
           </div>
         </Card>
+        </AdaptiveWidgetCard>
       );
     }
 
@@ -1331,6 +1380,20 @@ export default function PillarStructurePage() {
       <RoleDashboardHero
         ariaLabel="Pillar 4 Shared Home Dashboard Hero"
         leftSlot={
+          <AdaptiveWidgetCard
+            title="organizing our love — together"
+            category="Pillar 4 · Shared Home for Structure"
+            subtitle={activePortfolioLabel}
+            icon={<Building2 className="h-5 w-5" />}
+            iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+            accent="red"
+            metrics={[
+              { value: metrics.treasuryHealthLabel, label: 'Treasury', tone: 'emerald' },
+              { value: metrics.unclaimedProfilesCount, label: 'Unclaimed', tone: 'gold' },
+            ]}
+            modalMaxWidthClass="sm:max-w-2xl"
+            inlineClassName="border-0 bg-transparent shadow-none"
+          >
           <Card className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1409,6 +1472,7 @@ export default function PillarStructurePage() {
               </div>
             </div>
           </Card>
+          </AdaptiveWidgetCard>
         }
       />
 

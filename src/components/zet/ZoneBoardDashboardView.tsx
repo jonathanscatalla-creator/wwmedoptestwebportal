@@ -421,6 +421,24 @@ export function ZoneBoardDashboardView() {
       <RoleDashboardHero
         ariaLabel="ZET Shepherd Dashboard Hero"
         leftSlot={
+          <AdaptiveWidgetCard
+            title="ecclesial heart & unity"
+            category="Zone Ecclesial Team · Nourish First"
+            subtitle="ZET prayer check-in and upcoming Zone Board gathering"
+            icon={<Crown className="h-5 w-5" />}
+            iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
+            accent="gold"
+            metrics={[
+              { value: zetPrayerDate, label: 'Prayer Check-In', tone: 'gold' },
+              {
+                value: pulse.nextBoardMeeting?.meetingDate || 'Soon',
+                label: 'Zone Board',
+                tone: 'red',
+              },
+            ]}
+            modalMaxWidthClass="sm:max-w-2xl"
+            inlineClassName="border-0 bg-transparent shadow-none"
+          >
           <div className="rounded-2xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] via-white to-[#FFF8F8] p-5 space-y-4">
             <div className="space-y-1.5">
               <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
@@ -488,6 +506,7 @@ export function ZoneBoardDashboardView() {
               </div>
             </div>
           </div>
+          </AdaptiveWidgetCard>
         }
       />
 
@@ -1012,10 +1031,26 @@ export function ZoneBoardDashboardView() {
       {/* =================================================================== */}
       {/* 4. COLLAPSIBLE "STEWARDSHIP TOOLS" DRAWER (Heavy Admin Tucked Away) */}
       {/* =================================================================== */}
+      <AdaptiveWidgetCard
+        title="stewardship tools & zone board"
+        category="Zone Ecclesial Team · Stewardship"
+        subtitle="ZET approvals, Board seats, Claim Links, Audit Logs & PII tools"
+        icon={<Wrench className="h-5 w-5" />}
+        iconContainerClass="bg-[#53565A] text-[#F0B323]"
+        accent="gold"
+        metrics={[
+          { value: `${occupiedCount}/${ZONE_BOARD_PORTFOLIOS.length}`, label: 'Board Seats', tone: 'gold' },
+          { value: 'ZET', label: 'Tools', tone: 'teal' },
+        ]}
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName="border-0 bg-transparent shadow-none"
+      >
+      {({ isInModal }) => (
       <section
         aria-label="Stewardship Tools Drawer"
         className="rounded-2xl border border-gray-200 bg-white overflow-hidden"
       >
+        {!isInModal && (
         <button
           type="button"
           onClick={() => setStewardshipOpen((prev) => !prev)}
@@ -1051,8 +1086,9 @@ export function ZoneBoardDashboardView() {
             )}
           </span>
         </button>
+        )}
 
-        {stewardshipOpen && (
+        {(isInModal || stewardshipOpen) && (
           <div className="space-y-6 border-t border-gray-200 p-5 sm:p-6">
             {/* Quick Admin Navigation Tiles */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -1419,6 +1455,8 @@ export function ZoneBoardDashboardView() {
           </div>
         )}
       </section>
+      )}
+      </AdaptiveWidgetCard>
 
       {/* =================================================================== */}
       {/* MODALS (Standardized top-right ✕, Esc & backdrop dismissible)       */}

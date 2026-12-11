@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/primit
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { CLICKABLE_CARD_CLASS, useUrlModalState } from '@/components/ui/UniversalCardModal';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { InviteCoupleReligiousButton } from '@/components/weekend/InviteCoupleReligiousButton';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { MissionCallToActionCard } from '@/components/portal/MissionCallToActionCard';
@@ -193,6 +194,26 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
       />
 
       {/* Upcoming WWME DOP Events & Interactive Calendar */}
+      <AdaptiveWidgetCard
+        title="upcoming wwme dop events"
+        category="Diocesan Calendar"
+        subtitle={
+          nextUpcoming
+            ? `Next: ${formatWeekendName(nextUpcoming.startDate)}`
+            : 'Community gatherings, enrichments, and Salubong'
+        }
+        icon={<CalendarDays className="h-5 w-5" />}
+        iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
+        accent="gold"
+        metrics={[
+          ...(nextUpcoming && daysToNext !== null
+            ? [{ value: `${daysToNext}d`, label: 'Next Weekend', tone: 'red' as const }]
+            : []),
+          { value: upcomingDopEvents.length, label: 'Events', tone: 'teal' },
+        ]}
+        modalMaxWidthClass="sm:max-w-3xl"
+        inlineClassName="border-0 bg-transparent shadow-none"
+      >
       <Card
         accentStrip="yellow"
         role="button"
@@ -353,6 +374,7 @@ export function CommunityHomeCore({ mode = 'member' }: { mode?: 'member' | 'team
           )}
         </CardContent>
       </Card>
+      </AdaptiveWidgetCard>
 
       <WeekendDetailModal
         weekendId={detailWeekendId}
