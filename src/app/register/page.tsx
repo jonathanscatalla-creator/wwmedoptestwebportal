@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -27,6 +27,8 @@ import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
+import { createSelfRegisteredProfileInFirestore } from '@/lib/firebase-sync';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import {
   describeFuzzyDate,
@@ -36,7 +38,7 @@ import {
 } from '@/lib/utils';
 import { DOP_PARISHES, DOP_VICARIATES } from '@/lib/parishes';
 import { RELIGIOUS_VOCATION_LABELS } from '@/lib/profiles-seed';
-import type { ProfileEntityType, ReligiousVocation } from '@/types/communio';
+import type { CommunityProfile, ProfileEntityType, ReligiousVocation } from '@/types/communio';
 
 function PublicRegisterContent() {
   const searchParams = useSearchParams();
@@ -44,6 +46,7 @@ function PublicRegisterContent() {
   const isFromNewLogin = searchParams.get('new') === '1';
 
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
+  const { firebaseUser, registerEmailPasswordAccount } = useFirebaseAuth();
   const registerNewMember = useCommunioStore((s) => s.registerNewMember);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const registeredAccounts = useCommunioStore((s) => s.registeredAccounts);
@@ -52,13 +55,11 @@ function PublicRegisterContent() {
   const [maritalStatus, setMaritalStatus] = useState<'active_married' | 'widowed'>('active_married');
   const [deceasedPartner, setDeceasedPartner] = useState<'husband' | 'wife'>('husband');
   const [dateOfPassing, setDateOfPassing] = useState('');
-  const [email, setEmail] = useState(prefillEmail);
+  const [emailDraft, setEmailDraft] = useState<string | null>(null);
+  const email = emailDraft ?? prefillEmail;
+  const setEmail = (next: string) => setEmailDraft(next);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-
-  useEffect(() => {
-    if (prefillEmail) setEmail(prefillEmail);
-  }, [prefillEmail]);
 
   // Couple fields (optional independent surnames)
   const [husbandFirst, setHusbandFirst] = useState('');
@@ -108,6 +109,8 @@ function PublicRegisterContent() {
   const [consentChecked, setConsentChecked] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
   const [submittedName, setSubmittedName] = useState<string | null>(null);
 
   const normStr = (raw: string) =>
@@ -150,8 +153,9 @@ function PublicRegisterContent() {
     });
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError(null);
 
     const isCouple = entityType === 'couple';
@@ -244,71 +248,121 @@ function PublicRegisterContent() {
       : Boolean(clergyPhone.trim());
     const userProvidedAddress = Boolean(shareAddressOptIn && homeAddress.trim());
 
-    const result = registerNewMember(
-      {
-        entityType,
-        displayName,
-        maritalStatus: isCouple ? maritalStatus : 'active_married',
-        deceasedPartner: isWidowed ? deceasedPartner : 'none',
-        dateOfPassing: isWidowed ? dateOfPassing.trim() || undefined : undefined,
-        survivingSpousePhone:
-          isWidowed && userProvidedPhone
-            ? (deceasedPartner === 'husband' ? wifePhone : husbandPhone).trim() || undefined
-            : undefined,
-        survivingSpouseEmail: isWidowed ? email.trim() : undefined,
-        husbandFirstName: isCouple ? husbandFirst.trim() : undefined,
-        husbandLastName: isCouple ? husbandLast.trim() || undefined : undefined,
-        husbandNickname: isCouple ? hNick : undefined,
-        husbandBirthDate: isCouple ? husbandBirthDate.trim() || undefined : undefined,
-        husbandPhone: isCouple ? husbandPhone.trim() || undefined : undefined,
-        husbandEmail: isCouple && (!isWidowed || deceasedPartner === 'wife') ? email.trim() : undefined,
-        wifeFirstName: isCouple ? wifeFirst.trim() : undefined,
-        wifeLastName: isCouple ? wifeLast.trim() || undefined : undefined,
-        wifeNickname: isCouple ? wNick : undefined,
-        wifeBirthDate: isCouple ? wifeBirthDate.trim() || undefined : undefined,
-        wifePhone: isCouple ? wifePhone.trim() || undefined : undefined,
-        wifeEmail: isCouple && (!isWidowed || deceasedPartner === 'husband') ? email.trim() : undefined,
-        churchWeddingDate: isCouple ? churchWeddingDate.trim() || undefined : undefined,
-        civilWeddingDate: isCouple ? civilWeddingDate.trim() || undefined : undefined,
-        religiousTitle: !isCouple ? religiousTitle.trim() : undefined,
-        religiousVocation: !isCouple ? religiousVocation : undefined,
-        religiousOrder: !isCouple ? religiousOrder.trim() : undefined,
-        clergyFirstName: !isCouple ? clergyFirstName.trim() : undefined,
-        clergyLastName: !isCouple ? clergyLastName.trim() || undefined : undefined,
-        clergyFullName: !isCouple ? combinedClergyFullName : undefined,
-        clergyBirthDate: !isCouple ? clergyBirthDate.trim() || undefined : undefined,
-        clergyPhone: !isCouple ? clergyPhone.trim() || undefined : undefined,
-        clergyEmail: !isCouple ? email.trim() : undefined,
-        ordinationOrProfessionDate: !isCouple ? ordinationDate.trim() || undefined : undefined,
-        currentAssignment: !isCouple ? currentAssignment.trim() : undefined,
-        homeParish,
-        vicariate,
-        homeAddress: userProvidedAddress ? homeAddress.trim() : undefined,
-        memberStatus: wwmeTrack,
-        sponsoringCouple: wwmeTrack === 'candidate' ? sponsoringCouple.trim() || undefined : undefined,
-        emergencyContactName: wwmeTrack === 'candidate' ? emergencyName.trim() || undefined : undefined,
-        emergencyContactPhone:
-          wwmeTrack === 'candidate' && emergencyPhone.trim()
-            ? emergencyPhone.trim()
-            : undefined,
-        dietaryRestrictions: dietaryRestrictions.trim() || 'None',
-        medicalMobilityNotes: medicalMobilityNotes.trim() || 'None',
-        batchNumber: wwmeTrack === 'encountered' && batchNumber ? Number(batchNumber) : undefined,
-        originalWeekendVenue: wwmeTrack === 'encountered' ? originalWeekendVenue.trim() || undefined : undefined,
-        isClaimed: true,
-        consentGiven: true,
-        consentTimestamp: nowIso,
-        userProvidedPhone,
-        userProvidedAddress,
-        phoneConsentTimestamp: userProvidedPhone ? nowIso : undefined,
-        addressConsentTimestamp: userProvidedAddress ? nowIso : undefined,
-        retainPhonePostWeekend:
-          wwmeTrack === 'candidate' ? retainPhonePostWeekend : userProvidedPhone,
-        directoryOptIn: true,
-        mediaOptIn: true,
-      },
-      { email: email.trim(), password }
-    );
+    const profilePayload: Omit<CommunityProfile, 'id' | 'updatedAt' | 'approvalStatus'> = {
+      entityType,
+      displayName,
+      maritalStatus: isCouple ? maritalStatus : 'active_married',
+      deceasedPartner: isWidowed ? deceasedPartner : 'none',
+      dateOfPassing: isWidowed ? dateOfPassing.trim() || undefined : undefined,
+      survivingSpousePhone:
+        isWidowed && userProvidedPhone
+          ? (deceasedPartner === 'husband' ? wifePhone : husbandPhone).trim() || undefined
+          : undefined,
+      survivingSpouseEmail: isWidowed ? email.trim() : undefined,
+      husbandFirstName: isCouple ? husbandFirst.trim() : undefined,
+      husbandLastName: isCouple ? husbandLast.trim() || undefined : undefined,
+      husbandNickname: isCouple ? hNick : undefined,
+      husbandBirthDate: isCouple ? husbandBirthDate.trim() || undefined : undefined,
+      husbandPhone: isCouple ? husbandPhone.trim() || undefined : undefined,
+      husbandEmail: isCouple && (!isWidowed || deceasedPartner === 'wife') ? email.trim() : undefined,
+      wifeFirstName: isCouple ? wifeFirst.trim() : undefined,
+      wifeLastName: isCouple ? wifeLast.trim() || undefined : undefined,
+      wifeNickname: isCouple ? wNick : undefined,
+      wifeBirthDate: isCouple ? wifeBirthDate.trim() || undefined : undefined,
+      wifePhone: isCouple ? wifePhone.trim() || undefined : undefined,
+      wifeEmail: isCouple && (!isWidowed || deceasedPartner === 'husband') ? email.trim() : undefined,
+      churchWeddingDate: isCouple ? churchWeddingDate.trim() || undefined : undefined,
+      civilWeddingDate: isCouple ? civilWeddingDate.trim() || undefined : undefined,
+      religiousTitle: !isCouple ? religiousTitle.trim() : undefined,
+      religiousVocation: !isCouple ? religiousVocation : undefined,
+      religiousOrder: !isCouple ? religiousOrder.trim() : undefined,
+      clergyFirstName: !isCouple ? clergyFirstName.trim() : undefined,
+      clergyLastName: !isCouple ? clergyLastName.trim() || undefined : undefined,
+      clergyFullName: !isCouple ? combinedClergyFullName : undefined,
+      clergyBirthDate: !isCouple ? clergyBirthDate.trim() || undefined : undefined,
+      clergyPhone: !isCouple ? clergyPhone.trim() || undefined : undefined,
+      clergyEmail: !isCouple ? email.trim() : undefined,
+      ordinationOrProfessionDate: !isCouple ? ordinationDate.trim() || undefined : undefined,
+      currentAssignment: !isCouple ? currentAssignment.trim() : undefined,
+      homeParish,
+      vicariate,
+      homeAddress: userProvidedAddress ? homeAddress.trim() : undefined,
+      memberStatus: wwmeTrack,
+      sponsoringCouple: wwmeTrack === 'candidate' ? sponsoringCouple.trim() || undefined : undefined,
+      emergencyContactName: wwmeTrack === 'candidate' ? emergencyName.trim() || undefined : undefined,
+      emergencyContactPhone:
+        wwmeTrack === 'candidate' && emergencyPhone.trim()
+          ? emergencyPhone.trim()
+          : undefined,
+      dietaryRestrictions: dietaryRestrictions.trim() || 'None',
+      medicalMobilityNotes: medicalMobilityNotes.trim() || 'None',
+      batchNumber: wwmeTrack === 'encountered' && batchNumber ? Number(batchNumber) : undefined,
+      originalWeekendVenue: wwmeTrack === 'encountered' ? originalWeekendVenue.trim() || undefined : undefined,
+      isClaimed: true,
+      consentGiven: true,
+      consentTimestamp: nowIso,
+      userProvidedPhone,
+      userProvidedAddress,
+      phoneConsentTimestamp: userProvidedPhone ? nowIso : undefined,
+      addressConsentTimestamp: userProvidedAddress ? nowIso : undefined,
+      retainPhonePostWeekend:
+        wwmeTrack === 'candidate' ? retainPhonePostWeekend : userProvidedPhone,
+      directoryOptIn: true,
+      mediaOptIn: true,
+    };
+
+    const cleanEmail = email.trim().toLowerCase();
+    const newProfileId = `cp-reg-${Date.now()}`;
+    const cloudProfile: CommunityProfile = {
+      ...profilePayload,
+      id: newProfileId,
+      approvalStatus: 'pending_review',
+      updatedAt: nowIso.slice(0, 10),
+    };
+
+    setSubmitting(true);
+    try {
+      const sameSignedInUser =
+        firebaseUser?.uid && (firebaseUser.email ?? '').trim().toLowerCase() === cleanEmail;
+
+      if (sameSignedInUser && firebaseUser?.uid) {
+        await createSelfRegisteredProfileInFirestore(cloudProfile, firebaseUser.uid, {
+          email: cleanEmail,
+          displayName,
+        });
+        setVerificationSent(false);
+      } else {
+        const authRes = await registerEmailPasswordAccount(
+          cleanEmail,
+          password,
+          async (newUid) => {
+            await createSelfRegisteredProfileInFirestore(cloudProfile, newUid, {
+              email: cleanEmail,
+              displayName,
+            });
+          }
+        );
+        if (!authRes.ok) {
+          setSubmitting(false);
+          setError(
+            authRes.error ??
+              'Could not create your portal account in Firebase. Please check your email and try again.'
+          );
+          return;
+        }
+        setVerificationSent(Boolean(authRes.verificationEmailSent));
+      }
+    } catch (err) {
+      console.error('Failed to persist community registration to Firestore:', err);
+      setSubmitting(false);
+      setError(
+        'We could not save your registration to the WWME DOP Portal right now. Please check your internet connection and try again.'
+      );
+      return;
+    }
+
+    const result = registerNewMember(profilePayload, { email: cleanEmail, password });
+    setSubmitting(false);
 
     if (!result.ok) {
       setError(result.error ?? 'Registration failed.');
@@ -343,12 +397,17 @@ function PublicRegisterContent() {
               Welcome, {submittedName}!
             </h1>
             <p className="max-w-md text-sm text-[#53565A]/80">
-              Your registration has been received and flagged for review by our{' '}
+              Your registration has been saved to the WWME DOP Portal and flagged for review by our{' '}
               <strong>
                 {wwmeTrack === 'candidate' ? 'Weekend Pillar' : 'Continuity Pillar'}
               </strong>{' '}
               and <strong>Zone Ecclesial Team (ZET)</strong>.
             </p>
+            {verificationSent && (
+              <p className="max-w-md rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+                We sent a verification link to <strong>{email.trim()}</strong>. Please click that link in your inbox before signing in.
+              </p>
+            )}
             <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
               <Link
                 href="/roster?tab=pending"
@@ -923,9 +982,9 @@ function PublicRegisterContent() {
           <Link href="/login" className="text-xs font-semibold text-[#53565A] hover:text-[#CB333B] hover:underline">
             Already registered? Sign In →
           </Link>
-          <Button type="submit" variant="primary" size="lg">
+          <Button type="submit" variant="primary" size="lg" disabled={submitting}>
             <UserPlus className="h-4 w-4 text-[#F0B323]" />
-            Submit Registration for Pillar Review
+            {submitting ? 'Saving Registration…' : 'Submit Registration for Pillar Review'}
           </Button>
         </div>
 

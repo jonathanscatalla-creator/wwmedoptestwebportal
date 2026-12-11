@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Upload,
   UserCheck,
   UserPlus,
   X,
@@ -48,6 +49,10 @@ import { ClaimInviteModal } from '@/components/profiles/ClaimInviteModal';
 import { ProfileAvatar } from '@/components/photos/ProfilePhotoControl';
 import { CommunityProfileApprovalsQueue } from '@/components/roster/CommunityProfileApprovalsQueue';
 import { ViewModeToggle, useViewModePreference } from '@/components/ui/ViewModeToggle';
+import {
+  ConnectGoogleSheetsButton,
+  GoogleSheetsWriteConfirmModal,
+} from '@/components/sheets/GoogleSheetsConnectControls';
 import { formatProfileDirectoryName, formatWeekendName, fuzzyMatch } from '@/lib/utils';
 import type { CommunityProfile, EcclesialMandate } from '@/types/communio';
 
@@ -74,8 +79,17 @@ function MemberRosterVerificationContent() {
   const [claimInviteProfile, setClaimInviteProfile] = useState<CommunityProfile | null>(null);
   const [approvalBanner, setApprovalBanner] = useState<string | null>(null);
   const [syncingFromSheet, setSyncingFromSheet] = useState(false);
+  const [connectingSheets, setConnectingSheets] = useState(false);
+  const [pushingToSheet, setPushingToSheet] = useState(false);
+  const [pushConfirmOpen, setPushConfirmOpen] = useState(false);
 
-  const { firebaseUser } = useFirebaseAuth();
+  const {
+    firebaseUser,
+    googleAccessToken,
+    hasGoogleSheetsAccess,
+    connectGoogleSheets,
+    clearGoogleAccessToken,
+  } = useFirebaseAuth();
   const { isZET, canManageProfiles, canIssueClaimInvites, role } = usePermissions();
   const activeRole = useCommunioStore((s) => s.activeRole);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
@@ -107,17 +121,58 @@ function MemberRosterVerificationContent() {
     activeRole === 'pillar_structure_secretariat' ||
     activeRole === 'pillar_structure';
 
+  const ensureGoogleSheetsAuth = async (): Promise<{
+    token: string | null;
+    idToken: string | null;
+  }> => {
+    let token = googleAccessToken;
+    if (!token) {
+      setConnectingSheets(true);
+      const connected = await connectGoogleSheets();
+      setConnectingSheets(false);
+      if (!connected.ok || !connected.accessToken) {
+        setApprovalBanner(connected.error || 'Please connect Google Sheets first.');
+        return { token: null, idToken: null };
+      }
+      token = connected.accessToken;
+    }
+    const idToken = firebaseUser ? await firebaseUser.getIdToken().catch(() => null) : null;
+    return { token, idToken };
+  };
+
+  const handleConnectSheetsClick = async () => {
+    if (connectingSheets) return;
+    setConnectingSheets(true);
+    const res = await connectGoogleSheets();
+    setConnectingSheets(false);
+    if (res.ok) {
+      setApprovalBanner('Google Sheets connected for this session.');
+    } else if (res.error) {
+      setApprovalBanner(res.error);
+    }
+  };
+
   const handleSyncFromGoogleSheet = async () => {
     if (syncingFromSheet) return;
     setSyncingFromSheet(true);
     try {
+      const { token, idToken } = await ensureGoogleSheetsAuth();
+      if (!token) return;
+
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${token}`,
+      };
+      if (idToken) headers['x-firebase-id-token'] = idToken;
+
       const res = await fetch('/api/sheets/roster?source=sheet', {
         method: 'GET',
         credentials: 'same-origin',
+        headers,
       });
       const data = (await res.json()) as {
         ok?: boolean;
         configured?: boolean;
+        needsReconnect?: boolean;
         error?: string;
         profiles?: Array<
           Partial<CommunityProfile> & {
@@ -128,12 +183,13 @@ function MemberRosterVerificationContent() {
         >;
       };
       if (!res.ok || !data.ok) {
+        if (data.needsReconnect) clearGoogleAccessToken();
         setApprovalBanner(data.error || 'Could not pull from Google Sheet. Please check your session.');
         return;
       }
       if (!data.configured) {
         setApprovalBanner(
-          'Google Sheets service account credentials are not configured on this deployment yet.'
+          'Please click "Connect Google Sheets" to authorize Google Sheets access.'
         );
         return;
       }
@@ -164,6 +220,69 @@ function MemberRosterVerificationContent() {
       setApprovalBanner('Could not reach Google Sheets sync right now. Please try again.');
     } finally {
       setSyncingFromSheet(false);
+    }
+  };
+
+  const exportableProfiles = useMemo(
+    () => communityProfiles.filter((p) => p.approvalStatus !== 'rejected'),
+    [communityProfiles]
+  );
+
+  const handleRequestPushRosterToSheet = async () => {
+    if (exportableProfiles.length === 0) {
+      setApprovalBanner('There are no community profiles to push right now.');
+      return;
+    }
+    if (!googleAccessToken) {
+      const connected = await ensureGoogleSheetsAuth();
+      if (!connected.token) return;
+    }
+    setPushConfirmOpen(true);
+  };
+
+  const handleConfirmPushRosterToSheet = async () => {
+    if (pushingToSheet) return;
+    setPushingToSheet(true);
+    try {
+      const { token, idToken } = await ensureGoogleSheetsAuth();
+      if (!token) return;
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      };
+      if (idToken) headers['x-firebase-id-token'] = idToken;
+
+      const res = await fetch('/api/sheets/roster', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers,
+        body: JSON.stringify({
+          action: 'BATCH_UPSERT',
+          profiles: exportableProfiles,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        synced?: boolean;
+        syncedCount?: number;
+        needsReconnect?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        if (data.needsReconnect) clearGoogleAccessToken();
+        setApprovalBanner(data.error || 'Could not write roster to Google Sheet.');
+        return;
+      }
+
+      setPushConfirmOpen(false);
+      setApprovalBanner(
+        `Synced ${data.syncedCount ?? exportableProfiles.length} community roster profiles to the WWME DOP Master Directory Google Sheet.`
+      );
+    } catch {
+      setApprovalBanner('Could not reach Google Sheets right now. Please try again.');
+    } finally {
+      setPushingToSheet(false);
     }
   };
 
@@ -313,15 +432,31 @@ function MemberRosterVerificationContent() {
               </button>
             )}
             {canEditRoster && (
-              <button
-                type="button"
-                disabled={syncingFromSheet}
-                onClick={() => void handleSyncFromGoogleSheet()}
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#00A3AD]/45 bg-[#F0FAFB] px-4 py-2 text-xs font-semibold text-[#007a82] hover:border-[#00A3AD] hover:bg-[#E1F6F8] disabled:cursor-wait disabled:opacity-65 transition-colors"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${syncingFromSheet ? 'animate-spin' : ''}`} />
-                {syncingFromSheet ? 'Syncing Sheet...' : 'Sync from Google Sheet'}
-              </button>
+              <>
+                <ConnectGoogleSheetsButton
+                  connected={hasGoogleSheetsAccess}
+                  busy={connectingSheets}
+                  onClick={() => void handleConnectSheetsClick()}
+                />
+                <button
+                  type="button"
+                  disabled={syncingFromSheet || connectingSheets}
+                  onClick={() => void handleSyncFromGoogleSheet()}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#00A3AD]/45 bg-[#F0FAFB] px-4 py-2 text-xs font-semibold text-[#007a82] hover:border-[#00A3AD] hover:bg-[#E1F6F8] disabled:cursor-wait disabled:opacity-65 transition-colors"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${syncingFromSheet ? 'animate-spin' : ''}`} />
+                  {syncingFromSheet ? 'Syncing Sheet...' : 'Sync from Google Sheet'}
+                </button>
+                <button
+                  type="button"
+                  disabled={pushingToSheet || connectingSheets}
+                  onClick={() => void handleRequestPushRosterToSheet()}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-65 transition-colors"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Push to Google Sheet
+                </button>
+              </>
             )}
             <Link
               href="/leadership/hall-of-servants"
@@ -1059,6 +1194,23 @@ function MemberRosterVerificationContent() {
         open={historicalModalOpen}
         onClose={() => setHistoricalModalOpen(false)}
         historicalMode
+      />
+
+      {/* Mandatory Confirmation Modal before writing Roster to Google Sheets */}
+      <GoogleSheetsWriteConfirmModal
+        open={pushConfirmOpen}
+        title="Push Community Roster to Google Sheet?"
+        spreadsheetLabel="WWME DOP Master Directory Google Sheet"
+        tabsLabel="Couples Directory & Priests & Religious (+ Audit_Logs)"
+        summaryLines={[
+          `Upserts ${exportableProfiles.length} active & pending community profiles from the portal.`,
+          'Phone numbers and home addresses are excluded by default under RA 10173 Data Minimization.',
+          'Matching Profile IDs are updated in place without creating duplicates.',
+        ]}
+        previewItems={exportableProfiles.map((p) => p.displayName)}
+        busy={pushingToSheet}
+        onConfirm={() => void handleConfirmPushRosterToSheet()}
+        onCancel={() => setPushConfirmOpen(false)}
       />
     </div>
   );

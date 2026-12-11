@@ -3,10 +3,12 @@ import {
   appendAuditLogToSheet,
   deleteRowByIdInTab,
   ensureRequiredSheetTabs,
+  extractBearerToken,
   getSheetsConfig,
   updateWeekendModeInSheet,
   upsertWeekendRosterRowInSheet,
   upsertWeekendRowInSheet,
+  verifyFirebaseIdTokenFromRequest,
 } from '@/lib/google-sheets-server';
 import { getSessionFromRequest } from '@/lib/server/portal-session';
 import { verifySameOrigin } from '@/lib/server/security-guards';
@@ -23,19 +25,26 @@ const WEEKEND_SYNC_ROLES = new Set([
 /**
  * POST /api/sheets/weekends
  * Syncs Weekends & Weekend_Rosters CREATE, UPDATE, and DELETE operations
- * to the connected Google Sheet and appends a SHA-256 hash-chained row to Audit_Logs.
+ * to the connected Google Sheet using the user's OAuth Bearer token or Service Account.
  */
 export async function POST(request: Request) {
   if (!verifySameOrigin(request)) {
     return NextResponse.json({ ok: false, error: 'Invalid origin.' }, { status: 403 });
   }
   const session = getSessionFromRequest(request);
-  if (!session || !WEEKEND_SYNC_ROLES.has(session.role)) {
+  const firebaseCaller = session ? null : await verifyFirebaseIdTokenFromRequest(request);
+  if (!session && !firebaseCaller) {
+    return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
+  }
+  if (session && !WEEKEND_SYNC_ROLES.has(session.role)) {
     return NextResponse.json(
       { ok: false, error: 'Only ZET, Weekend/Teams Pillars, or Weekend Admins can sync Weekends.' },
-      { status: session ? 403 : 401 }
+      { status: 403 }
     );
   }
+
+  const bearerToken = extractBearerToken(request);
+  const actorEmail = session?.email || firebaseCaller?.email || 'pillar_coordinator';
 
   try {
     const body = (await request.json()) as {
@@ -72,20 +81,21 @@ export async function POST(request: Request) {
     };
 
     const { isConfigured, spreadsheetId } = getSheetsConfig();
+    const canCallSheets = isConfigured || Boolean(bearerToken);
 
     if (body.operation === 'ensure_tabs') {
-      const result = isConfigured
-        ? await ensureRequiredSheetTabs()
+      const result = canCallSheets
+        ? await ensureRequiredSheetTabs(bearerToken)
         : { synced: false, createdTabs: [] };
       return NextResponse.json({
         ok: true,
         spreadsheetId,
-        configured: isConfigured,
+        configured: canCallSheets,
         ...result,
       });
     }
 
-    if (!isConfigured) {
+    if (!canCallSheets) {
       return NextResponse.json({
         ok: true,
         synced: false,
@@ -95,52 +105,68 @@ export async function POST(request: Request) {
     }
 
     if (body.operation === 'weekend_mutation' && body.action && body.record_id) {
+      let mutated = false;
       if ((body.action === 'CREATE' || body.action === 'UPDATE') && body.weekendRow) {
         if (body.weekendRow.title || body.weekendRow.start_date) {
-          await upsertWeekendRowInSheet(body.weekendRow);
+          mutated = await upsertWeekendRowInSheet(body.weekendRow, bearerToken);
         } else if (body.weekendRow.conducted_mode) {
-          await updateWeekendModeInSheet(body.record_id, body.weekendRow.conducted_mode);
+          mutated = await updateWeekendModeInSheet(
+            body.record_id,
+            body.weekendRow.conducted_mode,
+            bearerToken
+          );
         }
       } else if (body.action === 'DELETE') {
-        await deleteRowByIdInTab('Weekends', body.record_id);
+        mutated = await deleteRowByIdInTab('Weekends', body.record_id, bearerToken);
       }
 
-      const auditRecord = await appendAuditLogToSheet({
-        tab_name: 'Weekends',
-        record_id: body.record_id,
-        parent_record_id: null,
-        action: body.action,
-        changed_by: session.email,
-        old_data: body.old_data ?? null,
-        new_data: body.new_data ?? null,
-      });
+      const auditRecord = mutated
+        ? await appendAuditLogToSheet(
+            {
+              tab_name: 'Weekends',
+              record_id: body.record_id,
+              parent_record_id: null,
+              action: body.action,
+              changed_by: actorEmail,
+              old_data: body.old_data ?? null,
+              new_data: body.new_data ?? null,
+            },
+            bearerToken
+          )
+        : null;
       return NextResponse.json({
         ok: true,
-        synced: Boolean(auditRecord),
+        synced: mutated,
         spreadsheetId,
         auditRecord,
       });
     }
 
     if (body.operation === 'roster_mutation' && body.action && body.record_id) {
+      let mutated = false;
       if ((body.action === 'CREATE' || body.action === 'UPDATE') && body.rosterRow) {
-        await upsertWeekendRosterRowInSheet(body.rosterRow);
+        mutated = await upsertWeekendRosterRowInSheet(body.rosterRow, bearerToken);
       } else if (body.action === 'DELETE') {
-        await deleteRowByIdInTab('Weekend_Rosters', body.record_id);
+        mutated = await deleteRowByIdInTab('Weekend_Rosters', body.record_id, bearerToken);
       }
 
-      const auditRecord = await appendAuditLogToSheet({
-        tab_name: 'Weekend_Rosters',
-        record_id: body.record_id,
-        parent_record_id: body.parent_record_id ?? body.rosterRow?.weekend_id ?? null,
-        action: body.action,
-        changed_by: session.email,
-        old_data: body.old_data ?? null,
-        new_data: body.new_data ?? null,
-      });
+      const auditRecord = mutated
+        ? await appendAuditLogToSheet(
+            {
+              tab_name: 'Weekend_Rosters',
+              record_id: body.record_id,
+              parent_record_id: body.parent_record_id ?? body.rosterRow?.weekend_id ?? null,
+              action: body.action,
+              changed_by: actorEmail,
+              old_data: body.old_data ?? null,
+              new_data: body.new_data ?? null,
+            },
+            bearerToken
+          )
+        : null;
       return NextResponse.json({
         ok: true,
-        synced: Boolean(auditRecord),
+        synced: mutated,
         spreadsheetId,
         auditRecord,
       });

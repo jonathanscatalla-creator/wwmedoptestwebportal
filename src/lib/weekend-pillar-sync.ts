@@ -5,6 +5,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  limit,
   onSnapshot,
   query,
   serverTimestamp,
@@ -450,6 +451,201 @@ export async function deleteWeekendRegistrationInFirestore(
   const path = `weekends/${safeWeekendId}/registrations/${safeRegId}`;
   try {
     await deleteDoc(doc(db, 'weekends', safeWeekendId, 'registrations', safeRegId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export interface PublicWeekendApplicationInput {
+  id: string;
+  weekendId: string;
+  weekendTitle: string;
+  applicantType: 'couple' | 'priest' | 'religious';
+  husbandName: string;
+  husbandNickname?: string;
+  wifeName: string;
+  wifeNickname?: string;
+  anniversaryDate?: string;
+  homeParish: string;
+  cellphoneNumber: string;
+  email: string;
+  hasWhatsApp: boolean;
+  hasViber: boolean;
+  messengerName: string;
+  retainPhonePostWeekend: boolean;
+  prayerCoupleName?: string;
+  dietaryRestrictions?: string;
+  medicalMobilityNotes?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  remarks?: string;
+  registeredBy: string;
+  submittedByUid?: string;
+}
+
+/**
+ * Persists a public `/apply` Weekend registration directly into
+ * `/publicWeekendApplications/{applicationId}` in Cloud Firestore.
+ * Works for both unauthenticated public guests and signed-in members.
+ */
+export async function submitPublicWeekendApplicationToFirestore(
+  input: PublicWeekendApplicationInput
+): Promise<string> {
+  const safeAppId = sanitizeFirestoreId(input.id, 'apply');
+  const safeWeekendId = sanitizeFirestoreId(input.weekendId, 'wknd');
+  const path = `publicWeekendApplications/${safeAppId}`;
+  const ref = doc(db, 'publicWeekendApplications', safeAppId);
+
+  const payload: Record<string, unknown> = {
+    id: safeAppId,
+    weekendId: safeWeekendId,
+    weekendTitle: clampString(input.weekendTitle || 'WWME Marriage Encounter Weekend', BLUEPRINT_LIMITS.weekendTitle),
+    applicantType: input.applicantType,
+    husbandName: clampString(input.husbandName || 'Prospective Attendee', BLUEPRINT_LIMITS.displayName),
+    wifeName: clampString(input.wifeName || '', BLUEPRINT_LIMITS.displayName),
+    homeParish: clampString(input.homeParish || '', BLUEPRINT_LIMITS.homeParish),
+    cellphoneNumber: clampString(input.cellphoneNumber || '', BLUEPRINT_LIMITS.phone),
+    email: clampString(input.email || '', BLUEPRINT_LIMITS.email),
+    hasWhatsApp: Boolean(input.hasWhatsApp),
+    hasViber: Boolean(input.hasViber),
+    messengerName: clampString(input.messengerName || '', BLUEPRINT_LIMITS.messengerName),
+    retainPhonePostWeekend: Boolean(input.retainPhonePostWeekend),
+    consentGiven: true,
+    status: 'pending_review',
+    registeredBy: clampString(input.registeredBy || 'Public Web Portal (/apply)', BLUEPRINT_LIMITS.displayName),
+    source: 'portal_apply',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (input.husbandNickname) payload.husbandNickname = clampString(input.husbandNickname, 64);
+  if (input.wifeNickname) payload.wifeNickname = clampString(input.wifeNickname, 64);
+  if (input.anniversaryDate) payload.anniversaryDate = clampString(input.anniversaryDate, BLUEPRINT_LIMITS.dateString);
+  if (input.prayerCoupleName) payload.prayerCoupleName = clampString(input.prayerCoupleName, BLUEPRINT_LIMITS.displayName);
+  if (input.dietaryRestrictions) {
+    payload.dietaryRestrictions = clampString(input.dietaryRestrictions, BLUEPRINT_LIMITS.dietaryRestrictions);
+  }
+  if (input.medicalMobilityNotes) {
+    payload.medicalMobilityNotes = clampString(input.medicalMobilityNotes, BLUEPRINT_LIMITS.medicalMobilityNotes);
+  }
+  if (input.emergencyContactName) {
+    payload.emergencyContactName = clampString(input.emergencyContactName, BLUEPRINT_LIMITS.emergencyContactName);
+  }
+  if (input.emergencyContactPhone) {
+    payload.emergencyContactPhone = clampString(input.emergencyContactPhone, BLUEPRINT_LIMITS.phone);
+  }
+  if (input.remarks) payload.remarks = clampString(input.remarks, BLUEPRINT_LIMITS.remarks);
+  if (input.submittedByUid) payload.submittedByUid = sanitizeFirestoreId(input.submittedByUid, 'usr');
+
+  try {
+    await setDoc(ref, payload);
+    return safeAppId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+function mapPublicApplicationDocToRegistration(
+  id: string,
+  data: DocumentData
+): WeekendRegistration {
+  const nowIso = new Date().toISOString();
+  const applicantType =
+    data.applicantType === 'priest' || data.applicantType === 'religious'
+      ? data.applicantType
+      : 'couple';
+  const emailTag = typeof data.email === 'string' && data.email.trim() ? `Email: ${data.email.trim()}` : '';
+  const baseRemarks = typeof data.remarks === 'string' ? data.remarks.trim() : '';
+  const combinedRemarks = [emailTag, baseRemarks, '[Web Portal /apply]']
+    .filter(Boolean)
+    .join(' · ')
+    .slice(0, BLUEPRINT_LIMITS.remarks);
+
+  return {
+    id,
+    weekendId: typeof data.weekendId === 'string' ? data.weekendId : '',
+    registeredBy: typeof data.registeredBy === 'string' ? data.registeredBy : 'Public Web Portal (/apply)',
+    applicantType,
+    husbandName: typeof data.husbandName === 'string' ? data.husbandName : '',
+    husbandNickname: typeof data.husbandNickname === 'string' ? data.husbandNickname : '',
+    wifeName: typeof data.wifeName === 'string' ? data.wifeName : '',
+    wifeNickname: typeof data.wifeNickname === 'string' ? data.wifeNickname : '',
+    anniversaryDate: typeof data.anniversaryDate === 'string' ? data.anniversaryDate : '',
+    homeParish: typeof data.homeParish === 'string' ? data.homeParish : '',
+    cellphoneNumber: typeof data.cellphoneNumber === 'string' ? data.cellphoneNumber : '',
+    hasWhatsApp: Boolean(data.hasWhatsApp),
+    hasViber: Boolean(data.hasViber),
+    messengerName: typeof data.messengerName === 'string' ? data.messengerName : '',
+    retainPhonePostWeekend: Boolean(data.retainPhonePostWeekend),
+    registrationFeeStatus: 'unpaid',
+    amountPaid: 0,
+    prayerCoupleName: typeof data.prayerCoupleName === 'string' ? data.prayerCoupleName : '',
+    dietaryRestrictions: typeof data.dietaryRestrictions === 'string' ? data.dietaryRestrictions : '',
+    medicalMobilityNotes: typeof data.medicalMobilityNotes === 'string' ? data.medicalMobilityNotes : '',
+    emergencyContactName: typeof data.emergencyContactName === 'string' ? data.emergencyContactName : '',
+    emergencyContactPhone: typeof data.emergencyContactPhone === 'string' ? data.emergencyContactPhone : '',
+    status: data.status === 'archived' ? 'cancelled' : 'inquiry',
+    remarks: combinedRemarks,
+    createdAt: timestampToIso(data.createdAt, nowIso),
+    updatedAt: timestampToIso(data.updatedAt, nowIso),
+  };
+}
+
+/**
+ * Real-time subscription for Pillar 1 Weekend Coordinators & ZET to receive
+ * all public `/apply` submissions stored in `/publicWeekendApplications`.
+ */
+export function subscribePublicWeekendApplications(
+  weekendId: string | null,
+  onApplications: (items: WeekendRegistration[]) => void
+): () => void {
+  const appsCol = collection(db, 'publicWeekendApplications');
+  const q = weekendId
+    ? query(appsCol, where('weekendId', '==', sanitizeFirestoreId(weekendId, 'wknd')), limit(100))
+    : query(appsCol, limit(100));
+
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs
+        .filter((d) => d.data().status !== 'imported' && d.data().status !== 'archived')
+        .map((d) => mapPublicApplicationDocToRegistration(d.id, d.data()));
+      onApplications(items);
+    },
+    (err) => {
+      console.warn('Public weekend applications listener notice:', err.message);
+    }
+  );
+}
+
+export async function markPublicWeekendApplicationStatusInFirestore(
+  applicationId: string,
+  status: 'pending_review' | 'imported' | 'archived',
+  importedRegistrationId?: string
+): Promise<void> {
+  const safeId = sanitizeFirestoreId(applicationId, 'apply');
+  const path = `publicWeekendApplications/${safeId}`;
+  const payload: Record<string, unknown> = {
+    status,
+    updatedAt: serverTimestamp(),
+  };
+  if (importedRegistrationId) {
+    payload.importedRegistrationId = sanitizeFirestoreId(importedRegistrationId, 'reg');
+  }
+  try {
+    await updateDoc(doc(db, 'publicWeekendApplications', safeId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deletePublicWeekendApplicationInFirestore(
+  applicationId: string
+): Promise<void> {
+  const safeId = sanitizeFirestoreId(applicationId, 'apply');
+  const path = `publicWeekendApplications/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'publicWeekendApplications', safeId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

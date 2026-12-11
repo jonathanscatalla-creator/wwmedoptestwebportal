@@ -25,6 +25,7 @@ import {
   Printer,
   Search,
   Sparkles,
+  Upload,
   Users,
   Wallet,
   X,
@@ -60,18 +61,25 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { isBootstrappedMasterZetEmail } from '@/lib/firebase';
 import { SEED_WEEKENDS } from '@/lib/seed-data';
 import {
+  ConnectGoogleSheetsButton,
+  GoogleSheetsWriteConfirmModal,
+} from '@/components/sheets/GoogleSheetsConnectControls';
+import {
   buildInitialRegistrationsForWeekend,
   buildInitialSalubongForWeekend,
   buildInitialTasksForWeekend,
+  deletePublicWeekendApplicationInFirestore,
   deleteSalubongConfirmationInFirestore,
   deleteWeekendRegistrationInFirestore,
   deleteWeekendTaskInFirestore,
   formatModeToWeekendMode,
   getDefaultOperationalFinance,
   isLiveInFormatMode,
+  markPublicWeekendApplicationStatusInFirestore,
   resolveWeekendFormatMode,
   resolveWeekendPresentingTeam,
   saveWeekendInfoToFirestore,
+  subscribePublicWeekendApplications,
   subscribeWeekendPillarSubcollections,
   upsertSalubongConfirmationInFirestore,
   upsertWeekendRegistrationInFirestore,
@@ -158,7 +166,13 @@ const MINIMUM_COUPLES_REQUIRED = 5;
 
 export default function WeekendPillarWorkspacePage() {
   const { canEdit: checkEdit } = usePermissions();
-  const { firebaseUser } = useFirebaseAuth();
+  const {
+    firebaseUser,
+    googleAccessToken,
+    hasGoogleSheetsAccess,
+    connectGoogleSheets,
+    clearGoogleAccessToken,
+  } = useFirebaseAuth();
 
   const weekends = useCommunioStore((s) => s.weekends);
   const weekendVolunteerSignups = useCommunioStore((s) => s.weekendVolunteerSignups);
@@ -236,6 +250,9 @@ export default function WeekendPillarWorkspacePage() {
   const [remoteRegsByWeekend, setRemoteRegsByWeekend] = useState<
     Record<string, WeekendRegistration[]>
   >({});
+  const [publicAppsByWeekend, setPublicAppsByWeekend] = useState<
+    Record<string, WeekendRegistration[]>
+  >({});
   const [remoteTasksByWeekend, setRemoteTasksByWeekend] = useState<
     Record<string, WeekendTaskItem[]>
   >({});
@@ -262,7 +279,7 @@ export default function WeekendPillarWorkspacePage() {
     const isBootstrappedZet = isBootstrappedMasterZetEmail(firebaseUser.email);
     const wkndId = activeWeekend.id;
 
-    const unsub = subscribeWeekendPillarSubcollections(
+    const unsubSubcollections = subscribeWeekendPillarSubcollections(
       wkndId,
       firebaseUser.uid,
       isBootstrappedZet,
@@ -285,10 +302,20 @@ export default function WeekendPillarWorkspacePage() {
       }
     );
 
-    return unsub;
-  }, [firebaseUser, activeWeekend.id]);
+    // Subscribe to public /apply submissions stored in /publicWeekendApplications
+    const unsubPublicApps = canEdit
+      ? subscribePublicWeekendApplications(wkndId, (apps) => {
+          setPublicAppsByWeekend((prev) => ({ ...prev, [wkndId]: apps }));
+        })
+      : () => {};
 
-  // Resolved active lists for the selected Weekend (always merges /apply candidates without duplicates)
+    return () => {
+      unsubSubcollections();
+      unsubPublicApps();
+    };
+  }, [firebaseUser, activeWeekend.id, canEdit]);
+
+  // Resolved active lists for the selected Weekend (merges Firestore /apply intake + Pillar 1 subcollection + store without duplicates)
   const registrations = useMemo(() => {
     const id = activeWeekend.id;
     const base = localRegsByWeekend[id]
@@ -296,23 +323,34 @@ export default function WeekendPillarWorkspacePage() {
       : remoteRegsByWeekend[id] && remoteRegsByWeekend[id].length > 0
         ? remoteRegsByWeekend[id]
         : [];
+    const publicApps = publicAppsByWeekend[id] ?? [];
     const fromStore = buildInitialRegistrationsForWeekend(id, candidates, candidatePrayerMatches);
-    if (base.length === 0) return fromStore;
 
     const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    const seenIds = new Set(base.map((r) => r.id));
-    const seenNames = new Set(
-      base.map((r) => norm(`${r.husbandName} ${r.wifeName}`)).filter(Boolean)
-    );
-    const extras = fromStore.filter((r) => {
-      const nameKey = norm(`${r.husbandName} ${r.wifeName}`);
-      return !seenIds.has(r.id) && (!nameKey || !seenNames.has(nameKey));
-    });
-    return extras.length > 0 ? [...extras, ...base] : base;
+    const merged: WeekendRegistration[] = [];
+    const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+
+    const appendUnique = (list: WeekendRegistration[]) => {
+      for (const r of list) {
+        const nameKey = norm(`${r.husbandName} ${r.wifeName}`);
+        if (seenIds.has(r.id) || (nameKey && seenNames.has(nameKey))) continue;
+        seenIds.add(r.id);
+        if (nameKey) seenNames.add(nameKey);
+        merged.push(r);
+      }
+    };
+
+    // Show newest live public /apply intake entries first, followed by saved Pillar 1 registrations & local store entries
+    appendUnique(publicApps);
+    appendUnique(base);
+    appendUnique(fromStore);
+    return merged;
   }, [
     activeWeekend.id,
     localRegsByWeekend,
     remoteRegsByWeekend,
+    publicAppsByWeekend,
     candidates,
     candidatePrayerMatches,
   ]);
@@ -674,6 +712,17 @@ export default function WeekendPillarWorkspacePage() {
     window.setTimeout(() => setSyncNotice((prev) => (prev === message ? null : prev)), 3200);
   }
 
+  function toFirestoreRegistrationStatus(
+    status: RegistrationPipelineStatus
+  ): 'inquiry' | 'confirmed' | 'waitlisted' | 'cancelled' {
+    if (status === 'confirmed') return 'confirmed';
+    if (status === 'cancelled') return 'cancelled';
+    if (status === 'rescheduled' || status === 'waitlisted' || status === 'unresponsive') {
+      return 'waitlisted';
+    }
+    return 'inquiry';
+  }
+
   // Persistence Handlers
   async function handleSaveRegistration(updated: WeekendRegistration) {
     const id = activeWeekend.id;
@@ -684,7 +733,18 @@ export default function WeekendPillarWorkspacePage() {
 
     if (firebaseUser?.emailVerified) {
       try {
-        await upsertWeekendRegistrationInFirestore(activeWeekend, updated, firebaseUser.uid);
+        await upsertWeekendRegistrationInFirestore(
+          activeWeekend,
+          { ...updated, status: toFirestoreRegistrationStatus(updated.status) },
+          firebaseUser.uid
+        );
+        if (updated.id.startsWith('apply-')) {
+          await markPublicWeekendApplicationStatusInFirestore(
+            updated.id,
+            'imported',
+            updated.id
+          ).catch(() => {});
+        }
       } catch {
         // Optimistic local state preserved if offline or rules pending
       }
@@ -693,18 +753,64 @@ export default function WeekendPillarWorkspacePage() {
   }
 
   const [syncingGoogleForms, setSyncingGoogleForms] = useState(false);
+  const [connectingSheets, setConnectingSheets] = useState(false);
+  const [pushingToSheet, setPushingToSheet] = useState(false);
+  const [pushConfirmOpen, setPushConfirmOpen] = useState(false);
+
+  async function ensureGoogleSheetsAuth(): Promise<{
+    token: string | null;
+    idToken: string | null;
+  }> {
+    let token = googleAccessToken;
+    if (!token) {
+      setConnectingSheets(true);
+      const connected = await connectGoogleSheets();
+      setConnectingSheets(false);
+      if (!connected.ok || !connected.accessToken) {
+        flashNotice(connected.error || 'Please connect Google Sheets first.');
+        return { token: null, idToken: null };
+      }
+      token = connected.accessToken;
+    }
+    const idToken = firebaseUser ? await firebaseUser.getIdToken().catch(() => null) : null;
+    return { token, idToken };
+  }
+
+  async function handleConnectSheetsClick() {
+    if (connectingSheets) return;
+    setConnectingSheets(true);
+    const res = await connectGoogleSheets();
+    setConnectingSheets(false);
+    if (res.ok) {
+      flashNotice('Google Sheets connected for this session.');
+    } else if (res.error) {
+      flashNotice(res.error);
+    }
+  }
 
   async function handleSyncGoogleFormsRegistrations() {
     if (syncingGoogleForms) return;
     setSyncingGoogleForms(true);
     try {
+      const { token, idToken } = await ensureGoogleSheetsAuth();
+      if (!token) {
+        return;
+      }
+
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${token}`,
+      };
+      if (idToken) headers['x-firebase-id-token'] = idToken;
+
       const res = await fetch('/api/sheets/registrations?source=google_forms', {
         method: 'GET',
         credentials: 'same-origin',
+        headers,
       });
       const data = (await res.json()) as {
         ok?: boolean;
         configured?: boolean;
+        needsReconnect?: boolean;
         error?: string;
         count?: number;
         rows?: Array<{
@@ -728,11 +834,12 @@ export default function WeekendPillarWorkspacePage() {
         }>;
       };
       if (!res.ok || !data.ok) {
+        if (data.needsReconnect) clearGoogleAccessToken();
         flashNotice(data.error || 'Could not pull from Google Forms Sheet.');
         return;
       }
       if (!data.configured) {
-        flashNotice('Google Sheets service account credentials are not configured on this deployment yet.');
+        flashNotice('Please click "Connect Google Sheets" to authorize Google Sheets access.');
         return;
       }
 
@@ -786,7 +893,7 @@ export default function WeekendPillarWorkspacePage() {
           registrationFeeStatus: 'unpaid',
           amountPaid: 0,
           prayerCoupleName: '',
-          status: 'pending_reservation',
+          status: 'inquiry',
           remarks: remarksParts.join(' · '),
           createdAt: row.submittedAt || nowIso,
           updatedAt: nowIso,
@@ -824,6 +931,138 @@ export default function WeekendPillarWorkspacePage() {
     }
   }
 
+  async function handleRequestPushRegistrationsToSheet() {
+    if (registrations.length === 0) {
+      flashNotice('There are no sign-ups for this Weekend to push yet.');
+      return;
+    }
+    if (!googleAccessToken) {
+      const connected = await ensureGoogleSheetsAuth();
+      if (!connected.token) return;
+    }
+    setPushConfirmOpen(true);
+  }
+
+  async function handleConfirmPushRegistrationsToSheet() {
+    if (pushingToSheet) return;
+    setPushingToSheet(true);
+    try {
+      const { token, idToken } = await ensureGoogleSheetsAuth();
+      if (!token) return;
+
+      const weekendCode = formatWeekendName(activeWeekend.startDate);
+      const items = registrations.map((r) => {
+        const isCouple = r.applicantType === 'couple';
+        const rowValues: string[] = isCouple
+          ? [
+              r.id,
+              r.createdAt || new Date().toISOString(),
+              'YES (RA 10173)',
+              r.registeredBy || r.husbandName,
+              r.remarks || 'WWME DOP Web Portal',
+              activeWeekend.id,
+              weekendCode,
+              activeFormatMode,
+              r.status,
+              r.anniversaryDate || '',
+              r.homeParish || '',
+              r.husbandName,
+              r.husbandNickname || '',
+              '',
+              '',
+              '',
+              '',
+              r.cellphoneNumber || '',
+              r.hasWhatsApp ? 'Yes' : 'No',
+              r.hasViber ? 'Yes' : 'No',
+              r.messengerName || '',
+              r.wifeName || '',
+              r.wifeNickname || '',
+              '',
+              '',
+              '',
+              '',
+              '',
+              r.hasWhatsApp ? 'Yes' : 'No',
+              r.hasViber ? 'Yes' : 'No',
+              '',
+              r.paymentReference || r.registrationFeeStatus,
+            ]
+          : [
+              r.id,
+              r.createdAt || new Date().toISOString(),
+              'YES (RA 10173)',
+              r.registeredBy || r.husbandName,
+              r.remarks || 'WWME DOP Web Portal',
+              activeWeekend.id,
+              weekendCode,
+              activeFormatMode,
+              r.applicantType,
+              r.anniversaryDate || '',
+              r.homeParish || '',
+              r.husbandName,
+              r.husbandNickname || '',
+              '',
+              '',
+              '',
+              '',
+              r.cellphoneNumber || '',
+              r.hasWhatsApp ? 'Yes' : 'No',
+              r.hasViber ? 'Yes' : 'No',
+              r.messengerName || '',
+              r.paymentReference || r.registrationFeeStatus,
+            ];
+
+        return {
+          applicantType: isCouple ? ('couple' as const) : ('clergy_religious' as const),
+          registrationId: r.id,
+          weekendId: activeWeekend.id,
+          changedBy: firebaseUser?.email || 'pillar_weekend',
+          rowValues,
+          recordSummary: {
+            registration_id: r.id,
+            weekend_code: weekendCode,
+            applicant: isCouple ? `${r.husbandName} & ${r.wifeName}` : r.husbandName,
+          },
+        };
+      });
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      };
+      if (idToken) headers['x-firebase-id-token'] = idToken;
+
+      const res = await fetch('/api/sheets/registrations', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers,
+        body: JSON.stringify({ items }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        synced?: boolean;
+        syncedCount?: number;
+        needsReconnect?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        if (data.needsReconnect) clearGoogleAccessToken();
+        flashNotice(data.error || 'Could not write registrations to Google Sheet.');
+        return;
+      }
+
+      setPushConfirmOpen(false);
+      flashNotice(
+        `Synced ${data.syncedCount ?? items.length} sign-up ${(data.syncedCount ?? items.length) === 1 ? 'row' : 'rows'} to the WWME DOP Master Directory Google Sheet.`
+      );
+    } catch {
+      flashNotice('Could not reach Google Sheets right now. Please try again.');
+    } finally {
+      setPushingToSheet(false);
+    }
+  }
+
   async function handleDeleteRegistration(regId: string) {
     const id = activeWeekend.id;
     const nextList = registrations.filter((r) => r.id !== regId);
@@ -834,6 +1073,9 @@ export default function WeekendPillarWorkspacePage() {
         await deleteWeekendRegistrationInFirestore(id, regId);
       } catch {
         // Ignore if doc was only local seed
+      }
+      if (regId.startsWith('apply-')) {
+        await deletePublicWeekendApplicationInFirestore(regId).catch(() => {});
       }
     }
     flashNotice('Attendee entry removed.');
@@ -1251,17 +1493,33 @@ export default function WeekendPillarWorkspacePage() {
                       </Button>
                       {canEdit && (
                         <>
+                          <ConnectGoogleSheetsButton
+                            compact
+                            connected={hasGoogleSheetsAccess}
+                            busy={connectingSheets}
+                            onClick={() => void handleConnectSheetsClick()}
+                          />
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            disabled={syncingGoogleForms}
+                            disabled={syncingGoogleForms || connectingSheets}
                             onClick={() => void handleSyncGoogleFormsRegistrations()}
                           >
                             <RefreshCw
                               className={`h-3.5 w-3.5 text-[#007a82] ${syncingGoogleForms ? 'animate-spin' : ''}`}
                             />
                             {syncingGoogleForms ? 'Syncing...' : 'Sync Google Forms'}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={pushingToSheet || connectingSheets || registrations.length === 0}
+                            onClick={() => void handleRequestPushRegistrationsToSheet()}
+                          >
+                            <Upload className="h-3.5 w-3.5 text-emerald-700" />
+                            Push to Sheet
                           </Button>
                           <Button
                             type="button"
@@ -2457,6 +2715,26 @@ export default function WeekendPillarWorkspacePage() {
           </div>
         </div>
       )}
+
+      <GoogleSheetsWriteConfirmModal
+        open={pushConfirmOpen}
+        title="Push Weekend Sign-Ups to Google Sheet?"
+        spreadsheetLabel="WWME DOP Master Directory Google Sheet"
+        tabsLabel="Couple_Registrations & Clergy_Registrations (+ Audit_Logs)"
+        summaryLines={[
+          `Writes ${registrations.length} sign-up ${registrations.length === 1 ? 'record' : 'records'} for ${activeTitleName} Weekend (including Web Portal /apply submissions).`,
+          'Creates any missing registration tabs automatically before writing.',
+          'Matching Registration IDs are updated in place to avoid duplicate rows.',
+        ]}
+        previewItems={registrations.map((r) =>
+          r.applicantType === 'couple'
+            ? `${r.husbandName}${r.wifeName ? ` & ${r.wifeName}` : ''}`
+            : r.husbandName
+        )}
+        busy={pushingToSheet}
+        onConfirm={() => void handleConfirmPushRegistrationsToSheet()}
+        onCancel={() => setPushConfirmOpen(false)}
+      />
     </div>
   );
 }

@@ -1060,16 +1060,16 @@ service cloud.firestore {
 
       allow list: if isBootstrappedZet();
 
-      allow create: if isVerifiedUser()
-        && isValidId(uid)
+      allow create: if isValidId(uid)
         && isValidPortalUser(incoming())
         && incoming().uid == uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
-          isZetAdmin()
+          (isVerifiedUser() && isZetAdmin())
           || (
-            request.auth.uid == uid
+            isSignedIn()
+            && request.auth.uid == uid
             && incoming().email == request.auth.token.email
             && incoming().profileId == ''
             && incoming().role == 'encountered_member'
@@ -1130,10 +1130,11 @@ service cloud.firestore {
           resource.data.approvalStatus == 'approved'
           || resource.data.ownerUid == request.auth.uid
           || ('claimedByUid' in resource.data && resource.data.claimedByUid == request.auth.uid)
-          || isBootstrappedZet()
+          || isZetAdmin()
+          || isContinuityPillar()
         );
 
-      allow create: if isVerifiedUser()
+      allow create: if isSignedIn()
         && isValidId(profileId)
         && isValidCommunityProfilePublic(incoming())
         && incoming().id == profileId
@@ -1141,7 +1142,8 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           (
-            (isZetAdmin() || isContinuityPillar() || isStructurePillar())
+            isVerifiedUser()
+            && (isZetAdmin() || isContinuityPillar() || isStructurePillar())
             && (
               (
                 incoming().isClaimed == false
@@ -1274,7 +1276,7 @@ service cloud.firestore {
         allow list: if isVerifiedUser()
           && (resource.data.ownerUid == request.auth.uid || isBootstrappedZet());
 
-        allow create: if isVerifiedUser()
+        allow create: if isSignedIn()
           && isValidId(profileId)
           && docId == 'details'
           && isValidCommunityProfilePrivate(incoming())
@@ -1282,8 +1284,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && exists(/databases/$(database)/documents/communityProfiles/$(profileId))
           && (
-            isZetAdmin()
-            || isContinuityPillar()
+            (isVerifiedUser() && (isZetAdmin() || isContinuityPillar()))
             || (
               isClaimedOwnerOfProfile(get(/databases/$(database)/documents/communityProfiles/$(profileId)).data)
               && incoming().ownerUid == request.auth.uid
@@ -2845,6 +2846,94 @@ service cloud.firestore {
         );
 
       allow delete: if isVerifiedUser() && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 19: /publicWeekendApplications/{applicationId}
+    // Public /apply Weekend Registration Intake (write-only for guests; Pillar 1 & ZET manage)
+    // =========================================================================
+    function isValidPublicWeekendApplication(data) {
+      return data.keys().hasAll([
+          'id', 'weekendId', 'weekendTitle', 'applicantType',
+          'husbandName', 'wifeName', 'homeParish', 'cellphoneNumber', 'email',
+          'hasWhatsApp', 'hasViber', 'messengerName', 'retainPhonePostWeekend',
+          'consentGiven', 'status', 'registeredBy', 'source',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekendId', 'weekendTitle', 'applicantType',
+          'husbandName', 'husbandNickname', 'wifeName', 'wifeNickname',
+          'anniversaryDate', 'homeParish', 'cellphoneNumber', 'email',
+          'hasWhatsApp', 'hasViber', 'messengerName', 'retainPhonePostWeekend',
+          'prayerCoupleName', 'dietaryRestrictions', 'medicalMobilityNotes',
+          'emergencyContactName', 'emergencyContactPhone', 'remarks',
+          'consentGiven', 'status', 'registeredBy', 'source',
+          'submittedByUid', 'importedRegistrationId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.weekendId)
+        && data.weekendTitle is string && data.weekendTitle.size() >= 1 && data.weekendTitle.size() <= 160
+        && data.applicantType in ['couple', 'priest', 'religious']
+        && data.husbandName is string && data.husbandName.size() >= 1 && data.husbandName.size() <= 140
+        && (!('husbandNickname' in data) || (data.husbandNickname is string && data.husbandNickname.size() <= 64))
+        && data.wifeName is string && data.wifeName.size() <= 140
+        && (!('wifeNickname' in data) || (data.wifeNickname is string && data.wifeNickname.size() <= 64))
+        && (!('anniversaryDate' in data) || (data.anniversaryDate is string && data.anniversaryDate.size() <= 40))
+        && data.homeParish is string && data.homeParish.size() <= 160
+        && data.cellphoneNumber is string && data.cellphoneNumber.size() <= 40
+        && data.email is string && data.email.size() <= 200
+        && data.hasWhatsApp is bool
+        && data.hasViber is bool
+        && data.messengerName is string && data.messengerName.size() <= 120
+        && data.retainPhonePostWeekend is bool
+        && (!('prayerCoupleName' in data) || (data.prayerCoupleName is string && data.prayerCoupleName.size() <= 140))
+        && (!('dietaryRestrictions' in data) || (data.dietaryRestrictions is string && data.dietaryRestrictions.size() <= 300))
+        && (!('medicalMobilityNotes' in data) || (data.medicalMobilityNotes is string && data.medicalMobilityNotes.size() <= 400))
+        && (!('emergencyContactName' in data) || (data.emergencyContactName is string && data.emergencyContactName.size() <= 120))
+        && (!('emergencyContactPhone' in data) || (data.emergencyContactPhone is string && data.emergencyContactPhone.size() <= 40))
+        && (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 600))
+        && data.consentGiven is bool
+        && data.status in ['pending_review', 'imported', 'archived']
+        && data.registeredBy is string && data.registeredBy.size() <= 140
+        && data.source == 'portal_apply'
+        && (!('submittedByUid' in data) || isOptionalValidId(data.submittedByUid))
+        && (!('importedRegistrationId' in data) || isOptionalValidId(data.importedRegistrationId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /publicWeekendApplications/{applicationId} {
+      allow get: if isVerifiedUser()
+        && isValidId(applicationId)
+        && (isWeekendPillar() || isZetAdmin());
+
+      allow list: if isVerifiedUser()
+        && (isWeekendPillar() || isZetAdmin());
+
+      allow create: if isValidId(applicationId)
+        && isValidPublicWeekendApplication(incoming())
+        && incoming().id == applicationId
+        && incoming().consentGiven == true
+        && incoming().status == 'pending_review'
+        && incoming().source == 'portal_apply'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(applicationId)
+        && isValidPublicWeekendApplication(incoming())
+        && incoming().id == existing().id
+        && incoming().weekendId == existing().weekendId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'importedRegistrationId', 'updatedAt'
+        ])
+        && (isWeekendPillar() || isZetAdmin());
+
+      allow delete: if isVerifiedUser()
+        && isValidId(applicationId)
+        && (isWeekendPillar() || isZetAdmin());
     }
   }
 }

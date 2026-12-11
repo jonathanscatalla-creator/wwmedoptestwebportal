@@ -985,6 +985,50 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["portfolio", "visibility", "headlineStatus", "healthLevel", "updatedByUid", "updatedAt"]
+    },
+    "PublicWeekendApplication": {
+      "title": "PublicWeekendApplication",
+      "description": "Public /apply Weekend registration intake record. Write-only for unauthenticated or authenticated applicants; strictly readable and manageable by Pillar 1 Weekend Coordinators and ZET.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "applicantType": { "type": "string", "enum": ["couple", "priest", "religious"] },
+        "husbandName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "husbandNickname": { "type": "string", "maxLength": 64 },
+        "wifeName": { "type": "string", "maxLength": 140 },
+        "wifeNickname": { "type": "string", "maxLength": 64 },
+        "anniversaryDate": { "type": "string", "maxLength": 40 },
+        "homeParish": { "type": "string", "maxLength": 160 },
+        "cellphoneNumber": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 200 },
+        "hasWhatsApp": { "type": "boolean" },
+        "hasViber": { "type": "boolean" },
+        "messengerName": { "type": "string", "maxLength": 120 },
+        "retainPhonePostWeekend": { "type": "boolean" },
+        "prayerCoupleName": { "type": "string", "maxLength": 140 },
+        "dietaryRestrictions": { "type": "string", "maxLength": 300 },
+        "medicalMobilityNotes": { "type": "string", "maxLength": 400 },
+        "emergencyContactName": { "type": "string", "maxLength": 120 },
+        "emergencyContactPhone": { "type": "string", "maxLength": 40 },
+        "remarks": { "type": "string", "maxLength": 600 },
+        "consentGiven": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending_review", "imported", "archived"] },
+        "registeredBy": { "type": "string", "maxLength": 140 },
+        "source": { "type": "string", "enum": ["portal_apply"] },
+        "submittedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "importedRegistrationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "weekendId", "weekendTitle", "applicantType",
+        "husbandName", "wifeName", "homeParish", "cellphoneNumber", "email",
+        "hasWhatsApp", "hasViber", "messengerName", "retainPhonePostWeekend",
+        "consentGiven", "status", "registeredBy", "source",
+        "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1111,6 +1155,10 @@
     "/structureSummary/{portfolio}": {
       "schema": { "$ref": "#/entities/StructurePortfolioSummary" },
       "description": "Non-sensitive aggregate Pillar 4 portfolio status summaries (secretariat, finance, governance) for read-only sibling and cross-pillar visibility."
+    },
+    "/publicWeekendApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/PublicWeekendApplication" },
+      "description": "Public /apply Weekend registration intake records (write-only for applicants, read/manage by Pillar 1 & ZET)."
     }
   }
 }

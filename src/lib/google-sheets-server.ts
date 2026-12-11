@@ -1,4 +1,5 @@
 import { createHash, createSign } from 'node:crypto';
+import firebaseConfig from '../../firebase-applet-config.json';
 import {
   buildAuditHashPayload,
   canonicalJson,
@@ -178,12 +179,60 @@ async function getGoogleAccessToken(): Promise<string | null> {
   return json.access_token ?? null;
 }
 
+export function extractBearerToken(request: Request): string | null {
+  const authHeader = request.headers.get('authorization') || request.headers.get('Authorization') || '';
+  const match = authHeader.match(/^Bearer\s+(.+)$/i);
+  const token = match?.[1]?.trim();
+  return token && token.length >= 16 ? token : null;
+}
+
+/**
+ * Verifies a client-supplied Firebase ID token via Firebase Identity Toolkit REST API
+ * so Firebase-authenticated portal users can call Google Sheets proxy routes with their
+ * in-memory OAuth Bearer token even without a legacy portal-session cookie.
+ */
+export async function verifyFirebaseIdTokenFromRequest(
+  request: Request
+): Promise<{ uid: string; email: string } | null> {
+  const idToken = request.headers.get('x-firebase-id-token')?.trim();
+  if (!idToken || idToken.length < 20) return null;
+  const apiKey = firebaseConfig.apiKey;
+  if (!apiKey) return null;
+
+  try {
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
+    };
+    const user = json.users?.[0];
+    if (!user?.localId || !user.email || user.emailVerified === false) return null;
+    return { uid: user.localId, email: user.email.toLowerCase() };
+  } catch {
+    return null;
+  }
+}
+
+async function resolveEffectiveGoogleToken(accessToken?: string | null): Promise<string | null> {
+  const cleanOverride = accessToken?.trim();
+  if (cleanOverride) return cleanOverride;
+  return getGoogleAccessToken();
+}
+
 async function sheetsFetchForSpreadsheet<T>(
   spreadsheetId: string,
   path: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  accessToken?: string | null
 ): Promise<T | null> {
-  const token = await getGoogleAccessToken();
+  const token = await resolveEffectiveGoogleToken(accessToken);
   if (!token) return null;
 
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}${path}`;
@@ -202,23 +251,24 @@ async function sheetsFetchForSpreadsheet<T>(
 
 async function sheetsFetch<T>(
   path: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  accessToken?: string | null
 ): Promise<T | null> {
   const { spreadsheetId } = getSheetsConfig();
-  return sheetsFetchForSpreadsheet<T>(spreadsheetId, path, options);
+  return sheetsFetchForSpreadsheet<T>(spreadsheetId, path, options, accessToken);
 }
 
 /**
  * Ensures Weekends, Weekend_Rosters, and Audit_Logs tabs exist in the connected Sheet
  * with their exact header rows, leaving existing Couples/Priests tabs untouched.
  */
-export async function ensureRequiredSheetTabs(): Promise<{
+export async function ensureRequiredSheetTabs(accessToken?: string | null): Promise<{
   synced: boolean;
   createdTabs: string[];
 }> {
   const meta = await sheetsFetch<{
     sheets?: Array<{ properties?: { title?: string } }>;
-  }>('?fields=sheets.properties.title');
+  }>('?fields=sheets.properties.title', {}, accessToken);
 
   if (!meta) return { synced: false, createdTabs: [] };
 
@@ -228,14 +278,18 @@ export async function ensureRequiredSheetTabs(): Promise<{
   const missingTabs = Object.keys(REQUIRED_TABS).filter((t) => !existingTitles.has(t));
 
   if (missingTabs.length > 0) {
-    await sheetsFetch(':batchUpdate', {
-      method: 'POST',
-      body: JSON.stringify({
-        requests: missingTabs.map((title) => ({
-          addSheet: { properties: { title } },
-        })),
-      }),
-    });
+    await sheetsFetch(
+      ':batchUpdate',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          requests: missingTabs.map((title) => ({
+            addSheet: { properties: { title } },
+          })),
+        }),
+      },
+      accessToken
+    );
 
     for (const tab of missingTabs) {
       const headers = REQUIRED_TABS[tab];
@@ -244,7 +298,8 @@ export async function ensureRequiredSheetTabs(): Promise<{
         {
           method: 'PUT',
           body: JSON.stringify({ values: [headers] }),
-        }
+        },
+        accessToken
       );
     }
   }
@@ -255,9 +310,13 @@ export async function ensureRequiredSheetTabs(): Promise<{
 /**
  * Reads all rows from the append-only Audit_Logs tab in Google Sheets.
  */
-export async function readAuditLogsFromSheet(): Promise<AuditLogEntry[] | null> {
+export async function readAuditLogsFromSheet(
+  accessToken?: string | null
+): Promise<AuditLogEntry[] | null> {
   const res = await sheetsFetch<{ values?: string[][] }>(
-    `/values/${encodeURIComponent('Audit_Logs!A2:K')}`
+    `/values/${encodeURIComponent('Audit_Logs!A2:K')}`,
+    {},
+    accessToken
   );
   if (!res) return null;
   const rows = res.values ?? [];
@@ -300,17 +359,20 @@ export async function readAuditLogsFromSheet(): Promise<AuditLogEntry[] | null> 
  * STRICTLY APPEND-ONLY: Appends a hash-chained row to Audit_Logs in Google Sheets.
  * Never edits or deletes any existing Audit_Logs row.
  */
-export async function appendAuditLogToSheet(params: {
-  tab_name: string;
-  record_id: string;
-  parent_record_id?: string | null;
-  action: AuditAction;
-  changed_by: string;
-  old_data: Record<string, unknown> | null;
-  new_data: Record<string, unknown> | null;
-  changed_at?: string;
-}): Promise<AuditLogEntry | null> {
-  const existingLogs = await readAuditLogsFromSheet();
+export async function appendAuditLogToSheet(
+  params: {
+    tab_name: string;
+    record_id: string;
+    parent_record_id?: string | null;
+    action: AuditAction;
+    changed_by: string;
+    old_data: Record<string, unknown> | null;
+    new_data: Record<string, unknown> | null;
+    changed_at?: string;
+  },
+  accessToken?: string | null
+): Promise<AuditLogEntry | null> {
+  const existingLogs = await readAuditLogsFromSheet(accessToken);
   if (!existingLogs) return null;
 
   const sorted = [...existingLogs].sort((a, b) => a.sequence_num - b.sequence_num);
@@ -356,7 +418,8 @@ export async function appendAuditLogToSheet(params: {
     {
       method: 'POST',
       body: JSON.stringify({ values: [rowValues] }),
-    }
+    },
+    accessToken
   );
 
   if (!appended) return null;
@@ -381,20 +444,23 @@ export async function appendAuditLogToSheet(params: {
 /**
  * Appends a Weekend row to the Weekends tab in Google Sheets.
  */
-export async function appendWeekendRowToSheet(row: {
-  weekend_id: string;
-  weekend_code: string;
-  title: string;
-  format: string;
-  start_date: string;
-  end_date: string;
-  venue_name: string;
-  venue_address: string;
-  status: string;
-  notes: string;
-  created_at: string;
-  conducted_mode?: string;
-}): Promise<boolean> {
+export async function appendWeekendRowToSheet(
+  row: {
+    weekend_id: string;
+    weekend_code: string;
+    title: string;
+    format: string;
+    start_date: string;
+    end_date: string;
+    venue_name: string;
+    venue_address: string;
+    status: string;
+    notes: string;
+    created_at: string;
+    conducted_mode?: string;
+  },
+  accessToken?: string | null
+): Promise<boolean> {
   const res = await sheetsFetch(
     `/values/${encodeURIComponent('Weekends!A:L')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {
@@ -417,7 +483,8 @@ export async function appendWeekendRowToSheet(row: {
           ],
         ],
       }),
-    }
+    },
+    accessToken
   );
   return Boolean(res);
 }
@@ -427,10 +494,13 @@ export async function appendWeekendRowToSheet(row: {
  */
 export async function updateWeekendModeInSheet(
   weekendId: string,
-  conductedMode: string
+  conductedMode: string,
+  accessToken?: string | null
 ): Promise<boolean> {
   const data = await sheetsFetch<{ values?: string[][] }>(
-    `/values/${encodeURIComponent('Weekends!A:A')}`
+    `/values/${encodeURIComponent('Weekends!A:A')}`,
+    {},
+    accessToken
   );
   if (!data?.values) return false;
   const rowIndex = data.values.findIndex((r) => r[0] === weekendId);
@@ -441,7 +511,8 @@ export async function updateWeekendModeInSheet(
     {
       method: 'PUT',
       body: JSON.stringify({ values: [[conductedMode]] }),
-    }
+    },
+    accessToken
   );
   return Boolean(res);
 }
@@ -449,15 +520,18 @@ export async function updateWeekendModeInSheet(
 /**
  * Appends a Weekend Roster assignment row to the Weekend_Rosters tab in Google Sheets.
  */
-export async function appendWeekendRosterRowToSheet(row: {
-  roster_id: string;
-  weekend_id: string;
-  participant_type: string;
-  participant_id: string;
-  role: string;
-  attendance_status: string;
-  updated_at: string;
-}): Promise<boolean> {
+export async function appendWeekendRosterRowToSheet(
+  row: {
+    roster_id: string;
+    weekend_id: string;
+    participant_type: string;
+    participant_id: string;
+    role: string;
+    attendance_status: string;
+    updated_at: string;
+  },
+  accessToken?: string | null
+): Promise<boolean> {
   const res = await sheetsFetch(
     `/values/${encodeURIComponent('Weekend_Rosters!A:G')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {
@@ -475,35 +549,74 @@ export async function appendWeekendRosterRowToSheet(row: {
           ],
         ],
       }),
-    }
+    },
+    accessToken
   );
   return Boolean(res);
 }
 
 /**
- * Appends a consolidated Married Couple Weekend Registration row to Couple_Registrations (A:AF).
+ * Appends or updates a consolidated Married Couple Weekend Registration row in Couple_Registrations (A:AF).
  */
-export async function appendCoupleRegistrationToSheet(rowValues: string[]): Promise<boolean> {
+export async function appendCoupleRegistrationToSheet(
+  rowValues: string[],
+  accessToken?: string | null
+): Promise<boolean> {
+  const recordId = rowValues[0]?.trim();
+  if (recordId) {
+    const existingRow = await findRowByIdInTab('Couple_Registrations', recordId, accessToken);
+    if (existingRow >= 2) {
+      const res = await sheetsFetch(
+        `/values/${encodeURIComponent(`Couple_Registrations!A${existingRow}:AF${existingRow}`)}?valueInputOption=RAW`,
+        {
+          method: 'PUT',
+          body: JSON.stringify({ values: [rowValues] }),
+        },
+        accessToken
+      );
+      return Boolean(res);
+    }
+  }
   const res = await sheetsFetch(
     `/values/${encodeURIComponent('Couple_Registrations!A:AF')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {
       method: 'POST',
       body: JSON.stringify({ values: [rowValues] }),
-    }
+    },
+    accessToken
   );
   return Boolean(res);
 }
 
 /**
- * Appends a consolidated Priest/Religious Weekend Registration row to Clergy_Registrations (A:V).
+ * Appends or updates a consolidated Priest/Religious Weekend Registration row in Clergy_Registrations (A:V).
  */
-export async function appendClergyRegistrationToSheet(rowValues: string[]): Promise<boolean> {
+export async function appendClergyRegistrationToSheet(
+  rowValues: string[],
+  accessToken?: string | null
+): Promise<boolean> {
+  const recordId = rowValues[0]?.trim();
+  if (recordId) {
+    const existingRow = await findRowByIdInTab('Clergy_Registrations', recordId, accessToken);
+    if (existingRow >= 2) {
+      const res = await sheetsFetch(
+        `/values/${encodeURIComponent(`Clergy_Registrations!A${existingRow}:V${existingRow}`)}?valueInputOption=RAW`,
+        {
+          method: 'PUT',
+          body: JSON.stringify({ values: [rowValues] }),
+        },
+        accessToken
+      );
+      return Boolean(res);
+    }
+  }
   const res = await sheetsFetch(
     `/values/${encodeURIComponent('Clergy_Registrations!A:V')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {
       method: 'POST',
       body: JSON.stringify({ values: [rowValues] }),
-    }
+    },
+    accessToken
   );
   return Boolean(res);
 }
@@ -512,9 +625,15 @@ export async function appendClergyRegistrationToSheet(rowValues: string[]): Prom
  * Finds the 1-based sheet row number for a record ID in column A of a tab.
  * Returns -1 if not found (row 1 is always treated as header).
  */
-export async function findRowByIdInTab(tabName: string, recordId: string): Promise<number> {
+export async function findRowByIdInTab(
+  tabName: string,
+  recordId: string,
+  accessToken?: string | null
+): Promise<number> {
   const data = await sheetsFetch<{ values?: string[][] }>(
-    `/values/${encodeURIComponent(`${tabName}!A:A`)}`
+    `/values/${encodeURIComponent(`${tabName}!A:A`)}`,
+    {},
+    accessToken
   );
   if (!data?.values) return -1;
   const idx = data.values.findIndex((r, i) => i > 0 && r[0] === recordId);
@@ -524,53 +643,64 @@ export async function findRowByIdInTab(tabName: string, recordId: string): Promi
 /**
  * Deletes a row by its column A record ID from the specified tab via batchUpdate deleteDimension.
  */
-export async function deleteRowByIdInTab(tabName: string, recordId: string): Promise<boolean> {
-  const rowNum = await findRowByIdInTab(tabName, recordId);
+export async function deleteRowByIdInTab(
+  tabName: string,
+  recordId: string,
+  accessToken?: string | null
+): Promise<boolean> {
+  const rowNum = await findRowByIdInTab(tabName, recordId, accessToken);
   if (rowNum < 2) return false;
 
   const meta = await sheetsFetch<{
     sheets?: { properties?: { sheetId?: number; title?: string } }[];
-  }>('?fields=sheets.properties(sheetId,title)');
+  }>('?fields=sheets.properties(sheetId,title)', {}, accessToken);
   const sheetId = meta?.sheets?.find((s) => s.properties?.title === tabName)?.properties?.sheetId;
   if (sheetId === undefined) return false;
 
-  const res = await sheetsFetch(':batchUpdate', {
-    method: 'POST',
-    body: JSON.stringify({
-      requests: [
-        {
-          deleteDimension: {
-            range: {
-              sheetId,
-              dimension: 'ROWS',
-              startIndex: rowNum - 1,
-              endIndex: rowNum,
+  const res = await sheetsFetch(
+    ':batchUpdate',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        requests: [
+          {
+            deleteDimension: {
+              range: {
+                sheetId,
+                dimension: 'ROWS',
+                startIndex: rowNum - 1,
+                endIndex: rowNum,
+              },
             },
           },
-        },
-      ],
-    }),
-  });
+        ],
+      }),
+    },
+    accessToken
+  );
   return Boolean(res);
 }
 
 /**
  * Upserts a full Weekend row (A:L) in the Weekends tab by weekend_id.
  */
-export async function upsertWeekendRowInSheet(row: {
-  weekend_id: string;
-  weekend_code: string;
-  title: string;
-  format: string;
-  start_date: string;
-  end_date: string;
-  venue_name: string;
-  venue_address: string;
-  status: string;
-  notes: string;
-  created_at: string;
-  conducted_mode?: string;
-}): Promise<boolean> {
+export async function upsertWeekendRowInSheet(
+  row: {
+    weekend_id: string;
+    weekend_code: string;
+    title: string;
+    format: string;
+    start_date: string;
+    end_date: string;
+    venue_name: string;
+    venue_address: string;
+    status: string;
+    notes: string;
+    created_at: string;
+    conducted_mode?: string;
+  },
+  accessToken?: string | null
+): Promise<boolean> {
   const values = [
     row.weekend_id,
     row.weekend_code,
@@ -585,32 +715,36 @@ export async function upsertWeekendRowInSheet(row: {
     row.created_at,
     row.conducted_mode ?? '',
   ];
-  const existingRow = await findRowByIdInTab('Weekends', row.weekend_id);
+  const existingRow = await findRowByIdInTab('Weekends', row.weekend_id, accessToken);
   if (existingRow >= 2) {
     const res = await sheetsFetch(
       `/values/${encodeURIComponent(`Weekends!A${existingRow}:L${existingRow}`)}?valueInputOption=RAW`,
       {
         method: 'PUT',
         body: JSON.stringify({ values: [values] }),
-      }
+      },
+      accessToken
     );
     return Boolean(res);
   }
-  return appendWeekendRowToSheet(row);
+  return appendWeekendRowToSheet(row, accessToken);
 }
 
 /**
  * Upserts a Weekend_Rosters row (A:G) by roster_id.
  */
-export async function upsertWeekendRosterRowInSheet(row: {
-  roster_id: string;
-  weekend_id: string;
-  participant_type: string;
-  participant_id: string;
-  role: string;
-  attendance_status: string;
-  updated_at: string;
-}): Promise<boolean> {
+export async function upsertWeekendRosterRowInSheet(
+  row: {
+    roster_id: string;
+    weekend_id: string;
+    participant_type: string;
+    participant_id: string;
+    role: string;
+    attendance_status: string;
+    updated_at: string;
+  },
+  accessToken?: string | null
+): Promise<boolean> {
   const values = [
     row.roster_id,
     row.weekend_id,
@@ -620,18 +754,19 @@ export async function upsertWeekendRosterRowInSheet(row: {
     row.attendance_status,
     row.updated_at,
   ];
-  const existingRow = await findRowByIdInTab('Weekend_Rosters', row.roster_id);
+  const existingRow = await findRowByIdInTab('Weekend_Rosters', row.roster_id, accessToken);
   if (existingRow >= 2) {
     const res = await sheetsFetch(
       `/values/${encodeURIComponent(`Weekend_Rosters!A${existingRow}:G${existingRow}`)}?valueInputOption=RAW`,
       {
         method: 'PUT',
         body: JSON.stringify({ values: [values] }),
-      }
+      },
+      accessToken
     );
     return Boolean(res);
   }
-  return appendWeekendRosterRowToSheet(row);
+  return appendWeekendRosterRowToSheet(row, accessToken);
 }
 
 /**
@@ -669,7 +804,8 @@ export function redactRosterProfileForExport(
  */
 export async function upsertCommunityProfileInSheet(
   rawProfile: Record<string, unknown>,
-  options?: { includeOptedInPhones?: boolean; includeOptedInAddress?: boolean }
+  options?: { includeOptedInPhones?: boolean; includeOptedInAddress?: boolean },
+  accessToken?: string | null
 ): Promise<boolean> {
   const profile = redactRosterProfileForExport(rawProfile, options);
   const id = String(profile.id ?? '');
@@ -700,17 +836,19 @@ export async function upsertCommunityProfileInSheet(
       str('clergyMessengerName'),
       '',
     ];
-    const existingRow = await findRowByIdInTab(tab, id);
+    const existingRow = await findRowByIdInTab(tab, id, accessToken);
     if (existingRow >= 2) {
       const res = await sheetsFetch(
         `/values/${encodeURIComponent(`${tab}!A${existingRow}:S${existingRow}`)}?valueInputOption=RAW`,
-        { method: 'PUT', body: JSON.stringify({ values: [values] }) }
+        { method: 'PUT', body: JSON.stringify({ values: [values] }) },
+        accessToken
       );
       return Boolean(res);
     }
     const res = await sheetsFetch(
       `/values/${encodeURIComponent(`${tab}!A:S`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
-      { method: 'POST', body: JSON.stringify({ values: [values] }) }
+      { method: 'POST', body: JSON.stringify({ values: [values] }) },
+      accessToken
     );
     return Boolean(res);
   }
@@ -752,17 +890,19 @@ export async function upsertCommunityProfileInSheet(
     str('husbandMessengerName'),
     str('wifeMessengerName'),
   ];
-  const existingRow = await findRowByIdInTab(tab, id);
+  const existingRow = await findRowByIdInTab(tab, id, accessToken);
   if (existingRow >= 2) {
     const res = await sheetsFetch(
       `/values/${encodeURIComponent(`${tab}!A${existingRow}:AF${existingRow}`)}?valueInputOption=RAW`,
-      { method: 'PUT', body: JSON.stringify({ values: [values] }) }
+      { method: 'PUT', body: JSON.stringify({ values: [values] }) },
+      accessToken
     );
     return Boolean(res);
   }
   const res = await sheetsFetch(
     `/values/${encodeURIComponent(`${tab}!A:AF`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
-    { method: 'POST', body: JSON.stringify({ values: [values] }) }
+    { method: 'POST', body: JSON.stringify({ values: [values] }) },
+    accessToken
   );
   return Boolean(res);
 }
@@ -772,10 +912,11 @@ export async function upsertCommunityProfileInSheet(
  */
 export async function deleteCommunityProfileFromSheet(
   profileId: string,
-  entityType: string
+  entityType: string,
+  accessToken?: string | null
 ): Promise<boolean> {
   const tab = entityType === 'clergy_religious' ? 'Priests & Religious' : 'Couples Directory';
-  return deleteRowByIdInTab(tab, profileId);
+  return deleteRowByIdInTab(tab, profileId, accessToken);
 }
 
 function slugifySheetKey(raw: string): string {
@@ -866,23 +1007,34 @@ export interface SheetPulledProfile {
  * RA 10173 Data Minimization: intentionally omits homeAddress and phone columns when pulling
  * from the Sheet so unconsented legacy contact data is never written into Firestore.
  */
-export async function readCommunityProfilesFromSheet(): Promise<{
+export async function readCommunityProfilesFromSheet(
+  accessToken?: string | null
+): Promise<{
   configured: boolean;
+  accessDenied?: boolean;
   profiles: SheetPulledProfile[];
 }> {
   const { isConfigured } = getSheetsConfig();
-  if (!isConfigured) {
+  if (!isConfigured && !accessToken?.trim()) {
     return { configured: false, profiles: [] };
   }
 
   const [couplesRes, clergyRes] = await Promise.all([
     sheetsFetch<{ values?: string[][] }>(
-      `/values/${encodeURIComponent('Couples Directory!A2:AF')}`
+      `/values/${encodeURIComponent('Couples Directory!A2:AF')}`,
+      {},
+      accessToken
     ),
     sheetsFetch<{ values?: string[][] }>(
-      `/values/${encodeURIComponent('Priests & Religious!A2:S')}`
+      `/values/${encodeURIComponent('Priests & Religious!A2:S')}`,
+      {},
+      accessToken
     ),
   ]);
+
+  if (couplesRes === null && clergyRes === null) {
+    return { configured: true, accessDenied: true, profiles: [] };
+  }
 
   const profiles: SheetPulledProfile[] = [];
   const seenIds = new Set<string>();
@@ -1062,8 +1214,11 @@ function classifyGoogleFormsApplicantType(
  * Reads all Weekend registration responses from the connected Google Forms Responses Sheet
  * (`2026-2028 WWME DOP Weekend Registration Form (Responses)`).
  */
-export async function readGoogleFormsRegistrationsFromSheet(): Promise<{
+export async function readGoogleFormsRegistrationsFromSheet(
+  accessToken?: string | null
+): Promise<{
   configured: boolean;
+  accessDenied?: boolean;
   spreadsheetId: string;
   rows: GoogleFormsRegistrationRow[];
 }> {
@@ -1072,20 +1227,28 @@ export async function readGoogleFormsRegistrationsFromSheet(): Promise<{
     process.env.GOOGLE_FORMS_REGISTRATIONS_SPREADSHEET_ID ||
     DEFAULT_FORMS_REGISTRATIONS_SPREADSHEET_ID;
 
-  if (!isConfigured) {
+  if (!isConfigured && !accessToken?.trim()) {
     return { configured: false, spreadsheetId: formsSpreadsheetId, rows: [] };
   }
 
   // Resolve the first tab title dynamically (defaults to "Form Responses 1")
   const meta = await sheetsFetchForSpreadsheet<{
     sheets?: Array<{ properties?: { title?: string } }>;
-  }>(formsSpreadsheetId, '?fields=sheets.properties.title');
-  const firstTabTitle = meta?.sheets?.[0]?.properties?.title || 'Form Responses 1';
+  }>(formsSpreadsheetId, '?fields=sheets.properties.title', {}, accessToken);
+  if (!meta) {
+    return { configured: true, accessDenied: true, spreadsheetId: formsSpreadsheetId, rows: [] };
+  }
+  const firstTabTitle = meta.sheets?.[0]?.properties?.title || 'Form Responses 1';
 
   const res = await sheetsFetchForSpreadsheet<{ values?: string[][] }>(
     formsSpreadsheetId,
-    `/values/${encodeURIComponent(`${firstTabTitle}!A2:V`)}`
+    `/values/${encodeURIComponent(`${firstTabTitle}!A2:V`)}`,
+    {},
+    accessToken
   );
+  if (!res) {
+    return { configured: true, accessDenied: true, spreadsheetId: formsSpreadsheetId, rows: [] };
+  }
 
   const rawRows = res?.values ?? [];
   const rows: GoogleFormsRegistrationRow[] = [];

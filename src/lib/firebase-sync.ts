@@ -399,6 +399,135 @@ export async function syncProfileToFirestore(
 }
 
 /**
+ * Persists a newly self-registered member's pending CommunityProfile, private PII subdoc,
+ * and initial `/portalUsers/{uid}` record directly via CREATE writes (no pre-read `getDoc`),
+ * so brand-new Email/Password accounts succeed immediately even before email verification.
+ */
+export async function createSelfRegisteredProfileInFirestore(
+  profile: CommunityProfile,
+  actorUid: string,
+  portalUserSeed?: { email: string; displayName: string }
+): Promise<void> {
+  const safeUid = sanitizeFirestoreId(actorUid, 'usr');
+  const id = sanitizeFirestoreId(profile.id, 'cp-reg');
+
+  // 1. Best-effort bootstrap of /portalUsers/{uid} for newly created accounts
+  if (portalUserSeed?.email) {
+    const portalRef = doc(db, 'portalUsers', safeUid);
+    try {
+      await setDoc(portalRef, {
+        uid: safeUid,
+        email: clampString(portalUserSeed.email, BLUEPRINT_LIMITS.email).toLowerCase(),
+        displayName: clampString(
+          portalUserSeed.displayName || profile.displayName || 'WWME Member',
+          BLUEPRINT_LIMITS.displayName
+        ),
+        profileId: '',
+        role: 'encountered_member',
+        status: 'active',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch {
+      // Ignore if /portalUsers/{uid} already exists (e.g. existing Google account)
+    }
+  }
+
+  // 2. Create public /communityProfiles/{id} with approvalStatus='pending_review'
+  const publicPath = `communityProfiles/${id}`;
+  const publicRef = doc(db, 'communityProfiles', id);
+  const createPayload: Record<string, unknown> = {
+    id,
+    ownerUid: safeUid,
+    entityType: profile.entityType === 'clergy_religious' ? 'clergy_religious' : 'couple',
+    displayName: clampString(
+      profile.displayName || 'WWME Member',
+      BLUEPRINT_LIMITS.profileDisplayName
+    ),
+    homeParish: clampString(profile.homeParish || '', BLUEPRINT_LIMITS.homeParish),
+    memberStatus: clampString(profile.memberStatus || 'Active', BLUEPRINT_LIMITS.memberStatus),
+    approvalStatus: 'pending_review',
+    isClaimed: true,
+    claimedByUid: safeUid,
+    claimedAt: serverTimestamp(),
+    directoryOptIn: profile.directoryOptIn !== false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (typeof profile.batchNumber === 'number' && Number.isFinite(profile.batchNumber)) {
+    createPayload.batchNumber = Math.max(0, Math.min(9999, Math.round(profile.batchNumber)));
+  }
+  if (profile.loveCircleId) {
+    createPayload.loveCircleId = clampString(profile.loveCircleId, BLUEPRINT_LIMITS.id);
+  }
+
+  try {
+    await setDoc(publicRef, createPayload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, publicPath);
+  }
+
+  // 3. Create strictly isolated /communityProfiles/{id}/private/details
+  const privatePath = `communityProfiles/${id}/private/details`;
+  const privateRef = doc(db, 'communityProfiles', id, 'private', 'details');
+  const hasConsentedPhone = profile.userProvidedPhone === true;
+  const hasConsentedAddress = profile.userProvidedAddress === true;
+  const privatePayload: Record<string, unknown> = {
+    profileId: id,
+    ownerUid: safeUid,
+    userProvidedPhone: hasConsentedPhone,
+    userProvidedAddress: hasConsentedAddress,
+    updatedAt: serverTimestamp(),
+  };
+
+  if (hasConsentedPhone && profile.phoneConsentTimestamp) {
+    privatePayload.phoneConsentTimestamp = clampString(profile.phoneConsentTimestamp, 40);
+  }
+  if (hasConsentedAddress && profile.addressConsentTimestamp) {
+    privatePayload.addressConsentTimestamp = clampString(profile.addressConsentTimestamp, 40);
+  }
+
+  const optionalPrivate: Array<[string, string | undefined, number]> = [
+    ['husbandEmail', profile.husbandEmail, BLUEPRINT_LIMITS.email],
+    ['wifeEmail', profile.wifeEmail, BLUEPRINT_LIMITS.email],
+    ['clergyEmail', profile.clergyEmail, BLUEPRINT_LIMITS.email],
+    ...(hasConsentedPhone
+      ? ([
+          ['husbandPhone', profile.husbandPhone, BLUEPRINT_LIMITS.phone],
+          ['wifePhone', profile.wifePhone, BLUEPRINT_LIMITS.phone],
+          ['clergyPhone', profile.clergyPhone, BLUEPRINT_LIMITS.phone],
+        ] as Array<[string, string | undefined, number]>)
+      : []),
+    ...(hasConsentedAddress
+      ? ([['homeAddress', profile.homeAddress, BLUEPRINT_LIMITS.homeAddress]] as Array<
+          [string, string | undefined, number]
+        >)
+      : []),
+    ['dietaryRestrictions', profile.dietaryRestrictions, BLUEPRINT_LIMITS.dietaryRestrictions],
+    ['medicalMobilityNotes', profile.medicalMobilityNotes, BLUEPRINT_LIMITS.medicalMobilityNotes],
+    ['emergencyContactName', profile.emergencyContactName, BLUEPRINT_LIMITS.emergencyContactName],
+    ['memorialNotes', profile.memorialNotes, BLUEPRINT_LIMITS.memorialNotes],
+  ];
+
+  for (const [key, val, limit] of optionalPrivate) {
+    if (val) privatePayload[key] = clampString(val, limit);
+  }
+
+  if (hasConsentedPhone) {
+    const primaryPhone = profile.husbandPhone || profile.wifePhone || profile.clergyPhone;
+    if (primaryPhone) {
+      privatePayload.phone = clampString(primaryPhone, BLUEPRINT_LIMITS.phone);
+    }
+  }
+
+  try {
+    await setDoc(privateRef, privatePayload, { merge: false });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, privatePath);
+  }
+}
+
+/**
  * RA 10173 Right to Erasure (Sec. 16(e)): immediately deletes a user's saved
  * phone number(s) or residential address from Firestore using deleteField().
  */

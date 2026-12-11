@@ -44,10 +44,25 @@ function createResilientAuth(): Auth {
 }
 
 // CRITICAL: Pass firebaseConfig.firestoreDatabaseId so Firestore targets the provisioned database
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const PROVISIONED_FIRESTORE_DATABASE_ID =
+  (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId ||
+  'ai-studio-wwmedoptestwebpo-1a17df35-d0f9-44f5-aa35-1017a07af89a';
+
+export const db = getFirestore(app, PROVISIONED_FIRESTORE_DATABASE_ID);
 export const auth = createResilientAuth();
+
+export const GOOGLE_SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
+
 export const googleProvider = new GoogleAuthProvider();
+googleProvider.addScope(GOOGLE_SHEETS_SCOPE);
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export function createGoogleSheetsProvider(): GoogleAuthProvider {
+  const provider = new GoogleAuthProvider();
+  provider.addScope(GOOGLE_SHEETS_SCOPE);
+  provider.setCustomParameters({ prompt: 'consent select_account' });
+  return provider;
+}
 
 export const MASTER_ZET_FIREBASE_EMAIL = 'jonathan.s.catalla@gmail.com';
 export const MASTER_ZET_FIREBASE_EMAILS = new Set([

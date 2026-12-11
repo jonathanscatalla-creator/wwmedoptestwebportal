@@ -10,6 +10,7 @@ import React, {
   type ReactNode,
 } from 'react';
 import {
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
   isSignInWithEmailLink,
   onAuthStateChanged,
@@ -35,6 +36,7 @@ import {
 import {
   OperationType,
   auth,
+  createGoogleSheetsProvider,
   db,
   googleProvider,
   handleFirestoreError,
@@ -144,7 +146,8 @@ interface FirebaseAuthContextValue {
   ) => Promise<EmailPasswordAuthResult>;
   registerEmailPasswordAccount: (
     email: string,
-    password: string
+    password: string,
+    onCreated?: (uid: string) => Promise<void>
   ) => Promise<EmailPasswordAuthResult>;
   sendPasswordReset: (email: string) => Promise<{ ok: boolean; error?: string }>;
   sendEmailSignInLink: (
@@ -157,6 +160,14 @@ interface FirebaseAuthContextValue {
     emailOverride?: string,
     href?: string
   ) => Promise<EmailSignInCompleteResult>;
+  googleAccessToken: string | null;
+  hasGoogleSheetsAccess: boolean;
+  connectGoogleSheets: () => Promise<{
+    ok: boolean;
+    accessToken?: string;
+    error?: string;
+  }>;
+  clearGoogleAccessToken: () => void;
   signOutFirebase: () => Promise<void>;
   refreshPortalUser: () => Promise<PortalUserRecord | null>;
 }
@@ -182,6 +193,10 @@ const FirebaseAuthContext = createContext<FirebaseAuthContextValue>({
   isIncomingEmailSignInLink: () => false,
   getStoredEmailLinkAddress: () => '',
   completeEmailLinkSignIn: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
+  googleAccessToken: null,
+  hasGoogleSheetsAccess: false,
+  connectGoogleSheets: async () => ({ ok: false, error: 'Firebase provider not mounted.' }),
+  clearGoogleAccessToken: () => {},
   signOutFirebase: async () => {},
   refreshPortalUser: async () => null,
 });
@@ -214,6 +229,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   );
   const [dqMode, setDqModeState] = useState<DqMode>(() => readLocalDqMode());
   const [dqJourneyDay, setDqJourneyDayState] = useState<number>(() => readLocalDqJourneyDay());
+  // Strictly in-memory Google OAuth access token for Google Sheets API (NEVER stored in localStorage/sessionStorage)
+  const [googleAccessToken, setGoogleAccessToken] = useState<string | null>(null);
 
   const isApplyingRemoteRef = useRef(false);
   const prevSnapshotsRef = useRef<{
@@ -283,6 +300,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       setFirebaseUser(user);
 
       if (!user || !user.emailVerified) {
+        if (!user) {
+          setGoogleAccessToken(null);
+        }
         setPortalUser(null);
         setAuthReady(true);
         return;
@@ -353,11 +373,12 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
         seedBaselinesFromStore();
 
-        // A. Community Profiles (non-PII directory)
+        // A. Community Profiles (non-PII directory; ZET & Continuity receive pending_review registrations too)
         const profilesPath = 'communityProfiles';
-        const profilesQuery = isBootstrappedZet
-          ? collection(db, profilesPath)
-          : query(collection(db, profilesPath), where('approvalStatus', '==', 'approved'));
+        const profilesQuery =
+          isZet || isContinuity
+            ? collection(db, profilesPath)
+            : query(collection(db, profilesPath), where('approvalStatus', '==', 'approved'));
 
         unsubscribes.push(
           onSnapshot(
@@ -888,11 +909,16 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       const cred = await signInWithPopup(auth, googleProvider);
       const user = cred.user;
       if (!user.emailVerified) {
+        setGoogleAccessToken(null);
         await signOut(auth);
         return {
           ok: false,
           error: 'Please use a verified Google account email to access the WWME DOP Portal.',
         };
+      }
+      const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+      if (oauthCred?.accessToken) {
+        setGoogleAccessToken(oauthCred.accessToken);
       }
       return await finalizeVerifiedFirebaseUser(user);
     } catch (error) {
@@ -1214,7 +1240,11 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   );
 
   const registerEmailPasswordAccount = useCallback(
-    async (email: string, password: string): Promise<EmailPasswordAuthResult> => {
+    async (
+      email: string,
+      password: string,
+      onCreated?: (uid: string) => Promise<void>
+    ): Promise<EmailPasswordAuthResult> => {
       const cleanEmail = email.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
         return { ok: false, error: 'Please enter a valid email address.' };
@@ -1225,6 +1255,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
       try {
         const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+        if (onCreated) {
+          await onCreated(cred.user.uid);
+        }
         const continueUrl =
           typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined;
         await sendEmailVerification(
@@ -1374,7 +1407,52 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     return record;
   }, []);
 
+  const connectGoogleSheets = useCallback(async () => {
+    try {
+      const provider = createGoogleSheetsProvider();
+      const cred = await signInWithPopup(auth, provider);
+      const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+      const token = oauthCred?.accessToken ?? null;
+      if (!token) {
+        return {
+          ok: false,
+          error: 'Google did not return a Sheets access token. Please allow Google Sheets access when prompted.',
+        };
+      }
+      setGoogleAccessToken(token);
+      if (cred.user.emailVerified) {
+        await finalizeVerifiedFirebaseUser(cred.user);
+      }
+      return { ok: true, accessToken: token };
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/popup-closed-by-user') {
+        return { ok: false, error: 'Google Sheets connection window was closed before completing.' };
+      }
+      if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request') {
+        return {
+          ok: false,
+          error: 'Your browser blocked the Google popup. Please allow popups or open the portal in a full tab.',
+        };
+      }
+      return {
+        ok: false,
+        error: code
+          ? `Could not connect Google Sheets (${code}). Please try again.`
+          : 'Could not connect Google Sheets right now. Please try again.',
+      };
+    }
+  }, [finalizeVerifiedFirebaseUser]);
+
+  const clearGoogleAccessToken = useCallback(() => {
+    setGoogleAccessToken(null);
+  }, []);
+
   const signOutFirebase = useCallback(async () => {
+    setGoogleAccessToken(null);
     await signOut(auth).catch(() => {});
     setFirebaseUser(null);
     setPortalUser(null);
@@ -1400,6 +1478,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         isIncomingEmailSignInLink,
         getStoredEmailLinkAddress,
         completeEmailLinkSignIn,
+        googleAccessToken,
+        hasGoogleSheetsAccess: Boolean(googleAccessToken),
+        connectGoogleSheets,
+        clearGoogleAccessToken,
         signOutFirebase,
         refreshPortalUser,
       }}

@@ -6,12 +6,12 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, MapPin, ShieldCheck, Video } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
-import { upsertWeekendRegistrationInFirestore } from '@/lib/weekend-pillar-sync';
+import { submitPublicWeekendApplicationToFirestore } from '@/lib/weekend-pillar-sync';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import { describeFuzzyDate, formatWeekendName, formatWeekendTitleName } from '@/lib/utils';
-import type { WeekendMode, WeekendRegistration } from '@/types/communio';
+import type { WeekendMode } from '@/types/communio';
 
 const PREFER_NOT = 'Prefer not to share at this time';
 
@@ -135,6 +135,7 @@ export default function BookWeekendPublicPage() {
   const [gcashRefNote, setGcashRefNote] = useState('');
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const isCouple = applicantType === 'couple';
@@ -151,8 +152,9 @@ export default function BookWeekendPublicPage() {
     setErrorMsg(null);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setErrorMsg(null);
 
     if (!consentChecked) {
@@ -256,6 +258,57 @@ export default function BookWeekendPublicPage() {
     const providedAnyPhone = Boolean(person1Mobile.trim() || wifeMobile.trim());
     const providedCarpoolAddr = Boolean(needsCarpool && carpoolPickupAddress.trim());
 
+    const registrationId = `apply-${Date.now()}`;
+    const submittedAt = new Date().toISOString();
+    const weekendCode = formatWeekendName(selectedWeekend.startDate);
+    const primaryEmail = person1Email.trim() || wifeEmail.trim();
+    const primaryPhone = person1Mobile.trim() || wifeMobile.trim();
+    const resolvedApplicantType: 'couple' | 'priest' | 'religious' = isCouple
+      ? 'couple'
+      : /priest/i.test(relationshipStatus)
+        ? 'priest'
+        : 'religious';
+
+    setSubmitting(true);
+    try {
+      // Persist directly to Cloud Firestore (/publicWeekendApplications) so Pillar 1 & ZET
+      // immediately see this registration in real time across all devices (works for guests & signed-in users).
+      await submitPublicWeekendApplicationToFirestore({
+        id: registrationId,
+        weekendId: selectedWeekend.id,
+        weekendTitle:
+          formatWeekendTitleName(selectedWeekend.startDate) ||
+          selectedWeekend.title ||
+          'WWME Marriage Encounter Weekend',
+        applicantType: resolvedApplicantType,
+        husbandName: person1FullName.trim(),
+        husbandNickname:
+          person1Nickname.trim() || person1FullName.trim().split(/\s+/)[0] || undefined,
+        wifeName: isCouple ? wifeFullName.trim() : '',
+        wifeNickname: isCouple
+          ? wifeNickname.trim() || wifeFullName.trim().split(/\s+/)[0] || undefined
+          : undefined,
+        anniversaryDate: effectiveAnniv || undefined,
+        homeParish: effectiveCity,
+        cellphoneNumber: primaryPhone,
+        email: primaryEmail,
+        hasWhatsApp: person1WhatsApp || wifeWhatsApp,
+        hasViber: person1Viber || wifeViber,
+        messengerName: person1Messenger.trim() || wifeMessenger.trim(),
+        retainPhonePostWeekend: providedAnyPhone ? retainPhonePostWeekend : false,
+        remarks: `${effectiveDiscovery} · ${metaNotes}`,
+        registeredBy: consentFillerName.trim() || person1FullName.trim(),
+        submittedByUid: firebaseUser?.uid || undefined,
+      });
+    } catch (err) {
+      console.error('Failed to save Weekend registration to Firestore:', err);
+      setSubmitting(false);
+      setErrorMsg(
+        'We could not save your registration to the WWME DOP Portal right now. Please check your internet connection and try submitting again.'
+      );
+      return;
+    }
+
     addCandidate({
       weekendId: selectedWeekend.id,
       husbandName: person1FullName.trim(),
@@ -285,51 +338,6 @@ export default function BookWeekendPublicPage() {
       carpoolPickupAddress: providedCarpoolAddr ? carpoolPickupAddress.trim() : undefined,
       retainPhonePostWeekend: providedAnyPhone ? retainPhonePostWeekend : false,
     });
-
-    const registrationId = `reg-${Date.now()}`;
-    const submittedAt = new Date().toISOString();
-    const weekendCode = formatWeekendName(selectedWeekend.startDate);
-
-    // Sync directly to Pillar 1's Firestore subcollection (weekends/{id}/registrations)
-    const firestoreRegistration: WeekendRegistration = {
-      id: registrationId,
-      weekendId: selectedWeekend.id,
-      registeredBy: consentFillerName.trim() || person1FullName.trim(),
-      applicantType: isCouple
-        ? 'couple'
-        : /priest/i.test(relationshipStatus)
-          ? 'priest'
-          : 'religious',
-      husbandName: person1FullName.trim(),
-      husbandNickname:
-        person1Nickname.trim() || person1FullName.trim().split(/\s+/)[0] || undefined,
-      wifeName: isCouple ? wifeFullName.trim() : '',
-      wifeNickname: isCouple
-        ? wifeNickname.trim() || wifeFullName.trim().split(/\s+/)[0] || undefined
-        : undefined,
-      anniversaryDate: effectiveAnniv || undefined,
-      homeParish: effectiveCity,
-      cellphoneNumber: person1Mobile.trim() || wifeMobile.trim(),
-      hasWhatsApp: person1WhatsApp || wifeWhatsApp,
-      hasViber: person1Viber || wifeViber,
-      messengerName: person1Messenger.trim() || wifeMessenger.trim(),
-      retainPhonePostWeekend: providedAnyPhone ? retainPhonePostWeekend : false,
-      registrationFeeStatus: gcashRefNote.trim() ? 'partial' : 'unpaid',
-      amountPaid: 0,
-      paymentReference: gcashRefNote.trim() || undefined,
-      prayerCoupleName: '',
-      status: 'pending_reservation',
-      remarks: `Portal /apply · ${effectiveDiscovery} · ${metaNotes}`,
-      createdAt: submittedAt,
-      updatedAt: submittedAt,
-    };
-    if (firebaseUser?.uid) {
-      upsertWeekendRegistrationInFirestore(
-        selectedWeekend,
-        firestoreRegistration,
-        firebaseUser.uid
-      ).catch(() => {});
-    }
 
     const rowValues: string[] = isCouple
       ? [
@@ -463,6 +471,7 @@ export default function BookWeekendPublicPage() {
       }).catch(() => {});
     }
 
+    setSubmitting(false);
     setSubmitted(true);
   };
 
@@ -1213,14 +1222,14 @@ export default function BookWeekendPublicPage() {
             <div className="space-y-2">
               <button
                 type="submit"
-                disabled={!canSubmit}
+                disabled={!canSubmit || submitting}
                 className={
-                  canSubmit
+                  canSubmit && !submitting
                     ? 'w-full cursor-pointer rounded-full bg-[#CB333B] py-3 text-sm font-medium text-white shadow-xs hover:bg-[#B02A31] transition-colors'
                     : 'w-full cursor-not-allowed rounded-full bg-gray-200 py-3 text-sm font-medium text-gray-500 transition-colors'
                 }
               >
-                Submit Weekend Registration
+                {submitting ? 'Saving Your Registration…' : 'Submit Weekend Registration'}
               </button>
               {!canSubmit && (
                 <p className="text-center text-[11px] text-[#53565A]/65">
