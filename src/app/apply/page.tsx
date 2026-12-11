@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, MapPin, ShieldCheck, Video } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
+import { upsertWeekendRegistrationInFirestore } from '@/lib/weekend-pillar-sync';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import { describeFuzzyDate, formatWeekendName, formatWeekendTitleName } from '@/lib/utils';
-import type { WeekendMode } from '@/types/communio';
+import type { WeekendMode, WeekendRegistration } from '@/types/communio';
 
 const PREFER_NOT = 'Prefer not to share at this time';
 
@@ -66,6 +68,7 @@ function PreferNotToggle({
 
 export default function BookWeekendPublicPage() {
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
+  const { firebaseUser } = useFirebaseAuth();
   const weekends = useCommunioStore((s) => s.weekends);
   const addCandidate = useCommunioStore((s) => s.addCandidate);
   const boardNotificationPrefs = useCommunioStore((s) => s.boardNotificationPrefs);
@@ -286,6 +289,47 @@ export default function BookWeekendPublicPage() {
     const registrationId = `reg-${Date.now()}`;
     const submittedAt = new Date().toISOString();
     const weekendCode = formatWeekendName(selectedWeekend.startDate);
+
+    // Sync directly to Pillar 1's Firestore subcollection (weekends/{id}/registrations)
+    const firestoreRegistration: WeekendRegistration = {
+      id: registrationId,
+      weekendId: selectedWeekend.id,
+      registeredBy: consentFillerName.trim() || person1FullName.trim(),
+      applicantType: isCouple
+        ? 'couple'
+        : /priest/i.test(relationshipStatus)
+          ? 'priest'
+          : 'religious',
+      husbandName: person1FullName.trim(),
+      husbandNickname:
+        person1Nickname.trim() || person1FullName.trim().split(/\s+/)[0] || undefined,
+      wifeName: isCouple ? wifeFullName.trim() : '',
+      wifeNickname: isCouple
+        ? wifeNickname.trim() || wifeFullName.trim().split(/\s+/)[0] || undefined
+        : undefined,
+      anniversaryDate: effectiveAnniv || undefined,
+      homeParish: effectiveCity,
+      cellphoneNumber: person1Mobile.trim() || wifeMobile.trim(),
+      hasWhatsApp: person1WhatsApp || wifeWhatsApp,
+      hasViber: person1Viber || wifeViber,
+      messengerName: person1Messenger.trim() || wifeMessenger.trim(),
+      retainPhonePostWeekend: providedAnyPhone ? retainPhonePostWeekend : false,
+      registrationFeeStatus: gcashRefNote.trim() ? 'partial' : 'unpaid',
+      amountPaid: 0,
+      paymentReference: gcashRefNote.trim() || undefined,
+      prayerCoupleName: '',
+      status: 'pending_reservation',
+      remarks: `Portal /apply · ${effectiveDiscovery} · ${metaNotes}`,
+      createdAt: submittedAt,
+      updatedAt: submittedAt,
+    };
+    if (firebaseUser?.uid) {
+      upsertWeekendRegistrationInFirestore(
+        selectedWeekend,
+        firestoreRegistration,
+        firebaseUser.uid
+      ).catch(() => {});
+    }
 
     const rowValues: string[] = isCouple
       ? [

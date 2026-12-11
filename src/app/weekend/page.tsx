@@ -288,14 +288,27 @@ export default function WeekendPillarWorkspacePage() {
     return unsub;
   }, [firebaseUser, activeWeekend.id]);
 
-  // Resolved active lists for the selected Weekend
+  // Resolved active lists for the selected Weekend (always merges /apply candidates without duplicates)
   const registrations = useMemo(() => {
     const id = activeWeekend.id;
-    if (localRegsByWeekend[id]) return localRegsByWeekend[id];
-    if (remoteRegsByWeekend[id] && remoteRegsByWeekend[id].length > 0) {
-      return remoteRegsByWeekend[id];
-    }
-    return buildInitialRegistrationsForWeekend(id, candidates, candidatePrayerMatches);
+    const base = localRegsByWeekend[id]
+      ? localRegsByWeekend[id]
+      : remoteRegsByWeekend[id] && remoteRegsByWeekend[id].length > 0
+        ? remoteRegsByWeekend[id]
+        : [];
+    const fromStore = buildInitialRegistrationsForWeekend(id, candidates, candidatePrayerMatches);
+    if (base.length === 0) return fromStore;
+
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const seenIds = new Set(base.map((r) => r.id));
+    const seenNames = new Set(
+      base.map((r) => norm(`${r.husbandName} ${r.wifeName}`)).filter(Boolean)
+    );
+    const extras = fromStore.filter((r) => {
+      const nameKey = norm(`${r.husbandName} ${r.wifeName}`);
+      return !seenIds.has(r.id) && (!nameKey || !seenNames.has(nameKey));
+    });
+    return extras.length > 0 ? [...extras, ...base] : base;
   }, [
     activeWeekend.id,
     localRegsByWeekend,
