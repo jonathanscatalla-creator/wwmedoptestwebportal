@@ -983,6 +983,9 @@ interface CommunioState {
   claimedProfileId: string | null;
   setClaimedProfileId: (id: string | null) => void;
   addCommunityProfile: (profile: Omit<CommunityProfile, 'id' | 'updatedAt'>) => void;
+  mergeSheetCommunityProfiles: (
+    incoming: Array<Partial<CommunityProfile> & { id: string; entityType: 'couple' | 'clergy_religious'; displayName: string }>
+  ) => { addedCount: number; updatedCount: number; touchedProfiles: CommunityProfile[] };
   updateCommunityProfile: (id: string, patch: Partial<Omit<CommunityProfile, 'id'>>) => void;
   eraseProfileContactField: (
     profileId: string,
@@ -4743,6 +4746,134 @@ export const useCommunioStore = create<CommunioState>()(
             }),
           }).catch(() => {});
         }
+      },
+      mergeSheetCommunityProfiles: (incoming) => {
+        const normalizeKey = (value: string) =>
+          value
+            .toLowerCase()
+            .replace(/[❤️♥❤&+]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        const today = new Date().toISOString().slice(0, 10);
+        const current = get().communityProfiles;
+        const byId = new Map<string, number>();
+        const byName = new Map<string, number>();
+        const next = [...current];
+        next.forEach((p, idx) => {
+          byId.set(p.id, idx);
+          byName.set(normalizeKey(p.displayName), idx);
+        });
+
+        let addedCount = 0;
+        let updatedCount = 0;
+        const touchedProfiles: CommunityProfile[] = [];
+
+        for (const item of incoming) {
+          if (!item.displayName?.trim()) continue;
+          const nameKey = normalizeKey(item.displayName);
+          const matchIdx = byId.get(item.id) ?? byName.get(nameKey);
+
+          if (matchIdx !== undefined) {
+            const existing = next[matchIdx];
+            // Merge only non-empty directory fields without clobbering claimed/voluntary PII
+            const patch: Partial<CommunityProfile> = {};
+            const copyIfPresent = <K extends keyof CommunityProfile>(key: K) => {
+              const val = item[key];
+              if (typeof val === 'string' && val.trim() && val.trim() !== existing[key]) {
+                patch[key] = val.trim() as CommunityProfile[K];
+              }
+            };
+            copyIfPresent('displayName');
+            copyIfPresent('homeParish');
+            copyIfPresent('vicariate');
+            copyIfPresent('batchNumber');
+            copyIfPresent('weekendDate');
+            copyIfPresent('originalWeekendVenue');
+            copyIfPresent('loveCircleId');
+            copyIfPresent('memberStatus');
+            copyIfPresent('husbandFirstName');
+            copyIfPresent('husbandLastName');
+            copyIfPresent('husbandNickname');
+            copyIfPresent('husbandEmail');
+            copyIfPresent('wifeFirstName');
+            copyIfPresent('wifeLastName');
+            copyIfPresent('wifeNickname');
+            copyIfPresent('wifeEmail');
+            copyIfPresent('churchWeddingDate');
+            copyIfPresent('civilWeddingDate');
+            copyIfPresent('religiousVocation');
+            copyIfPresent('religiousOrder');
+            copyIfPresent('currentAssignment');
+            copyIfPresent('ordinationOrProfessionDate');
+            copyIfPresent('clergyEmail');
+            copyIfPresent('clergyNickname');
+            copyIfPresent('clergyLastName');
+
+            if (Object.keys(patch).length > 0) {
+              const merged: CommunityProfile = {
+                ...existing,
+                ...patch,
+                updatedAt: today,
+              };
+              next[matchIdx] = merged;
+              updatedCount += 1;
+              touchedProfiles.push(merged);
+            }
+          } else {
+            const created: CommunityProfile = {
+              id: item.id || `sheet-${Date.now()}-${addedCount}`,
+              entityType: item.entityType,
+              displayName: item.displayName.trim(),
+              memberStatus: item.memberStatus ?? 'encountered',
+              homeParish: item.homeParish || 'Diocese of Parañaque',
+              vicariate: item.vicariate,
+              batchNumber: item.batchNumber,
+              weekendDate: item.weekendDate,
+              originalWeekendVenue: item.originalWeekendVenue,
+              loveCircleId: item.loveCircleId,
+              dietaryRestrictions: item.dietaryRestrictions,
+              medicalMobilityNotes: item.medicalMobilityNotes,
+              emergencyContactName: item.emergencyContactName,
+              husbandFirstName: item.husbandFirstName,
+              husbandLastName: item.husbandLastName,
+              husbandNickname: item.husbandNickname,
+              husbandEmail: item.husbandEmail,
+              husbandBirthDate: item.husbandBirthDate,
+              husbandMessengerName: item.husbandMessengerName,
+              wifeFirstName: item.wifeFirstName,
+              wifeLastName: item.wifeLastName,
+              wifeNickname: item.wifeNickname,
+              wifeEmail: item.wifeEmail,
+              wifeBirthDate: item.wifeBirthDate,
+              wifeMessengerName: item.wifeMessengerName,
+              churchWeddingDate: item.churchWeddingDate,
+              civilWeddingDate: item.civilWeddingDate,
+              religiousVocation: item.religiousVocation,
+              religiousOrder: item.religiousOrder,
+              currentAssignment: item.currentAssignment,
+              ordinationOrProfessionDate: item.ordinationOrProfessionDate,
+              clergyEmail: item.clergyEmail,
+              clergyNickname: item.clergyNickname,
+              clergyLastName: item.clergyLastName,
+              clergyBirthDate: item.clergyBirthDate,
+              clergyMessengerName: item.clergyMessengerName,
+              consentGiven: false,
+              isClaimed: false,
+              approvalStatus: 'approved',
+              updatedAt: today,
+            };
+            const newIdx = next.push(created) - 1;
+            byId.set(created.id, newIdx);
+            byName.set(nameKey, newIdx);
+            addedCount += 1;
+            touchedProfiles.push(created);
+          }
+        }
+
+        if (addedCount > 0 || updatedCount > 0) {
+          set({ communityProfiles: next });
+        }
+        return { addedCount, updatedCount, touchedProfiles };
       },
       updateCommunityProfile: (id, patch) => {
         const stateBefore = get();

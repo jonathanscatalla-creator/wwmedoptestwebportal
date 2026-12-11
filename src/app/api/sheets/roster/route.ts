@@ -3,6 +3,7 @@ import {
   appendAuditLogToSheet,
   deleteCommunityProfileFromSheet,
   getSheetsConfig,
+  readCommunityProfilesFromSheet,
   redactRosterProfileForExport,
   upsertCommunityProfileInSheet,
 } from '@/lib/google-sheets-server';
@@ -15,7 +16,13 @@ import {
 import { verifySameOrigin } from '@/lib/server/security-guards';
 import type { AuditAction } from '@/lib/audit-chain';
 
-const ROSTER_SYNC_ROLES = new Set(['zet_couple', 'zet_priest', 'pillar_community']);
+const ROSTER_SYNC_ROLES = new Set([
+  'zet_couple',
+  'zet_priest',
+  'pillar_community',
+  'pillar_structure',
+  'pillar_structure_secretariat',
+]);
 const OPERATIONAL_PHONE_EXPORT_ROLES = new Set([
   'zet_couple',
   'zet_priest',
@@ -25,8 +32,10 @@ const OPERATIONAL_PHONE_EXPORT_ROLES = new Set([
 
 /**
  * GET /api/sheets/roster
- * Reports live Google Sheets sync configuration status and optionally provides
- * an RA 10173 minimized roster export (excluding homeAddress and phones by default).
+ * - `?source=sheet`: pulls live rows from `Couples Directory` and `Priests & Religious`
+ *   in the connected Master Directory Google Sheet (two-way sync, RA 10173 minimized).
+ * - default: reports live Google Sheets sync configuration status and optionally provides
+ *   an RA 10173 minimized roster export (excluding homeAddress and phones by default).
  */
 export async function GET(request: Request) {
   const session = getSessionFromRequest(request);
@@ -35,6 +44,27 @@ export async function GET(request: Request) {
   }
   const { isConfigured, spreadsheetId } = getSheetsConfig();
   const url = new URL(request.url);
+  const source = url.searchParams.get('source');
+
+  if (source === 'sheet') {
+    if (!ROSTER_SYNC_ROLES.has(session.role)) {
+      return NextResponse.json(
+        { ok: false, error: 'Only ZET, Secretariat, or Pillar 3 Community can pull from the Master Sheet.' },
+        { status: 403 }
+      );
+    }
+    const pulled = await readCommunityProfilesFromSheet();
+    return NextResponse.json({
+      ok: true,
+      configured: pulled.configured,
+      source: 'sheet',
+      spreadsheetId,
+      privacyPolicy: 'RA10173_MINIMIZED',
+      count: pulled.profiles.length,
+      profiles: pulled.profiles,
+    });
+  }
+
   const includeRecords = url.searchParams.get('includeRecords') === 'true';
   const requestOptedInPhones = url.searchParams.get('includeOptedInPhones') === 'true';
   const allowOptedInPhones =

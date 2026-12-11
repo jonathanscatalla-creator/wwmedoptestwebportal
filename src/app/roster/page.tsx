@@ -11,6 +11,7 @@ import {
   Edit3,
   KeyRound,
   Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
   UserCheck,
@@ -32,6 +33,8 @@ import {
 } from '@/components/ui/UniversalCardModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
+import { syncProfileToFirestore } from '@/lib/firebase-sync';
 import { MEMBER_STATUS_LABELS } from '@/lib/profiles-seed';
 import {
   ECCLESIAL_POSITION_META,
@@ -70,7 +73,9 @@ function MemberRosterVerificationContent() {
   const [editingProfile, setEditingProfile] = useState<CommunityProfile | null>(null);
   const [claimInviteProfile, setClaimInviteProfile] = useState<CommunityProfile | null>(null);
   const [approvalBanner, setApprovalBanner] = useState<string | null>(null);
+  const [syncingFromSheet, setSyncingFromSheet] = useState(false);
 
+  const { firebaseUser } = useFirebaseAuth();
   const { isZET, canManageProfiles, canIssueClaimInvites, role } = usePermissions();
   const activeRole = useCommunioStore((s) => s.activeRole);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
@@ -93,6 +98,7 @@ function MemberRosterVerificationContent() {
   const approvePendingProfile = useCommunioStore((s) => s.approvePendingProfile);
   const rejectPendingProfile = useCommunioStore((s) => s.rejectPendingProfile);
   const deleteCommunityProfile = useCommunioStore((s) => s.deleteCommunityProfile);
+  const mergeSheetCommunityProfiles = useCommunioStore((s) => s.mergeSheetCommunityProfiles);
 
   // ZET, Pillar 3 (Community), and Pillar 4 (Secretariat) can steward roster profiles; owners can edit their own
   const canEditRoster =
@@ -100,6 +106,66 @@ function MemberRosterVerificationContent() {
     activeRole === 'pillar_community' ||
     activeRole === 'pillar_structure_secretariat' ||
     activeRole === 'pillar_structure';
+
+  const handleSyncFromGoogleSheet = async () => {
+    if (syncingFromSheet) return;
+    setSyncingFromSheet(true);
+    try {
+      const res = await fetch('/api/sheets/roster?source=sheet', {
+        method: 'GET',
+        credentials: 'same-origin',
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        configured?: boolean;
+        error?: string;
+        profiles?: Array<
+          Partial<CommunityProfile> & {
+            id: string;
+            entityType: 'couple' | 'clergy_religious';
+            displayName: string;
+          }
+        >;
+      };
+      if (!res.ok || !data.ok) {
+        setApprovalBanner(data.error || 'Could not pull from Google Sheet. Please check your session.');
+        return;
+      }
+      if (!data.configured) {
+        setApprovalBanner(
+          'Google Sheets service account credentials are not configured on this deployment yet.'
+        );
+        return;
+      }
+      const pulled = data.profiles ?? [];
+      const { addedCount, updatedCount, touchedProfiles } = mergeSheetCommunityProfiles(pulled);
+
+      if (firebaseUser?.emailVerified && touchedProfiles.length > 0) {
+        await Promise.allSettled(
+          touchedProfiles.map((prof) =>
+            syncProfileToFirestore(prof, firebaseUser.uid, {
+              isZetOrContinuity: true,
+              isZet,
+            })
+          )
+        );
+      }
+
+      if (addedCount === 0 && updatedCount === 0) {
+        setApprovalBanner(
+          `Google Sheet is already up to date (${pulled.length} rows checked).`
+        );
+      } else {
+        setApprovalBanner(
+          `Synced from Google Sheet: ${addedCount} new ${addedCount === 1 ? 'member' : 'members'}, ${updatedCount} updated.`
+        );
+      }
+    } catch {
+      setApprovalBanner('Could not reach Google Sheets sync right now. Please try again.');
+    } finally {
+      setSyncingFromSheet(false);
+    }
+  };
 
   const canManageLeadership =
     activeRole === 'zet_couple' ||
@@ -240,10 +306,21 @@ function MemberRosterVerificationContent() {
                   setEditingProfile(null);
                   setMemberModalOpen(true);
                 }}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full bg-[#CB333B] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#B02A31] transition-colors"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-[#CB333B] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#B02A31] transition-colors"
               >
                 <Plus className="h-3.5 w-3.5 text-[#F0B323]" />
                 Add Member
+              </button>
+            )}
+            {canEditRoster && (
+              <button
+                type="button"
+                disabled={syncingFromSheet}
+                onClick={() => void handleSyncFromGoogleSheet()}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#00A3AD]/45 bg-[#F0FAFB] px-4 py-2 text-xs font-semibold text-[#007a82] hover:border-[#00A3AD] hover:bg-[#E1F6F8] disabled:cursor-wait disabled:opacity-65 transition-colors"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingFromSheet ? 'animate-spin' : ''}`} />
+                {syncingFromSheet ? 'Syncing Sheet...' : 'Sync from Google Sheet'}
               </button>
             )}
             <Link

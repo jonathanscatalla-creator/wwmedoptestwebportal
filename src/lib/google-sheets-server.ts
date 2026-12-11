@@ -768,3 +768,185 @@ export async function deleteCommunityProfileFromSheet(
   return deleteRowByIdInTab(tab, profileId);
 }
 
+function slugifySheetKey(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+}
+
+function normalizeMemberStatusFromSheet(
+  raw: string
+): 'encountered' | 'active_presenting_team' | 'inactive' | 'emeritus' {
+  const lower = raw.trim().toLowerCase();
+  if (lower.includes('present') || lower.includes('team')) return 'active_presenting_team';
+  if (lower.includes('emeritus')) return 'emeritus';
+  if (lower.includes('inactive')) return 'inactive';
+  return 'encountered';
+}
+
+export interface SheetPulledProfile {
+  id: string;
+  entityType: 'couple' | 'clergy_religious';
+  displayName: string;
+  memberStatus: 'encountered' | 'active_presenting_team' | 'inactive' | 'emeritus';
+  homeParish: string;
+  vicariate?: string;
+  batchNumber?: string;
+  weekendDate?: string;
+  originalWeekendVenue?: string;
+  loveCircleId?: string;
+  dietaryRestrictions?: string;
+  medicalMobilityNotes?: string;
+  emergencyContactName?: string;
+  husbandFirstName?: string;
+  husbandLastName?: string;
+  husbandNickname?: string;
+  husbandEmail?: string;
+  husbandBirthDate?: string;
+  husbandMessengerName?: string;
+  wifeFirstName?: string;
+  wifeLastName?: string;
+  wifeNickname?: string;
+  wifeEmail?: string;
+  wifeBirthDate?: string;
+  wifeMessengerName?: string;
+  churchWeddingDate?: string;
+  civilWeddingDate?: string;
+  religiousVocation?: string;
+  religiousOrder?: string;
+  currentAssignment?: string;
+  ordinationOrProfessionDate?: string;
+  clergyEmail?: string;
+  clergyNickname?: string;
+  clergyLastName?: string;
+  clergyBirthDate?: string;
+  clergyMessengerName?: string;
+}
+
+/**
+ * Reads all non-empty rows from `Couples Directory` (A2:AF) and `Priests & Religious` (A2:S)
+ * in the connected WWME DOP Master Directory Google Sheet.
+ *
+ * RA 10173 Data Minimization: intentionally omits homeAddress and phone columns when pulling
+ * from the Sheet so unconsented legacy contact data is never written into Firestore.
+ */
+export async function readCommunityProfilesFromSheet(): Promise<{
+  configured: boolean;
+  profiles: SheetPulledProfile[];
+}> {
+  const { isConfigured } = getSheetsConfig();
+  if (!isConfigured) {
+    return { configured: false, profiles: [] };
+  }
+
+  const [couplesRes, clergyRes] = await Promise.all([
+    sheetsFetch(`/values/${encodeURIComponent('Couples Directory!A2:AF')}`),
+    sheetsFetch(`/values/${encodeURIComponent('Priests & Religious!A2:S')}`),
+  ]);
+
+  const profiles: SheetPulledProfile[] = [];
+  const seenIds = new Set<string>();
+
+  const coupleRows = (couplesRes?.values as string[][] | undefined) ?? [];
+  for (let i = 0; i < coupleRows.length; i++) {
+    const r = coupleRows[i] ?? [];
+    const cell = (idx: number) => String(r[idx] ?? '').trim();
+
+    const rawId = cell(0);
+    const displayNameCell = cell(1);
+    const hLegal = cell(2);
+    const hNick = cell(3);
+    const hEmail = cell(5);
+    const wLegal = cell(6);
+    const wNick = cell(7);
+    const wEmail = cell(9);
+
+    const hParts = hLegal ? hLegal.split(/\s+/) : [];
+    const wParts = wLegal ? wLegal.split(/\s+/) : [];
+    const hLastName = cell(26) || (hParts.length > 1 ? hParts[hParts.length - 1] : '');
+    const wLastName = cell(27) || (wParts.length > 1 ? wParts[wParts.length - 1] : '');
+    const hFirstName = hParts.length > 1 ? hParts.slice(0, -1).join(' ') : hParts[0] || hNick;
+    const wFirstName = wParts.length > 1 ? wParts.slice(0, -1).join(' ') : wParts[0] || wNick;
+
+    const displayName =
+      displayNameCell ||
+      [hNick || hFirstName, wNick || wFirstName].filter(Boolean).join(' & ') +
+        (hLastName ? ` ${hLastName}` : '');
+
+    if (!displayName.trim()) continue;
+
+    let id = rawId || `sheet-couple-${slugifySheetKey(displayName) || `row-${i + 2}`}`;
+    if (seenIds.has(id)) id = `${id}-${i + 2}`;
+    seenIds.add(id);
+
+    profiles.push({
+      id,
+      entityType: 'couple',
+      displayName: displayName.trim(),
+      husbandFirstName: hFirstName || undefined,
+      husbandLastName: hLastName || undefined,
+      husbandNickname: hNick || hFirstName || undefined,
+      husbandEmail: hEmail || undefined,
+      wifeFirstName: wFirstName || undefined,
+      wifeLastName: wLastName || undefined,
+      wifeNickname: wNick || wFirstName || undefined,
+      wifeEmail: wEmail || undefined,
+      churchWeddingDate: cell(10) || undefined,
+      civilWeddingDate: cell(11) || undefined,
+      homeParish: cell(12) || 'Diocese of Parañaque',
+      vicariate: cell(13) || undefined,
+      batchNumber: cell(15) || undefined,
+      weekendDate: cell(16) || undefined,
+      originalWeekendVenue: cell(17) || undefined,
+      loveCircleId: cell(18) || undefined,
+      memberStatus: normalizeMemberStatusFromSheet(cell(19)),
+      dietaryRestrictions: cell(21) || undefined,
+      medicalMobilityNotes: cell(22) || undefined,
+      emergencyContactName: cell(23) || undefined,
+      husbandBirthDate: cell(28) || undefined,
+      wifeBirthDate: cell(29) || undefined,
+      husbandMessengerName: cell(30) || undefined,
+      wifeMessengerName: cell(31) || undefined,
+    });
+  }
+
+  const clergyRows = (clergyRes?.values as string[][] | undefined) ?? [];
+  for (let i = 0; i < clergyRows.length; i++) {
+    const r = clergyRows[i] ?? [];
+    const cell = (idx: number) => String(r[idx] ?? '').trim();
+
+    const rawId = cell(0);
+    const displayName = cell(1);
+    if (!displayName) continue;
+
+    let id = rawId || `sheet-clergy-${slugifySheetKey(displayName) || `row-${i + 2}`}`;
+    if (seenIds.has(id)) id = `${id}-${i + 2}`;
+    seenIds.add(id);
+
+    profiles.push({
+      id,
+      entityType: 'clergy_religious',
+      displayName,
+      religiousVocation: cell(2) || 'Priest',
+      religiousOrder: cell(3) || 'Diocese of Parañaque',
+      currentAssignment: cell(4) || undefined,
+      homeParish: cell(4) || 'Diocese of Parañaque',
+      ordinationOrProfessionDate: cell(5) || undefined,
+      clergyEmail: cell(7) || undefined,
+      batchNumber: cell(8) || undefined,
+      weekendDate: cell(9) || undefined,
+      memberStatus: normalizeMemberStatusFromSheet(cell(10)),
+      medicalMobilityNotes: cell(11) || undefined,
+      clergyNickname: cell(14) || undefined,
+      clergyLastName: cell(15) || undefined,
+      clergyBirthDate: cell(16) || undefined,
+      clergyMessengerName: cell(17) || undefined,
+    });
+  }
+
+  return { configured: true, profiles };
+}
+
+
