@@ -374,6 +374,7 @@ interface CommunioState {
   removeTeamAssignmentById: (assignmentId: string) => void;
   candidates: CandidateCouple[];
   addCandidate: (candidate: Omit<CandidateCouple, 'id'>) => void;
+  removeCandidate: (weekendId: string, candidateId: string, normalizedNameKey?: string) => void;
   updateCandidatePayment: (id: string, status: RegFeeStatus, amountPaid: number) => void;
   toggleCandidatePalanca: (id: string) => void;
   updateCandidateRoom: (id: string, roomNumber: string) => void;
@@ -1891,6 +1892,28 @@ export const useCommunioStore = create<CommunioState>()(
             candidates: [created, ...state.candidates],
             auditLogs: [...state.auditLogs, auditEntry],
           };
+        }),
+      removeCandidate: (weekendId, candidateId, normalizedNameKey) =>
+        set((state) => {
+          const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+          const strippedId = candidateId.replace(/^reg-/, '');
+          const nextCandidates = state.candidates.filter((c) => {
+            if (c.weekendId !== weekendId) return true;
+            if (c.id === candidateId || c.id === strippedId || `reg-${c.id}` === candidateId) {
+              return false;
+            }
+            if (normalizedNameKey) {
+              const candKey = norm(`${c.husbandName} ${c.wifeName}`);
+              const candNickKey = norm(`${c.husbandNickname} ${c.wifeNickname}`);
+              if (candKey === normalizedNameKey || candNickKey === normalizedNameKey) {
+                return false;
+              }
+            }
+            return true;
+          });
+          return nextCandidates.length === state.candidates.length
+            ? state
+            : { candidates: nextCandidates };
         }),
       updateCandidatePayment: (id, regFeeStatus, amountPaid) =>
         set((state) => {

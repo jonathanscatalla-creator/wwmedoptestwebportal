@@ -261,8 +261,12 @@ export default function WeekendPillarWorkspacePage() {
   >({});
 
   // Local edits cache keyed by weekendId (used immediately for snappy optimistic UX & offline fallback)
+  const removeCandidate = useCommunioStore((s) => s.removeCandidate);
   const [localRegsByWeekend, setLocalRegsByWeekend] = useState<
     Record<string, WeekendRegistration[]>
+  >({});
+  const [deletedRegKeysByWeekend, setDeletedRegKeysByWeekend] = useState<
+    Record<string, string[]>
   >({});
   const [localTasksByWeekend, setLocalTasksByWeekend] = useState<
     Record<string, WeekendTaskItem[]>
@@ -285,9 +289,7 @@ export default function WeekendPillarWorkspacePage() {
       isBootstrappedZet,
       {
         onRegistrations: (items) => {
-          if (items.length > 0) {
-            setRemoteRegsByWeekend((prev) => ({ ...prev, [wkndId]: items }));
-          }
+          setRemoteRegsByWeekend((prev) => ({ ...prev, [wkndId]: items }));
         },
         onTasks: (items) => {
           if (items.length > 0) {
@@ -325,6 +327,7 @@ export default function WeekendPillarWorkspacePage() {
         : [];
     const publicApps = publicAppsByWeekend[id] ?? [];
     const fromStore = buildInitialRegistrationsForWeekend(id, candidates, candidatePrayerMatches);
+    const deletedKeys = new Set(deletedRegKeysByWeekend[id] ?? []);
 
     const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const merged: WeekendRegistration[] = [];
@@ -334,6 +337,7 @@ export default function WeekendPillarWorkspacePage() {
     const appendUnique = (list: WeekendRegistration[]) => {
       for (const r of list) {
         const nameKey = norm(`${r.husbandName} ${r.wifeName}`);
+        if (deletedKeys.has(r.id) || (nameKey && deletedKeys.has(nameKey))) continue;
         if (seenIds.has(r.id) || (nameKey && seenNames.has(nameKey))) continue;
         seenIds.add(r.id);
         if (nameKey) seenNames.add(nameKey);
@@ -351,6 +355,7 @@ export default function WeekendPillarWorkspacePage() {
     localRegsByWeekend,
     remoteRegsByWeekend,
     publicAppsByWeekend,
+    deletedRegKeysByWeekend,
     candidates,
     candidatePrayerMatches,
   ]);
@@ -726,6 +731,15 @@ export default function WeekendPillarWorkspacePage() {
   // Persistence Handlers
   async function handleSaveRegistration(updated: WeekendRegistration) {
     const id = activeWeekend.id;
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const updatedNameKey = norm(`${updated.husbandName} ${updated.wifeName}`);
+    setDeletedRegKeysByWeekend((prev) => {
+      if (!prev[id]?.length) return prev;
+      return {
+        ...prev,
+        [id]: prev[id].filter((k) => k !== updated.id && k !== updatedNameKey),
+      };
+    });
     const nextList = registrations.some((r) => r.id === updated.id)
       ? registrations.map((r) => (r.id === updated.id ? updated : r))
       : [updated, ...registrations];
@@ -1065,17 +1079,53 @@ export default function WeekendPillarWorkspacePage() {
 
   async function handleDeleteRegistration(regId: string) {
     const id = activeWeekend.id;
-    const nextList = registrations.filter((r) => r.id !== regId);
-    setLocalRegsByWeekend((prev) => ({ ...prev, [id]: nextList }));
+    const target = registrations.find((r) => r.id === regId);
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const targetNameKey = target ? norm(`${target.husbandName} ${target.wifeName}`) : '';
 
+    // 1. Immediately suppress removed ID + normalized couple/priest name in real time across all sources
+    setDeletedRegKeysByWeekend((prev) => {
+      const existing = prev[id] ?? [];
+      const next = [...existing, regId, ...(targetNameKey ? [targetNameKey] : [])];
+      return { ...prev, [id]: Array.from(new Set(next)) };
+    });
+
+    // 2. Optimistically prune local, remote, and public /apply intake caches
+    const filterOut = (list: WeekendRegistration[]) =>
+      list.filter((r) => {
+        if (r.id === regId) return false;
+        if (targetNameKey && norm(`${r.husbandName} ${r.wifeName}`) === targetNameKey) return false;
+        return true;
+      });
+    setLocalRegsByWeekend((prev) => ({ ...prev, [id]: filterOut(registrations) }));
+    setRemoteRegsByWeekend((prev) =>
+      prev[id] ? { ...prev, [id]: filterOut(prev[id]) } : prev
+    );
+    const matchingPublicAppIds = (publicAppsByWeekend[id] ?? [])
+      .filter(
+        (r) =>
+          r.id === regId ||
+          (targetNameKey && norm(`${r.husbandName} ${r.wifeName}`) === targetNameKey)
+      )
+      .map((r) => r.id);
+    setPublicAppsByWeekend((prev) =>
+      prev[id] ? { ...prev, [id]: filterOut(prev[id]) } : prev
+    );
+
+    // 3. Remove matching candidate from Zustand store so it does not reappear on refresh
+    removeCandidate(id, regId, targetNameKey || undefined);
+
+    // 4. Delete from Cloud Firestore (both registrations subcollection & publicWeekendApplications)
     if (firebaseUser?.emailVerified) {
       try {
         await deleteWeekendRegistrationInFirestore(id, regId);
       } catch {
         // Ignore if doc was only local seed
       }
-      if (regId.startsWith('apply-')) {
-        await deletePublicWeekendApplicationInFirestore(regId).catch(() => {});
+      const publicIdsToDelete = new Set<string>(matchingPublicAppIds);
+      if (regId.startsWith('apply-')) publicIdsToDelete.add(regId);
+      for (const pubId of publicIdsToDelete) {
+        await deletePublicWeekendApplicationInFirestore(pubId).catch(() => {});
       }
     }
     flashNotice('Attendee entry removed.');
