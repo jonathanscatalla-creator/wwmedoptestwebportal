@@ -855,7 +855,7 @@ export default function PillarCommunityHomePage() {
         accent="red"
         metrics={[
           { value: graduatesNeedingWelcomeCount, label: 'Bridging', tone: 'gold' },
-          { value: weekendGraduates.length, label: 'Graduates', tone: 'teal' },
+          { value: graduates.length, label: 'Graduates', tone: 'teal' },
         ]}
         modalMaxWidthClass="sm:max-w-3xl"
         inlineClassName="border-0 bg-transparent shadow-none"
