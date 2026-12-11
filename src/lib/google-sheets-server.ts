@@ -8,8 +8,11 @@ import {
 } from '@/lib/audit-chain';
 
 export const DEFAULT_SPREADSHEET_ID = '1tC1xQafdNBzkeD7PRVjUK5OjXYob3QVsbBBuv4rfCM8';
-export const DEFAULT_FORMS_REGISTRATIONS_SPREADSHEET_ID =
-  '1s5fwHXHgq70BkTBZxhXl1HvYj-Wfiik6Bot4LRtwZbM';
+// Portal sign-ups sync into the "Form responses 1" tab of the WWME DOP Master Directory
+// (same 22-column Google Forms layout). The old 2026-2028 Responses sheet
+// (1s5fwHXHgq70BkTBZxhXl1HvYj-Wfiik6Bot4LRtwZbM) is no longer written to.
+export const DEFAULT_FORMS_REGISTRATIONS_SPREADSHEET_ID = DEFAULT_SPREADSHEET_ID;
+export const FORMS_REGISTRATIONS_TAB_TITLE = 'Form responses 1';
 
 export const REQUIRED_TABS: Record<string, string[]> = {
   Weekends: [
@@ -1270,14 +1273,14 @@ export async function readGoogleFormsRegistrationsFromSheet(
 }> {
   const { isConfigured } = getSheetsConfig();
   const formsSpreadsheetId =
-    process.env.GOOGLE_FORMS_REGISTRATIONS_SPREADSHEET_ID ||
+    process.env.GOOGLE_PORTAL_SIGNUPS_SPREADSHEET_ID ||
     DEFAULT_FORMS_REGISTRATIONS_SPREADSHEET_ID;
 
   if (!isConfigured && !accessToken?.trim()) {
     return { configured: false, spreadsheetId: formsSpreadsheetId, rows: [] };
   }
 
-  // Resolve the first tab title dynamically (defaults to "Form Responses 1")
+  // Resolve the "Form responses 1" tab (case-insensitive), falling back to the first tab
   const metaRes = await sheetsFetchForSpreadsheetDetailed<{
     sheets?: Array<{ properties?: { title?: string } }>;
   }>(formsSpreadsheetId, '?fields=sheets.properties.title', {}, accessToken);
@@ -1291,7 +1294,15 @@ export async function readGoogleFormsRegistrationsFromSheet(
       rows: [],
     };
   }
-  const firstTabTitle = metaRes.data.sheets?.[0]?.properties?.title || 'Form Responses 1';
+  const tabTitles = (metaRes.data.sheets ?? [])
+    .map((s) => s.properties?.title || '')
+    .filter(Boolean);
+  const firstTabTitle =
+    tabTitles.find(
+      (t) => t.trim().toLowerCase() === FORMS_REGISTRATIONS_TAB_TITLE.toLowerCase()
+    ) ||
+    tabTitles[0] ||
+    FORMS_REGISTRATIONS_TAB_TITLE;
 
   const res = await sheetsFetchForSpreadsheetDetailed<{ values?: string[][] }>(
     formsSpreadsheetId,
@@ -1382,7 +1393,7 @@ export interface FormsRegistrationAppendItem {
 
 /**
  * Appends Portal sign-ups into `2026-2028 WWME DOP Weekend Registration Form (Responses)`
- * (`1s5fwHXHgq70BkTBZxhXl1HvYj-Wfiik6Bot4LRtwZbM`) in its exact 22-column Google Forms layout.
+ * (Master Directory, tab "Form responses 1") in its exact 22-column Google Forms layout.
  * Deduplicates by normalized couple/priest name + scheduleYearMonth so couples registered
  * for an earlier Weekend can still register for a later Weekend without being skipped.
  */
@@ -1460,7 +1471,7 @@ export async function appendPortalRegistrationsToFormsSheet(
     rowsToAppend.push(padded);
   }
 
-  const firstTabTitle = existing.firstTabTitle || 'Form Responses 1';
+  const firstTabTitle = existing.firstTabTitle || FORMS_REGISTRATIONS_TAB_TITLE;
 
   if (rowsToAppend.length === 0) {
     return {

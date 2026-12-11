@@ -86,7 +86,7 @@ interface RegistrationPushItem {
 /**
  * POST /api/sheets/registrations
  * Appends/updates Weekend Registration row(s) into:
- * 1) 2026-2028 WWME DOP Weekend Registration Form (Responses) Google Sheet (22-column A:V)
+ * 1) WWME DOP Master Directory (Form responses 1) Google Sheet (22-column A:V)
  * 2) Couple_Registrations or Clergy_Registrations + SHA-256 Audit_Logs in WWME DOP Master Directory
  * Both spreadsheets are updated independently so an access issue on one never blocks the other.
  */
@@ -150,7 +150,7 @@ export async function POST(request: Request) {
         );
       }
 
-      // 1. Write to 2026-2028 WWME DOP Weekend Registration Form (Responses) FIRST & independently
+      // 1. Write to WWME DOP Master Directory (Form responses 1) FIRST & independently
       const formsItems = body.items
         .slice(0, 100)
         .filter(
@@ -278,7 +278,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 1. Append directly to 2026-2028 WWME DOP Weekend Registration Form (Responses) FIRST
+    // 1. Append directly to WWME DOP Master Directory (Form responses 1) FIRST
     let formsResult: Awaited<ReturnType<typeof appendPortalRegistrationsToFormsSheet>> = {
       appendedCount: 0,
       skippedDuplicates: 0,

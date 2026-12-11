@@ -19,7 +19,7 @@ import { describeFuzzyDate, formatWeekendName, formatWeekendTitleName } from '@/
 import type { WeekendMode } from '@/types/communio';
 
 const FORMS_RESPONSES_SHEET_URL =
-  'https://docs.google.com/spreadsheets/d/1s5fwHXHgq70BkTBZxhXl1HvYj-Wfiik6Bot4LRtwZbM/edit';
+  'https://docs.google.com/spreadsheets/d/1tC1xQafdNBzkeD7PRVjUK5OjXYob3QVsbBBuv4rfCM8/edit?gid=1035849993';
 
 interface PreparedSheetPushPayload {
   applicantType: 'couple' | 'clergy_religious';
@@ -742,7 +742,7 @@ export default function BookWeekendPublicPage() {
           : ' Also synced to WWME DOP Master Directory.';
         setSheetSyncStatus({
           tone: 'success',
-          message: `Pushed to 2026-2028 WWME DOP Weekend Registration Form (Responses)${rangeSuffix}!${masterNote}`,
+          message: `Pushed to WWME DOP Master Directory (Form responses 1)${rangeSuffix}!${masterNote}`,
           showSheetLink: true,
         });
       } else if (data.formsSkippedCount && data.formsSkippedCount > 0) {
@@ -813,7 +813,7 @@ export default function BookWeekendPublicPage() {
                   <p className="text-[11px] text-[#53565A]/75 leading-relaxed">
                     Your sign-up is already live in the Portal for Pillar 1 &amp; ZET. To also
                     append it immediately to{' '}
-                    <strong>2026-2028 WWME DOP Weekend Registration Form (Responses)</strong>,
+                    <strong>WWME DOP Master Directory (Form responses 1)</strong>,
                     connect a Google account with Editor access below (or push all sign-ups together
                     from the Weekend Workspace).
                   </p>
@@ -900,8 +900,8 @@ export default function BookWeekendPublicPage() {
         <GoogleSheetsWriteConfirmModal
           open={pushConfirmOpen}
           title="Push This Registration to Google Sheet?"
-          spreadsheetLabel="2026-2028 WWME DOP Weekend Registration Form (Responses) & Master Directory"
-          tabsLabel="Form Responses 1 (A:V) + Couple_Registrations / Clergy_Registrations"
+          spreadsheetLabel="WWME DOP Master Directory"
+          tabsLabel="Form responses 1 (A:V) + Couple_Registrations / Clergy_Registrations"
           summaryLines={[
             `Appends 1 new registration row for ${preparedSheetPayload?.applicantLabel ?? thankYouName} (${preparedSheetPayload?.weekendCode ?? ''}).`,
             'Writes in exact 22-column Google Forms layout (A:V) to the Registration Form Responses Sheet.',

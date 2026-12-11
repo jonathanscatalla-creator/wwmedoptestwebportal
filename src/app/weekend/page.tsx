@@ -778,7 +778,7 @@ export default function WeekendPillarWorkspacePage() {
   } | null>(null);
 
   const FORMS_RESPONSES_SHEET_URL =
-    'https://docs.google.com/spreadsheets/d/1s5fwHXHgq70BkTBZxhXl1HvYj-Wfiik6Bot4LRtwZbM/edit';
+    'https://docs.google.com/spreadsheets/d/1tC1xQafdNBzkeD7PRVjUK5OjXYob3QVsbBBuv4rfCM8/edit?gid=1035849993';
 
   async function ensureGoogleSheetsAuth(): Promise<{
     token: string | null;
@@ -2901,11 +2901,11 @@ export default function WeekendPillarWorkspacePage() {
       <GoogleSheetsWriteConfirmModal
         open={pushConfirmOpen}
         title="Push Weekend Sign-Ups to Google Sheets?"
-        spreadsheetLabel="2026-2028 WWME DOP Weekend Registration Form (Responses) & Master Directory"
-        tabsLabel="Form Responses 1 (A:V) + Couple_Registrations & Clergy_Registrations (+ Audit_Logs)"
+        spreadsheetLabel="WWME DOP Master Directory"
+        tabsLabel="Form responses 1 (A:V) + Couple_Registrations & Clergy_Registrations (+ Audit_Logs)"
         summaryLines={[
           `Writes ${registrations.length} sign-up ${registrations.length === 1 ? 'record' : 'records'} for ${activeTitleName} Weekend (including Web Portal /apply submissions).`,
-          'Appends any new rows to 2026-2028 WWME DOP Weekend Registration Form (Responses) in exact 22-column order.',
+          'Appends any new rows to WWME DOP Master Directory (Form responses 1) in exact 22-column order.',
           'Matching records for the same Weekend schedule are deduplicated automatically.',
         ]}
         previewItems={registrations.map((r) =>
