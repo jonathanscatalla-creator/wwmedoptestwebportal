@@ -3,15 +3,72 @@
 import { Card } from '@/components/ui/primitives';
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
-import { AlertCircle, CheckCircle2, MapPin, ShieldCheck, Video } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ExternalLink, FileSpreadsheet, MapPin, ShieldCheck, Upload, Video } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
+import { auth } from '@/lib/firebase';
 import { submitPublicWeekendApplicationToFirestore } from '@/lib/weekend-pillar-sync';
+import {
+  ConnectGoogleSheetsButton,
+  GoogleSheetsWriteConfirmModal,
+} from '@/components/sheets/GoogleSheetsConnectControls';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import { describeFuzzyDate, formatWeekendName, formatWeekendTitleName } from '@/lib/utils';
 import type { WeekendMode } from '@/types/communio';
+
+const FORMS_RESPONSES_SHEET_URL =
+  'https://docs.google.com/spreadsheets/d/1s5fwHXHgq70BkTBZxhXl1HvYj-Wfiik6Bot4LRtwZbM/edit';
+
+interface PreparedSheetPushPayload {
+  applicantType: 'couple' | 'clergy_religious';
+  registrationId: string;
+  weekendId: string;
+  weekendCode: string;
+  changedBy: string;
+  rowValues: string[];
+  husbandName: string;
+  wifeName: string;
+  scheduleYearMonth: string;
+  formsRowValues: string[];
+  applicantLabel: string;
+  recordSummary: Record<string, unknown>;
+}
+
+function formatGoogleFormsTimestamp(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+}
+
+function formatGoogleFormsScheduleLabel(startDate: string, endDate: string, venueName: string): string {
+  const start = new Date(`${startDate}T00:00:00`);
+  const end = new Date(`${endDate}T00:00:00`);
+  if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
+    const startMonth = start.toLocaleDateString('en-US', { month: 'long' });
+    const endMonth = end.toLocaleDateString('en-US', { month: 'long' });
+    const startDay = String(start.getDate()).padStart(2, '0');
+    const endDay = String(end.getDate()).padStart(2, '0');
+    const year = end.getFullYear();
+    const dateRange =
+      startMonth === endMonth
+        ? `${startMonth} ${startDay} to ${endDay}, ${year}`
+        : `${startMonth} ${startDay} to ${endMonth} ${endDay}, ${year}`;
+    return `${dateRange} at ${venueName}`;
+  }
+  return `${formatWeekendName(startDate)} (${startDate} to ${endDate}) at ${venueName}`;
+}
+
+function toCanonicalFormsApplicantType(isCouple: boolean, relationshipStatus: string): string {
+  if (!isCouple) {
+    if (/priest/i.test(relationshipStatus)) return 'Priest';
+    return 'Religious (Brothers or Nuns)';
+  }
+  if (/civil/i.test(relationshipStatus)) return 'Couple (Civil-Wed)';
+  if (/living/i.test(relationshipStatus)) return 'Couple (Live-In/Common Law)';
+  return 'Couple (Church-Wed)';
+}
 
 const PREFER_NOT = 'Prefer not to share at this time';
 
@@ -68,7 +125,13 @@ function PreferNotToggle({
 
 export default function BookWeekendPublicPage() {
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
-  const { firebaseUser, googleAccessToken } = useFirebaseAuth();
+  const {
+    firebaseUser,
+    googleAccessToken,
+    hasGoogleSheetsAccess,
+    connectGoogleSheets,
+    clearGoogleAccessToken,
+  } = useFirebaseAuth();
   const weekends = useCommunioStore((s) => s.weekends);
   const addCandidate = useCommunioStore((s) => s.addCandidate);
   const boardNotificationPrefs = useCommunioStore((s) => s.boardNotificationPrefs);
@@ -137,6 +200,16 @@ export default function BookWeekendPublicPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [preparedSheetPayload, setPreparedSheetPayload] =
+    useState<PreparedSheetPushPayload | null>(null);
+  const [connectingSheets, setConnectingSheets] = useState(false);
+  const [pushConfirmOpen, setPushConfirmOpen] = useState(false);
+  const [pushingToSheet, setPushingToSheet] = useState(false);
+  const [sheetSyncStatus, setSheetSyncStatus] = useState<{
+    tone: 'success' | 'info' | 'error';
+    message: string;
+    showSheetLink?: boolean;
+  } | null>(null);
 
   const isCouple = applicantType === 'couple';
   const selectedWeekend =
@@ -399,14 +472,20 @@ export default function BookWeekendPublicPage() {
           gcashRefNote.trim(),
         ];
 
-    const scheduleLabel = `${formatWeekendName(selectedWeekend.startDate)} (${selectedWeekend.startDate} to ${selectedWeekend.endDate}) at ${selectedWeekend.venueName}`;
+    const scheduleLabel = formatGoogleFormsScheduleLabel(
+      selectedWeekend.startDate,
+      selectedWeekend.endDate,
+      selectedWeekend.venueName
+    );
+    const effectiveP1Org = person1OrgPreferNot ? PREFER_NOT : person1Org.trim() || 'N/A';
+    const effectiveWifeOrg = wifeOrgPreferNot ? PREFER_NOT : wifeOrg.trim() || 'N/A';
     const formsRowValues: string[] = [
-      submittedAt,
-      'YES — Data Privacy Policy Consent Recorded (WWME DOP Portal)',
+      formatGoogleFormsTimestamp(submittedAt),
+      'I/We give my/our consent',
       consentFillerName.trim() || person1FullName.trim(),
       effectiveDiscovery || 'WWME DOP Web Portal (/apply)',
       scheduleLabel,
-      relationshipStatus,
+      toCanonicalFormsApplicantType(isCouple, relationshipStatus),
       effectiveAnniv,
       person1FullName.trim(),
       person1Nickname.trim(),
@@ -415,44 +494,42 @@ export default function BookWeekendPublicPage() {
       person1Mobile.trim(),
       person1Messenger.trim(),
       effectiveCity,
-      person1Email.trim(),
+      effectiveP1Org,
       isCouple ? wifeFullName.trim() : '',
       isCouple ? wifeNickname.trim() : '',
       isCouple ? (wifeReligionPreferNot ? PREFER_NOT : wifeReligion.trim()) : '',
       isCouple ? (wifeBirthPreferNot ? PREFER_NOT : wifeBirthyear.trim()) : '',
       isCouple ? wifeMobile.trim() : '',
       isCouple ? wifeMessenger.trim() : '',
-      isCouple ? wifeEmail.trim() : '',
+      isCouple ? effectiveWifeOrg : '',
     ];
 
+    setPreparedSheetPayload({
+      applicantType,
+      registrationId,
+      weekendId: selectedWeekend.id,
+      weekendCode,
+      changedBy: consentFillerName.trim() || 'public_applicant',
+      rowValues,
+      husbandName: person1FullName.trim(),
+      wifeName: isCouple ? wifeFullName.trim() : '',
+      scheduleYearMonth: selectedWeekend.startDate.slice(0, 7),
+      formsRowValues,
+      applicantLabel: isCouple
+        ? `${person1FullName.trim()} & ${wifeFullName.trim()}`
+        : person1FullName.trim(),
+      recordSummary: {
+        registration_id: registrationId,
+        weekend_code: weekendCode,
+        conducted_mode: selectedModeMeta.label,
+        applicant: isCouple
+          ? `${person1FullName.trim()} & ${wifeFullName.trim()}`
+          : person1FullName.trim(),
+      },
+    });
+    setSheetSyncStatus(null);
+
     if (typeof window !== 'undefined') {
-      const sheetHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (googleAccessToken) {
-        sheetHeaders.Authorization = `Bearer ${googleAccessToken}`;
-      }
-      fetch('/api/sheets/registrations', {
-        method: 'POST',
-        headers: sheetHeaders,
-        body: JSON.stringify({
-          applicantType,
-          registrationId,
-          weekendId: selectedWeekend.id,
-          changedBy: consentFillerName.trim() || 'public_applicant',
-          rowValues,
-          husbandName: person1FullName.trim(),
-          wifeName: isCouple ? wifeFullName.trim() : '',
-          scheduleYearMonth: selectedWeekend.startDate.slice(0, 7),
-          formsRowValues,
-          recordSummary: {
-            registration_id: registrationId,
-            weekend_code: weekendCode,
-            conducted_mode: selectedModeMeta.label,
-            applicant: isCouple
-              ? `${person1FullName.trim()} & ${wifeFullName.trim()}`
-              : person1FullName.trim(),
-          },
-        }),
-      }).catch(() => {});
 
       // Dispatch configured ZET & Board notifications (Default: Email to ZET, In-App to Pillar 1, plus any WhatsApp/Messenger/SMS enabled)
       const applicantDisplay = isCouple
@@ -509,6 +586,143 @@ export default function BookWeekendPublicPage() {
     setSubmitted(true);
   };
 
+  const handleRequestPushToGoogleSheet = async () => {
+    if (!preparedSheetPayload) return;
+    setSheetSyncStatus(null);
+    if (!googleAccessToken) {
+      setConnectingSheets(true);
+      const connected = await connectGoogleSheets();
+      setConnectingSheets(false);
+      if (!connected.ok || !connected.accessToken) {
+        setSheetSyncStatus({
+          tone: 'error',
+          message:
+            connected.error ||
+            'Please connect a Google account with Editor access to push this registration to Google Sheets.',
+        });
+        return;
+      }
+    }
+    setPushConfirmOpen(true);
+  };
+
+  const handleConfirmPushToGoogleSheet = async () => {
+    if (!preparedSheetPayload || pushingToSheet) return;
+    setPushingToSheet(true);
+    try {
+      let token = googleAccessToken;
+      if (!token) {
+        setConnectingSheets(true);
+        const connected = await connectGoogleSheets();
+        setConnectingSheets(false);
+        if (!connected.ok || !connected.accessToken) {
+          setPushConfirmOpen(false);
+          setSheetSyncStatus({
+            tone: 'error',
+            message: connected.error || 'Please connect Google Sheets first.',
+          });
+          return;
+        }
+        token = connected.accessToken;
+      }
+
+      const activeUser = auth.currentUser ?? firebaseUser;
+      const idToken = activeUser ? await activeUser.getIdToken().catch(() => null) : null;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      };
+      if (idToken) headers['x-firebase-id-token'] = idToken;
+
+      const res = await fetch('/api/sheets/registrations', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers,
+        body: JSON.stringify({
+          applicantType: preparedSheetPayload.applicantType,
+          registrationId: preparedSheetPayload.registrationId,
+          weekendId: preparedSheetPayload.weekendId,
+          changedBy: preparedSheetPayload.changedBy,
+          rowValues: preparedSheetPayload.rowValues,
+          husbandName: preparedSheetPayload.husbandName,
+          wifeName: preparedSheetPayload.wifeName,
+          scheduleYearMonth: preparedSheetPayload.scheduleYearMonth,
+          formsRowValues: preparedSheetPayload.formsRowValues,
+          recordSummary: preparedSheetPayload.recordSummary,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        synced?: boolean;
+        needsReconnect?: boolean;
+        masterAccessDenied?: boolean;
+        formsSyncedCount?: number;
+        formsSkippedCount?: number;
+        formsAccessDenied?: boolean;
+        formsErrorDetail?: string;
+        formsUpdatedRange?: string;
+        error?: string;
+      };
+
+      setPushConfirmOpen(false);
+
+      if (!res.ok || !data.ok) {
+        if (data.needsReconnect) clearGoogleAccessToken();
+        setSheetSyncStatus({
+          tone: 'error',
+          message:
+            data.error ||
+            data.formsErrorDetail ||
+            'Could not write to Google Sheets. Please reconnect with a Google account that has Editor access.',
+        });
+        return;
+      }
+
+      if (data.formsAccessDenied) {
+        if (data.needsReconnect) clearGoogleAccessToken();
+        setSheetSyncStatus({
+          tone: 'error',
+          message: `Registration Form Responses Sheet rejected the write (${data.formsErrorDetail || 'Editor permission required'}). Please make sure your connected Google account has Editor access to that Sheet.`,
+          showSheetLink: true,
+        });
+        return;
+      }
+
+      if (data.formsSyncedCount && data.formsSyncedCount > 0) {
+        const rangeSuffix = data.formsUpdatedRange ? ` (${data.formsUpdatedRange})` : '';
+        const masterNote = data.masterAccessDenied
+          ? ' Master Directory was skipped (no Editor access).'
+          : ' Also synced to WWME DOP Master Directory.';
+        setSheetSyncStatus({
+          tone: 'success',
+          message: `Pushed to 2026-2028 WWME DOP Weekend Registration Form (Responses)${rangeSuffix}!${masterNote}`,
+          showSheetLink: true,
+        });
+      } else if (data.formsSkippedCount && data.formsSkippedCount > 0) {
+        setSheetSyncStatus({
+          tone: 'info',
+          message:
+            'A matching registration for this couple/priest on this Weekend schedule is already present in the Registration Form Responses Sheet (duplicate skipped).',
+          showSheetLink: true,
+        });
+      } else {
+        setSheetSyncStatus({
+          tone: 'success',
+          message: 'Registration synced to Google Sheets.',
+          showSheetLink: true,
+        });
+      }
+    } catch {
+      setPushConfirmOpen(false);
+      setSheetSyncStatus({
+        tone: 'error',
+        message: 'Could not reach Google Sheets right now. Please check your connection and try again.',
+      });
+    } finally {
+      setPushingToSheet(false);
+    }
+  };
+
   if (submitted && selectedWeekend) {
     const thankYouName = isCouple
       ? `${person1Nickname.trim() || person1FullName.trim().split(/\s+/)[0]} & ${wifeNickname.trim() || wifeFullName.trim().split(/\s+/)[0]}`
@@ -530,8 +744,8 @@ export default function BookWeekendPublicPage() {
               <strong className="text-[#53565A]">
                 {formatWeekendTitleName(selectedWeekend.startDate)} Weekend
               </strong>{' '}
-              ({selectedWeekend.startDate} to {selectedWeekend.endDate}) has been received. Our
-              team will contact you shortly with confirmation details.
+              ({selectedWeekend.startDate} to {selectedWeekend.endDate}) has been saved to the WWME
+              DOP Portal. Our team will contact you shortly with confirmation details.
             </p>
           </div>
 
@@ -540,10 +754,89 @@ export default function BookWeekendPublicPage() {
             <p>{MODE_GUEST_EXPLANATIONS[selectedMode]}</p>
           </div>
 
+          {/* Explicit Google Sheets Sync Control (requires user Google OAuth + confirmation) */}
+          {preparedSheetPayload && (
+            <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 text-left space-y-3">
+              <div className="flex items-start gap-2.5">
+                <FileSpreadsheet className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+                <div className="space-y-0.5 text-xs">
+                  <p className="font-semibold text-[#53565A]">
+                    Push to Google Sheet (Coordinators / Testing)
+                  </p>
+                  <p className="text-[11px] text-[#53565A]/75 leading-relaxed">
+                    Your sign-up is already live in the Portal for Pillar 1 &amp; ZET. To also
+                    append it immediately to{' '}
+                    <strong>2026-2028 WWME DOP Weekend Registration Form (Responses)</strong>,
+                    connect a Google account with Editor access below (or push all sign-ups together
+                    from the Weekend Workspace).
+                  </p>
+                </div>
+              </div>
+
+              {sheetSyncStatus && (
+                <div
+                  className={`rounded-lg border px-3 py-2 text-[11px] leading-relaxed space-y-1.5 ${
+                    sheetSyncStatus.tone === 'success'
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                      : sheetSyncStatus.tone === 'info'
+                        ? 'border-amber-300 bg-amber-50 text-amber-900'
+                        : 'border-red-200 bg-red-50 text-[#CB333B]'
+                  }`}
+                >
+                  <p className="font-medium">{sheetSyncStatus.message}</p>
+                  {sheetSyncStatus.showSheetLink && (
+                    <a
+                      href={FORMS_RESPONSES_SHEET_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold underline underline-offset-2"
+                    >
+                      Open Registration Form Responses Sheet
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                {!hasGoogleSheetsAccess ? (
+                  <ConnectGoogleSheetsButton
+                    compact
+                    connected={false}
+                    busy={connectingSheets}
+                    onClick={() => void handleRequestPushToGoogleSheet()}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    disabled={pushingToSheet || connectingSheets}
+                    onClick={() => void handleRequestPushToGoogleSheet()}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 transition-colors"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {pushingToSheet ? 'Pushing to Sheet…' : 'Push This Sign-Up to Google Sheet'}
+                  </button>
+                )}
+                <a
+                  href={FORMS_RESPONSES_SHEET_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-[11px] font-medium text-[#53565A] hover:bg-gray-50 transition-colors"
+                >
+                  View Sheet
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
               type="button"
-              onClick={() => setSubmitted(false)}
+              onClick={() => {
+                setSubmitted(false);
+                setSheetSyncStatus(null);
+              }}
               className="cursor-pointer rounded-full border border-gray-200 px-5 py-2.5 text-xs font-medium text-[#53565A] hover:bg-gray-50 transition-colors"
             >
               Submit Another Registration
@@ -556,6 +849,22 @@ export default function BookWeekendPublicPage() {
             </Link>
           </div>
         </Card>
+
+        <GoogleSheetsWriteConfirmModal
+          open={pushConfirmOpen}
+          title="Push This Registration to Google Sheet?"
+          spreadsheetLabel="2026-2028 WWME DOP Weekend Registration Form (Responses) & Master Directory"
+          tabsLabel="Form Responses 1 (A:V) + Couple_Registrations / Clergy_Registrations"
+          summaryLines={[
+            `Appends 1 new registration row for ${preparedSheetPayload?.applicantLabel ?? thankYouName} (${preparedSheetPayload?.weekendCode ?? ''}).`,
+            'Writes in exact 22-column Google Forms layout (A:V) to the Registration Form Responses Sheet.',
+            'Duplicate entries for the same Weekend schedule are skipped automatically.',
+          ]}
+          previewItems={preparedSheetPayload ? [preparedSheetPayload.applicantLabel] : []}
+          busy={pushingToSheet}
+          onConfirm={() => void handleConfirmPushToGoogleSheet()}
+          onCancel={() => setPushConfirmOpen(false)}
+        />
       </div>
     );
   }

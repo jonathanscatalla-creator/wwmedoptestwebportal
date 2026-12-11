@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, FileSpreadsheet, ShieldCheck, X } from 'lucide-react';
 
 function GoogleGIcon({ className = 'h-4 w-4' }: { className?: string }) {
@@ -106,14 +107,17 @@ export function GoogleSheetsWriteConfirmModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, busy, onCancel]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px] pointer-events-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="sheets-write-confirm-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) onCancel();
+      }}
     >
       <div className="w-full max-w-md overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-gray-100 bg-[#FAF9F6] px-5 py-4">
@@ -199,6 +203,7 @@ export function GoogleSheetsWriteConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

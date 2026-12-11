@@ -13,6 +13,7 @@ import {
   Clock,
   Compass,
   Download,
+  ExternalLink,
   RefreshCw,
   HeartHandshake,
   Hotel,
@@ -58,7 +59,7 @@ import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { PastWeekendsDirectory } from '@/components/weekend/PastWeekendsDirectory';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
-import { isBootstrappedMasterZetEmail } from '@/lib/firebase';
+import { auth, isBootstrappedMasterZetEmail } from '@/lib/firebase';
 import { SEED_WEEKENDS } from '@/lib/seed-data';
 import {
   ConnectGoogleSheetsButton,
@@ -770,6 +771,14 @@ export default function WeekendPillarWorkspacePage() {
   const [connectingSheets, setConnectingSheets] = useState(false);
   const [pushingToSheet, setPushingToSheet] = useState(false);
   const [pushConfirmOpen, setPushConfirmOpen] = useState(false);
+  const [sheetSyncBanner, setSheetSyncBanner] = useState<{
+    tone: 'success' | 'info' | 'error';
+    message: string;
+    showSheetLink?: boolean;
+  } | null>(null);
+
+  const FORMS_RESPONSES_SHEET_URL =
+    'https://docs.google.com/spreadsheets/d/1s5fwHXHgq70BkTBZxhXl1HvYj-Wfiik6Bot4LRtwZbM/edit';
 
   async function ensureGoogleSheetsAuth(): Promise<{
     token: string | null;
@@ -781,12 +790,15 @@ export default function WeekendPillarWorkspacePage() {
       const connected = await connectGoogleSheets();
       setConnectingSheets(false);
       if (!connected.ok || !connected.accessToken) {
-        flashNotice(connected.error || 'Please connect Google Sheets first.');
+        const msg = connected.error || 'Please connect Google Sheets first.';
+        setSheetSyncBanner({ tone: 'error', message: msg });
+        flashNotice(msg);
         return { token: null, idToken: null };
       }
       token = connected.accessToken;
     }
-    const idToken = firebaseUser ? await firebaseUser.getIdToken().catch(() => null) : null;
+    const activeUser = auth.currentUser ?? firebaseUser;
+    const idToken = activeUser ? await activeUser.getIdToken().catch(() => null) : null;
     return { token, idToken };
   }
 
@@ -796,8 +808,11 @@ export default function WeekendPillarWorkspacePage() {
     const res = await connectGoogleSheets();
     setConnectingSheets(false);
     if (res.ok) {
-      flashNotice('Google Sheets connected for this session.');
+      const msg = 'Google Sheets connected for this session. You can now Sync or Push to Sheet.';
+      setSheetSyncBanner({ tone: 'success', message: msg });
+      flashNotice(msg);
     } else if (res.error) {
+      setSheetSyncBanner({ tone: 'error', message: res.error });
       flashNotice(res.error);
     }
   }
@@ -805,6 +820,7 @@ export default function WeekendPillarWorkspacePage() {
   async function handleSyncGoogleFormsRegistrations() {
     if (syncingGoogleForms) return;
     setSyncingGoogleForms(true);
+    setSheetSyncBanner(null);
     try {
       const { token, idToken } = await ensureGoogleSheetsAuth();
       if (!token) {
@@ -849,11 +865,15 @@ export default function WeekendPillarWorkspacePage() {
       };
       if (!res.ok || !data.ok) {
         if (data.needsReconnect) clearGoogleAccessToken();
-        flashNotice(data.error || 'Could not pull from Google Forms Sheet.');
+        const errMsg = data.error || 'Could not pull from Google Forms Sheet.';
+        setSheetSyncBanner({ tone: 'error', message: errMsg });
+        flashNotice(errMsg);
         return;
       }
       if (!data.configured) {
-        flashNotice('Please click "Connect Google Sheets" to authorize Google Sheets access.');
+        const msg = 'Please click "Connect Google Sheets" to authorize Google Sheets access.';
+        setSheetSyncBanner({ tone: 'error', message: msg });
+        flashNotice(msg);
         return;
       }
 
@@ -915,9 +935,9 @@ export default function WeekendPillarWorkspacePage() {
       }
 
       if (toAdd.length === 0) {
-        flashNotice(
-          `Google Forms is up to date for ${activeTitleName} (${matchingRows.length} matched out of ${allRows.length} form responses).`
-        );
+        const msg = `Google Forms is up to date for ${activeTitleName} (${matchingRows.length} matched out of ${allRows.length} form responses).`;
+        setSheetSyncBanner({ tone: 'info', message: msg, showSheetLink: true });
+        flashNotice(msg);
         return;
       }
 
@@ -935,11 +955,13 @@ export default function WeekendPillarWorkspacePage() {
         );
       }
 
-      flashNotice(
-        `Synced ${toAdd.length} new Google Forms ${toAdd.length === 1 ? 'sign-up' : 'sign-ups'} for ${activeTitleName} Weekend!`
-      );
+      const msg = `Synced ${toAdd.length} new Google Forms ${toAdd.length === 1 ? 'sign-up' : 'sign-ups'} for ${activeTitleName} Weekend!`;
+      setSheetSyncBanner({ tone: 'success', message: msg, showSheetLink: true });
+      flashNotice(msg);
     } catch {
-      flashNotice('Could not reach Google Forms sync right now. Please try again.');
+      const msg = 'Could not reach Google Forms sync right now. Please try again.';
+      setSheetSyncBanner({ tone: 'error', message: msg });
+      flashNotice(msg);
     } finally {
       setSyncingGoogleForms(false);
     }
@@ -1027,14 +1049,18 @@ export default function WeekendPillarWorkspacePage() {
               r.paymentReference || r.registrationFeeStatus,
             ];
 
-        const scheduleLabel = `${formatWeekendName(activeWeekend.startDate)} (${activeWeekend.startDate} to ${activeWeekend.endDate}) at ${activeWeekend.venueName}`;
+        const createdDate = new Date(r.createdAt || Date.now());
+        const formsTimestamp = Number.isNaN(createdDate.getTime())
+          ? r.createdAt || new Date().toISOString()
+          : `${createdDate.getMonth() + 1}/${createdDate.getDate()}/${createdDate.getFullYear()} ${createdDate.getHours()}:${String(createdDate.getMinutes()).padStart(2, '0')}:${String(createdDate.getSeconds()).padStart(2, '0')}`;
+        const scheduleLabel = `${activeTitleName} (${activeWeekend.startDate} to ${activeWeekend.endDate}) at ${activeWeekend.venueName}`;
         const formsRowValues: string[] = [
-          r.createdAt || new Date().toISOString(),
-          'YES — Data Privacy Policy Consent Recorded (WWME DOP Portal)',
+          formsTimestamp,
+          'I/We give my/our consent',
           r.registeredBy || r.husbandName,
           r.remarks || 'WWME DOP Web Portal (/apply)',
           scheduleLabel,
-          isCouple ? 'Couple' : r.applicantType === 'priest' ? 'Priest' : 'Religious',
+          isCouple ? 'Couple (Church-Wed)' : r.applicantType === 'priest' ? 'Priest' : 'Religious',
           r.anniversaryDate || '',
           r.husbandName,
           r.husbandNickname || '',
@@ -1087,29 +1113,62 @@ export default function WeekendPillarWorkspacePage() {
         ok?: boolean;
         synced?: boolean;
         syncedCount?: number;
+        masterAccessDenied?: boolean;
         formsSyncedCount?: number;
         formsSkippedCount?: number;
         formsAccessDenied?: boolean;
+        formsErrorDetail?: string;
+        formsUpdatedRange?: string;
         needsReconnect?: boolean;
         error?: string;
       };
       if (!res.ok || !data.ok) {
         if (data.needsReconnect) clearGoogleAccessToken();
-        flashNotice(data.error || 'Could not write registrations to Google Sheet.');
+        setPushConfirmOpen(false);
+        const errMsg = data.error || 'Could not write registrations to Google Sheet.';
+        setSheetSyncBanner({ tone: 'error', message: errMsg, showSheetLink: true });
+        flashNotice(errMsg);
         return;
       }
 
       setPushConfirmOpen(false);
-      const formsPart = data.formsAccessDenied
-        ? ' (Registration Form Sheet skipped — connect with an Editor account on 1s5fwHXH...)'
-        : data.formsSyncedCount && data.formsSyncedCount > 0
-          ? ` + appended ${data.formsSyncedCount} new ${data.formsSyncedCount === 1 ? 'row' : 'rows'} to Registration Form Responses Sheet`
-          : ' (Registration Form Responses Sheet already up to date)';
-      flashNotice(
-        `Synced ${data.syncedCount ?? items.length} sign-up ${(data.syncedCount ?? items.length) === 1 ? 'row' : 'rows'} to Master Directory${formsPart}.`
-      );
+      if (data.needsReconnect) clearGoogleAccessToken();
+
+      const summaryParts: string[] = [];
+      let tone: 'success' | 'info' | 'error' = 'success';
+      if (data.formsAccessDenied) {
+        tone = 'error';
+        summaryParts.push(
+          `Registration Form Responses Sheet failed (${data.formsErrorDetail || 'Editor permission required'})`
+        );
+      } else if (data.formsSyncedCount && data.formsSyncedCount > 0) {
+        const rangeSuffix = data.formsUpdatedRange ? ` (${data.formsUpdatedRange})` : '';
+        summaryParts.push(
+          `Appended ${data.formsSyncedCount} new ${data.formsSyncedCount === 1 ? 'row' : 'rows'} to Registration Form Responses Sheet${rangeSuffix}`
+        );
+      } else {
+        tone = 'info';
+        summaryParts.push(
+          `Registration Form Responses Sheet already up to date (${data.formsSkippedCount ?? 0} already present)`
+        );
+      }
+
+      if (data.masterAccessDenied) {
+        summaryParts.push('Master Directory Sheet skipped (Editor permission required)');
+      } else {
+        const masterCount = data.syncedCount ?? items.length;
+        summaryParts.push(
+          `Synced ${masterCount} ${masterCount === 1 ? 'row' : 'rows'} to Master Directory`
+        );
+      }
+
+      const finalMsg = summaryParts.join(' · ') + '.';
+      setSheetSyncBanner({ tone, message: finalMsg, showSheetLink: true });
+      flashNotice(finalMsg);
     } catch {
-      flashNotice('Could not reach Google Sheets right now. Please try again.');
+      const msg = 'Could not reach Google Sheets right now. Please try again.';
+      setSheetSyncBanner({ tone: 'error', message: msg });
+      flashNotice(msg);
     } finally {
       setPushingToSheet(false);
     }
@@ -1628,6 +1687,41 @@ export default function WeekendPillarWorkspacePage() {
                       )}
                     </div>
                   </div>
+
+                  {sheetSyncBanner && (
+                    <div
+                      className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] leading-relaxed ${
+                        sheetSyncBanner.tone === 'success'
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                          : sheetSyncBanner.tone === 'info'
+                            ? 'border-amber-300 bg-amber-50 text-amber-900'
+                            : 'border-red-200 bg-red-50 text-[#CB333B]'
+                      }`}
+                    >
+                      <div className="space-y-1">
+                        <p className="font-medium">{sheetSyncBanner.message}</p>
+                        {sheetSyncBanner.showSheetLink && (
+                          <a
+                            href={FORMS_RESPONSES_SHEET_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold underline underline-offset-2"
+                          >
+                            Open 2026-2028 Registration Form Responses Sheet
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSheetSyncBanner(null)}
+                        aria-label="Dismiss Google Sheets sync notice"
+                        className="cursor-pointer rounded p-0.5 opacity-70 hover:opacity-100"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
 
                   {/* Quick Search Input */}
                   <div className="relative">
@@ -2806,13 +2900,13 @@ export default function WeekendPillarWorkspacePage() {
 
       <GoogleSheetsWriteConfirmModal
         open={pushConfirmOpen}
-        title="Push Weekend Sign-Ups to Google Sheet?"
-        spreadsheetLabel="WWME DOP Master Directory Google Sheet"
-        tabsLabel="Couple_Registrations & Clergy_Registrations (+ Audit_Logs)"
+        title="Push Weekend Sign-Ups to Google Sheets?"
+        spreadsheetLabel="2026-2028 WWME DOP Weekend Registration Form (Responses) & Master Directory"
+        tabsLabel="Form Responses 1 (A:V) + Couple_Registrations & Clergy_Registrations (+ Audit_Logs)"
         summaryLines={[
           `Writes ${registrations.length} sign-up ${registrations.length === 1 ? 'record' : 'records'} for ${activeTitleName} Weekend (including Web Portal /apply submissions).`,
-          'Creates any missing registration tabs automatically before writing.',
-          'Matching Registration IDs are updated in place to avoid duplicate rows.',
+          'Appends any new rows to 2026-2028 WWME DOP Weekend Registration Form (Responses) in exact 22-column order.',
+          'Matching records for the same Weekend schedule are deduplicated automatically.',
         ]}
         previewItems={registrations.map((r) =>
           r.applicantType === 'couple'

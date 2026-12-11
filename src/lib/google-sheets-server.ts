@@ -226,14 +226,28 @@ async function resolveEffectiveGoogleToken(accessToken?: string | null): Promise
   return getGoogleAccessToken();
 }
 
-async function sheetsFetchForSpreadsheet<T>(
+interface SheetsFetchDetailedResult<T> {
+  ok: boolean;
+  status: number;
+  data: T | null;
+  errorMessage?: string;
+}
+
+function quoteSheetTab(tabTitle: string): string {
+  const escaped = tabTitle.replace(/'/g, "''");
+  return `'${escaped}'`;
+}
+
+async function sheetsFetchForSpreadsheetDetailed<T>(
   spreadsheetId: string,
   path: string,
   options: RequestInit = {},
   accessToken?: string | null
-): Promise<T | null> {
+): Promise<SheetsFetchDetailedResult<T>> {
   const token = await resolveEffectiveGoogleToken(accessToken);
-  if (!token) return null;
+  if (!token) {
+    return { ok: false, status: 401, data: null, errorMessage: 'Missing Google access token.' };
+  }
 
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}${path}`;
   const res = await fetch(url, {
@@ -245,8 +259,36 @@ async function sheetsFetchForSpreadsheet<T>(
     },
   });
 
-  if (!res.ok) return null;
-  return (await res.json()) as T;
+  if (!res.ok) {
+    let errorMessage = `Google Sheets API HTTP ${res.status}`;
+    try {
+      const errJson = (await res.json()) as { error?: { message?: string; status?: string } };
+      if (errJson?.error?.message) {
+        errorMessage = `${res.status} ${errJson.error.status ?? ''}: ${errJson.error.message}`.trim();
+      }
+    } catch {
+      // ignore non-JSON body
+    }
+    console.warn(`[Google Sheets ${spreadsheetId}] ${options.method ?? 'GET'} ${path} failed: ${errorMessage}`);
+    return { ok: false, status: res.status, data: null, errorMessage };
+  }
+
+  return { ok: true, status: res.status, data: (await res.json()) as T };
+}
+
+async function sheetsFetchForSpreadsheet<T>(
+  spreadsheetId: string,
+  path: string,
+  options: RequestInit = {},
+  accessToken?: string | null
+): Promise<T | null> {
+  const result = await sheetsFetchForSpreadsheetDetailed<T>(
+    spreadsheetId,
+    path,
+    options,
+    accessToken
+  );
+  return result.ok ? result.data : null;
 }
 
 async function sheetsFetch<T>(
@@ -1188,7 +1230,7 @@ const MONTH_NAME_MAP: Record<string, string> = {
 };
 
 function extractScheduleYearMonth(schedule: string): string | null {
-  const yearMatch = schedule.match(/\b(202\d|203\d)\b/);
+  const yearMatch = schedule.match(/(?:^|\D)(202\d|203\d)(?=\D|$)/);
   if (!yearMatch) return null;
   const monthMatch = schedule.match(
     /\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)\b/i
@@ -1219,6 +1261,9 @@ export async function readGoogleFormsRegistrationsFromSheet(
 ): Promise<{
   configured: boolean;
   accessDenied?: boolean;
+  httpStatus?: number;
+  errorDetail?: string;
+  firstTabTitle?: string;
   spreadsheetId: string;
   rows: GoogleFormsRegistrationRow[];
 }> {
@@ -1232,25 +1277,40 @@ export async function readGoogleFormsRegistrationsFromSheet(
   }
 
   // Resolve the first tab title dynamically (defaults to "Form Responses 1")
-  const meta = await sheetsFetchForSpreadsheet<{
+  const metaRes = await sheetsFetchForSpreadsheetDetailed<{
     sheets?: Array<{ properties?: { title?: string } }>;
   }>(formsSpreadsheetId, '?fields=sheets.properties.title', {}, accessToken);
-  if (!meta) {
-    return { configured: true, accessDenied: true, spreadsheetId: formsSpreadsheetId, rows: [] };
+  if (!metaRes.ok || !metaRes.data) {
+    return {
+      configured: true,
+      accessDenied: true,
+      httpStatus: metaRes.status,
+      errorDetail: metaRes.errorMessage,
+      spreadsheetId: formsSpreadsheetId,
+      rows: [],
+    };
   }
-  const firstTabTitle = meta.sheets?.[0]?.properties?.title || 'Form Responses 1';
+  const firstTabTitle = metaRes.data.sheets?.[0]?.properties?.title || 'Form Responses 1';
 
-  const res = await sheetsFetchForSpreadsheet<{ values?: string[][] }>(
+  const res = await sheetsFetchForSpreadsheetDetailed<{ values?: string[][] }>(
     formsSpreadsheetId,
-    `/values/${encodeURIComponent(`${firstTabTitle}!A2:V`)}`,
+    `/values/${encodeURIComponent(`${quoteSheetTab(firstTabTitle)}!A2:V`)}`,
     {},
     accessToken
   );
-  if (!res) {
-    return { configured: true, accessDenied: true, spreadsheetId: formsSpreadsheetId, rows: [] };
+  if (!res.ok || !res.data) {
+    return {
+      configured: true,
+      accessDenied: true,
+      httpStatus: res.status,
+      errorDetail: res.errorMessage,
+      firstTabTitle,
+      spreadsheetId: formsSpreadsheetId,
+      rows: [],
+    };
   }
 
-  const rawRows = res?.values ?? [];
+  const rawRows = res.data.values ?? [];
   const rows: GoogleFormsRegistrationRow[] = [];
 
   for (let i = 0; i < rawRows.length; i++) {
@@ -1308,7 +1368,7 @@ export async function readGoogleFormsRegistrationsFromSheet(
     });
   }
 
-  return { configured: true, spreadsheetId: formsSpreadsheetId, rows };
+  return { configured: true, firstTabTitle, spreadsheetId: formsSpreadsheetId, rows };
 }
 
 export interface FormsRegistrationAppendItem {
@@ -1322,8 +1382,8 @@ export interface FormsRegistrationAppendItem {
 /**
  * Appends Portal sign-ups into `2026-2028 WWME DOP Weekend Registration Form (Responses)`
  * (`1s5fwHXHgq70BkTBZxhXl1HvYj-Wfiik6Bot4LRtwZbM`) in its exact 22-column Google Forms layout.
- * Deduplicates automatically against existing rows by normalized couple/priest name + scheduleYearMonth
- * so couples who already submitted Google Forms (or were previously pushed) are never duplicated.
+ * Deduplicates by normalized couple/priest name + scheduleYearMonth so couples registered
+ * for an earlier Weekend can still register for a later Weekend without being skipped.
  */
 export async function appendPortalRegistrationsToFormsSheet(
   items: FormsRegistrationAppendItem[],
@@ -1332,6 +1392,10 @@ export async function appendPortalRegistrationsToFormsSheet(
   appendedCount: number;
   skippedDuplicates: number;
   accessDenied: boolean;
+  httpStatus?: number;
+  errorDetail?: string;
+  updatedRange?: string;
+  firstTabTitle?: string;
   spreadsheetId: string;
 }> {
   const existing = await readGoogleFormsRegistrationsFromSheet(accessToken);
@@ -1340,17 +1404,26 @@ export async function appendPortalRegistrationsToFormsSheet(
       appendedCount: 0,
       skippedDuplicates: 0,
       accessDenied: Boolean(existing.accessDenied),
+      httpStatus: existing.httpStatus,
+      errorDetail: existing.errorDetail,
+      firstTabTitle: existing.firstTabTitle,
       spreadsheetId: existing.spreadsheetId,
     };
   }
 
   const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const seenKeys = new Set<string>();
+  const seenScopedKeys = new Set<string>();
+  const seenUnscopedKeys = new Set<string>();
+  const seenAnyNameKeys = new Set<string>();
+
   for (const row of existing.rows) {
     const nameKey = norm(`${row.husbandName} ${row.wifeName}`);
-    if (nameKey) {
-      seenKeys.add(`${row.scheduleYearMonth ?? ''}::${nameKey}`);
-      seenKeys.add(nameKey);
+    if (!nameKey) continue;
+    seenAnyNameKeys.add(nameKey);
+    if (row.scheduleYearMonth) {
+      seenScopedKeys.add(`${row.scheduleYearMonth}::${nameKey}`);
+    } else {
+      seenUnscopedKeys.add(nameKey);
     }
   }
 
@@ -1360,36 +1433,49 @@ export async function appendPortalRegistrationsToFormsSheet(
   for (const item of items) {
     if (!Array.isArray(item.formsRowValues) || item.formsRowValues.length === 0) continue;
     const nameKey = norm(`${item.husbandName} ${item.wifeName ?? ''}`);
-    const scopedKey = `${item.scheduleYearMonth ?? ''}::${nameKey}`;
-    if (nameKey && (seenKeys.has(scopedKey) || seenKeys.has(nameKey))) {
+    const ym = item.scheduleYearMonth?.trim() || '';
+    const isDuplicate = nameKey
+      ? ym
+        ? seenScopedKeys.has(`${ym}::${nameKey}`) || seenUnscopedKeys.has(nameKey)
+        : seenAnyNameKeys.has(nameKey)
+      : false;
+
+    if (isDuplicate) {
       skippedDuplicates += 1;
       continue;
     }
+
     if (nameKey) {
-      seenKeys.add(scopedKey);
-      seenKeys.add(nameKey);
+      seenAnyNameKeys.add(nameKey);
+      if (ym) {
+        seenScopedKeys.add(`${ym}::${nameKey}`);
+      } else {
+        seenUnscopedKeys.add(nameKey);
+      }
     }
-    rowsToAppend.push(item.formsRowValues.slice(0, 22));
+
+    const padded = item.formsRowValues.slice(0, 22).map((v) => String(v ?? ''));
+    while (padded.length < 22) padded.push('');
+    rowsToAppend.push(padded);
   }
+
+  const firstTabTitle = existing.firstTabTitle || 'Form Responses 1';
 
   if (rowsToAppend.length === 0) {
     return {
       appendedCount: 0,
       skippedDuplicates,
       accessDenied: false,
+      firstTabTitle,
       spreadsheetId: existing.spreadsheetId,
     };
   }
 
-  // Resolve the first tab title dynamically (defaults to "Form Responses 1")
-  const meta = await sheetsFetchForSpreadsheet<{
-    sheets?: Array<{ properties?: { title?: string } }>;
-  }>(existing.spreadsheetId, '?fields=sheets.properties.title', {}, accessToken);
-  const firstTabTitle = meta?.sheets?.[0]?.properties?.title || 'Form Responses 1';
-
-  const res = await sheetsFetchForSpreadsheet(
+  const appendRes = await sheetsFetchForSpreadsheetDetailed<{
+    updates?: { updatedRange?: string; updatedRows?: number };
+  }>(
     existing.spreadsheetId,
-    `/values/${encodeURIComponent(`${firstTabTitle}!A:V`)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    `/values/${encodeURIComponent(`${quoteSheetTab(firstTabTitle)}!A:V`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {
       method: 'POST',
       body: JSON.stringify({ values: rowsToAppend }),
@@ -1397,11 +1483,14 @@ export async function appendPortalRegistrationsToFormsSheet(
     accessToken
   );
 
-  if (!res) {
+  if (!appendRes.ok) {
     return {
       appendedCount: 0,
       skippedDuplicates,
       accessDenied: true,
+      httpStatus: appendRes.status,
+      errorDetail: appendRes.errorMessage,
+      firstTabTitle,
       spreadsheetId: existing.spreadsheetId,
     };
   }
@@ -1410,6 +1499,8 @@ export async function appendPortalRegistrationsToFormsSheet(
     appendedCount: rowsToAppend.length,
     skippedDuplicates,
     accessDenied: false,
+    updatedRange: appendRes.data?.updates?.updatedRange,
+    firstTabTitle,
     spreadsheetId: existing.spreadsheetId,
   };
 }
