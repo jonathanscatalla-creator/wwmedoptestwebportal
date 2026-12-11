@@ -3,6 +3,7 @@ import {
   appendAuditLogToSheet,
   appendClergyRegistrationToSheet,
   appendCoupleRegistrationToSheet,
+  appendPortalRegistrationsToFormsSheet,
   ensureRequiredSheetTabs,
   extractBearerToken,
   getSheetsConfig,
@@ -73,6 +74,10 @@ interface RegistrationPushItem {
   changedBy?: string;
   rowValues: string[];
   recordSummary?: Record<string, unknown>;
+  husbandName?: string;
+  wifeName?: string;
+  scheduleYearMonth?: string | null;
+  formsRowValues?: string[];
 }
 
 /**
@@ -169,10 +174,28 @@ export async function POST(request: Request) {
         }
       }
 
+      const formsItems = body.items
+        .slice(0, 100)
+        .filter((item) => Array.isArray(item.formsRowValues) && item.formsRowValues.length > 0 && Boolean(item.husbandName))
+        .map((item) => ({
+          husbandName: item.husbandName as string,
+          wifeName: item.wifeName,
+          scheduleYearMonth: item.scheduleYearMonth,
+          formsRowValues: item.formsRowValues as string[],
+        }));
+
+      const formsResult =
+        formsItems.length > 0
+          ? await appendPortalRegistrationsToFormsSheet(formsItems, bearerToken)
+          : { appendedCount: 0, skippedDuplicates: 0, accessDenied: false, spreadsheetId: '' };
+
       return NextResponse.json({
         ok: true,
-        synced: syncedCount > 0,
+        synced: syncedCount > 0 || formsResult.appendedCount > 0,
         syncedCount,
+        formsSyncedCount: formsResult.appendedCount,
+        formsSkippedCount: formsResult.skippedDuplicates,
+        formsAccessDenied: formsResult.accessDenied,
         totalRequested: body.items.length,
         spreadsheetId,
       });

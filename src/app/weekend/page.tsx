@@ -1027,12 +1027,42 @@ export default function WeekendPillarWorkspacePage() {
               r.paymentReference || r.registrationFeeStatus,
             ];
 
+        const scheduleLabel = `${formatWeekendName(activeWeekend.startDate)} (${activeWeekend.startDate} to ${activeWeekend.endDate}) at ${activeWeekend.venueName}`;
+        const formsRowValues: string[] = [
+          r.createdAt || new Date().toISOString(),
+          'YES — Data Privacy Policy Consent Recorded (WWME DOP Portal)',
+          r.registeredBy || r.husbandName,
+          r.remarks || 'WWME DOP Web Portal (/apply)',
+          scheduleLabel,
+          isCouple ? 'Couple' : r.applicantType === 'priest' ? 'Priest' : 'Religious',
+          r.anniversaryDate || '',
+          r.husbandName,
+          r.husbandNickname || '',
+          '',
+          '',
+          r.cellphoneNumber || '',
+          r.messengerName || '',
+          r.homeParish || 'Diocese of Parañaque',
+          '',
+          isCouple ? r.wifeName || '' : '',
+          isCouple ? r.wifeNickname || '' : '',
+          '',
+          '',
+          '',
+          '',
+          '',
+        ];
+
         return {
           applicantType: isCouple ? ('couple' as const) : ('clergy_religious' as const),
           registrationId: r.id,
           weekendId: activeWeekend.id,
           changedBy: firebaseUser?.email || 'pillar_weekend',
           rowValues,
+          husbandName: r.husbandName,
+          wifeName: isCouple ? r.wifeName || '' : '',
+          scheduleYearMonth: activeWeekend.startDate.slice(0, 7),
+          formsRowValues,
           recordSummary: {
             registration_id: r.id,
             weekend_code: weekendCode,
@@ -1057,6 +1087,9 @@ export default function WeekendPillarWorkspacePage() {
         ok?: boolean;
         synced?: boolean;
         syncedCount?: number;
+        formsSyncedCount?: number;
+        formsSkippedCount?: number;
+        formsAccessDenied?: boolean;
         needsReconnect?: boolean;
         error?: string;
       };
@@ -1067,8 +1100,13 @@ export default function WeekendPillarWorkspacePage() {
       }
 
       setPushConfirmOpen(false);
+      const formsPart = data.formsAccessDenied
+        ? ' (Registration Form Sheet skipped — connect with an Editor account on 1s5fwHXH...)'
+        : data.formsSyncedCount && data.formsSyncedCount > 0
+          ? ` + appended ${data.formsSyncedCount} new ${data.formsSyncedCount === 1 ? 'row' : 'rows'} to Registration Form Responses Sheet`
+          : ' (Registration Form Responses Sheet already up to date)';
       flashNotice(
-        `Synced ${data.syncedCount ?? items.length} sign-up ${(data.syncedCount ?? items.length) === 1 ? 'row' : 'rows'} to the WWME DOP Master Directory Google Sheet.`
+        `Synced ${data.syncedCount ?? items.length} sign-up ${(data.syncedCount ?? items.length) === 1 ? 'row' : 'rows'} to Master Directory${formsPart}.`
       );
     } catch {
       flashNotice('Could not reach Google Sheets right now. Please try again.');
