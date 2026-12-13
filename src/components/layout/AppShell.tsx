@@ -163,12 +163,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener(VIEWPORT_MODE_EVENT, onModeChange);
-    window.addEventListener('resize', syncMode, { passive: true });
-    window.addEventListener('orientationchange', syncMode, { passive: true });
     return () => {
       window.removeEventListener(VIEWPORT_MODE_EVENT, onModeChange);
-      window.removeEventListener('resize', syncMode);
-      window.removeEventListener('orientationchange', syncMode);
     };
   }, []);
 
@@ -433,9 +429,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Distraction-free Sacred Space (/dialogue) and Post-Login Choice (/choose-view)
   if (isDistractionFreeRoute) {
     return (
-      <div className="min-h-dvh overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
+      <div className="min-h-svh overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
         {!hasHydrated || !effectivelyAuthenticated ? (
-          <div className="flex min-h-dvh items-center justify-center px-4 text-xs font-montserrat-light text-[#53565A]/70">
+          <div className="flex min-h-svh items-center justify-center px-4 text-xs font-montserrat-light text-[#53565A]/70">
             Preparing your calm space...
           </div>
         ) : (
@@ -448,7 +444,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Public / Splash routes render without authenticated Hub/Spoke chrome
   if (!showPortalChrome) {
     return (
-      <div className="flex min-h-dvh flex-col overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
+      <div className="flex min-h-svh flex-col overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
         {!isSplashScreen && (
           <header className="sticky top-0 z-40 border-b border-gray-200/75 bg-white/95 backdrop-blur-md">
             <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
@@ -528,14 +524,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // Authenticated Hub-and-Spoke Portal Shell with Collapsible Left Navigation & Slide-Over Drawer
   return (
-    <div className="flex min-h-dvh w-full overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
+    <div className="flex min-h-svh w-full overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
       {/* ===================================================================== */}
       {/* DESKTOP COLLAPSIBLE LEFT SIDEBAR (w-64 expanded / w-[76px] collapsed) */}
       {/* ===================================================================== */}
       <aside
         aria-label="Portal Navigation Sidebar"
         className={cn(
-          'app-desktop-sidebar hidden md:flex shrink-0 flex-col sticky top-0 h-dvh border-r border-gray-200/80 bg-white transition-[width] duration-200 ease-out z-30',
+          'app-desktop-sidebar hidden md:flex shrink-0 flex-col sticky top-0 h-svh border-r border-gray-200/80 bg-white transition-[width] duration-200 ease-out z-30',
           sidebarCollapsed ? 'w-[76px]' : 'w-64'
         )}
       >
@@ -893,7 +889,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* ===================================================================== */}
       {/* RIGHT WORKSPACE COLUMN (Fixed Top Header + Scrollable Canvas)         */}
       {/* ===================================================================== */}
-      <div className="app-workspace-canvas flex min-h-dvh min-w-0 flex-1 flex-col bg-[#FAF9F6]">
+      <div className="app-workspace-canvas flex min-h-svh min-w-0 flex-1 flex-col bg-[#FAF9F6]">
         {isHubRoute ? (
           /* Sticky Hub Top Header — remains fixed while scrolling to the bottom */
           <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">

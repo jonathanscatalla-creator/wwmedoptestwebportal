@@ -85,7 +85,13 @@ export function detectDeviceFormFactor(): {
   const screenW = window.screen?.width || w;
   const screenH = window.screen?.height || h;
   const dpr = window.devicePixelRatio || 1;
-  const orientation: 'portrait' | 'landscape' = w >= h ? 'landscape' : 'portrait';
+  const viewportOrientation: 'portrait' | 'landscape' = w >= h ? 'landscape' : 'portrait';
+  const screenOrientType = window.screen?.orientation?.type;
+  const hardwareOrientation: 'portrait' | 'landscape' = screenOrientType?.startsWith('landscape')
+    ? 'landscape'
+    : screenOrientType?.startsWith('portrait')
+      ? 'portrait'
+      : viewportOrientation;
 
   const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
   const hasAnyCoarsePointer = window.matchMedia('(any-pointer: coarse)').matches;
@@ -147,23 +153,24 @@ export function detectDeviceFormFactor(): {
     isCompactTouchHandheld;
 
   if (!isTouchHandheld) {
-    return { device: 'desktop', orientation };
+    return { device: 'desktop', orientation: viewportOrientation };
   }
 
-  // Use the real physical screen bounds when Desktop Site inflates window.innerWidth
+  // On touch handhelds, use hardware orientation so browser address-bar animations
+  // or the on-screen keyboard shrinking window.innerHeight never flip portrait/landscape.
+  const orientation = hardwareOrientation;
+
+  // Use the real physical screen width when Desktop Site inflates window.innerWidth
   const effectiveW = isViewportInflatedByDesktopSite ? Math.min(w, screenW) : w;
-  const effectiveH = isViewportInflatedByDesktopSite ? Math.min(h, screenH) : h;
-  const effectiveMin = Math.min(effectiveW, effectiveH);
-  const effectiveMax = Math.max(effectiveW, effectiveH);
-  const effectiveAspect = effectiveMin > 0 ? effectiveMax / effectiveMin : 1;
 
   // Narrow cover screen on foldables (e.g. Z Fold cover ~344px, Z Flip cover)
   if (effectiveW < 360 || (isExplicitFoldableUA && effectiveW <= 430)) {
     return { device: 'foldable-cover', orientation };
   }
 
-  // Standard bar phone in landscape
-  if (orientation === 'landscape' && effectiveH <= 500) {
+  // Standard bar phone in landscape — use physical short edge (screenMin) rather than
+  // dynamic innerHeight so tablets opening a soft keyboard never flip to phone mode.
+  if (orientation === 'landscape' && screenMin > 0 && screenMin <= 500) {
     return { device: 'bar-phone-landscape', orientation };
   }
 
@@ -173,18 +180,20 @@ export function detectDeviceFormFactor(): {
   }
 
   // Unfolded foldable inner screens (Samsung Galaxy Z Fold, Pixel Fold, OnePlus Open,
-  // Honor Magic V, Oppo Find N, Huawei Mate X): near-square ratio (~1.0–1.42), dual segment,
-  // explicit foldable UA/model, or compact high-DPI inner glass (< 920px short edge).
-  const isNearSquare =
-    (effectiveAspect >= 1 && effectiveAspect <= 1.42) ||
-    (screenAspect >= 1 && screenAspect <= 1.42);
+  // Honor Magic V, Oppo Find N, Huawei Mate X): near-square HARDWARE screen ratio (~1.0–1.32),
+  // dual segment, or explicit foldable UA/model. Never use dynamic window.innerHeight here,
+  // because browser address-bar hide/show on 3:2 / 16:10 tablets (e.g. Huawei MatePad)
+  // would otherwise oscillate between foldable-unfolded (phone) and tablet while scrolling.
+  const isIPad = /iPad/i.test(ua) || isIPadOSDesktopUA;
+  const isNearSquareHardware =
+    !isIPad && screenAspect >= 1 && screenAspect <= 1.32 && screenMax <= 1100;
   const isCompactHighDpiFoldable =
-    dpr >= 2 && screenMax <= 1200 && screenMin <= 920;
+    !isIPad && dpr >= 2 && screenAspect <= 1.32 && screenMax <= 1100 && screenMin <= 900;
 
   if (
     isExplicitFoldableUA ||
     hasDualSegment ||
-    (isNearSquare && screenMax <= 1200) ||
+    isNearSquareHardware ||
     isCompactHighDpiFoldable
   ) {
     return { device: 'foldable-unfolded', orientation };
@@ -244,10 +253,18 @@ export function applyViewportPreference(
   if (typeof window === 'undefined') return detail;
 
   const root = document.documentElement;
-  root.dataset.device = detail.device;
-  root.dataset.orientation = detail.orientation;
-  root.dataset.viewPref = detail.preference;
-  root.dataset.viewMode = detail.resolved;
+  const changed =
+    root.dataset.device !== detail.device ||
+    root.dataset.orientation !== detail.orientation ||
+    root.dataset.viewPref !== detail.preference ||
+    root.dataset.viewMode !== detail.resolved;
+
+  if (changed) {
+    root.dataset.device = detail.device;
+    root.dataset.orientation = detail.orientation;
+    root.dataset.viewPref = detail.preference;
+    root.dataset.viewMode = detail.resolved;
+  }
 
   if (persist) {
     try {
@@ -262,9 +279,11 @@ export function applyViewportPreference(
     }
   }
 
-  window.dispatchEvent(
-    new CustomEvent<ViewportModeChangeDetail>(VIEWPORT_MODE_EVENT, { detail })
-  );
+  if (changed || persist) {
+    window.dispatchEvent(
+      new CustomEvent<ViewportModeChangeDetail>(VIEWPORT_MODE_EVENT, { detail })
+    );
+  }
   return detail;
 }
 
@@ -280,8 +299,31 @@ export function applyViewportViewMode(mode: ViewportViewMode, persist = true): v
  */
 export function ScreenAdaptationProvider() {
   useEffect(() => {
+    let lastInnerWidth = window.innerWidth;
+    let lastScreenOrient = window.screen?.orientation?.type ?? '';
+    let resizeTimer: number | null = null;
+
     const apply = () => {
+      lastInnerWidth = window.innerWidth;
+      lastScreenOrient = window.screen?.orientation?.type ?? '';
       applyViewportPreference(readSavedViewportPreference(), false);
+    };
+
+    // Ignore height-only resize events (caused by mobile/tablet browser address bar
+    // showing/hiding during scroll or soft keyboard opening) so scrolling never
+    // triggers layout recalculations or scroll-jump feedback loops.
+    const onResize = () => {
+      const currentWidth = window.innerWidth;
+      const currentOrient = window.screen?.orientation?.type ?? '';
+      const widthChanged = Math.abs(currentWidth - lastInnerWidth) >= 4;
+      const orientChanged = currentOrient !== lastScreenOrient;
+      if (!widthChanged && !orientChanged) return;
+
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        resizeTimer = null;
+        apply();
+      }, 150);
     };
 
     try {
@@ -328,9 +370,8 @@ export function ScreenAdaptationProvider() {
         });
     }
 
-    window.addEventListener('resize', apply, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('orientationchange', apply, { passive: true });
-    window.visualViewport?.addEventListener('resize', apply, { passive: true });
     window.screen?.orientation?.addEventListener?.('change', apply);
 
     const pointerMq = window.matchMedia('(pointer: coarse)');
@@ -341,9 +382,9 @@ export function ScreenAdaptationProvider() {
     dualSegmentMq.addEventListener('change', apply);
 
     return () => {
-      window.removeEventListener('resize', apply);
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', apply);
-      window.visualViewport?.removeEventListener('resize', apply);
       window.screen?.orientation?.removeEventListener?.('change', apply);
       pointerMq.removeEventListener('change', apply);
       anyPointerMq.removeEventListener('change', apply);
