@@ -1648,3 +1648,45 @@ export async function appendPortalRegistrationsToFormsSheet(
 
 
 
+
+/**
+ * Non-secret diagnostics for portal sign-up sync (service account → Master Directory
+ * "Form responses 1"). Never returns key material.
+ */
+export async function diagnoseFormsSheetSync(): Promise<Record<string, unknown>> {
+  const { serviceEmail, privateKey, isConfigured } = getSheetsConfig();
+  const out: Record<string, unknown> = {
+    serviceAccountEmail: serviceEmail || null,
+    emailEnvSet: Boolean(serviceEmail),
+    privateKeyEnvSet: Boolean(privateKey),
+    privateKeyLooksLikePem:
+      privateKey.includes('BEGIN PRIVATE KEY') && privateKey.includes('END PRIVATE KEY'),
+    targetSpreadsheetId:
+      process.env.GOOGLE_PORTAL_SIGNUPS_SPREADSHEET_ID || DEFAULT_FORMS_REGISTRATIONS_SPREADSHEET_ID,
+    targetTab: FORMS_REGISTRATIONS_TAB_TITLE,
+    isConfigured,
+  };
+  if (!isConfigured) {
+    out.ok = false;
+    out.problem = 'Vercel env vars GOOGLE_SERVICE_ACCOUNT_EMAIL / GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY are missing in this deployment.';
+    return out;
+  }
+  const tok = await getGoogleAccessTokenDetailed();
+  out.tokenOk = Boolean(tok.token);
+  if (!tok.token) {
+    out.ok = false;
+    out.problem = tok.error;
+    return out;
+  }
+  const read = await readGoogleFormsRegistrationsFromSheet(null);
+  out.sheetReadOk = !read.accessDenied;
+  out.resolvedTab = read.firstTabTitle ?? null;
+  out.existingRows = read.rows.length;
+  out.ok = !read.accessDenied && read.firstTabTitle?.toLowerCase() === FORMS_REGISTRATIONS_TAB_TITLE.toLowerCase();
+  if (read.accessDenied) {
+    out.problem = `Google rejected sheet access: ${read.errorDetail ?? read.httpStatus}`;
+  } else if (!out.ok) {
+    out.problem = `Tab "${FORMS_REGISTRATIONS_TAB_TITLE}" not found; using "${read.firstTabTitle}".`;
+  }
+  return out;
+}
