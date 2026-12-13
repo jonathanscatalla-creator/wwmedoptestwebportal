@@ -2932,7 +2932,7 @@ export default function WeekendPillarWorkspacePage() {
         open={pushConfirmOpen}
         title="Push Weekend Sign-Ups to Google Sheets?"
         spreadsheetLabel="WWME DOP Master Directory"
-        tabsLabel="Form responses 1 (A:V) + Couple_Registrations & Clergy_Registrations (+ Audit_Logs)"
+        tabsLabel="Form responses 1 (A:V)"
         summaryLines={[
           `Writes ${registrations.length} sign-up ${registrations.length === 1 ? 'record' : 'records'} for ${activeTitleName} Weekend (including Web Portal /apply submissions).`,
           'Appends any new rows to WWME DOP Master Directory (Form responses 1) in exact 22-column order.',

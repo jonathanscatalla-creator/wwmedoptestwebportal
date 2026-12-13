@@ -27,7 +27,7 @@ export default function StandaloneDialoguePage() {
   const greetingName = myProfile?.displayName?.trim() || portalUser?.displayName?.trim() || '';
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#FAFAF8] text-[#53565A]">
+    <div className="flex min-h-svh flex-col overflow-x-clip bg-[#FAFAF8] text-[#53565A]">
       {/* Minimal quiet top bar with direct link to Full Portal */}
       <header className="w-full border-b border-gray-200/70 bg-white/85 backdrop-blur-sm">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">

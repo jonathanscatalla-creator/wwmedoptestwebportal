@@ -1,10 +1,6 @@
 import { NextResponse } from 'next/server';
 import {
-  appendAuditLogToSheet,
-  appendClergyRegistrationToSheet,
-  appendCoupleRegistrationToSheet,
   appendPortalRegistrationsToFormsSheet,
-  ensureRequiredSheetTabs,
   extractBearerToken,
   getSheetsConfig,
   readGoogleFormsRegistrationsFromSheet,
@@ -187,55 +183,17 @@ export async function POST(request: Request) {
         }
       }
 
-      // 2. Write to WWME DOP Master Directory independently (never blocks Forms Sheet above)
-      let masterSynced = false;
-      let syncedCount = 0;
-      const actorEmail = session?.email || firebaseCaller?.email || 'pillar_coordinator';
-      try {
-        const tabsCheck = await ensureRequiredSheetTabs(bearerToken);
-        masterSynced = tabsCheck.synced;
-        if (tabsCheck.synced) {
-          for (const item of body.items.slice(0, 100)) {
-            if (!item.registrationId || !Array.isArray(item.rowValues)) continue;
-            const tabName =
-              item.applicantType === 'couple' ? 'Couple_Registrations' : 'Clergy_Registrations';
-            const ok =
-              item.applicantType === 'couple'
-                ? await appendCoupleRegistrationToSheet(item.rowValues, bearerToken)
-                : await appendClergyRegistrationToSheet(item.rowValues, bearerToken);
-            if (ok) {
-              syncedCount += 1;
-              await appendAuditLogToSheet(
-                {
-                  tab_name: tabName,
-                  record_id: item.registrationId,
-                  parent_record_id: item.weekendId ?? null,
-                  action: 'CREATE',
-                  changed_by: item.changedBy || actorEmail,
-                  old_data: null,
-                  new_data: item.recordSummary ?? { registration_id: item.registrationId },
-                },
-                bearerToken
-              );
-            }
-          }
-        }
-      } catch (err) {
-        console.error('[POST /api/sheets/registrations] Master Directory batch error:', err);
-        masterSynced = false;
-      }
-
-      if (!masterSynced && formsResult.accessDenied) {
+      if (formsResult.accessDenied) {
         return NextResponse.json(
           {
             ok: false,
             needsReconnect: true,
-            masterAccessDenied: true,
+            masterAccessDenied: false,
             formsAccessDenied: true,
             formsErrorDetail: formsResult.errorDetail,
             error: formsResult.errorDetail
-              ? `Could not write to Google Sheets (${formsResult.errorDetail}). Please reconnect Google Sheets with a Google account that has Editor access.`
-              : 'Could not write to Google Sheets. Please reconnect Google Sheets with a Google account that has Editor access.',
+              ? `Could not write to Form responses 1 (${formsResult.errorDetail}). Please reconnect Google Sheets with a Google account that has Editor access.`
+              : 'Could not write to Form responses 1. Please reconnect Google Sheets with a Google account that has Editor access.',
           },
           { status: formsResult.httpStatus === 401 ? 401 : 403 }
         );
@@ -243,9 +201,9 @@ export async function POST(request: Request) {
 
       return NextResponse.json({
         ok: true,
-        synced: syncedCount > 0 || formsResult.appendedCount > 0 || formsResult.skippedDuplicates > 0,
-        syncedCount,
-        masterAccessDenied: !masterSynced,
+        synced: formsResult.appendedCount > 0 || formsResult.skippedDuplicates > 0,
+        syncedCount: formsResult.appendedCount,
+        masterAccessDenied: false,
         formsSyncedCount: formsResult.appendedCount,
         formsSkippedCount: formsResult.skippedDuplicates,
         formsAccessDenied: formsResult.accessDenied,
@@ -258,7 +216,7 @@ export async function POST(request: Request) {
       });
     }
 
-    // Single registration push mode (confirmed push from /apply)
+    // Single registration push mode (auto-push or confirmed push from /apply)
     if (!body.applicantType || !body.registrationId || !Array.isArray(body.rowValues)) {
       return NextResponse.json({ ok: false, error: 'Invalid registration payload.' }, { status: 400 });
     }
@@ -278,7 +236,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 1. Append directly to WWME DOP Master Directory (Form responses 1) FIRST
+    // Append exclusively to WWME DOP Master Directory → "Form responses 1" (22-column A:V)
     let formsResult: Awaited<ReturnType<typeof appendPortalRegistrationsToFormsSheet>> = {
       appendedCount: 0,
       skippedDuplicates: 0,
@@ -310,51 +268,17 @@ export async function POST(request: Request) {
       }
     }
 
-    // 2. Append to WWME DOP Master Directory independently
-    const tabName =
-      body.applicantType === 'couple' ? 'Couple_Registrations' : 'Clergy_Registrations';
-    let masterSynced = false;
-    let appended = false;
-    let auditRecord = null;
-    try {
-      const tabsCheck = await ensureRequiredSheetTabs(bearerToken);
-      masterSynced = tabsCheck.synced;
-      appended = tabsCheck.synced
-        ? body.applicantType === 'couple'
-          ? await appendCoupleRegistrationToSheet(body.rowValues, bearerToken)
-          : await appendClergyRegistrationToSheet(body.rowValues, bearerToken)
-        : false;
-
-      if (appended) {
-        auditRecord = await appendAuditLogToSheet(
-          {
-            tab_name: tabName,
-            record_id: body.registrationId,
-            parent_record_id: body.weekendId ?? null,
-            action: 'CREATE',
-            changed_by: body.changedBy || session?.email || firebaseCaller?.email || 'public_applicant',
-            old_data: null,
-            new_data: body.recordSummary ?? { registration_id: body.registrationId },
-          },
-          bearerToken
-        );
-      }
-    } catch (err) {
-      console.error('[POST /api/sheets/registrations] Master Directory single error:', err);
-      masterSynced = false;
-    }
-
-    if (!masterSynced && formsResult.accessDenied) {
+    if (formsResult.accessDenied) {
       return NextResponse.json(
         {
           ok: false,
           needsReconnect: true,
-          masterAccessDenied: true,
+          masterAccessDenied: false,
           formsAccessDenied: true,
           formsErrorDetail: formsResult.errorDetail,
           error: formsResult.errorDetail
-            ? `Could not write to Google Sheets (${formsResult.errorDetail}). Please reconnect Google Sheets with a Google account that has Editor access.`
-            : 'Could not write to Google Sheets. Please reconnect Google Sheets with a Google account that has Editor access.',
+            ? `Could not write to Form responses 1 (${formsResult.errorDetail}). Please reconnect Google Sheets with a Google account that has Editor access.`
+            : 'Could not write to Form responses 1. Please reconnect Google Sheets with a Google account that has Editor access.',
         },
         { status: formsResult.httpStatus === 401 ? 401 : 403 }
       );
@@ -362,11 +286,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      synced:
-        Boolean(appended) || formsResult.appendedCount > 0 || formsResult.skippedDuplicates > 0,
-      tabName,
+      synced: formsResult.appendedCount > 0 || formsResult.skippedDuplicates > 0,
+      tabName: formsResult.firstTabTitle || 'Form responses 1',
       spreadsheetId,
-      masterAccessDenied: !masterSynced,
+      masterAccessDenied: false,
       formsSyncedCount: formsResult.appendedCount,
       formsSkippedCount: formsResult.skippedDuplicates,
       formsAccessDenied: formsResult.accessDenied,
@@ -374,7 +297,7 @@ export async function POST(request: Request) {
       formsUpdatedRange: formsResult.updatedRange,
       formsSpreadsheetId: formsResult.spreadsheetId,
       needsReconnect: formsResult.httpStatus === 401,
-      auditRecord,
+      auditRecord: null,
     });
   } catch (err) {
     console.error('[POST /api/sheets/registrations] Unhandled error:', err);

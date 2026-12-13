@@ -760,12 +760,9 @@ export default function BookWeekendPublicPage() {
 
       if (data.formsSyncedCount && data.formsSyncedCount > 0) {
         const rangeSuffix = data.formsUpdatedRange ? ` (${data.formsUpdatedRange})` : '';
-        const masterNote = data.masterAccessDenied
-          ? ' Master Directory was skipped (no Editor access).'
-          : ' Also synced to WWME DOP Master Directory.';
         setSheetSyncStatus({
           tone: 'success',
-          message: `Pushed to WWME DOP Master Directory (Form responses 1)${rangeSuffix}!${masterNote}`,
+          message: `Pushed to WWME DOP Master Directory → Form responses 1${rangeSuffix}!`,
           showSheetLink: true,
         });
       } else if (data.formsSkippedCount && data.formsSkippedCount > 0) {
@@ -924,7 +921,7 @@ export default function BookWeekendPublicPage() {
           open={pushConfirmOpen}
           title="Push This Registration to Google Sheet?"
           spreadsheetLabel="WWME DOP Master Directory"
-          tabsLabel="Form responses 1 (A:V) + Couple_Registrations / Clergy_Registrations"
+          tabsLabel="Form responses 1 (A:V)"
           summaryLines={[
             `Appends 1 new registration row for ${preparedSheetPayload?.applicantLabel ?? thankYouName} (${preparedSheetPayload?.weekendCode ?? ''}).`,
             'Writes in exact 22-column Google Forms layout (A:V) to the Registration Form Responses Sheet.',

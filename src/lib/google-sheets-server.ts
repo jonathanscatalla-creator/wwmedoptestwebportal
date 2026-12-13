@@ -1607,7 +1607,23 @@ export async function appendPortalRegistrationsToFormsSheet(
       }
     }
 
-    const padded = item.formsRowValues.slice(0, 22).map((v) => String(v ?? ''));
+    const sanitizeUserEnteredCell = (raw: unknown, colIndex: number): string => {
+      const str = String(raw ?? '');
+      // Column A (index 0) is the portal-generated timestamp ("M/D/YYYY H:mm:ss") —
+      // let Google Sheets parse it into a native Date serial matching native Form rows.
+      if (colIndex === 0) return str;
+      const trimmed = str.trim();
+      if (!trimmed) return str;
+      // Prevent formula injection (=, +, -, @) and preserve leading zeros on mobile numbers (09xx...)
+      if (/^[=+\-@]/.test(trimmed) || /^0\d{6,}$/.test(trimmed)) {
+        return `'${str}`;
+      }
+      return str;
+    };
+
+    const padded = item.formsRowValues
+      .slice(0, 22)
+      .map((v, idx) => sanitizeUserEnteredCell(v, idx));
     while (padded.length < 22) padded.push('');
     rowsToAppend.push(padded);
   }
@@ -1628,7 +1644,7 @@ export async function appendPortalRegistrationsToFormsSheet(
     updates?: { updatedRange?: string; updatedRows?: number };
   }>(
     existing.spreadsheetId,
-    `/values/${encodeURIComponent(`${quoteSheetTab(firstTabTitle)}!A:V`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    `/values/${encodeURIComponent(`${quoteSheetTab(firstTabTitle)}!A:V`)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
     {
       method: 'POST',
       body: JSON.stringify({ values: rowsToAppend }),

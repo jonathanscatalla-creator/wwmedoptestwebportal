@@ -112,7 +112,7 @@ export default function ChooseViewPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#FAFAF8] text-[#53565A]">
+    <div className="flex min-h-svh flex-col overflow-x-clip bg-[#FAFAF8] text-[#53565A]">
       {/* Minimal quiet top bar */}
       <header className="w-full px-4 pt-5 sm:px-6">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">

@@ -82,7 +82,10 @@ export function ParishSelect({ value, onChange, className }: ParishSelectProps) 
                 }
               }}
               placeholder="e.g., San Isidro Labrador Parish, Parañaque"
-              autoFocus
+              autoFocus={
+                typeof window !== 'undefined' &&
+                window.matchMedia('(pointer: fine)').matches
+              }
             />
             <Button
               type="button"
