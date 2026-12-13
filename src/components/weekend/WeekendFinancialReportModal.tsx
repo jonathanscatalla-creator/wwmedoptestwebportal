@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
+  ProofPurgedBadge,
   ReceiptCountPill,
   SingleModalReceiptViewerPane,
 } from '@/components/structure/FinanceReceiptVaultUI';
@@ -103,8 +104,7 @@ export function WeekendFinancialReportModal({
     const isZet = activeRole === 'zet_couple' || activeRole === 'zet_priest';
     const isFinanceStructure =
       activeRole === 'pillar_structure' || activeRole === 'pillar_structure_finance';
-    const isWeekendAdmin =
-      activeRole === 'pillar_weekend' || activeRole === 'presenting_team';
+    const isWeekendAdmin = activeRole === 'pillar_weekend';
     return {
       canViewReport: isZet || isFinanceStructure || isWeekendAdmin,
       canPrepareAndEdit: isZet || isFinanceStructure || isWeekendAdmin,
@@ -787,6 +787,19 @@ function WeekendFinancialReportModalBody({
                 Receipts · {receiptViewer.label}
               </span>
             </div>
+            {(() => {
+              const purgedStamp =
+                receiptViewer.kind === 'expense'
+                  ? draft.expenseReceiptsPurged?.[receiptViewer.key]
+                  : receiptViewer.kind === 'check'
+                    ? draft.checks.find((c) => c.id === receiptViewer.checkId)?.proofPurged
+                    : draft.pledges.find((p) => p.id === receiptViewer.pledgeId)?.proofPurged;
+              return currentViewerAttachments.length === 0 && purgedStamp ? (
+                <div className="px-5 pt-4">
+                  <ProofPurgedBadge stamp={purgedStamp} />
+                </div>
+              ) : null;
+            })()}
             <SingleModalReceiptViewerPane
               attachments={currentViewerAttachments}
               canManage={perms.canAuditFinance}

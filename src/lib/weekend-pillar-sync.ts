@@ -163,6 +163,7 @@ function mapDocToRegistration(id: string, weekendId: string, data: DocumentData)
         ? data.registrationFeeStatus
         : 'unpaid',
     amountPaid: Math.max(0, Number(data.amountPaid ?? 0)),
+    needsFinancialAssistance: Boolean(data.needsFinancialAssistance),
     paymentReference: typeof data.paymentReference === 'string' ? data.paymentReference : '',
     prayerCoupleName: String(data.prayerCoupleName ?? ''),
     prayerCoupleProfileId:
@@ -358,6 +359,7 @@ export async function upsertWeekendRegistrationInFirestore(
     retainPhonePostWeekend: Boolean(registration.retainPhonePostWeekend),
     registrationFeeStatus: registration.registrationFeeStatus,
     amountPaid: Math.max(0, Number(registration.amountPaid ?? 0)),
+    needsFinancialAssistance: Boolean(registration.needsFinancialAssistance),
     prayerCoupleName: clampString(registration.prayerCoupleName || '', BLUEPRINT_LIMITS.displayName),
     status: registration.status,
     remarks: clampString(registration.remarks || '', BLUEPRINT_LIMITS.remarks),

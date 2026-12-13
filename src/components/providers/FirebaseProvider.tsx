@@ -98,6 +98,64 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   });
 }
 
+type RaceTimeoutResult<T> =
+  | { status: 'resolved'; value: T }
+  | { status: 'timed_out' }
+  | { status: 'rejected'; error: unknown };
+
+function raceWithTimeout<T>(promise: Promise<T>, ms: number): Promise<RaceTimeoutResult<T>> {
+  return new Promise<RaceTimeoutResult<T>>((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve({ status: 'timed_out' });
+    }, ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        if (settled) return;
+        settled = true;
+        resolve({ status: 'resolved', value });
+      },
+      (error) => {
+        clearTimeout(timer);
+        if (settled) return;
+        settled = true;
+        resolve({ status: 'rejected', error });
+      }
+    );
+  });
+}
+
+function buildFallbackPortalUserRecord(
+  user: User,
+  emailLower: string,
+  storeState: ReturnType<typeof useCommunioStore.getState>
+): PortalUserRecord {
+  const isSameStoredUser =
+    storeState.isAuthenticated &&
+    (storeState.authEmail ?? '').trim().toLowerCase() === emailLower;
+  const fallbackRole: UserRole = isBootstrappedMasterZetEmail(emailLower)
+    ? 'zet_couple'
+    : isSameStoredUser && storeState.activeRole
+      ? storeState.activeRole
+      : 'encountered_member';
+  const fallbackProfileId = isBootstrappedMasterZetEmail(emailLower)
+    ? 'cp-master-zet'
+    : isSameStoredUser && storeState.claimedProfileId
+      ? storeState.claimedProfileId
+      : '';
+  return {
+    uid: sanitizeFirestoreId(user.uid, 'usr'),
+    email: emailLower,
+    displayName: user.displayName || emailLower.split('@')[0] || 'WWME Member',
+    profileId: fallbackProfileId,
+    role: fallbackRole,
+    status: 'active',
+  };
+}
+
 interface EmailSignInCompleteResult {
   ok: boolean;
   needsEmailConfirmation?: boolean;
@@ -211,7 +269,7 @@ const FINANCIAL_REPORT_ROLES = new Set<UserRole>([
   'zet_priest',
   'pillar_structure',
   'pillar_structure_finance',
-  'presenting_team',
+  'pillar_weekend',
 ]);
 const TREASURY_ROLES = new Set<UserRole>([
   'zet_couple',
@@ -312,26 +370,48 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         const emailLower = (user.email ?? '').trim().toLowerCase();
         const store = useCommunioStore.getState();
 
+        const ensurePromise = ensurePortalUserRecord(user);
+        const raced = await raceWithTimeout(ensurePromise, 8000);
+        if (!active) return;
+
         let record: PortalUserRecord;
-        try {
-          record = await withTimeout(
-            ensurePortalUserRecord(user),
-            4500,
-            'ensurePortalUserRecord'
-          );
-        } catch (syncErr) {
-          console.warn('onAuthStateChanged ensurePortalUserRecord fallback:', syncErr);
-          const fallbackRole: UserRole = isBootstrappedMasterZetEmail(emailLower)
-            ? 'zet_couple'
-            : 'encountered_member';
-          record = {
-            uid: sanitizeFirestoreId(user.uid, 'usr'),
-            email: emailLower,
-            displayName: user.displayName || emailLower.split('@')[0] || 'WWME Member',
-            profileId: isBootstrappedMasterZetEmail(emailLower) ? 'cp-master-zet' : '',
-            role: fallbackRole,
-            status: 'active',
-          };
+        if (raced.status === 'resolved') {
+          record = raced.value;
+        } else {
+          record = buildFallbackPortalUserRecord(user, emailLower, store);
+          if (raced.status === 'timed_out') {
+            // Hydrate real Firestore record seamlessly once the cold connection settles
+            void ensurePromise
+              .then((lateRecord) => {
+                if (!active || auth.currentUser?.uid !== user.uid) return;
+                setPortalUser(lateRecord);
+                if (lateRecord.defaultEntryMode) {
+                  writeLocalEntryMode(lateRecord.defaultEntryMode);
+                  setDefaultEntryModeState(lateRecord.defaultEntryMode);
+                }
+                if (lateRecord.dqMode) {
+                  writeLocalDqMode(lateRecord.dqMode);
+                  setDqModeState(lateRecord.dqMode);
+                }
+                if (lateRecord.dqJourneyDay) {
+                  writeLocalDqJourneyDay(lateRecord.dqJourneyDay);
+                  setDqJourneyDayState(lateRecord.dqJourneyDay);
+                }
+                isApplyingRemoteRef.current = true;
+                try {
+                  useCommunioStore.getState().setAuthenticatedSession({
+                    email: lateRecord.email,
+                    role: lateRecord.role,
+                    profileId: lateRecord.profileId || null,
+                  });
+                } finally {
+                  isApplyingRemoteRef.current = false;
+                }
+              })
+              .catch(() => {
+                // Fallback session remains active while offline
+              });
+          }
         }
         if (!active) return;
 
@@ -759,6 +839,11 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
                               } as const;
                             });
 
+                      const remotePurgedSummary =
+                        typeof data.proofPurgedSummary === 'string' && data.proofPurgedSummary.trim().length > 0
+                          ? data.proofPurgedSummary.trim()
+                          : null;
+
                       byId.set(d.id, {
                         id: d.id,
                         weekendId: typeof data.weekendId === 'string' ? data.weekendId : existing?.weekendId ?? '',
@@ -769,12 +854,31 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
                         recordedAt: String(data.entryDate ?? existing?.recordedAt ?? new Date().toISOString().slice(0, 10)),
                         paymentMethod: safeMethod,
                         referenceNumber: typeof data.referenceNumber === 'string' ? data.referenceNumber : existing?.referenceNumber,
+                        fundraisingApprovalRef:
+                          typeof data.fundraisingApprovalRef === 'string'
+                            ? data.fundraisingApprovalRef
+                            : existing?.fundraisingApprovalRef,
                         notes: typeof data.notes === 'string' ? data.notes : existing?.notes,
                         status: data.status === 'voided' ? 'voided' : 'active',
                         voidReason: typeof data.voidReason === 'string' ? data.voidReason : existing?.voidReason,
                         voidedAt: existing?.voidedAt,
                         voidedByName: existing?.voidedByName,
-                        attachments: mergedAttachments.length > 0 ? [...mergedAttachments] : existing?.attachments,
+                        proofPurged:
+                          existing?.proofPurged ??
+                          (remotePurgedSummary
+                            ? {
+                                purgedAt: String(data.entryDate ?? new Date().toISOString().slice(0, 10)),
+                                purgedByName: 'Finance / ZET',
+                                purgedByRole: 'Finance & ZET',
+                                purgedCount: 1,
+                                reason: remotePurgedSummary,
+                              }
+                            : undefined),
+                        attachments: remotePurgedSummary
+                          ? []
+                          : mergedAttachments.length > 0
+                            ? [...mergedAttachments]
+                            : existing?.attachments,
                       });
                     }
                     const updated = Array.from(byId.values());
@@ -908,26 +1012,40 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const finalizeVerifiedFirebaseUser = useCallback(async (user: User) => {
     const store = useCommunioStore.getState();
     const emailLower = (user.email ?? '').trim().toLowerCase();
+    const ensurePromise = ensurePortalUserRecord(user);
+    const raced = await raceWithTimeout(ensurePromise, 6000);
     let record: PortalUserRecord;
-    try {
-      record = await withTimeout(
-        ensurePortalUserRecord(user),
-        4500,
-        'ensurePortalUserRecord'
-      );
-    } catch (syncError) {
-      console.warn('ensurePortalUserRecord fallback after sign-in:', syncError);
-      const fallbackRole: UserRole = isBootstrappedMasterZetEmail(emailLower)
-        ? 'zet_couple'
-        : 'encountered_member';
-      record = {
-        uid: sanitizeFirestoreId(user.uid, 'usr'),
-        email: emailLower,
-        displayName: user.displayName || emailLower.split('@')[0] || 'WWME Member',
-        profileId: isBootstrappedMasterZetEmail(emailLower) ? 'cp-master-zet' : '',
-        role: fallbackRole,
-        status: 'active',
-      };
+    if (raced.status === 'resolved') {
+      record = raced.value;
+    } else {
+      record = buildFallbackPortalUserRecord(user, emailLower, store);
+      if (raced.status === 'timed_out') {
+        void ensurePromise
+          .then((lateRecord) => {
+            if (auth.currentUser?.uid !== user.uid) return;
+            setPortalUser(lateRecord);
+            if (lateRecord.defaultEntryMode) {
+              writeLocalEntryMode(lateRecord.defaultEntryMode);
+              setDefaultEntryModeState(lateRecord.defaultEntryMode);
+            }
+            if (lateRecord.dqMode) {
+              writeLocalDqMode(lateRecord.dqMode);
+              setDqModeState(lateRecord.dqMode);
+            }
+            if (lateRecord.dqJourneyDay) {
+              writeLocalDqJourneyDay(lateRecord.dqJourneyDay);
+              setDqJourneyDayState(lateRecord.dqJourneyDay);
+            }
+            useCommunioStore.getState().setAuthenticatedSession({
+              email: lateRecord.email,
+              role: lateRecord.role,
+              profileId: lateRecord.profileId || null,
+            });
+          })
+          .catch(() => {
+            // Fallback session remains active while offline
+          });
+      }
     }
     setFirebaseUser(user);
     setPortalUser(record);

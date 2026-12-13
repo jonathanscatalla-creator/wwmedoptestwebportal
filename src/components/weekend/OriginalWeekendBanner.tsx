@@ -69,7 +69,7 @@ export function OriginalWeekendBanner({
         }}
         aria-label={`${isSoloOrClergy ? 'My' : 'Our'} Original Weekend: ${weekendTitle} Weekend`}
         className={cn(
-          'app-mobile-only-card group relative flex md:hidden h-[16dvh] min-h-[96px] max-h-[132px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 px-3.5 py-2.5 text-left text-white shadow-sm transition-all duration-150 hover:border-[#CB333B]/50 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
+          'app-mobile-only-card group relative flex md:hidden min-h-[16dvh] w-full min-w-0 cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 px-3.5 py-3 text-left text-white shadow-sm transition-all duration-150 hover:border-[#CB333B]/50 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
           className
         )}
       >
@@ -89,11 +89,11 @@ export function OriginalWeekendBanner({
           <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#F0B323]">
             {isSoloOrClergy ? 'My Original Weekend' : 'Our Original Weekend'}
           </p>
-          <p className="truncate font-heading text-base font-medium leading-tight text-white">
+          <p className="font-heading text-base font-medium leading-tight text-white break-words">
             {weekendTitle} Weekend
           </p>
           {detailSegments.length > 0 && (
-            <p className="truncate text-[11px] font-montserrat-light text-white/85 tabular-nums">
+            <p className="text-[11px] font-montserrat-light text-white/85 tabular-nums break-words">
               {detailSegments.join(' · ')}
             </p>
           )}
@@ -120,7 +120,7 @@ export function OriginalWeekendBanner({
       </div>
 
       {/* ================================================================= */}
-      {/* TABLET & DESKTOP MODE: Full-Width Panoramic Banner (2/3 height)   */}
+      {/* TABLET & DESKTOP MODE: Full-Width Panoramic Banner (~100-110px)   */}
       {/* ================================================================= */}
       <div
         role="button"
@@ -133,7 +133,7 @@ export function OriginalWeekendBanner({
           }
         }}
         className={cn(
-          'app-desktop-only-flex hidden md:flex group relative min-h-[106px] sm:min-h-[112px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 px-4 py-3 text-left text-white shadow-sm transition-all hover:border-[#CB333B]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B] sm:px-6 sm:py-3.5',
+          'app-desktop-only-flex hidden md:flex group relative min-h-[100px] lg:min-h-[110px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 px-4 py-3 text-left text-white shadow-sm transition-all hover:border-[#CB333B]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B] sm:px-6 sm:py-3.5',
           className
         )}
       >

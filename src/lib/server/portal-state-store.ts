@@ -481,31 +481,42 @@ export function shapeStateForMember(
     delete clean.pendingAccountClaims;
   }
 
-  // 4. Diocesan treasury (ledger & fundraising tickets): ZET + Structure Finance only
+  // 4. Diocesan treasury (ledger, reconciliations, budget, checkbook, Talk 12): ZET + Structure Finance only
   const canSeeTreasury =
     isZet(role) || role === 'pillar_structure' || role === 'pillar_structure_finance';
   if (!canSeeTreasury) {
     clean.ledgerEntries = [];
+    clean.monthlyReconciliations = [];
+    clean.financeAnnualBudget = [];
+    clean.financeSpecialFunding = [];
+    clean.financeCheckbook = undefined;
+    clean.financeTalk12Offerings = [];
+    clean.financeComplianceFilings = [];
+    clean.financeTransmissionBundle = [];
     clean.ticketCampaigns = [];
     clean.ticketAssignments = [];
   }
 
-  // 5. Weekend financial & admin reports: ZET, Structure, Weekend Pillar, Weekend Admin, Presenting Team
+  // 5. Weekend financial & admin reports: ZET, Structure Finance, Weekend Admin, Presenting Team
+  // One-Way Confidentiality Wall: Pillar 1 (pillar_weekend) feeds reservation/sponsorship counters to Finance,
+  // but NEVER sees Finance's Weekend Take figures, Treasury balance, donor names, or audit notes.
   const canSeeWeekendReports =
     isZet(role) ||
     role === 'pillar_structure' ||
     role === 'pillar_structure_finance' ||
-    role === 'pillar_weekend' ||
     isWeekendTeam(role);
   if (!canSeeWeekendReports) {
     clean.weekendFinancialReports = [];
-    clean.weekendAdminReports = [];
+    if (role !== 'pillar_weekend') {
+      clean.weekendAdminReports = [];
+    }
   } else if (!canSeeTreasury && Array.isArray(clean.weekendFinancialReports)) {
-    // STRICT RA 10173: Never expose Finance receipt / GCash screenshot URLs outside Finance & ZET
+    // STRICT RA 10173: Never expose Finance receipt / GCash screenshot URLs or Finance audit notes outside Finance & ZET
     clean.weekendFinancialReports = (
       clean.weekendFinancialReports as Array<Record<string, unknown>>
     ).map((r) => ({
       ...r,
+      financeAuditNotes: undefined,
       expenseReceipts: undefined,
       checks: Array.isArray(r.checks)
         ? (r.checks as Array<Record<string, unknown>>).map((c) => ({
@@ -523,16 +534,17 @@ export function shapeStateForMember(
   }
 
   // 5b. Keep the Dream Alive gifts: strict ZET-only anonymous gift & proof isolation
+  // One-Way Confidentiality Wall: Pillar 1 never sees donor identities or proof attachments.
   if (Array.isArray(clean.weekendGifts)) {
     clean.weekendGifts = (clean.weekendGifts as Array<Record<string, unknown>>)
       .filter((g) => {
         const isAuthor = g.donorProfileId === session.profileId;
         if (g.isAnonymous === true) return isZet(role) || isAuthor;
-        return isZet(role) || canSeeTreasury || role === 'pillar_weekend' || isAuthor;
+        return isZet(role) || canSeeTreasury || isAuthor;
       })
       .map((g) => {
         const isAuthor = g.donorProfileId === session.profileId;
-        // Strip proof screenshot from Pillar 1 / non-Finance roles (and never expose anonymous proofs to Finance)
+        // Strip proof screenshot from non-Finance roles (and never expose anonymous proofs to Finance)
         if (g.isAnonymous === true && !isZet(role) && !isAuthor) {
           return { ...g, proofAttachment: undefined };
         }
@@ -541,6 +553,11 @@ export function shapeStateForMember(
         }
         return g;
       });
+  }
+
+  // 5c. Pillar 1 -> Finance sanitized reservation/sponsorship handoff counters (zero PII)
+  if (!canSeeTreasury && role !== 'pillar_weekend') {
+    clean.weekendFeeHandoffSummaries = {};
   }
 
   // 6. Weekends: mask loveOfferingTotal & virtualPasscode for non-officers
@@ -764,7 +781,7 @@ const PILLAR_ALLOWED_KEYS: Record<string, string[]> = {
     'weekendStagingCockpits',
     'weekendPreTeamDiscernments',
     'weekendAdminReports',
-    'weekendFinancialReports',
+    'weekendFeeHandoffSummaries',
     'messengerTemplates',
     'communityEvents',
     'eventRoleAssignments',
@@ -804,9 +821,16 @@ const PILLAR_ALLOWED_KEYS: Record<string, string[]> = {
   ],
   pillar_structure: [
     'ledgerEntries',
+    'monthlyReconciliations',
     'ticketCampaigns',
     'ticketAssignments',
     'weekendFinancialReports',
+    'financeAnnualBudget',
+    'financeSpecialFunding',
+    'financeCheckbook',
+    'financeTalk12Offerings',
+    'financeComplianceFilings',
+    'financeTransmissionBundle',
     'boardMeetings',
     'actionItems',
     'safeguardingAudits',
@@ -819,6 +843,7 @@ const PILLAR_ALLOWED_KEYS: Record<string, string[]> = {
   ],
   pillar_structure_finance: [
     'ledgerEntries',
+    'monthlyReconciliations',
     'ticketCampaigns',
     'ticketAssignments',
     'weekendFinancialReports',

@@ -20,10 +20,13 @@ import {
 import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { Button, Input, Select, Textarea } from '@/components/ui/primitives';
 import {
+  ProofPurgedBadge,
   ReceiptCountPill,
   ReceiptUploaderField,
   SingleModalReceiptViewerPane,
 } from '@/components/structure/FinanceReceiptVaultUI';
+import { MonthlyReconciliationPanel } from '@/components/structure/MonthlyReconciliationPanel';
+import { FinanceProofRetentionPanel } from '@/components/structure/FinanceProofRetentionPanel';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -62,6 +65,7 @@ type TreasuryDrillView =
   | { kind: 'tx_form'; editingId?: string }
   | { kind: 'void_confirm'; entryId: string }
   | { kind: 'receipts'; entryId: string }
+  | { kind: 'reconciliation_statement'; reconciliationId: string }
   | { kind: 'checkbook' }
   | { kind: 'budget'; lineId: string }
   | { kind: 'special' }
@@ -82,7 +86,15 @@ export function FinanceStewardshipWorkspace({
   const canEditFinance = canEditStructurePortfolio('finance');
   const actorName = profile?.coupleNickname || 'Pillar 4 Finance Couple';
 
+  const actorRoleLabel =
+    role === 'zet_couple'
+      ? 'ZET Couple'
+      : role === 'zet_priest'
+        ? 'ZET Priest'
+        : 'Finance Couple';
+
   const ledgerEntries = useCommunioStore((s) => s.ledgerEntries);
+  const monthlyReconciliations = useCommunioStore((s) => s.monthlyReconciliations);
   const addLedgerEntry = useCommunioStore((s) => s.addLedgerEntry);
   const updateLedgerEntry = useCommunioStore((s) => s.updateLedgerEntry);
   const voidLedgerEntry = useCommunioStore((s) => s.voidLedgerEntry);
@@ -123,6 +135,7 @@ export function FinanceStewardshipWorkspace({
   const [treasuryModalOpen, setTreasuryModalOpen] = useState(false);
   const [treasuryDrill, setTreasuryDrill] = useState<TreasuryDrillView>(null);
   const [treasuryOpenedFromInline, setTreasuryOpenedFromInline] = useState(false);
+  const [treasurySubView, setTreasurySubView] = useState<'ledger' | 'reconciliation'>('ledger');
 
   const [ledgerFilter, setLedgerFilter] = useState<'all' | 'income' | 'expense'>('all');
   const [showVoided, setShowVoided] = useState(true);
@@ -137,6 +150,8 @@ export function FinanceStewardshipWorkspace({
   const [ledPaymentMethod, setLedPaymentMethod] =
     useState<TreasuryTransactionPaymentMethod>('gcash');
   const [ledReference, setLedReference] = useState('');
+  const [ledFundraisingApprovalRef, setLedFundraisingApprovalRef] = useState('');
+  const [ledFormError, setLedFormError] = useState<string | null>(null);
   const [ledWeekendId, setLedWeekendId] = useState('');
   const [ledNotes, setLedNotes] = useState('');
   const [ledAttachments, setLedAttachments] = useState<FinanceReceiptAttachment[]>([]);
@@ -313,6 +328,8 @@ export function FinanceStewardshipWorkspace({
     setLedDate(new Date().toISOString().slice(0, 10));
     setLedPaymentMethod('gcash');
     setLedReference('');
+    setLedFundraisingApprovalRef('');
+    setLedFormError(null);
     setLedWeekendId('');
     setLedNotes('');
     setLedAttachments([]);
@@ -327,6 +344,8 @@ export function FinanceStewardshipWorkspace({
     setLedDate(entry.recordedAt);
     setLedPaymentMethod(entry.paymentMethod ?? 'cash');
     setLedReference(entry.referenceNumber ?? '');
+    setLedFundraisingApprovalRef(entry.fundraisingApprovalRef ?? '');
+    setLedFormError(null);
     setLedWeekendId(entry.weekendId ?? '');
     setLedNotes(entry.notes ?? '');
     setLedAttachments(entry.attachments ?? []);
@@ -362,8 +381,20 @@ export function FinanceStewardshipWorkspace({
 
   const handleSaveLedger = (e: FormEvent) => {
     e.preventDefault();
+    setLedFormError(null);
     const numeric = Number(ledAmount);
-    if (!ledDesc.trim() || !Number.isFinite(numeric) || numeric <= 0) return;
+    if (!ledDesc.trim() || !Number.isFinite(numeric) || numeric <= 0) {
+      setLedFormError('Please enter a description and a positive amount in PHP.');
+      return;
+    }
+
+    // WWME Statutes Article 9.3 Fundraising Approval Gate
+    if (ledCategory === 'approved_fundraising' && !ledFundraisingApprovalRef.trim()) {
+      setLedFormError(
+        'WWME Statutes Article 9.3 Gate: Fundraising entries require a ZET / Zone Board / Council Approval Reference (e.g., Board Minute ID, Approval Date, or Council Memo Reference) before saving.'
+      );
+      return;
+    }
 
     const editingId = treasuryDrill?.kind === 'tx_form' ? treasuryDrill.editingId : undefined;
     const cleanedPayload = {
@@ -375,6 +406,10 @@ export function FinanceStewardshipWorkspace({
       recordedAt: ledDate,
       paymentMethod: ledPaymentMethod,
       referenceNumber: ledReference.trim() || undefined,
+      fundraisingApprovalRef:
+        ledCategory === 'approved_fundraising'
+          ? ledFundraisingApprovalRef.trim()
+          : undefined,
       notes: ledNotes.trim() || undefined,
       attachments: ledAttachments,
     };
@@ -797,6 +832,79 @@ export function FinanceStewardshipWorkspace({
               </div>
             </div>
 
+            {/* WWME Statutes Article 9.3 Fundraising Approval Gate */}
+            {ledCategory === 'approved_fundraising' && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50/75 p-3.5 space-y-2.5">
+                <div className="flex items-start gap-2">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-semibold text-amber-950">
+                      WWME Statutes Article 9.3 — Council / Zone Board Approval Required
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-amber-900/90">
+                      WWME fundraising requires prior ZET / Zone Board / Council approval. Enter
+                      the Board Minute ID, Approval Date, or Council Memo Reference to unlock
+                      saving.
+                    </p>
+                  </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor="fin-led-fundraising-ref"
+                    className="mb-1 block text-xs font-semibold text-amber-950"
+                  >
+                    ZET / Zone Board / Council Approval Reference{' '}
+                    <span className="text-[#CB333B]">*</span>
+                  </label>
+                  <Input
+                    id="fin-led-fundraising-ref"
+                    value={ledFundraisingApprovalRef}
+                    onChange={(e) => {
+                      setLedFundraisingApprovalRef(e.target.value);
+                      if (ledFormError) setLedFormError(null);
+                    }}
+                    placeholder="e.g., ZB-2026-08-14 / Council Memo #04 — Love in Action Benefit"
+                    className="min-h-[44px] bg-white"
+                  />
+                </div>
+                {financeSpecialFunding.some(
+                  (f) => f.kind === 'zet_fundraising' && f.approvedByZetOrBoard
+                ) && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-amber-900">
+                      Quick-fill approved track:
+                    </span>
+                    {financeSpecialFunding
+                      .filter((f) => f.kind === 'zet_fundraising' && f.approvedByZetOrBoard)
+                      .map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => {
+                            setLedFundraisingApprovalRef(
+                              `Zone Board Approved (${f.referenceDate}) — ${f.title}`
+                            );
+                            if (ledFormError) setLedFormError(null);
+                          }}
+                          className="min-h-[34px] cursor-pointer rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-950 hover:bg-amber-100/70"
+                        >
+                          {f.title} ({f.referenceDate})
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {ledFormError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-[#FFF5F5] px-3.5 py-2.5 text-xs font-semibold text-[#CB333B]"
+              >
+                {ledFormError}
+              </div>
+            )}
+
             <div>
               <label htmlFor="fin-led-notes" className="mb-1 block text-xs font-semibold text-[#53565A]">
                 Notes (optional)
@@ -928,6 +1036,24 @@ export function FinanceStewardshipWorkspace({
                 'Receipt removed from Treasury transaction and logged to audit trail.'
               );
             }}
+          />
+        ),
+      };
+    }
+
+    if (treasuryDrill.kind === 'reconciliation_statement') {
+      const targetRec = monthlyReconciliations.find(
+        (r) => r.id === treasuryDrill.reconciliationId
+      );
+      if (!targetRec) return null;
+      return {
+        title: `reconciliation statement · ${targetRec.monthKey}`,
+        subtitle: `${targetRec.bucket.replace('_', ' ')} · Reconciled by ${targetRec.reconciledByName} (${targetRec.reconciledAt.slice(0, 10)})`,
+        view: (
+          <SingleModalReceiptViewerPane
+            attachments={targetRec.statementAttachments ?? []}
+            canManage={false}
+            privacyBadgeText="RA 10173 Protected · Monthly Bank / GCash Statement Vault (Finance & ZET Only)"
           />
         ),
       };
@@ -1216,6 +1342,8 @@ export function FinanceStewardshipWorkspace({
     ledDate,
     ledPaymentMethod,
     ledReference,
+    ledFundraisingApprovalRef,
+    ledFormError,
     ledWeekendId,
     ledNotes,
     ledAttachments,
@@ -1235,6 +1363,8 @@ export function FinanceStewardshipWorkspace({
     sfReceived,
     sfNotes,
     ledgerEntries,
+    monthlyReconciliations,
+    financeSpecialFunding,
     dynamicBudgetLines,
     weekends,
     canEditFinance,
@@ -1507,6 +1637,59 @@ export function FinanceStewardshipWorkspace({
               </div>
             </div>
 
+            {/* Primary Sub-View Switcher: Ledger & Budget vs. Monthly Reconciliation (Inline Desktop + Single-Modal Mobile/Tablet) */}
+            <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3">
+              <button
+                type="button"
+                onClick={() => setTreasurySubView('ledger')}
+                className={cn(
+                  'min-h-[44px] cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold transition-colors',
+                  treasurySubView === 'ledger'
+                    ? 'bg-[#53565A] text-white'
+                    : 'border border-gray-200 bg-[#FAF9F6] text-[#53565A] hover:bg-gray-100'
+                )}
+              >
+                Treasury Ledger &amp; Annual Budget
+              </button>
+              <button
+                type="button"
+                onClick={() => setTreasurySubView('reconciliation')}
+                className={cn(
+                  'inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-colors',
+                  treasurySubView === 'reconciliation'
+                    ? 'bg-[#00A3AD] text-white'
+                    : 'border border-gray-200 bg-[#FAF9F6] text-[#53565A] hover:bg-gray-100'
+                )}
+              >
+                <span>Monthly Reconciliation</span>
+                <span
+                  className={cn(
+                    'rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums',
+                    treasurySubView === 'reconciliation'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                  )}
+                >
+                  {monthlyReconciliations.length}
+                </span>
+              </button>
+            </div>
+
+            {treasurySubView === 'reconciliation' ? (
+              <MonthlyReconciliationPanel
+                canEditFinance={canEditFinance}
+                actorName={actorName}
+                actorRoleLabel={actorRoleLabel}
+                onOpenStatementViewer={(rec) =>
+                  openTreasuryDrill(
+                    { kind: 'reconciliation_statement', reconciliationId: rec.id },
+                    !isInModal
+                  )
+                }
+                onNotify={onNotify}
+              />
+            ) : (
+              <>
             {/* Action Toolbar: + Record Transaction, Checkbook Reconciliation, Verify Audit Chain */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 border-y border-gray-100 py-3">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1653,6 +1836,12 @@ export function FinanceStewardshipWorkspace({
                         {entry.referenceNumber && (
                           <span className="font-mono">Ref: {entry.referenceNumber}</span>
                         )}
+                        {entry.fundraisingApprovalRef && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                            <ShieldCheck className="h-3 w-3 text-amber-700" />
+                            Art. 9.3 Approval: {entry.fundraisingApprovalRef}
+                          </span>
+                        )}
                         {linkedWeekend && (
                           <span className="text-[#8A6200] font-medium">
                             · {linkedWeekend.title || `Batch #${linkedWeekend.batchNumber}`}
@@ -1670,6 +1859,11 @@ export function FinanceStewardshipWorkspace({
                           </span>
                         )}
                       </div>
+                      {attachmentCount === 0 && entry.proofPurged && (
+                        <div className="pt-1">
+                          <ProofPurgedBadge stamp={entry.proofPurged} compact />
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end shrink-0">
@@ -1905,6 +2099,8 @@ export function FinanceStewardshipWorkspace({
                 })}
               </div>
             </div>
+              </>
+            )}
           </div>
         )}
       </AdaptiveWidgetCard>
@@ -2393,6 +2589,9 @@ export function FinanceStewardshipWorkspace({
                 ))}
               </div>
             </div>
+
+            {/* RA 10173 Proof-of-Transaction Retention & Purge (Finance + ZET Only) */}
+            <FinanceProofRetentionPanel onNotify={onNotify} />
           </div>
         )}
       </AdaptiveWidgetCard>

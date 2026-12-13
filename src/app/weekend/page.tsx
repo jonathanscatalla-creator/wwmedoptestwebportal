@@ -90,6 +90,7 @@ import {
   extractCandidateFirstNamesOnly,
   matchPrayerCoupleOfferInFirestore,
 } from '@/lib/sustain-weekend-sync';
+import { computeWeekendFeeHandoffSummary } from '@/lib/finance-stewardship-seed';
 import {
   cn,
   downloadCSV,
@@ -191,6 +192,9 @@ export default function WeekendPillarWorkspacePage() {
   const updateWeekendMinorDetails = useCommunioStore((s) => s.updateWeekendMinorDetails);
   const updateWeekendModeConfig = useCommunioStore((s) => s.updateWeekendModeConfig);
   const updateTeamAssignment = useCommunioStore((s) => s.updateTeamAssignment);
+  const upsertWeekendFeeHandoffSummary = useCommunioStore(
+    (s) => s.upsertWeekendFeeHandoffSummary
+  );
 
   const canEdit =
     checkEdit('weekends') ||
@@ -475,6 +479,12 @@ export default function WeekendPillarWorkspacePage() {
   );
 
   const canReadLoveLetters = canEdit || activeRole === 'presenting_team';
+  const canViewFinancials =
+    activeRole === 'pillar_weekend' ||
+    activeRole === 'pillar_structure_finance' ||
+    activeRole === 'pillar_structure' ||
+    activeRole === 'zet_couple' ||
+    activeRole === 'zet_priest';
 
   async function handleMatchPrayerCoupleOffer(offer: PrayerCoupleOffer, regId: string) {
     if (!canEdit || !regId) return;
@@ -550,6 +560,14 @@ export default function WeekendPillarWorkspacePage() {
     () => computeRegistrationFeeSummary(registrations, operationalFinance.perCoupleRate),
     [registrations, operationalFinance.perCoupleRate]
   );
+
+  // One-Way Confidentiality Handoff: publish sanitized, zero-PII reservation fee &
+  // sponsorship counters from Pillar 1 so Finance's 1/4 Weekend Financial Pulse stays live.
+  useEffect(() => {
+    upsertWeekendFeeHandoffSummary(
+      computeWeekendFeeHandoffSummary(activeWeekend.id, registrations)
+    );
+  }, [activeWeekend.id, registrations, upsertWeekendFeeHandoffSummary]);
 
   const completedTasksCount = useMemo(
     () => tasks.filter((t) => t.completed).length,
@@ -745,6 +763,7 @@ export default function WeekendPillarWorkspacePage() {
       ? registrations.map((r) => (r.id === updated.id ? updated : r))
       : [updated, ...registrations];
     setLocalRegsByWeekend((prev) => ({ ...prev, [id]: nextList }));
+    upsertWeekendFeeHandoffSummary(computeWeekendFeeHandoffSummary(id, nextList));
 
     if (firebaseUser?.emailVerified) {
       try {
@@ -1828,14 +1847,23 @@ export default function WeekendPillarWorkspacePage() {
                                     />
                                     {statusMeta.label}
                                   </span>
-                                  <span
-                                    className={cn(
-                                      'rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap',
-                                      feeMeta.className
-                                    )}
-                                  >
-                                    {feeMeta.label}
-                                  </span>
+                                  {canViewFinancials && (
+                                    <div className="flex flex-wrap items-center justify-end gap-1">
+                                      {reg.needsFinancialAssistance && (
+                                        <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900 whitespace-nowrap">
+                                          Needs Sponsorship
+                                        </span>
+                                      )}
+                                      <span
+                                        className={cn(
+                                          'rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap',
+                                          feeMeta.className
+                                        )}
+                                      >
+                                        {feeMeta.label}
+                                      </span>
+                                    </div>
+                                  )}
                                 </div>
                               </button>
                             </li>
@@ -2483,7 +2511,8 @@ export default function WeekendPillarWorkspacePage() {
           })()}
         </div>
 
-        {/* Card B: Pre-Weekend Finances (Compact Bordered Widget on Phone) */}
+        {/* Card B: Pre-Weekend Finances (Strictly Pillar 1 Admin, Pillar 4 Finance, and ZET) */}
+        {canViewFinancials && (
         <div
           role="button"
           tabIndex={0}
@@ -2574,6 +2603,7 @@ export default function WeekendPillarWorkspacePage() {
             </span>
           </div>
         </div>
+        )}
       </section>
 
       {/* ===================================================================== */}

@@ -45,6 +45,8 @@ interface PastWeekendsDirectoryProps {
   subtitle?: string;
   /** Optional className for outer container */
   className?: string;
+  /** Render directory directly without outer AdaptiveWidgetCard wrapper (when already inside a modal). */
+  embedded?: boolean;
 }
 
 /**
@@ -57,6 +59,7 @@ export function PastWeekendsDirectory({
   heading = 'past weekends',
   subtitle = 'Revisit previous WWME Diocese of Parañaque Weekends, presenting teams, and graduate classes.',
   className,
+  embedded = false,
 }: PastWeekendsDirectoryProps) {
   const weekends = useCommunioStore((s) => s.weekends);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
@@ -198,22 +201,10 @@ export function PastWeekendsDirectory({
     }
   };
 
-  return (
-    <>
-    <AdaptiveWidgetCard
-      title={heading}
-      category="Our Shared History"
-      subtitle={subtitle}
-      icon={<History className="h-5 w-5" />}
-      iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
-      accent="teal"
-      metrics={[{ value: summaries.length, label: 'Completed Weekends', tone: 'teal' }]}
-      modalMaxWidthClass="sm:max-w-3xl"
-      inlineClassName={cn('overflow-hidden rounded-3xl border border-gray-200/85 bg-white shadow-none', className)}
-    >
+  const directorySection = (
     <section
       aria-label="Past Weekends Archive"
-      className="min-w-0 p-4 sm:p-6"
+      className={cn('min-w-0', embedded ? 'p-1 sm:p-2' : 'p-4 sm:p-6', embedded && className)}
     >
       {/* Header Row with View Mode Toggle */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -429,7 +420,30 @@ export function PastWeekendsDirectory({
       )}
 
       </section>
-      </AdaptiveWidgetCard>
+  );
+
+  return (
+    <>
+      {embedded ? (
+        directorySection
+      ) : (
+        <AdaptiveWidgetCard
+          title={heading}
+          category="Our Shared History"
+          subtitle={subtitle}
+          icon={<History className="h-5 w-5" />}
+          iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
+          accent="teal"
+          metrics={[{ value: summaries.length, label: 'Completed Weekends', tone: 'teal' }]}
+          modalMaxWidthClass="sm:max-w-3xl"
+          inlineClassName={cn(
+            'overflow-hidden rounded-3xl border border-gray-200/85 bg-white shadow-none',
+            className
+          )}
+        >
+          {directorySection}
+        </AdaptiveWidgetCard>
+      )}
 
       {/* Optional Internal Weekend Detail Modal when no external callback is provided */}
       {!onSelectWeekend && (

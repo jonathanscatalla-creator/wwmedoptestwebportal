@@ -195,6 +195,8 @@ export interface CandidateCouple {
   roomNumber: string;
   regFeeStatus: RegFeeStatus;
   amountPaid: number;
+  /** Quietly flags Pillar 4 Finance Upcoming Weekend Needs sponsorship counter (one-way handoff) */
+  needsFinancialAssistance?: boolean;
   palancaReceived: boolean;
   pipelineStage: CandidatePipelineStage;
   sponsorCouple: string;
@@ -360,6 +362,14 @@ export type WeekendExpenseReceiptKey =
   | 'F_aircon'
   | 'G_other';
 
+export interface FinanceProofPurgeStamp {
+  purgedAt: string;
+  purgedByName: string;
+  purgedByRole: string;
+  purgedCount: number;
+  reason?: string;
+}
+
 export interface WeekendLedgerEntry {
   id: string;
   weekendId: string;
@@ -370,8 +380,12 @@ export interface WeekendLedgerEntry {
   recordedAt: string;
   paymentMethod?: TreasuryTransactionPaymentMethod;
   referenceNumber?: string;
+  /** Required when category === 'approved_fundraising' per WWME Statutes Article 9.3 */
+  fundraisingApprovalRef?: string;
   notes?: string;
   attachments?: FinanceReceiptAttachment[];
+  /** Set when raw receipt/GCash images are purged per RA 10173 retention while preserving ledger integrity */
+  proofPurged?: FinanceProofPurgeStamp;
   status?: 'active' | 'voided';
   voidedAt?: string;
   voidedByName?: string;
@@ -1422,6 +1436,7 @@ export interface WeekendCheckCollection {
   cleared: boolean;
   /** Finance & ZET-only proof images (deposit slip / check scan) */
   attachments?: FinanceReceiptAttachment[];
+  proofPurged?: FinanceProofPurgeStamp;
 }
 
 export interface WeekendCommittedPledge {
@@ -1432,6 +1447,7 @@ export interface WeekendCommittedPledge {
   isFulfilled: boolean;
   /** Finance & ZET-only proof images (GCash / bank transfer receipt on fulfillment) */
   attachments?: FinanceReceiptAttachment[];
+  proofPurged?: FinanceProofPurgeStamp;
 }
 
 export interface WeekendFinancialReport {
@@ -1476,6 +1492,8 @@ export interface WeekendFinancialReport {
 
   /** Finance & ZET-only receipt photos / PDFs per Weekend Expense line item (A–G) */
   expenseReceipts?: Partial<Record<WeekendExpenseReceiptKey, FinanceReceiptAttachment[]>>;
+  /** Set per expense line item when raw proofs are purged per RA 10173 retention after audit */
+  expenseReceiptsPurged?: Partial<Record<WeekendExpenseReceiptKey, FinanceProofPurgeStamp>>;
 
   // Workflow, Confidentiality & Certification
   status: FinancialReportStatus;
@@ -1554,6 +1572,41 @@ export interface FinanceCheckbookSummary {
   lastReconciledBy: string;
   outstandingChecksPhp: number;
   checkbookCustodian: string;
+}
+
+export type MonthlyReconciliationBucket = 'bank_checkbook' | 'gcash' | 'cash_on_hand';
+
+export interface MonthlyAccountReconciliation {
+  id: string;
+  /** YYYY-MM */
+  monthKey: string;
+  bucket: MonthlyReconciliationBucket;
+  openingBalancePhp: number;
+  loggedInflowsPhp: number;
+  loggedOutflowsPhp: number;
+  expectedEndingBalancePhp: number;
+  actualEndingBalancePhp: number;
+  variancePhp: number;
+  note?: string;
+  statementAttachments?: FinanceReceiptAttachment[];
+  proofPurged?: FinanceProofPurgeStamp;
+  reconciledAt: string;
+  reconciledByName: string;
+  reconciledByRole: string;
+}
+
+/**
+ * Sanitized, zero-PII reservation fee & financial assistance counters published by Pillar 1 (/weekend)
+ * to update Finance's 1/4 Weekend Financial Pulse automatically (one-way confidentiality wall).
+ */
+export interface WeekendFeeHandoffSummary {
+  weekendId: string;
+  activeRegistrationsCount: number;
+  reservationPaidCount: number;
+  reservationFeesCollectedPhp: number;
+  assistanceFlaggedCount: number;
+  unpaidCount: number;
+  updatedAt: string;
 }
 
 export type Talk12OfferingKind = 'love_offering' | 'named_sponsorship' | 'ongoing_pledge';
@@ -1764,6 +1817,8 @@ export interface WeekendRegistration {
   retainPhonePostWeekend: boolean;
   registrationFeeStatus: RegistrationFeeStatus;
   amountPaid: number;
+  /** Quietly flags Finance's Upcoming Weekend sponsorship counter (one-way handoff) */
+  needsFinancialAssistance?: boolean;
   paymentReference?: string;
   prayerCoupleName: string;
   prayerCoupleProfileId?: string;

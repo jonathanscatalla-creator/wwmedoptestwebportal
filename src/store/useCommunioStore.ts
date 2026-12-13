@@ -107,6 +107,9 @@ import type {
   FinanceTalk12Offering,
   FinanceComplianceFilingRecord,
   FinanceTransmissionBundleItem,
+  FinanceProofPurgeStamp,
+  MonthlyAccountReconciliation,
+  WeekendFeeHandoffSummary,
 } from '@/types/communio';
 import {
   SEED_WEEKEND_FINANCIAL_REPORTS,
@@ -119,6 +122,7 @@ import {
   SEED_FINANCE_SPECIAL_FUNDING,
   SEED_FINANCE_TALK12_OFFERINGS,
   SEED_FINANCE_TRANSMISSION_BUNDLE,
+  SEED_MONTHLY_RECONCILIATIONS,
 } from '@/lib/finance-stewardship-seed';
 import {
   SEED_WEEKEND_STAGING_COCKPITS,
@@ -440,6 +444,30 @@ interface CommunioState {
   ) => void;
   financeCheckbook: FinanceCheckbookSummary;
   updateFinanceCheckbook: (patch: Partial<FinanceCheckbookSummary>) => void;
+  monthlyReconciliations: MonthlyAccountReconciliation[];
+  recordMonthlyReconciliation: (
+    payload: Omit<MonthlyAccountReconciliation, 'id' | 'reconciledAt'>
+  ) => MonthlyAccountReconciliation;
+  purgeLedgerEntryProofs: (
+    entryIds: string[],
+    purgedByName: string,
+    purgedByRole: string,
+    reason?: string
+  ) => { purgedEntries: number; purgedFiles: number };
+  purgeAuditedReportProofs: (
+    reportId: string,
+    purgedByName: string,
+    purgedByRole: string,
+    reason?: string
+  ) => { purgedFiles: number };
+  purgeMonthlyReconciliationProofs: (
+    reconciliationIds: string[],
+    purgedByName: string,
+    purgedByRole: string,
+    reason?: string
+  ) => { purgedRecords: number; purgedFiles: number };
+  weekendFeeHandoffSummaries: Record<string, WeekendFeeHandoffSummary>;
+  upsertWeekendFeeHandoffSummary: (summary: WeekendFeeHandoffSummary) => void;
   financeTalk12Offerings: FinanceTalk12Offering[];
   addFinanceTalk12Offering: (
     offering: Omit<FinanceTalk12Offering, 'id' | 'recordedAt' | 'updatedAt'>
@@ -2194,6 +2222,7 @@ export const useCommunioStore = create<CommunioState>()(
                 recordedAt: newEntry.recordedAt,
                 paymentMethod: newEntry.paymentMethod ?? 'cash',
                 referenceNumber: newEntry.referenceNumber ?? null,
+                fundraisingApprovalRef: newEntry.fundraisingApprovalRef ?? null,
                 attachmentsCount: newEntry.attachments?.length ?? 0,
                 status: newEntry.status ?? 'active',
               },
@@ -2227,6 +2256,7 @@ export const useCommunioStore = create<CommunioState>()(
                 description: existing.description,
                 paymentMethod: existing.paymentMethod ?? null,
                 referenceNumber: existing.referenceNumber ?? null,
+                fundraisingApprovalRef: existing.fundraisingApprovalRef ?? null,
                 attachmentsCount: existing.attachments?.length ?? 0,
                 status: existing.status ?? 'active',
               },
@@ -2237,6 +2267,7 @@ export const useCommunioStore = create<CommunioState>()(
                 description: updated.description,
                 paymentMethod: updated.paymentMethod ?? null,
                 referenceNumber: updated.referenceNumber ?? null,
+                fundraisingApprovalRef: updated.fundraisingApprovalRef ?? null,
                 attachmentsCount: updated.attachments?.length ?? 0,
                 status: updated.status ?? 'active',
               },
@@ -2286,6 +2317,290 @@ export const useCommunioStore = create<CommunioState>()(
           return {
             ledgerEntries: state.ledgerEntries.map((e) => (e.id === id ? updated : e)),
             auditLogs: [...state.auditLogs, auditEntry],
+          };
+        }),
+
+      monthlyReconciliations: SEED_MONTHLY_RECONCILIATIONS,
+      recordMonthlyReconciliation: (payload) => {
+        const nowIso = new Date().toISOString();
+        const id = `mrec-${payload.monthKey}-${payload.bucket}`;
+        const saved: MonthlyAccountReconciliation = {
+          ...payload,
+          id,
+          reconciledAt: nowIso,
+        };
+        set((state) => {
+          const existing = state.monthlyReconciliations.find((r) => r.id === id);
+          const nextList = existing
+            ? state.monthlyReconciliations.map((r) => (r.id === id ? saved : r))
+            : [saved, ...state.monthlyReconciliations];
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'monthly_reconciliation',
+              tab_name: 'Finance_Monthly_Reconciliation',
+              entry_id: id,
+              parent_record_id: payload.monthKey,
+              action: existing ? 'UPDATE' : 'CREATE',
+              old_data: existing
+                ? {
+                    actualEndingBalancePhp: existing.actualEndingBalancePhp,
+                    variancePhp: existing.variancePhp,
+                    reconciledAt: existing.reconciledAt,
+                  }
+                : null,
+              new_data: {
+                monthKey: saved.monthKey,
+                bucket: saved.bucket,
+                openingBalancePhp: saved.openingBalancePhp,
+                loggedInflowsPhp: saved.loggedInflowsPhp,
+                loggedOutflowsPhp: saved.loggedOutflowsPhp,
+                expectedEndingBalancePhp: saved.expectedEndingBalancePhp,
+                actualEndingBalancePhp: saved.actualEndingBalancePhp,
+                variancePhp: saved.variancePhp,
+                note: saved.note ?? null,
+                statementAttachmentsCount: saved.statementAttachments?.length ?? 0,
+                reconciledByName: saved.reconciledByName,
+                reconciledByRole: saved.reconciledByRole,
+              },
+            }
+          );
+          return {
+            monthlyReconciliations: nextList,
+            financeCheckbook:
+              payload.bucket === 'bank_checkbook'
+                ? {
+                    ...state.financeCheckbook,
+                    lastReconciledDate: nowIso.slice(0, 10),
+                    lastReconciledBy: `${payload.reconciledByName} (${payload.reconciledByRole})`,
+                  }
+                : state.financeCheckbook,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return saved;
+      },
+      purgeLedgerEntryProofs: (entryIds, purgedByName, purgedByRole, reason) => {
+        const idSet = new Set(entryIds);
+        let purgedEntries = 0;
+        let purgedFiles = 0;
+        const nowIso = new Date().toISOString();
+        set((state) => {
+          const nextEntries = state.ledgerEntries.map((entry) => {
+            if (!idSet.has(entry.id)) return entry;
+            const fileCount = entry.attachments?.length ?? 0;
+            if (fileCount === 0) return entry;
+            purgedEntries += 1;
+            purgedFiles += fileCount;
+            const stamp: FinanceProofPurgeStamp = {
+              purgedAt: nowIso,
+              purgedByName,
+              purgedByRole,
+              purgedCount: fileCount,
+              reason: reason?.trim() || 'RA 10173 Retention Policy — Reconciled Period Purge',
+            };
+            return {
+              ...entry,
+              attachments: [],
+              proofPurged: stamp,
+            };
+          });
+          if (purgedEntries === 0) return state;
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'ra10173_proof_purge',
+              tab_name: 'Diocesan_Treasury_Ledger',
+              entry_id: `purge-led-${Date.now()}`,
+              parent_record_id: 'ra10173_retention',
+              action: 'UPDATE',
+              old_data: { targetEntryIds: entryIds, rawFilesAttached: purgedFiles },
+              new_data: {
+                purgedEntries,
+                purgedFiles,
+                purgedByName,
+                purgedByRole,
+                purgedAt: nowIso,
+                accountingRecordsPreserved: true,
+                reason: reason?.trim() || 'RA 10173 Retention Policy — Reconciled Period Purge',
+              },
+            }
+          );
+          return {
+            ledgerEntries: nextEntries,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return { purgedEntries, purgedFiles };
+      },
+      purgeAuditedReportProofs: (reportId, purgedByName, purgedByRole, reason) => {
+        let purgedFiles = 0;
+        const nowIso = new Date().toISOString();
+        set((state) => {
+          const target = state.weekendFinancialReports.find((r) => r.id === reportId);
+          if (!target || target.status !== 'audited_approved') return state;
+          const nextExpenseReceipts: NonNullable<WeekendFinancialReport['expenseReceipts']> = {};
+          const nextExpensePurged: NonNullable<WeekendFinancialReport['expenseReceiptsPurged']> = {
+            ...(target.expenseReceiptsPurged ?? {}),
+          };
+          for (const [k, list] of Object.entries(target.expenseReceipts ?? {})) {
+            const files = list ?? [];
+            if (files.length > 0) {
+              purgedFiles += files.length;
+              nextExpensePurged[k as keyof typeof nextExpensePurged] = {
+                purgedAt: nowIso,
+                purgedByName,
+                purgedByRole,
+                purgedCount: files.length,
+                reason: reason?.trim() || 'RA 10173 Retention Policy — Audited Report Purge',
+              };
+            }
+            nextExpenseReceipts[k as keyof typeof nextExpenseReceipts] = [];
+          }
+          const nextChecks = target.checks.map((chk) => {
+            const count = chk.attachments?.length ?? 0;
+            if (count === 0) return chk;
+            purgedFiles += count;
+            return {
+              ...chk,
+              attachments: [],
+              proofPurged: {
+                purgedAt: nowIso,
+                purgedByName,
+                purgedByRole,
+                purgedCount: count,
+                reason: reason?.trim() || 'RA 10173 Retention Policy — Audited Report Purge',
+              },
+            };
+          });
+          const nextPledges = target.pledges.map((plg) => {
+            const count = plg.attachments?.length ?? 0;
+            if (count === 0) return plg;
+            purgedFiles += count;
+            return {
+              ...plg,
+              attachments: [],
+              proofPurged: {
+                purgedAt: nowIso,
+                purgedByName,
+                purgedByRole,
+                purgedCount: count,
+                reason: reason?.trim() || 'RA 10173 Retention Policy — Audited Report Purge',
+              },
+            };
+          });
+          if (purgedFiles === 0) return state;
+          const updated: WeekendFinancialReport = {
+            ...target,
+            expenseReceipts: nextExpenseReceipts,
+            expenseReceiptsPurged: nextExpensePurged,
+            checks: nextChecks,
+            pledges: nextPledges,
+            updatedAt: nowIso,
+          };
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'ra10173_proof_purge',
+              tab_name: 'Weekend_Financial_Reports',
+              entry_id: reportId,
+              parent_record_id: target.weekendId,
+              action: 'UPDATE',
+              old_data: { rawFilesAttached: purgedFiles },
+              new_data: {
+                purgedFiles,
+                purgedByName,
+                purgedByRole,
+                purgedAt: nowIso,
+                accountingRecordsPreserved: true,
+                reason: reason?.trim() || 'RA 10173 Retention Policy — Audited Report Purge',
+              },
+            }
+          );
+          return {
+            weekendFinancialReports: state.weekendFinancialReports.map((r) =>
+              r.id === reportId ? updated : r
+            ),
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return { purgedFiles };
+      },
+      purgeMonthlyReconciliationProofs: (reconciliationIds, purgedByName, purgedByRole, reason) => {
+        const idSet = new Set(reconciliationIds);
+        let purgedRecords = 0;
+        let purgedFiles = 0;
+        const nowIso = new Date().toISOString();
+        set((state) => {
+          const nextRecs = state.monthlyReconciliations.map((rec) => {
+            if (!idSet.has(rec.id)) return rec;
+            const count = rec.statementAttachments?.length ?? 0;
+            if (count === 0) return rec;
+            purgedRecords += 1;
+            purgedFiles += count;
+            return {
+              ...rec,
+              statementAttachments: [],
+              proofPurged: {
+                purgedAt: nowIso,
+                purgedByName,
+                purgedByRole,
+                purgedCount: count,
+                reason: reason?.trim() || 'RA 10173 Retention Policy — Reconciled Statement Purge',
+              },
+            };
+          });
+          if (purgedRecords === 0) return state;
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.authEmail || state.activeRole,
+            {
+              entity_type: 'ra10173_proof_purge',
+              tab_name: 'Finance_Monthly_Reconciliation',
+              entry_id: `purge-mrec-${Date.now()}`,
+              parent_record_id: 'ra10173_retention',
+              action: 'UPDATE',
+              old_data: { targetReconciliationIds: reconciliationIds, rawFilesAttached: purgedFiles },
+              new_data: {
+                purgedRecords,
+                purgedFiles,
+                purgedByName,
+                purgedByRole,
+                purgedAt: nowIso,
+                accountingRecordsPreserved: true,
+              },
+            }
+          );
+          return {
+            monthlyReconciliations: nextRecs,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
+        });
+        return { purgedRecords, purgedFiles };
+      },
+
+      weekendFeeHandoffSummaries: {},
+      upsertWeekendFeeHandoffSummary: (summary) =>
+        set((state) => {
+          const prev = state.weekendFeeHandoffSummaries[summary.weekendId];
+          if (
+            prev &&
+            prev.activeRegistrationsCount === summary.activeRegistrationsCount &&
+            prev.reservationPaidCount === summary.reservationPaidCount &&
+            prev.reservationFeesCollectedPhp === summary.reservationFeesCollectedPhp &&
+            prev.assistanceFlaggedCount === summary.assistanceFlaggedCount &&
+            prev.unpaidCount === summary.unpaidCount
+          ) {
+            return state;
+          }
+          return {
+            weekendFeeHandoffSummaries: {
+              ...state.weekendFeeHandoffSummaries,
+              [summary.weekendId]: summary,
+            },
           };
         }),
 
@@ -8365,6 +8680,7 @@ export const useCommunioStore = create<CommunioState>()(
         const excludedInCloud = new Set([
           'registeredAccounts',
           'ledgerEntries',
+          'monthlyReconciliations',
           'financeTalk12Offerings',
           'financeCheckbook',
           'ticketCampaigns',
@@ -8558,6 +8874,12 @@ export const useCommunioStore = create<CommunioState>()(
               ? persisted.financeSpecialFunding
               : currentState.financeSpecialFunding,
           financeCheckbook: persisted.financeCheckbook ?? currentState.financeCheckbook,
+          monthlyReconciliations:
+            persisted.monthlyReconciliations && persisted.monthlyReconciliations.length > 0
+              ? persisted.monthlyReconciliations
+              : currentState.monthlyReconciliations,
+          weekendFeeHandoffSummaries:
+            persisted.weekendFeeHandoffSummaries ?? currentState.weekendFeeHandoffSummaries,
           financeTalk12Offerings:
             persisted.financeTalk12Offerings && persisted.financeTalk12Offerings.length > 0
               ? persisted.financeTalk12Offerings

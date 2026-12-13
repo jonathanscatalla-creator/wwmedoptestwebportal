@@ -10,7 +10,13 @@ import {
   inMemoryPersistence,
   type Auth,
 } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+  type Firestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
@@ -48,7 +54,23 @@ const PROVISIONED_FIRESTORE_DATABASE_ID =
   (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId ||
   'ai-studio-wwmedoptestwebpo-1a17df35-d0f9-44f5-aa35-1017a07af89a';
 
-export const db = getFirestore(app, PROVISIONED_FIRESTORE_DATABASE_ID);
+function createResilientFirestore(): Firestore {
+  if (typeof window === 'undefined') {
+    return getFirestore(app, PROVISIONED_FIRESTORE_DATABASE_ID);
+  }
+  try {
+    return initializeFirestore(
+      app,
+      { experimentalAutoDetectLongPolling: true },
+      PROVISIONED_FIRESTORE_DATABASE_ID
+    );
+  } catch {
+    // Already initialized (e.g. Fast Refresh / HMR)
+    return getFirestore(app, PROVISIONED_FIRESTORE_DATABASE_ID);
+  }
+}
+
+export const db = createResilientFirestore();
 export const auth = createResilientAuth();
 
 export const GOOGLE_SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';

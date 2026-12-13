@@ -65,14 +65,33 @@ const VALID_ROLES = new Set<UserRole>([
   'zet_priest',
 ]);
 
+const inFlightPortalUserRecords = new Map<string, Promise<PortalUserRecord>>();
+
 /**
  * Loads or creates `/portalUsers/{uid}` upon verified sign-in.
  * Non-admin users always start with `role: 'encountered_member'` and `status: 'active'`.
+ * Concurrent calls for the same `uid` share the in-flight promise to avoid racing reads/writes.
  */
-export async function ensurePortalUserRecord(
-  user: User
-): Promise<PortalUserRecord> {
+export function ensurePortalUserRecord(user: User): Promise<PortalUserRecord> {
   const uid = sanitizeFirestoreId(user.uid, 'usr');
+  const existingPromise = inFlightPortalUserRecords.get(uid);
+  if (existingPromise) {
+    return existingPromise;
+  }
+
+  const task = loadOrCreatePortalUserRecord(user, uid).finally(() => {
+    if (inFlightPortalUserRecords.get(uid) === task) {
+      inFlightPortalUserRecords.delete(uid);
+    }
+  });
+  inFlightPortalUserRecords.set(uid, task);
+  return task;
+}
+
+async function loadOrCreatePortalUserRecord(
+  user: User,
+  uid: string
+): Promise<PortalUserRecord> {
   const path = `portalUsers/${uid}`;
   const ref = doc(db, 'portalUsers', uid);
   const email = clampString(user.email ?? '', BLUEPRINT_LIMITS.email).toLowerCase();
@@ -957,13 +976,22 @@ export async function syncLedgerEntryToFirestore(
   if (entry.referenceNumber) {
     payload.referenceNumber = clampString(entry.referenceNumber, 100);
   }
+  if (entry.fundraisingApprovalRef) {
+    payload.fundraisingApprovalRef = clampString(entry.fundraisingApprovalRef, 160);
+  }
   if (entry.notes) {
     payload.notes = clampString(entry.notes, 600);
   }
   if (entry.voidReason) {
     payload.voidReason = clampString(entry.voidReason, 300);
   }
-  if (attachmentPaths.length > 0) {
+  if (entry.proofPurged) {
+    payload.proofPurgedSummary = clampString(
+      `Proof Purged per RA 10173 Retention Policy — Verified by ${entry.proofPurged.purgedByRole} (${entry.proofPurged.purgedAt.slice(0, 10)})`,
+      240
+    );
+    payload.attachmentPaths = [];
+  } else if (attachmentPaths.length > 0) {
     payload.attachmentPaths = attachmentPaths;
   }
 

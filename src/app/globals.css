@@ -578,10 +578,53 @@ html[data-view-mode="tablet"] .p1-below-grid {
   gap: 1rem !important;
 }
 
-html[data-view-mode="phone"] .p1-below-grid {
+html[data-view-mode="phone"] .p1-below-grid,
+html[data-view-mode="phone"] .member-below-grid {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) !important;
   gap: 0.875rem !important;
+}
+
+/* Unified 3-Tier Member Portal 4-Mode Responsive Layout Rules:
+   - Phone Portrait: 1-column hero stack + 1-column stack below
+   - Tablet Portrait: 1-column hero stack + 2x2 grid below
+   - Tablet Landscape: 45% / 55% side-by-side bordered Pop-Up Widgets + 2x2 grid below
+   - Desktop (1024px+): 2-column inline borderless Hero + 2-column grid below */
+html[data-view-mode="phone"] .member-hero-grid,
+html[data-view-mode="tablet"][data-orientation="portrait"] .member-hero-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0.875rem !important;
+}
+
+html[data-view-mode="tablet"][data-orientation="landscape"] .member-hero-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr) !important;
+  gap: 1rem !important;
+  align-items: stretch !important;
+}
+
+html[data-view-mode="tablet"][data-orientation="landscape"] .member-hero-grid > * {
+  grid-column: span 1 / span 1 !important;
+}
+
+html[data-view-mode="tablet"] .member-below-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+}
+
+html[data-view-mode="desktop"] .member-hero-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1.5rem !important;
+  align-items: start !important;
+}
+
+html[data-view-mode="desktop"] .member-below-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1.25rem !important;
 }
 
 /* Desktop View: crisp 16px base typography and full multi-column workspace */

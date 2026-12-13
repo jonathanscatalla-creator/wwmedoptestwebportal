@@ -226,7 +226,7 @@ export function getWeekendFinancialPermissions(role: UserRole): WeekendFinancial
   const isZet = role === 'zet_couple' || role === 'zet_priest';
   const isFinanceStructure =
     role === 'pillar_structure' || role === 'pillar_structure_finance';
-  const isWeekendAdminCapable = role === 'pillar_weekend' || role === 'presenting_team';
+  const isWeekendAdminCapable = role === 'pillar_weekend';
 
   if (isZet) {
     return {
@@ -252,10 +252,7 @@ export function getWeekendFinancialPermissions(role: UserRole): WeekendFinancial
       canPrepareAndEdit: true,
       canCertifyTeam: true,
       canAuditFinance: false,
-      roleLabel:
-        role === 'presenting_team'
-          ? 'Weekend Admin / Presenting Team'
-          : 'Pillar 1: The Weekend Steward',
+      roleLabel: 'Pillar 1: The Weekend Steward',
     };
   }
   return {

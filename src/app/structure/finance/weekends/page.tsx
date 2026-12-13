@@ -457,7 +457,7 @@ export default function StructureFinanceWeekendsPage() {
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Back to Structure Pillar
               </Link>
-              {(activeRole === 'pillar_weekend' || activeRole === 'presenting_team') && (
+              {activeRole === 'pillar_weekend' && (
                 <Link
                   href="/weekend-admin-report"
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#CB333B] px-4 py-2 text-xs font-bold text-white hover:bg-[#b02b32] transition"

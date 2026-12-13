@@ -399,7 +399,8 @@ service cloud.firestore {
           'husbandName', 'husbandNickname', 'wifeName', 'wifeNickname',
           'anniversaryDate', 'homeParish',
           'cellphoneNumber', 'hasWhatsApp', 'hasViber', 'messengerName',
-          'retainPhonePostWeekend', 'registrationFeeStatus', 'amountPaid', 'paymentReference',
+          'retainPhonePostWeekend', 'registrationFeeStatus', 'amountPaid',
+          'needsFinancialAssistance', 'paymentReference',
           'prayerCoupleName', 'prayerCoupleProfileId', 'palancaReady', 'vigilCandleReady',
           'dietaryRestrictions', 'medicalMobilityNotes',
           'emergencyContactName', 'emergencyContactPhone', 'roomAssignment',
@@ -423,6 +424,7 @@ service cloud.firestore {
         && data.retainPhonePostWeekend is bool
         && data.registrationFeeStatus in ['unpaid', 'partial', 'paid', 'waived_sponsored']
         && data.amountPaid is number && data.amountPaid >= 0
+        && (!('needsFinancialAssistance' in data) || data.needsFinancialAssistance is bool)
         && (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 100))
         && data.prayerCoupleName is string && data.prayerCoupleName.size() <= 140
         && (!('prayerCoupleProfileId' in data) || isOptionalValidId(data.prayerCoupleProfileId))
@@ -530,8 +532,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'weekendId', 'category', 'description', 'entryType', 'amount',
-          'entryDate', 'paymentMethod', 'referenceNumber', 'notes', 'status',
-          'voidReason', 'attachmentPaths',
+          'entryDate', 'paymentMethod', 'referenceNumber', 'fundraisingApprovalRef',
+          'notes', 'status', 'voidReason', 'attachmentPaths', 'proofPurgedSummary',
           'createdByUid', 'authorizedUids', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
@@ -543,10 +545,12 @@ service cloud.firestore {
         && data.entryDate is string && data.entryDate.size() <= 40
         && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'gcash', 'bank_transfer', 'check', 'other'])
         && (!('referenceNumber' in data) || (data.referenceNumber is string && data.referenceNumber.size() <= 100))
+        && (!('fundraisingApprovalRef' in data) || (data.fundraisingApprovalRef is string && data.fundraisingApprovalRef.size() <= 160))
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
         && (!('status' in data) || data.status in ['active', 'voided'])
         && (!('voidReason' in data) || (data.voidReason is string && data.voidReason.size() <= 300))
         && (!('attachmentPaths' in data) || isValidStringList(data.attachmentPaths, 10, 220))
+        && (!('proofPurgedSummary' in data) || (data.proofPurgedSummary is string && data.proofPurgedSummary.size() <= 240))
         && isValidId(data.createdByUid)
         && isValidUidList(data.authorizedUids, 20)
         && data.createdAt is timestamp
@@ -1749,8 +1753,8 @@ service cloud.firestore {
             isStructureFinance()
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'weekendId', 'category', 'description', 'entryType', 'amount', 'entryDate',
-              'paymentMethod', 'referenceNumber', 'notes', 'status', 'voidReason',
-              'attachmentPaths', 'authorizedUids', 'updatedAt'
+              'paymentMethod', 'referenceNumber', 'fundraisingApprovalRef', 'notes', 'status',
+              'voidReason', 'attachmentPaths', 'proofPurgedSummary', 'authorizedUids', 'updatedAt'
             ])
           )
         );

@@ -22,7 +22,44 @@ import {
   type FinancialAttachmentUploadKind,
 } from '@/lib/photo-client';
 import { cn } from '@/lib/utils';
-import type { FinanceReceiptAttachment } from '@/types/communio';
+import type { FinanceProofPurgeStamp, FinanceReceiptAttachment } from '@/types/communio';
+
+export interface ProofPurgedBadgeProps {
+  stamp: FinanceProofPurgeStamp;
+  compact?: boolean;
+  className?: string;
+}
+
+/**
+ * Clean RA 10173 compliance badge rendered in place of purged raw receipt/GCash images
+ * while keeping the verified accounting figure, method, and SHA-256 audit log intact.
+ */
+export function ProofPurgedBadge({
+  stamp,
+  compact = false,
+  className,
+}: ProofPurgedBadgeProps) {
+  const purgedDate = (stamp.purgedAt || '').slice(0, 10) || 'Verified';
+  const roleLabel = stamp.purgedByRole || stamp.purgedByName || 'Finance / ZET';
+  return (
+    <span
+      title={
+        stamp.reason ||
+        `Raw proof images (${stamp.purgedCount}) purged per RA 10173 retention policy by ${stamp.purgedByName}`
+      }
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/85 font-semibold text-emerald-900',
+        compact ? 'px-2 py-1 text-[10px]' : 'px-2.5 py-1.5 text-[11px]',
+        className
+      )}
+    >
+      <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+      <span className="leading-snug">
+        Proof Purged per RA 10173 Retention Policy — Verified by {roleLabel} ({purgedDate})
+      </span>
+    </span>
+  );
+}
 
 function formatFileSize(bytes?: number): string {
   if (!bytes || bytes <= 0) return '';
@@ -372,6 +409,15 @@ export function ReceiptUploaderField({
       </button>
 
       <p className="text-[11px] leading-relaxed text-[#53565A]/75">{helperText}</p>
+
+      <div className="flex items-start gap-2 rounded-xl border border-[#00A3AD]/25 bg-[#F4FBFB] px-3 py-2 text-[11px] leading-relaxed text-[#005f66]">
+        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
+        <span>
+          <strong>RA 10173 Privacy Reminder:</strong> Before uploading GCash or bank screenshots,
+          please crop or mask personal mobile numbers and non-essential account details whenever
+          possible.
+        </span>
+      </div>
 
       {error && (
         <div

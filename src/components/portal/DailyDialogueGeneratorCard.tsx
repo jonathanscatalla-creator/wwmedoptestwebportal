@@ -74,6 +74,8 @@ interface DailyDialogueGeneratorCardProps {
   myProfile?: CommunityProfile | null;
   /** On phone & tablet views (< lg or phone/tablet view mode), render a compact bordered widget showing the question immediately and opening the full DQ modal on tap (default true; set false on standalone /dialogue). */
   compactOnPhone?: boolean;
+  /** On Desktop (1024px+), render inline without outer border/shadow (used in Unified Member Portal hero row). */
+  borderlessDesktop?: boolean;
 }
 
 /**
@@ -88,6 +90,7 @@ interface DailyDialogueGeneratorCardProps {
 export function DailyDialogueGeneratorCard({
   myProfile,
   compactOnPhone = true,
+  borderlessDesktop = false,
 }: DailyDialogueGeneratorCardProps) {
   const activeDialect = useCommunioStore((s) => s.activeDialect);
   const setActiveDialect = useCommunioStore((s) => s.setActiveDialect);
@@ -364,7 +367,7 @@ export function DailyDialogueGeneratorCard({
       {/* DESKTOP VIEW (>= lg) / STANDALONE /dialogue: Full Inline Card     */}
       {/* ================================================================= */}
       <Card
-        accentStrip={vocation === 'couple' ? 'red' : 'teal'}
+        accentStrip={borderlessDesktop ? undefined : vocation === 'couple' ? 'red' : 'teal'}
         role="button"
         tabIndex={0}
         onClick={() => setDqModalOpen(true)}
@@ -376,7 +379,11 @@ export function DailyDialogueGeneratorCard({
         }}
         className={`${
           compactOnPhone ? 'app-adaptive-inline-card app-adaptive-inline-flex hidden lg:flex' : 'flex'
-        } h-full min-w-0 flex-col overflow-hidden ${CLICKABLE_CARD_CLASS}`}
+        } h-full min-w-0 flex-col overflow-hidden ${
+          borderlessDesktop
+            ? 'border-0 bg-transparent shadow-none hover:shadow-none'
+            : CLICKABLE_CARD_CLASS
+        }`}
       >
         <CardHeader className="py-3 sm:py-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">

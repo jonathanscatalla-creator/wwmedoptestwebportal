@@ -74,7 +74,7 @@ export function getPermittedHubTileIdsForRole(role: UserRole): HubSpokeTileId[] 
   }
 
   if (role === 'presenting_team') {
-    return ['presenting_team_home', 'pillar_weekend', ...universalMemberTiles];
+    return ['presenting_team_home', ...universalMemberTiles];
   }
 
   // Encountered Member (Non-Team)

@@ -127,6 +127,7 @@ export function AttendeeRegistrationFormBody({
         cellphoneNumber: draft.cellphoneNumber.trim(),
         messengerName: draft.messengerName.trim(),
         amountPaid: Math.max(0, Number(draft.amountPaid || 0)),
+        needsFinancialAssistance: Boolean(draft.needsFinancialAssistance),
         paymentReference: (draft.paymentReference ?? '').trim(),
         prayerCoupleName: draft.prayerCoupleName.trim(),
         roomAssignment: showRooming ? (draft.roomAssignment ?? '').trim() : '',
@@ -403,20 +404,58 @@ export function AttendeeRegistrationFormBody({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]/75">
-              Registration Fee
+              Registration Fee &amp; Sponsorship Handoff
             </p>
+            {canEdit && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      registrationFeeStatus: 'paid',
+                      amountPaid: 2000,
+                    }))
+                  }
+                  className="min-h-[44px] flex-1 cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50/75 px-3 py-1.5 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100/80 transition-colors tabular-nums"
+                >
+                  Mark Couple Paid (₱2,000)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      registrationFeeStatus: 'paid',
+                      amountPaid: 1000,
+                    }))
+                  }
+                  className="min-h-[44px] flex-1 cursor-pointer rounded-xl border border-[#00A3AD]/30 bg-[#F0FAFB] px-3 py-1.5 text-[11px] font-semibold text-[#005f66] hover:bg-[#00A3AD]/15 transition-colors tabular-nums"
+                >
+                  Priest / Religious Paid (₱1,000)
+                </button>
+              </div>
+            )}
             <label className="block space-y-1 text-xs font-medium text-[#53565A]">
               <span>Fee Status</span>
               <Select
                 value={draft.registrationFeeStatus}
                 disabled={!canEdit}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const nextStatus = e.target.value as RegistrationFeeStatus;
+                  const standardFee = isClergy ? 1000 : 2000;
                   setDraft((prev) => ({
                     ...prev,
-                    registrationFeeStatus: e.target.value as RegistrationFeeStatus,
-                  }))
-                }
-                className="h-9 text-xs"
+                    registrationFeeStatus: nextStatus,
+                    amountPaid:
+                      nextStatus === 'paid' && Number(prev.amountPaid || 0) === 0
+                        ? standardFee
+                        : prev.amountPaid,
+                    needsFinancialAssistance:
+                      nextStatus === 'waived_sponsored' ? true : prev.needsFinancialAssistance,
+                  }));
+                }}
+                className="min-h-[44px] text-xs"
               >
                 <option value="unpaid">Unpaid</option>
                 <option value="partial">Partial</option>
@@ -438,7 +477,7 @@ export function AttendeeRegistrationFormBody({
                     amountPaid: Math.max(0, Number(e.target.value || 0)),
                   }))
                 }
-                className="h-9 text-xs tabular-nums"
+                className="min-h-[44px] text-xs tabular-nums"
               />
             </label>
             <label className="block space-y-1 text-xs font-medium text-[#53565A]">
@@ -448,9 +487,31 @@ export function AttendeeRegistrationFormBody({
                 disabled={!canEdit}
                 onChange={(e) => setDraft((prev) => ({ ...prev, paymentReference: e.target.value }))}
                 placeholder="e.g., GCASH-99210 or BPI Ref #"
-                className="h-9 text-xs"
+                className="min-h-[44px] text-xs"
               />
             </label>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-1.5">
+              <label className="flex min-h-[38px] cursor-pointer items-start gap-2.5 text-xs font-semibold text-amber-950">
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.needsFinancialAssistance)}
+                  disabled={!canEdit}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      needsFinancialAssistance: e.target.checked,
+                    }))
+                  }
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#CB333B]"
+                />
+                <span>Needs Financial Assistance / Sponsorship</span>
+              </label>
+              <p className="text-[11px] leading-snug text-amber-900/85">
+                Quietly increments Finance&apos;s Upcoming Weekend sponsored-slots counter (no
+                candidate names or Finance totals cross between pillars).
+              </p>
+            </div>
           </div>
 
           <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">

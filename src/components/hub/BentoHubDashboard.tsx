@@ -28,6 +28,7 @@ import { OriginalWeekendBanner } from '@/components/weekend/OriginalWeekendBanne
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { PastWeekendsDirectory } from '@/components/weekend/PastWeekendsDirectory';
 import { DailyDialogueGeneratorCard } from '@/components/portal/DailyDialogueGeneratorCard';
+import { UnifiedMemberPortalView } from '@/components/portal/UnifiedMemberPortalView';
 import { SustainWeekendCard } from '@/components/SustainWeekendCard';
 import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import {
@@ -1978,6 +1979,12 @@ export function BentoHubDashboard() {
   const activeMobileTileMeta = activeMobileTileId
     ? getSpokeTileMeta(activeMobileTileId)
     : null;
+
+  // Member-tier roles (Presenting Team, Discerned Pre-Team, Encountered Member)
+  // render the Unified 3-Tier Member Portal across all 4 responsive screen modes.
+  if (activeRole === 'presenting_team' || activeRole === 'encountered_member') {
+    return <UnifiedMemberPortalView />;
+  }
 
   return (
     <div className="min-w-0 space-y-5 lg:space-y-6">

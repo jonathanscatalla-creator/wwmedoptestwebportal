@@ -57,6 +57,9 @@ export function WeekendFinancialPulseWidget({
   );
   const financeTalk12Offerings = useCommunioStore((s) => s.financeTalk12Offerings);
   const ledgerEntries = useCommunioStore((s) => s.ledgerEntries);
+  const weekendFeeHandoffSummaries = useCommunioStore(
+    (s) => s.weekendFeeHandoffSummaries
+  );
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const auditWeekendFinancialReport = useCommunioStore(
     (s) => s.auditWeekendFinancialReport
@@ -96,6 +99,7 @@ export function WeekendFinancialPulseWidget({
         anonymousGiftSummaries: weekendAnonymousGiftSummaries,
         talk12Offerings: financeTalk12Offerings,
         ledgerEntries,
+        weekendFeeHandoffSummaries,
       }),
     [
       weekends,
@@ -105,6 +109,7 @@ export function WeekendFinancialPulseWidget({
       weekendAnonymousGiftSummaries,
       financeTalk12Offerings,
       ledgerEntries,
+      weekendFeeHandoffSummaries,
     ]
   );
 
@@ -290,13 +295,27 @@ export function WeekendFinancialPulseWidget({
 
             <dl className="space-y-1.5 border-t border-[#F0B323]/25 pt-2.5 text-xs">
               <div className="flex items-baseline justify-between gap-2">
-                <dt className="text-[#53565A]/75">Reservation Fees Collected</dt>
+                <dt className="text-[#53565A]/75">
+                  Reservation Fees Collected
+                  {pulse.upcoming.reservationPaidCount > 0 && (
+                    <span className="ml-1 text-[10px] text-[#53565A]/60 tabular-nums">
+                      ({pulse.upcoming.reservationPaidCount} paid)
+                    </span>
+                  )}
+                </dt>
                 <dd className="font-semibold text-[#53565A] tabular-nums">
                   {formatPHP(pulse.upcoming.reservationFeesCollectedPhp)}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-2">
-                <dt className="text-[#53565A]/75">Sponsored Slots Needed</dt>
+                <dt className="text-[#53565A]/75">
+                  Sponsored Slots Needed
+                  {pulse.upcoming.assistanceFlaggedCount > 0 && (
+                    <span className="ml-1 text-[10px] font-medium text-[#CB333B] tabular-nums">
+                      ({pulse.upcoming.assistanceFlaggedCount} flagged by Pillar 1)
+                    </span>
+                  )}
+                </dt>
                 <dd
                   className={cn(
                     'font-semibold tabular-nums',

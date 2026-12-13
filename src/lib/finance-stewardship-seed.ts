@@ -6,19 +6,160 @@ import type {
   FinanceSpecialFundingRecord,
   FinanceTalk12Offering,
   FinanceTransmissionBundleItem,
+  MonthlyAccountReconciliation,
+  MonthlyReconciliationBucket,
   TreasuryLedgerCategory,
   TreasuryTransactionPaymentMethod,
   WeekendAnonymousGiftSummary,
   WeekendBatch,
   WeekendExpenseReceiptKey,
+  WeekendFeeHandoffSummary,
   WeekendFinancialReport,
   WeekendGift,
   WeekendLedgerEntry,
+  WeekendRegistration,
 } from '@/types/communio';
 import { computeWeekendFinancialTotals } from '@/lib/weekend-financial-report';
 
 /** Seeded baseline ledger IDs (excluded from delta-additions onto seeded budget baselines) */
 export const SEED_BASELINE_LEDGER_IDS = new Set(['led-1', 'led-2', 'led-3', 'led-4', 'led-5']);
+
+export const PRIEST_RELIGIOUS_RESERVATION_FEE_PHP = 1000;
+
+export const RECONCILIATION_BUCKETS: Array<{
+  key: MonthlyReconciliationBucket;
+  label: string;
+  shortLabel: string;
+  description: string;
+}> = [
+  {
+    key: 'bank_checkbook',
+    label: 'Bank / Checkbook',
+    shortLabel: 'Bank / Checkbook',
+    description: 'Bank transfers & chapter checks (BPI Stewardship Account)',
+  },
+  {
+    key: 'gcash',
+    label: 'GCash',
+    shortLabel: 'GCash',
+    description: 'GCash wallet receipts & transfers',
+  },
+  {
+    key: 'cash_on_hand',
+    label: 'Cash-on-Hand',
+    shortLabel: 'Cash-on-Hand',
+    description: 'Physical cash envelope & Weekend cash collections',
+  },
+];
+
+export const RECONCILIATION_BUCKET_LABELS: Record<MonthlyReconciliationBucket, string> = {
+  bank_checkbook: 'Bank / Checkbook',
+  gcash: 'GCash',
+  cash_on_hand: 'Cash-on-Hand',
+};
+
+export function mapPaymentMethodToReconciliationBucket(
+  paymentMethod?: TreasuryTransactionPaymentMethod
+): MonthlyReconciliationBucket {
+  if (paymentMethod === 'gcash') return 'gcash';
+  if (paymentMethod === 'cash') return 'cash_on_hand';
+  return 'bank_checkbook';
+}
+
+export function getPreviousMonthKey(monthKey: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey.trim());
+  if (!match) return '';
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (month <= 1) {
+    return `${year - 1}-12`;
+  }
+  return `${year}-${String(month - 1).padStart(2, '0')}`;
+}
+
+export function formatMonthKeyLabel(monthKey: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey.trim());
+  if (!match) return monthKey;
+  const d = new Date(Number(match[1]), Number(match[2]) - 1, 1);
+  if (Number.isNaN(d.getTime())) return monthKey;
+  return d.toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+}
+
+export function computeMonthlyBucketLedgerTotals(
+  ledgerEntries: WeekendLedgerEntry[],
+  monthKey: string,
+  bucket: MonthlyReconciliationBucket
+): {
+  loggedInflowsPhp: number;
+  loggedOutflowsPhp: number;
+  matchingEntries: WeekendLedgerEntry[];
+} {
+  const matchingEntries = ledgerEntries.filter((entry) => {
+    if (entry.status === 'voided') return false;
+    const entryMonth = (entry.recordedAt || '').slice(0, 7);
+    if (entryMonth !== monthKey) return false;
+    return mapPaymentMethodToReconciliationBucket(entry.paymentMethod) === bucket;
+  });
+
+  const loggedInflowsPhp = matchingEntries
+    .filter((e) => e.entryType === 'income')
+    .reduce((sum, e) => sum + Math.max(0, Number(e.amount || 0)), 0);
+
+  const loggedOutflowsPhp = matchingEntries
+    .filter((e) => e.entryType === 'expense')
+    .reduce((sum, e) => sum + Math.max(0, Number(e.amount || 0)), 0);
+
+  return { loggedInflowsPhp, loggedOutflowsPhp, matchingEntries };
+}
+
+/**
+ * Computes sanitized, zero-PII reservation fee & financial assistance counters
+ * from Pillar 1 Weekend registrations to feed Finance's 1/4 Weekend Financial Pulse.
+ */
+export function computeWeekendFeeHandoffSummary(
+  weekendId: string,
+  registrations: WeekendRegistration[]
+): WeekendFeeHandoffSummary {
+  const active = registrations.filter((r) => r.status !== 'cancelled');
+  let reservationPaidCount = 0;
+  let reservationFeesCollectedPhp = 0;
+  let assistanceFlaggedCount = 0;
+  let unpaidCount = 0;
+
+  for (const reg of active) {
+    const isPriestOrReligious =
+      reg.applicantType === 'priest' || reg.applicantType === 'religious';
+    const standardFee = isPriestOrReligious
+      ? PRIEST_RELIGIOUS_RESERVATION_FEE_PHP
+      : DEFAULT_RESERVATION_FEE_PHP;
+
+    if (reg.needsFinancialAssistance || reg.registrationFeeStatus === 'waived_sponsored') {
+      assistanceFlaggedCount += 1;
+    }
+
+    if (reg.registrationFeeStatus === 'paid') {
+      reservationPaidCount += 1;
+      const recordedAmount = Math.max(0, Number(reg.amountPaid || 0));
+      reservationFeesCollectedPhp += recordedAmount > 0 ? recordedAmount : standardFee;
+    } else if (reg.registrationFeeStatus === 'partial') {
+      const recordedAmount = Math.max(0, Number(reg.amountPaid || 0));
+      reservationFeesCollectedPhp += recordedAmount;
+      if (recordedAmount === 0) unpaidCount += 1;
+    } else if (reg.registrationFeeStatus === 'unpaid') {
+      unpaidCount += 1;
+    }
+  }
+
+  return {
+    weekendId,
+    activeRegistrationsCount: active.length,
+    reservationPaidCount,
+    reservationFeesCollectedPhp,
+    assistanceFlaggedCount,
+    unpaidCount,
+    updatedAt: new Date().toISOString(),
+  };
+}
 
 export const PAYMENT_METHOD_OPTIONS: Array<{
   value: TreasuryTransactionPaymentMethod;
@@ -378,9 +519,60 @@ export const SEED_FINANCE_TRANSMISSION_BUNDLE: FinanceTransmissionBundleItem[] =
   },
 ];
 
+export const SEED_MONTHLY_RECONCILIATIONS: MonthlyAccountReconciliation[] = [
+  {
+    id: 'mrec-2026-07-bank_checkbook',
+    monthKey: '2026-07',
+    bucket: 'bank_checkbook',
+    openingBalancePhp: 138500,
+    loggedInflowsPhp: 29000,
+    loggedOutflowsPhp: 25000,
+    expectedEndingBalancePhp: 142500,
+    actualEndingBalancePhp: 142500,
+    variancePhp: 0,
+    note: 'Matched against July 2026 BPI checking statement (NET interdependence remittance cleared).',
+    reconciledAt: '2026-08-03T10:15:00.000Z',
+    reconciledByName: 'Ramon & Cely Villanueva',
+    reconciledByRole: 'Pillar 4 Finance Couple',
+  },
+  {
+    id: 'mrec-2026-07-gcash',
+    monthKey: '2026-07',
+    bucket: 'gcash',
+    openingBalancePhp: 12000,
+    loggedInflowsPhp: 18500,
+    loggedOutflowsPhp: 14000,
+    expectedEndingBalancePhp: 16500,
+    actualEndingBalancePhp: 16500,
+    variancePhp: 0,
+    note: 'Verified against July 2026 GCash chapter wallet statement.',
+    reconciledAt: '2026-08-03T10:25:00.000Z',
+    reconciledByName: 'Ramon & Cely Villanueva',
+    reconciledByRole: 'Pillar 4 Finance Couple',
+  },
+  {
+    id: 'mrec-2026-07-cash_on_hand',
+    monthKey: '2026-07',
+    bucket: 'cash_on_hand',
+    openingBalancePhp: 6500,
+    loggedInflowsPhp: 8500,
+    loggedOutflowsPhp: 5000,
+    expectedEndingBalancePhp: 10000,
+    actualEndingBalancePhp: 10000,
+    variancePhp: 0,
+    note: 'Physical cash envelope counted by Finance Couple.',
+    reconciledAt: '2026-08-03T10:35:00.000Z',
+    reconciledByName: 'Ramon & Cely Villanueva',
+    reconciledByRole: 'Pillar 4 Finance Couple',
+  },
+];
+
 export interface UpcomingWeekendFinancialPulse {
   weekend: WeekendBatch | null;
   candidateCount: number;
+  reservationPaidCount: number;
+  assistanceFlaggedCount: number;
+  handoffSyncedAt: string | null;
   targetCapacity: number;
   estimatedTotalCostPhp: number;
   reservationFeesCollectedPhp: number;
@@ -415,7 +607,7 @@ export interface ConcludedWeekendFinancialPulse {
 /**
  * Computes Part A (Upcoming Weekend Position & Needs) and Part B (Just-Concluded Weekend Take & Audit Status)
  * for the Pillar 4 Finance "Weekend Financial Pulse" 1/4 Main Widget and /structure/finance/weekends.
- * Strictly honors ZET-only anonymous gift privacy by reading only visible named gifts + unattributed summaries.
+ * Strictly honors ZET-only anonymous gift privacy and One-Way Pillar 1 -> Finance confidentiality.
  */
 export function computeWeekendFinancialPulse(params: {
   weekends: WeekendBatch[];
@@ -425,6 +617,7 @@ export function computeWeekendFinancialPulse(params: {
   anonymousGiftSummaries: WeekendAnonymousGiftSummary[];
   talk12Offerings: FinanceTalk12Offering[];
   ledgerEntries?: WeekendLedgerEntry[];
+  weekendFeeHandoffSummaries?: Record<string, WeekendFeeHandoffSummary>;
 }): {
   upcoming: UpcomingWeekendFinancialPulse;
   concluded: ConcludedWeekendFinancialPulse;
@@ -437,6 +630,7 @@ export function computeWeekendFinancialPulse(params: {
     anonymousGiftSummaries,
     talk12Offerings,
     ledgerEntries = [],
+    weekendFeeHandoffSummaries = {},
   } = params;
 
   const sortedAsc = [...weekends].sort((a, b) => a.startDate.localeCompare(b.startDate));
@@ -449,7 +643,13 @@ export function computeWeekendFinancialPulse(params: {
   const upcomingCandidates = upcomingWeekend
     ? candidates.filter((c) => c.weekendId === upcomingWeekend.id)
     : [];
-  const candidateCount = upcomingCandidates.length;
+  const pillar1Handoff = upcomingWeekend
+    ? weekendFeeHandoffSummaries[upcomingWeekend.id] ?? null
+    : null;
+
+  const candidateCount = pillar1Handoff
+    ? Math.max(pillar1Handoff.activeRegistrationsCount, upcomingCandidates.length)
+    : upcomingCandidates.length;
   const targetCapacity = upcomingWeekend?.roomCount ?? 18;
   const activeCouplesForEstimate = Math.max(candidateCount, Math.min(targetCapacity, 12));
   const opFin = upcomingWeekend?.operationalFinance;
@@ -480,12 +680,31 @@ export function computeWeekendFinancialPulse(params: {
   const estimatedTotalCostPhp =
     overheadPhp + activeCouplesForEstimate * perCoupleCostPhp + manualLedgerOutflowsPhp;
 
-  const reservationFeesCollectedPhp = upcomingCandidates.reduce((sum, c) => {
+  const candidatesReservationFeesPhp = upcomingCandidates.reduce((sum, c) => {
+    const standardFee =
+      c.applicantType === 'priest' || c.applicantType === 'religious'
+        ? PRIEST_RELIGIOUS_RESERVATION_FEE_PHP
+        : DEFAULT_RESERVATION_FEE_PHP;
     if (typeof c.amountPaid === 'number' && c.amountPaid > 0) return sum + c.amountPaid;
-    if (c.regFeeStatus === 'paid') return sum + DEFAULT_RESERVATION_FEE_PHP;
-    if (c.regFeeStatus === 'partial') return sum + Math.round(DEFAULT_RESERVATION_FEE_PHP / 2);
+    if (c.regFeeStatus === 'paid') return sum + standardFee;
+    if (c.regFeeStatus === 'partial') return sum + Math.round(standardFee / 2);
     return sum;
   }, 0);
+
+  const candidatesPaidCount = upcomingCandidates.filter((c) => c.regFeeStatus === 'paid').length;
+  const candidatesAssistanceCount = upcomingCandidates.filter(
+    (c) => c.needsFinancialAssistance === true
+  ).length;
+
+  const reservationFeesCollectedPhp = pillar1Handoff
+    ? pillar1Handoff.reservationFeesCollectedPhp
+    : candidatesReservationFeesPhp;
+  const reservationPaidCount = pillar1Handoff
+    ? pillar1Handoff.reservationPaidCount
+    : candidatesPaidCount;
+  const assistanceFlaggedCount = pillar1Handoff
+    ? pillar1Handoff.assistanceFlaggedCount
+    : candidatesAssistanceCount;
 
   const confirmedNamedGiftsPhp = upcomingWeekend
     ? visibleNamedGifts
@@ -515,18 +734,27 @@ export function computeWeekendFinancialPulse(params: {
   const shortfallOrSurplusPhp = totalFundedPhp - estimatedTotalCostPhp;
   const remainingNeedPhp = Math.max(0, estimatedTotalCostPhp - totalFundedPhp);
 
-  const pendingOrPartialCount = upcomingCandidates.filter(
-    (c) => c.regFeeStatus === 'pending' || (c.regFeeStatus === 'partial' && (c.amountPaid ?? 0) === 0)
-  ).length;
+  const pendingOrPartialCount = pillar1Handoff
+    ? pillar1Handoff.unpaidCount
+    : upcomingCandidates.filter(
+        (c) => c.regFeeStatus === 'pending' || (c.regFeeStatus === 'partial' && (c.amountPaid ?? 0) === 0)
+      ).length;
   const sponsoredSlotsCovered = Math.floor(
     (confirmedNamedGiftsPhp + confirmedAnonymousGiftsPhp + talk12FulfilledForWeekendPhp) /
       perCoupleCostPhp
   );
-  const rawSlotsNeeded = Math.max(
-    pendingOrPartialCount,
-    Math.ceil(remainingNeedPhp / perCoupleCostPhp)
+  const costBasedSlotsNeeded = Math.max(
+    0,
+    Math.max(pendingOrPartialCount, Math.ceil(remainingNeedPhp / perCoupleCostPhp)) -
+      sponsoredSlotsCovered
   );
-  const sponsoredSlotsNeeded = Math.max(0, rawSlotsNeeded - sponsoredSlotsCovered);
+  // Explicit Pillar 1 financial assistance / sponsorship flags immediately raise Sponsored Slots Needed
+  const assistanceUnmetSlots = Math.max(0, assistanceFlaggedCount - sponsoredSlotsCovered);
+  const sponsoredSlotsNeeded = Math.max(
+    costBasedSlotsNeeded,
+    assistanceUnmetSlots,
+    assistanceFlaggedCount > 0 && sponsoredSlotsCovered === 0 ? assistanceFlaggedCount : 0
+  );
 
   // --- PART B: Just-Concluded Weekend Take & Audit Status ---
   const weekendById = new Map(weekends.map((w) => [w.id, w]));
@@ -579,6 +807,9 @@ export function computeWeekendFinancialPulse(params: {
     upcoming: {
       weekend: upcomingWeekend,
       candidateCount,
+      reservationPaidCount,
+      assistanceFlaggedCount,
+      handoffSyncedAt: pillar1Handoff?.updatedAt ?? null,
       targetCapacity,
       estimatedTotalCostPhp,
       reservationFeesCollectedPhp,

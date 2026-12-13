@@ -58,6 +58,7 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { AssignBoardModal } from '@/components/zet/AssignBoardModal';
 import { BoardNotificationSettingsCard } from '@/components/zet/BoardNotificationSettingsCard';
+import { FinanceProofRetentionPanel } from '@/components/structure/FinanceProofRetentionPanel';
 import { CloudReadinessCard } from '@/components/zet/CloudReadinessCard';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
 import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
@@ -1491,6 +1492,9 @@ export function ZoneBoardDashboardView() {
                 )}
               </Card>
             )}
+
+            {/* ZET-Only RA 10173 Finance Receipt & GCash Proof Retention Purge */}
+            {isZET && <FinanceProofRetentionPanel compact />}
 
             {/* Cloud Readiness & Notification Settings */}
             <CloudReadinessCard />
