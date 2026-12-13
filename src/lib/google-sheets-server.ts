@@ -159,7 +159,20 @@ function normalizeServiceAccountPrivateKey(raw: string | undefined): string {
   ) {
     value = value.slice(1, -1);
   }
-  return value.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\r\n/g, '\n').trim();
+  value = value.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\r\n/g, '\n').trim();
+  // Rebuild a clean PEM from whatever base64 body was pasted (handles missing/mangled
+  // headers, collapsed newlines, stray spaces).
+  const body = value
+    .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----/g, '')
+    .replace(/-----END [A-Z ]*PRIVATE KEY-----/g, '')
+    .replace(/\s+/g, '');
+  if (body && /^[A-Za-z0-9+/=]+$/.test(body)) {
+    const isRsa = /BEGIN RSA PRIVATE KEY/.test(value);
+    const label = isRsa ? 'RSA PRIVATE KEY' : 'PRIVATE KEY';
+    const lines = body.match(/.{1,64}/g) ?? [];
+    return `-----BEGIN ${label}-----\n${lines.join('\n')}\n-----END ${label}-----\n`;
+  }
+  return value;
 }
 
 export function getSheetsConfig() {
@@ -1659,6 +1672,7 @@ export async function diagnoseFormsSheetSync(): Promise<Record<string, unknown>>
     serviceAccountEmail: serviceEmail || null,
     emailEnvSet: Boolean(serviceEmail),
     privateKeyEnvSet: Boolean(privateKey),
+    privateKeyLength: privateKey.length,
     privateKeyLooksLikePem:
       privateKey.includes('BEGIN PRIVATE KEY') && privateKey.includes('END PRIVATE KEY'),
     targetSpreadsheetId:
