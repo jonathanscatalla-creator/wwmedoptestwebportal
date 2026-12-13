@@ -147,7 +147,7 @@ export function AdaptiveWidgetCard({
       onClick={() => setOpen(true)}
       aria-label={ariaLabel ?? `Open ${title}`}
       className={cn(
-        'group relative flex min-h-[72px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2.5 rounded-2xl bg-white p-4 text-left shadow-xs transition-all duration-150 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
+        'group relative flex min-h-[64px] w-full min-w-0 cursor-pointer flex-col justify-between gap-1.5 sm:gap-2.5 rounded-2xl bg-white p-3 sm:p-4 text-left shadow-xs transition-all duration-150 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
         POPUP_WIDGET_ACCENT_BORDERS[accent],
         mode === 'adaptive' ? 'app-adaptive-widget-trigger lg:hidden' : '',
         className
@@ -157,7 +157,7 @@ export function AdaptiveWidgetCard({
       <span
         aria-hidden="true"
         className={cn(
-          'absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors',
+          'absolute right-2.5 top-2.5 sm:right-3 sm:top-3 inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors',
           accent === 'teal'
             ? 'bg-[#00A3AD]/10 text-[#007a82] group-hover:bg-[#00A3AD] group-hover:text-white'
             : accent === 'red'
@@ -168,12 +168,12 @@ export function AdaptiveWidgetCard({
         <Maximize2 className="h-3.5 w-3.5" />
       </span>
 
-      <div className="flex min-w-0 items-start gap-3 pr-9">
+      <div className="flex min-w-0 items-start gap-2.5 sm:gap-3 pr-9">
         {icon && (
           <span
             aria-hidden="true"
             className={cn(
-              'mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+              'mt-0.5 inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl',
               iconContainerClass
             )}
           >
@@ -186,11 +186,11 @@ export function AdaptiveWidgetCard({
               {category}
             </p>
           )}
-          <h3 className="font-heading text-[15px] font-medium leading-snug text-[#53565A] break-words group-hover:text-[#CB333B] transition-colors">
+          <h3 className="font-heading text-sm sm:text-[15px] font-medium leading-snug text-[#53565A] break-words group-hover:text-[#CB333B] transition-colors">
             {title}
           </h3>
           {subtitle && (
-            <p className="text-xs font-montserrat-light text-[#53565A]/75 break-words line-clamp-2">
+            <p className="text-xs font-montserrat-light leading-snug text-[#53565A]/75 break-words line-clamp-2">
               {subtitle}
             </p>
           )}

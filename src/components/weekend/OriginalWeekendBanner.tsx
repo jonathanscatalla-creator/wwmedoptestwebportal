@@ -69,7 +69,7 @@ export function OriginalWeekendBanner({
         }}
         aria-label={`${isSoloOrClergy ? 'My' : 'Our'} Original Weekend: ${weekendTitle} Weekend`}
         className={cn(
-          'app-mobile-only-card group relative flex md:hidden min-h-[16dvh] w-full min-w-0 cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 px-3.5 py-3 text-left text-white shadow-sm transition-all duration-150 hover:border-[#CB333B]/50 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
+          'app-mobile-only-card group relative flex md:hidden min-h-[68px] w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 overflow-hidden rounded-2xl border border-gray-200/80 bg-slate-900 px-3 py-2 text-left text-white shadow-sm transition-all duration-150 hover:border-[#CB333B]/50 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
           className
         )}
       >
@@ -86,14 +86,14 @@ export function OriginalWeekendBanner({
 
         {/* Minimalist Title & Key Metadata */}
         <div className="relative z-10 min-w-0 flex-1 space-y-0.5">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#F0B323]">
+          <p className="truncate text-[10px] font-semibold uppercase tracking-wider leading-tight text-[#F0B323]">
             {isSoloOrClergy ? 'My Original Weekend' : 'Our Original Weekend'}
           </p>
-          <p className="font-heading text-base font-medium leading-tight text-white break-words">
+          <p className="truncate font-heading text-sm font-medium leading-tight text-white">
             {weekendTitle} Weekend
           </p>
           {detailSegments.length > 0 && (
-            <p className="text-[11px] font-montserrat-light text-white/85 tabular-nums break-words">
+            <p className="truncate text-[11px] font-montserrat-light leading-tight text-white/85 tabular-nums">
               {detailSegments.join(' · ')}
             </p>
           )}

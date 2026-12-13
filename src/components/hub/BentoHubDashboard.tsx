@@ -1987,7 +1987,7 @@ export function BentoHubDashboard() {
   }
 
   return (
-    <div className="min-w-0 space-y-5 lg:space-y-6">
+    <div className="min-w-0 space-y-2.5 sm:space-y-5 lg:space-y-6">
       {/* ================================================================= */}
       {/* TOP FULL-WIDTH ORIGINAL WEEKEND BANNER                            */}
       {/* ================================================================= */}
@@ -2003,7 +2003,7 @@ export function BentoHubDashboard() {
       {/* A. TOP HERO ROW (1 col on mobile/tablet/narrow sidebar, 7/5 xl)   */}
       {/* Left Column (Role Welcome) + Right 10/10 DQ Card                  */}
       {/* ================================================================= */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:gap-6 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-2.5 sm:gap-4 lg:gap-6 xl:grid-cols-12">
         {/* Left Hero Column: Role Welcome Card (minimalist bordered widget on phone/tablet, inline on desktop) */}
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
           <AdaptiveWidgetCard

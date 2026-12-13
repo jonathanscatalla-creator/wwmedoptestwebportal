@@ -289,20 +289,20 @@ export function DailyDialogueGeneratorCard({
             }
           }}
           aria-label="Open full 10/10 Dialogue Question Generator"
-          className="app-adaptive-widget-trigger group relative flex lg:hidden w-full min-w-0 cursor-pointer flex-col gap-2.5 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-4 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]"
+          className="app-adaptive-widget-trigger group relative flex lg:hidden w-full min-w-0 cursor-pointer flex-col gap-2 sm:gap-2.5 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-3 sm:p-4 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]"
         >
           {/* Top-right expand cue icon (⤢) */}
           <span
             aria-hidden="true"
-            className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#F0B323]/20 text-[#8C6400] transition-colors group-hover:bg-[#F0B323] group-hover:text-slate-900"
+            className="absolute right-2.5 top-2.5 sm:right-3 sm:top-3 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#F0B323]/20 text-[#8C6400] transition-colors group-hover:bg-[#F0B323] group-hover:text-slate-900"
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </span>
 
           {/* Title + Active Mode Pill */}
-          <div className="flex flex-wrap items-center gap-2 pr-9">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pr-9">
             <MessageCircleHeart className="h-4 w-4 shrink-0 text-[#CB333B]" />
-            <span className="font-heading text-base font-medium lowercase text-[#53565A]">
+            <span className="font-heading text-sm sm:text-base font-medium lowercase text-[#53565A]">
               {dialectCopy.dqHeading}
             </span>
             <span className="inline-flex items-center rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
@@ -352,8 +352,8 @@ export function DailyDialogueGeneratorCard({
           </div>
 
           {/* Immediate Dialogue Question Display */}
-          <div className="rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3 space-y-1.5">
-            <blockquote className="font-heading text-sm font-medium leading-relaxed text-[#53565A] break-words">
+          <div className="rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 px-3 py-2 sm:p-3 space-y-1">
+            <blockquote className="font-heading text-xs sm:text-sm font-medium leading-snug text-[#53565A] break-words line-clamp-3 sm:line-clamp-none">
               &ldquo;{activePromptText}&rdquo;
             </blockquote>
             <p className="text-[11px] font-medium text-[#CB333B]">

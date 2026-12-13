@@ -991,7 +991,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
 
         {/* Main Content Canvas (overflow-x-clip keeps sticky header intact) */}
-        <main className="flex-1 min-w-0 overflow-x-clip px-4 py-5 pb-24 sm:px-6 sm:py-6 md:pb-8">
+        <main className="flex-1 min-w-0 overflow-x-clip px-3.5 py-2.5 pb-24 sm:px-6 sm:py-6 md:pb-8">
           <div
             key={isHubRoute ? 'hub' : pathname}
             className={cn(
@@ -1052,7 +1052,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Primary Mobile Navigation"
         className="app-mobile-bottom-nav fixed bottom-0 left-0 right-0 z-30 border-t border-gray-200/85 bg-white/95 backdrop-blur-md md:hidden safe-pb"
       >
-        <div className="grid h-14 grid-cols-4 items-center">
+        <div className="grid h-[54px] grid-cols-4 items-center">
           <Link
             href="/member-portal"
             className={cn(

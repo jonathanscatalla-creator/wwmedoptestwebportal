@@ -164,10 +164,10 @@ export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewP
   };
 
   return (
-    <div className="min-w-0 space-y-4 overflow-x-clip sm:space-y-5">
+    <div className="min-w-0 space-y-2.5 overflow-x-clip sm:space-y-5">
       {/* =================================================================== */}
       {/* 1. TOP BANNER: OUR ORIGINAL WEEKEND                                 */}
-      {/* Phone ~1/6 dvh strip | Tablet Landscape ~100px | Desktop ~110px     */}
+      {/* Phone compact scenic strip | Tablet Landscape ~100px | Desktop ~110px */}
       {/* =================================================================== */}
       <OriginalWeekendBanner
         originalWeekend={originalWeekend}
@@ -183,7 +183,7 @@ export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewP
       {/* =================================================================== */}
       <section
         aria-label="Personal Encouragement and Daily Dialogue"
-        className="member-hero-grid grid min-w-0 grid-cols-1 gap-3.5 sm:gap-4 lg:grid-cols-2 lg:items-start lg:gap-6"
+        className="member-hero-grid grid min-w-0 grid-cols-1 gap-2.5 sm:gap-4 lg:grid-cols-2 lg:items-start lg:gap-6"
       >
         <div className="min-w-0">
           <MemberEncouragementWidget context={memberContext} profile={myProfile} />
