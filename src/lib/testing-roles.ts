@@ -224,14 +224,14 @@ export function getTestRolePreset(id?: TestRolePresetId | null): TestRolePreset 
 }
 
 /**
- * Auth Bypass Flag for testing phase.
- * Defaults to `true` when `NEXT_PUBLIC_BYPASS_AUTH_FOR_TESTING` is unset or `'true'`.
- * Set `NEXT_PUBLIC_BYPASS_AUTH_FOR_TESTING=false` in production to enforce mandatory login.
+ * Auth Bypass Flag for optional local testing only.
+ * Defaults to `false` so visitors see the simulated WWME website splash (`WwmeSplashPage`)
+ * with BOOK A WEEKEND & WWME WEB PORTAL buttons and must sign in to enter the portal.
  */
 export function isAuthBypassEnabled(): boolean {
   const raw = process.env.NEXT_PUBLIC_BYPASS_AUTH_FOR_TESTING;
-  if (raw === undefined || raw === '') return true;
-  return raw.toLowerCase() !== 'false' && raw !== '0';
+  if (!raw) return false;
+  return raw.toLowerCase() === 'true' || raw === '1';
 }
 
 /**

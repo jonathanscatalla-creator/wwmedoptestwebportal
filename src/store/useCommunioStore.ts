@@ -1267,9 +1267,9 @@ interface CommunioState {
 export const useCommunioStore = create<CommunioState>()(
   persist(
     (set, get) => ({
-      authenticatedRole: 'zet_couple',
-      activeRole: 'zet_couple',
-      testRolePresetId: 'zet_couple',
+      authenticatedRole: 'encountered_member',
+      activeRole: 'encountered_member',
+      testRolePresetId: null,
       setActiveRole: (role) => {
         const allowed = getSwitchableRolesForAuthenticatedRole(get().authenticatedRole);
         if (!allowed.includes(role)) return;

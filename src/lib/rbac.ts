@@ -340,17 +340,7 @@ export function getSwitchableRolesForAuthenticatedRole(authenticatedRole: UserRo
     ];
   }
   if (tier === 'pillar') {
-    return [
-      'pillar_weekend',
-      'pillar_teams',
-      'pillar_community',
-      'pillar_structure_secretariat',
-      'pillar_structure_finance',
-      'pillar_structure_governance',
-      'pillar_structure',
-      'presenting_team',
-      'encountered_member',
-    ];
+    return [authenticatedRole, 'presenting_team', 'encountered_member'];
   }
   return [authenticatedRole];
 }

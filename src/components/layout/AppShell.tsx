@@ -895,7 +895,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
 
         {/* Main Content Canvas (overflow-x-clip keeps sticky header intact) */}
-        <main className="flex-1 min-w-0 overflow-x-clip px-3.5 py-2.5 pb-24 sm:px-6 sm:py-6 md:pb-8">
+        <main className="flex-1 min-w-0 overflow-x-clip px-3.5 py-2.5 pb-8 sm:px-6 sm:py-6">
           <div
             key={isHubRoute ? 'hub' : pathname}
             className={cn(
@@ -951,67 +951,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </footer>
       </div>
 
-      {/* Mobile PWA Thumb-Friendly Bottom Bar (compact <= 56px to respect 15% sticky budget) */}
-      <nav
-        aria-label="Primary Mobile Navigation"
-        className="app-mobile-bottom-nav fixed bottom-0 left-0 right-0 z-30 border-t border-gray-200/85 bg-white/95 backdrop-blur-md md:hidden safe-pb"
-      >
-        <div className="grid h-[54px] grid-cols-4 items-center">
-          <Link
-            href="/member-portal"
-            className={cn(
-              'flex h-full flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors',
-              isHubRoute ? 'text-[#CB333B] font-semibold' : 'text-[#53565A]/75'
-            )}
-          >
-            <Home className="h-5 w-5" />
-            <span>Hub</span>
-          </Link>
-
-          <Link
-            href="/dialogue"
-            className="flex h-full flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[#53565A]/75 transition-colors hover:text-[#CB333B]"
-          >
-            <MessageCircleHeart className="h-5 w-5" />
-            <span>10/10</span>
-          </Link>
-
-          <Link
-            href="/notifications"
-            className={cn(
-              'relative flex h-full flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors',
-              pathname.startsWith('/notifications')
-                ? 'text-[#CB333B] font-semibold'
-                : 'text-[#53565A]/75'
-            )}
-          >
-            <span className="relative">
-              <Bell className="h-5 w-5" />
-              {unreadCount > 0 && (
-                <span className="absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[9px] font-bold text-white tabular-nums">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </span>
-            <span>Alerts</span>
-          </Link>
-
-          <Link
-            href="/my-profile"
-            className={cn(
-              'flex h-full flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors',
-              pathname.startsWith('/my-profile')
-                ? 'text-[#CB333B] font-semibold'
-                : 'text-[#53565A]/75'
-            )}
-          >
-            <UserCog className="h-5 w-5" />
-            <span>{isClergyReligious ? 'Profile' : 'Our Profile'}</span>
-          </Link>
-        </div>
-      </nav>
-
-      {/* Floating 13-Role Testing Switcher (testing phase only; sits strictly below modals) */}
+      {/* Floating 13-Role Testing Switcher (only shown when auth bypass is explicitly enabled) */}
       <TestRoleSwitcher />
 
       {/* Global Login Interceptor for Pending Zone Board Invitations */}

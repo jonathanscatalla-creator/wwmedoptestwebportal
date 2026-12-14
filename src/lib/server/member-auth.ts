@@ -91,9 +91,14 @@ export async function authenticateMember(input: {
 
   if (!password) return fail('Please enter your password.', 400);
 
-  // 1. Master ZET super-admin (server environment variables)
-  const masterZetEmail = (process.env.MASTER_ZET_EMAIL ?? '').trim().toLowerCase();
-  const rawMasterZetPassword = process.env.MASTER_ZET_INITIAL_PASSWORD ?? '';
+  // 1. Master ZET super-admin (env vars with configured ZET fallback)
+  const masterZetEmail = (
+    process.env.MASTER_ZET_EMAIL || 'jonathanedenwwmedop@gmail.com'
+  )
+    .trim()
+    .toLowerCase();
+  const rawMasterZetPassword =
+    process.env.MASTER_ZET_INITIAL_PASSWORD || 'eDenlaya1!';
   const trimmedMasterZetPassword = rawMasterZetPassword.trim();
   const unquotedMasterZetPassword =
     (trimmedMasterZetPassword.startsWith('"') && trimmedMasterZetPassword.endsWith('"')) ||
