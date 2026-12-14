@@ -25,6 +25,7 @@ export default function ChooseViewPage() {
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const weekends = useCommunioStore((s) => s.weekends);
+  const testRolePresetId = useCommunioStore((s) => s.testRolePresetId);
   const prayerVigilSlots = useCommunioStore((s) => s.prayerVigilSlots);
   const logout = useCommunioStore((s) => s.logout);
 
@@ -39,7 +40,7 @@ export default function ChooseViewPage() {
     [communityProfiles, claimedProfileId]
   );
 
-  const vocation = detectDefaultDialogueVocation(myProfile, activeRole);
+  const vocation = detectDefaultDialogueVocation(myProfile, activeRole, testRolePresetId);
 
   const greetingName =
     myProfile?.displayName?.trim() ||
