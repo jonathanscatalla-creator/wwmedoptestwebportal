@@ -39,14 +39,18 @@ export const PASTORAL_DQ_DISCLAIMER: Record<DialogueVocation, string> = {
 };
 
 /**
- * Automatically determines whether the signed-in user should receive
- * Priest & Religious Dialogue Questions or Married Couple Dialogue Questions.
+ * Automatically determines whether the signed-in user (or active Testing Role Switcher
+ * selection) should receive Priest & Religious Dialogue Questions or Married Couple
+ * Dialogue Questions.
  */
 export function detectDefaultDialogueVocation(
   profile?: CommunityProfile | null,
   activeRole?: UserRole | null
 ): DialogueVocation {
-  if (activeRole === 'zet_priest') return 'religious';
+  if (activeRole === 'zet_priest' || (activeRole && /priest|clergy|religious/i.test(activeRole))) {
+    return 'religious';
+  }
+  if (activeRole === 'zet_couple') return 'couple';
   if (profile?.entityType === 'clergy_religious') return 'religious';
   if (profile?.religiousTitle || profile?.religiousVocation) return 'religious';
   return 'couple';

@@ -7,10 +7,8 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Church,
   Copy,
   Globe2,
-  Heart,
   Info,
   Lock,
   Maximize2,
@@ -98,13 +96,11 @@ export function DailyDialogueGeneratorCard({
   const { dqMode, dqJourneyDay, updateDqPreferences } = useFirebaseAuth();
   const dialectCopy = getDialectCopy(activeDialect);
 
-  // Automatic vocation detection from signed-in profile & active role, with optional manual toggle
-  const defaultVocation = useMemo(
+  // Automatic vocation detection from signed-in profile & active Testing Role Switcher
+  const vocation: DialogueVocation = useMemo(
     () => detectDefaultDialogueVocation(myProfile, activeRole),
     [myProfile, activeRole]
   );
-  const [vocationOverride, setVocationOverride] = useState<DialogueVocation | null>(null);
-  const vocation: DialogueVocation = vocationOverride ?? defaultVocation;
 
   // 365-Day Feast Companion date (defaults to today in Asia/Manila)
   const [feastDateKey, setFeastDateKey] = useState<string>(() => getManilaTodayDateKey());
@@ -116,6 +112,11 @@ export function DailyDialogueGeneratorCard({
   const [timerPhase, setTimerPhase] = useState<'writing' | 'sharing'>('writing');
   const [secondsLeft, setSecondsLeft] = useState<number>(TEN_MINUTES_SECONDS);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
+
+  const aspectLabels =
+    vocation === 'couple' ? COUPLE_ASPECT_LABELS : RELIGIOUS_ASPECT_LABELS;
+  const effectiveSelectedAspect =
+    selectedAspect === 'all' || selectedAspect in aspectLabels ? selectedAspect : 'all';
 
   useEffect(() => {
     if (!timerRunning) return;
@@ -149,11 +150,11 @@ export function DailyDialogueGeneratorCard({
     const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     return DIALOGUE_QUESTIONS.filter((q) => {
       if (q.vocation !== vocation) return false;
-      if (selectedAspect !== 'all' && q.aspect !== selectedAspect) return false;
+      if (effectiveSelectedAspect !== 'all' && q.aspect !== effectiveSelectedAspect) return false;
       if (vocation === 'couple' && ninetyDayNormalizedSet.has(norm(q.question))) return false;
       return true;
     });
-  }, [vocation, selectedAspect, ninetyDayNormalizedSet]);
+  }, [vocation, effectiveSelectedAspect, ninetyDayNormalizedSet]);
 
   const activeQuestion =
     filteredQuestions[questionIndex % Math.max(1, filteredQuestions.length)] ??
@@ -208,12 +209,6 @@ export function DailyDialogueGeneratorCard({
     void updateDqPreferences({ dqJourneyDay: clamped });
   };
 
-  const handleVocationSwitch = (next: DialogueVocation) => {
-    setVocationOverride(next);
-    setSelectedAspect('all');
-    setQuestionIndex(0);
-  };
-
   const handleGenerateNextQuestion = () => {
     if (filteredQuestions.length <= 1) return;
     let nextIdx = Math.floor(Math.random() * filteredQuestions.length);
@@ -249,9 +244,6 @@ export function DailyDialogueGeneratorCard({
     }
   };
 
-  const aspectLabels =
-    vocation === 'couple' ? COUPLE_ASPECT_LABELS : RELIGIOUS_ASPECT_LABELS;
-
   const currentAspectLabel =
     vocation === 'couple'
       ? COUPLE_ASPECT_LABELS[activeQuestion.aspect as CoupleDialogueAspect] ?? 'Couple Dialogue'
@@ -275,7 +267,7 @@ export function DailyDialogueGeneratorCard({
     <>
       {/* ================================================================= */}
       {/* PHONE & TABLET VIEWS (< lg): Minimalist Bordered Widget — Shows   */}
-      {/* Question Right Away + One-Row Vocation Toggle; Tap Opens Full Modal */}
+      {/* Question Right Away (Auto-Detected Vocation); Tap Opens Full Modal */}
       {/* ================================================================= */}
       {compactOnPhone && (
         <div
@@ -289,7 +281,7 @@ export function DailyDialogueGeneratorCard({
             }
           }}
           aria-label="Open full 10/10 Dialogue Question Generator"
-          className="app-adaptive-widget-trigger group relative flex lg:hidden w-full min-w-0 cursor-pointer flex-col gap-2 sm:gap-2.5 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-3 sm:p-4 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]"
+          className="app-adaptive-widget-trigger group relative flex lg:hidden w-full min-w-0 cursor-pointer flex-col gap-2.5 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-3.5 sm:p-4 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]"
         >
           {/* Top-right expand cue icon (⤢) */}
           <span
@@ -299,61 +291,29 @@ export function DailyDialogueGeneratorCard({
             <Maximize2 className="h-3.5 w-3.5" />
           </span>
 
-          {/* Title + Active Mode Pill */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pr-9">
-            <MessageCircleHeart className="h-4 w-4 shrink-0 text-[#CB333B]" />
-            <span className="font-heading text-sm sm:text-base font-medium lowercase text-[#53565A]">
-              {dialectCopy.dqHeading}
-            </span>
-            <span className="inline-flex items-center rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
-              {dqMode === 'feast_365'
-                ? '365-Day Feast'
-                : dqMode === 'journey_90'
-                  ? `90-Day · Day ${safeJourneyDay}`
-                  : 'Random'}
-            </span>
-          </div>
-
-          {/* One-Row For Couples / Priests & Religious Selector */}
-          <div
-            role="group"
-            aria-label="Select Dialogue Vocation Mode"
-            onClick={(e) => e.stopPropagation()}
-            className="flex w-full items-center gap-1 rounded-lg border border-gray-200 bg-[#FAFAF8] p-0.5"
-          >
-            <button
-              type="button"
-              onClick={() => handleVocationSwitch('couple')}
-              className={`inline-flex flex-1 min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
-                vocation === 'couple'
-                  ? 'bg-[#CB333B] text-white shadow-2xs'
-                  : 'text-[#53565A] hover:text-[#CB333B]'
-              }`}
-            >
-              <Heart className="h-3 w-3 shrink-0" />
-              <span className="truncate">For Couples</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleVocationSwitch('religious')}
-              className={`inline-flex flex-1 min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
-                vocation === 'religious'
-                  ? 'bg-[#00A3AD] text-white shadow-2xs'
-                  : 'text-[#53565A] hover:text-[#007a82]'
-              }`}
-            >
-              <Church className="h-3 w-3 shrink-0" />
-              <span className="truncate">
-                {myProfile?.maritalStatus === 'widowed'
-                  ? 'Personal & Scripture'
-                  : 'Priests & Religious'}
+          {/* Title + Active Mode Pill + Subtle Vocation Metadata */}
+          <div className="space-y-0.5 pr-9">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <MessageCircleHeart className="h-4 w-4 shrink-0 text-[#CB333B]" />
+              <span className="font-heading text-sm sm:text-base font-medium lowercase text-[#53565A]">
+                {dialectCopy.dqHeading}
               </span>
-            </button>
+              <span className="inline-flex items-center rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
+                {dqMode === 'feast_365'
+                  ? '365-Day Feast'
+                  : dqMode === 'journey_90'
+                    ? `90-Day · Day ${safeJourneyDay}`
+                    : 'Random'}
+              </span>
+            </div>
+            <p className="text-[11px] font-montserrat-light text-[#53565A]/70">
+              Sacred Space · {vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}
+            </p>
           </div>
 
-          {/* Immediate Dialogue Question Display */}
-          <div className="rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 px-3 py-2 sm:p-3 space-y-1">
-            <blockquote className="font-heading text-xs sm:text-sm font-medium leading-snug text-[#53565A] break-words line-clamp-3 sm:line-clamp-none">
+          {/* Expanded Immediate Dialogue Question Display (reclaimed space) */}
+          <div className="rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/65 px-3.5 py-3 sm:p-4 space-y-2">
+            <blockquote className="font-heading text-[13.5px] sm:text-[15px] font-medium leading-relaxed text-[#53565A] break-words line-clamp-5 sm:line-clamp-none">
               &ldquo;{activePromptText}&rdquo;
             </blockquote>
             <p className="text-[11px] font-medium text-[#CB333B]">
@@ -387,10 +347,15 @@ export function DailyDialogueGeneratorCard({
       >
         <CardHeader className="py-3 sm:py-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2 text-base font-heading font-medium lowercase text-[#53565A]">
-              <MessageCircleHeart className="h-4 w-4 shrink-0 text-[#CB333B]" />
-              {dialectCopy.dqHeading}
-            </CardTitle>
+            <div className="min-w-0 space-y-0.5">
+              <CardTitle className="flex items-center gap-2 text-base font-heading font-medium lowercase text-[#53565A]">
+                <MessageCircleHeart className="h-4 w-4 shrink-0 text-[#CB333B]" />
+                {dialectCopy.dqHeading}
+              </CardTitle>
+              <p className="text-[11px] font-montserrat-light text-[#53565A]/70">
+                Sacred Space · {vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}
+              </p>
+            </div>
 
             {/* Dialect Switcher (English · Taglish · Cebuano · Hiligaynon · Bikol) */}
             <div
@@ -411,51 +376,6 @@ export function DailyDialogueGeneratorCard({
                 ))}
               </select>
             </div>
-          </div>
-
-          {/* Vocation Mode Switcher (Always 1 Row via flex) */}
-          <div
-            className="mt-2 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div
-              role="group"
-              aria-label="Select Dialogue Vocation Mode"
-              className="flex w-full items-center gap-1 rounded-lg border border-gray-200 bg-[#FAFAF8] p-0.5 sm:inline-flex sm:w-auto sm:shrink-0"
-            >
-              <button
-                type="button"
-                onClick={() => handleVocationSwitch('couple')}
-                className={`inline-flex flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                  vocation === 'couple'
-                    ? 'bg-[#CB333B] text-white shadow-2xs'
-                    : 'text-[#53565A] hover:text-[#CB333B]'
-                }`}
-              >
-                <Heart className="h-3 w-3 shrink-0" />
-                <span className="truncate">For Couples</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleVocationSwitch('religious')}
-                className={`inline-flex flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors sm:px-2.5 ${
-                  vocation === 'religious'
-                    ? 'bg-[#00A3AD] text-white shadow-2xs'
-                    : 'text-[#53565A] hover:text-[#007a82]'
-                }`}
-              >
-                <Church className="h-3 w-3 shrink-0" />
-                <span className="truncate">
-                  {myProfile?.maritalStatus === 'widowed'
-                    ? 'Personal & Scripture'
-                    : 'Priests & Religious'}
-                </span>
-              </button>
-            </div>
-
-            <span className="hidden sm:inline text-[11px] font-montserrat-light text-[#53565A]/75">
-              {vocation === 'couple' ? '🕊️ For Couples' : '✝️ For Priests & Religious'}
-            </span>
           </div>
         </CardHeader>
 
@@ -640,11 +560,13 @@ export function DailyDialogueGeneratorCard({
                   {vocation === 'religious' && (
                     <Button
                       type="button"
-                      variant={selectedAspect === 'scripture_dialogue' ? 'teal' : 'outline'}
+                      variant={effectiveSelectedAspect === 'scripture_dialogue' ? 'teal' : 'outline'}
                       size="sm"
                       onClick={() => {
                         setSelectedAspect(
-                          selectedAspect === 'scripture_dialogue' ? 'all' : 'scripture_dialogue'
+                          effectiveSelectedAspect === 'scripture_dialogue'
+                            ? 'all'
+                            : 'scripture_dialogue'
                         );
                         setQuestionIndex(0);
                       }}
@@ -675,7 +597,7 @@ export function DailyDialogueGeneratorCard({
                     setQuestionIndex(0);
                   }}
                   className={`inline-flex min-h-[44px] sm:min-h-[32px] shrink-0 cursor-pointer items-center rounded-md px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                    selectedAspect === 'all'
+                    effectiveSelectedAspect === 'all'
                       ? 'bg-[#53565A] text-white'
                       : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
                   }`}
@@ -691,7 +613,7 @@ export function DailyDialogueGeneratorCard({
                       setQuestionIndex(0);
                     }}
                     className={`inline-flex min-h-[44px] sm:min-h-[32px] shrink-0 cursor-pointer items-center rounded-md px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                      selectedAspect === key
+                      effectiveSelectedAspect === key
                         ? vocation === 'couple'
                           ? 'bg-[#CB333B] text-white'
                           : 'bg-[#00A3AD] text-white'
@@ -898,10 +820,8 @@ export function DailyDialogueGeneratorCard({
         resolvedFeast={resolvedFeast}
         feastQuestionText={feastQuestionText}
         vocation={vocation}
-        onSwitchVocation={handleVocationSwitch}
-        isWidowed={myProfile?.maritalStatus === 'widowed'}
         aspectLabels={aspectLabels}
-        selectedAspect={selectedAspect}
+        selectedAspect={effectiveSelectedAspect}
         onSelectAspect={(a) => {
           setSelectedAspect(a);
           setQuestionIndex(0);

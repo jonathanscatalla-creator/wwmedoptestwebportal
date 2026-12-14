@@ -6,9 +6,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Church,
   Copy,
-  Heart,
   History,
   Info,
   Pause,
@@ -89,8 +87,6 @@ interface DialogueGeneratorModalProps {
   resolvedFeast: ResolvedLiturgicalDay;
   feastQuestionText: string;
   vocation: DialogueVocation;
-  onSwitchVocation: (v: DialogueVocation) => void;
-  isWidowed: boolean;
   aspectLabels: Record<string, string>;
   selectedAspect: string;
   onSelectAspect: (aspect: string) => void;
@@ -132,8 +128,6 @@ export function DialogueGeneratorModal({
   resolvedFeast,
   feastQuestionText,
   vocation,
-  onSwitchVocation,
-  isWidowed,
   aspectLabels,
   selectedAspect,
   onSelectAspect,
@@ -188,55 +182,19 @@ export function DialogueGeneratorModal({
       }
       entityCategory={
         vocation === 'couple'
-          ? '10/10 Daily Dialogue Focus · For Couples'
-          : '10/10 Daily Dialogue Focus · For Priests & Religious'
+          ? 'Sacred Space · For Couples'
+          : 'Sacred Space · For Priests & Religious'
       }
       title={dqHeading}
       subtitle={
         vocation === 'couple'
-          ? '10 minutes of love-letter writing, 10 minutes of tender dialogue sharing'
-          : '10 minutes of love-letter writing, 10 minutes of honest dialogue or Scripture prayer'
+          ? '10 minutes of love-letter writing, 10 minutes of tender dialogue sharing · WEDS'
+          : '10 minutes of love-letter writing, 10 minutes of honest dialogue or Scripture prayer · WEDS'
       }
       maxWidthClass="max-w-3xl"
     >
-      <div className="space-y-5">
-        {/* Universal Vocation Mode Switcher (Always 1 Row) */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex w-full sm:w-auto items-center gap-1 rounded-xl border border-gray-200 bg-[#FAFAF8] p-1">
-            <button
-              type="button"
-              onClick={() => onSwitchVocation('couple')}
-              className={`inline-flex flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
-                vocation === 'couple'
-                  ? 'bg-[#CB333B] text-white shadow-2xs'
-                  : 'text-[#53565A] hover:text-[#CB333B]'
-              }`}
-            >
-              <Heart className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">For Couples</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onSwitchVocation('religious')}
-              className={`inline-flex flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
-                vocation === 'religious'
-                  ? 'bg-[#00A3AD] text-white shadow-2xs'
-                  : 'text-[#53565A] hover:text-[#007a82]'
-              }`}
-            >
-              <Church className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">
-                {isWidowed ? 'Personal & Scripture' : 'Priests & Religious'}
-              </span>
-            </button>
-          </div>
-
-          <span className="text-xs font-montserrat-light text-[#53565A]/75">
-            WEDS · Write · Exchange · Dialogue · Share
-          </span>
-        </div>
-
-        {/* 3-Mode Switcher (Random Prompt | 90-Day Journey | 365-Day Feast Companion) */}
+      <div className="space-y-4">
+        {/* 3-Mode Switcher (365-Day Feast | 90-Day Journey | Random Prompt) */}
         <div
           role="tablist"
           aria-label="Dialogue Question Generator Mode"

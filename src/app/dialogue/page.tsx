@@ -57,7 +57,7 @@ export default function StandaloneDialoguePage() {
           {/* Calm header */}
           <div className="space-y-1.5 text-center">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#CB333B]/80">
-              Sacred Space · Daily 10/10
+              Sacred Space · {vocation === 'religious' ? 'For Priests & Religious' : 'For Couples'}
             </p>
             <h1 className="font-heading text-2xl font-medium lowercase tracking-tight text-[#53565A] sm:text-3xl">
               tonight&apos;s 10/10 dialogue
