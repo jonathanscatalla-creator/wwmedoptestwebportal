@@ -17,3 +17,15 @@
 - **Detection logic:** Automatically selects the `religious` prompt pool when `activeRole === 'zet_priest'` (or any priest/clergy/religious test role) or when the active profile is `clergy_religious` (`entityType`, `religiousTitle`, or `religiousVocation`), and selects the `couple` prompt pool for couple profiles and `zet_couple` / couple test roles.
 - **UI & Legibility:** Reclaimed vertical space in Phone/Tablet Portrait widgets so more of the daily prompt displays cleanly without early truncation (`line-clamp-5 sm:line-clamp-none`), and replaced the separate toggle row with a subtle, non-interactive `Sacred Space · For Couples` / `Sacred Space · For Priests & Religious` header indicator.
 - **React 19 Safety:** Aspect filter selection derives `effectiveSelectedAspect` without synchronous `setState` inside `useEffect`, preserving zero-persistence Sacred Space boundaries.
+
+### 2026-12-14 — Refined Weekend Admin Report Builder (Mobile Accordion + Desktop Split-Pane)
+- Built `src/components/weekend/WeekendAdminReportBuilderModal.tsx` and `src/lib/weekend-admin-report-firestore.ts` around the real-world WWME Weekend reporting workflow:
+  - **Primary Author & Collaborative Inputs:** Auto-identifies the assigned **Admin Presenting Couple** (`❤️` formatted via `formatCoupleName`) and supports attributed inputs from **Presenting Couple 2**, **Presenting Couple 3**, and the **Presenting Priest** (direct entry or logged on their behalf), tracked in a live **Team Input Status Bar**.
+  - **Strict Financial Isolation:** Sponsorship counts (Step 1) and the Pillar 4 Financial Handoff summary (Step 4 & Live Preview) are visible strictly to `pillar_weekend`, `pillar_structure_finance`, `zet_couple`, and `zet_priest` — completely hidden from Presenting Couples and Presenting Priests (including the Admin Presenting Couple).
+  - **Adaptive UX ("Capture on Mobile, Polish on Laptop"):**
+    - **Phone Portrait & Tablet Portrait:** Non-blocking amber capture banner with `Copy Report Link` (`?weekendId=...&builder=1`), collapsible 4-step accordion (Step 1 expanded by default), 2-col stat chips, full-width `min-h-[110px]` textareas, and sticky bottom action bar.
+    - **Desktop & Tablet Landscape:** 2-column split-pane (`grid-cols-12`: `col-span-7` 4-step editor + `col-span-5` Live Formatted Report Preview with `Print / Export PDF` via `@media print`).
+  - **Firestore Multi-Stage Schema (`ai-studio-wwmedoptestwebpo-1a17df35-d0f9-44f5-aa35-1017a07af89a`):**
+    - `weekendAdminReports/{weekendId}`: `status` (`'draft' | 'submitted_by_admin_couple' | 'archived'`), `adminCoupleId`, `teamInputs`, narrative fields, `updatedAt`, `updatedBy` (auto-saved via `onBlur` + debounced `setDoc` with `onSnapshot` live sync and localStorage fallback).
+    - `pastWeekends/{weekendId}`: auto-populated summary when Pillar 1 / ZET clicks **Verify & Archive**.
+    - `auditLogs/{id}`: immutable SHA-256 hash-chained archival entry (`buildAuditHashPayload` + `sha256Hex`).

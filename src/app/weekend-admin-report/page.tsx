@@ -35,6 +35,7 @@ import {
 import { ChangeHistoryButton } from '@/components/audit/ChangeHistoryDrawer';
 import { LegacyAdminReportImporter } from '@/components/weekend/LegacyAdminReportImporter';
 import { WeekendFinancialReportModal } from '@/components/weekend/WeekendFinancialReportModal';
+import { WeekendAdminReportBuilderModal } from '@/components/weekend/WeekendAdminReportBuilderModal';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { formatWeekendName } from '@/lib/utils';
 import {
@@ -195,6 +196,9 @@ function WeekendAdminReportContent() {
   const financialPerms = getWeekendFinancialPermissions(activeRole);
   const weekendFinancialReports = useCommunioStore((s) => s.weekendFinancialReports);
   const [financialModalOpen, setFinancialModalOpen] = useState(false);
+  const [builderModalOpen, setBuilderModalOpen] = useState<boolean>(
+    () => searchParams.get('builder') === '1'
+  );
   const selectedFinancialReport = useMemo(
     () =>
       selectedWeekend
@@ -352,6 +356,14 @@ function WeekendAdminReportContent() {
                 <ArrowLeft className="h-3 w-3" />
                 Team Portal
               </Link>
+              <button
+                type="button"
+                onClick={() => setBuilderModalOpen(true)}
+                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#CB333B] px-3.5 py-1 text-[11px] font-semibold text-white shadow-xs transition-colors hover:bg-[#B02A31]"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Open 4-Step Report Builder
+              </button>
               <EntityTagButton
                 size="sm"
                 variant={
@@ -1959,6 +1971,11 @@ function WeekendAdminReportContent() {
         onClose={() => setFinancialModalOpen(false)}
         weekend={selectedWeekend ?? null}
         initialMode={financialPerms.canAuditFinance ? 'audit' : 'admin'}
+      />
+      <WeekendAdminReportBuilderModal
+        open={builderModalOpen}
+        onClose={() => setBuilderModalOpen(false)}
+        weekendId={selectedWeekend?.id ?? null}
       />
     </div>
   );

@@ -679,4 +679,23 @@ html[data-view-mode="desktop"] .bento-v2-grid {
   max-height: 600px;
 }
 
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  [data-admin-report-print-preview="true"],
+  [data-admin-report-print-preview="true"] * {
+    visibility: visible;
+  }
+  [data-admin-report-print-preview="true"] {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: auto;
+    overflow: visible !important;
+    border: none !important;
+    background: #ffffff !important;
+  }
+}
+
 
