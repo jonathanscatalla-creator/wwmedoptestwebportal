@@ -191,24 +191,24 @@ function WeekendAdminReportBuilderInner({ weekend, onClose }: InnerProps) {
   const resolvedTeam = useMemo(() => {
     const teamRows = weekendTeams.filter((t) => t.weekendId === weekend.id);
     const findByRole = (needle: RegExp) =>
-      teamRows.find((t) => needle.test(t.role))?.participantName || '';
+      teamRows.find((t) => needle.test(t.roleType))?.coupleOrPriestName || '';
 
     const rawAdmin =
       weekend.adminCouple ||
-      findByRole(/admin|set\s*1|first/i) ||
+      findByRole(/coordinators|set_1/i) ||
       weekend.presentingCouple1 ||
       'Admin Presenting Couple TBA';
     const rawCouple2 =
       weekend.presentingCouple2 ||
-      findByRole(/set\s*2|second/i) ||
+      findByRole(/set_2/i) ||
       'Presenting Couple 2 TBA';
     const rawCouple3 =
       weekend.presentingCouple3 ||
-      findByRole(/set\s*3|third/i) ||
+      findByRole(/set_3/i) ||
       'Presenting Couple 3 TBA';
     const rawPriest =
       weekend.presentingPriest ||
-      findByRole(/priest|spiritual/i) ||
+      findByRole(/presenting_priest|priest/i) ||
       'Presenting Priest TBA';
 
     // Identify Pillar 1 Lead from active ecclesial mandates
