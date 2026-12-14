@@ -25,7 +25,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Card, Button, Input } from '@/components/ui/primitives';
-import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { BentoHubDashboard } from '@/components/hub/BentoHubDashboard';
 import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
@@ -913,17 +913,11 @@ export default function PillarTeamsPage() {
   return (
     <div className="space-y-8 pb-12">
       {/* ====================================================================
-          SECTION 1: SHARED ROLE DASHBOARD HERO (BANNER + 4-CHIP PULSE + 10/10)
+          SECTION 1: UNIFIED V2 BENTO UI LAYOUT (PILLAR 2)
       ==================================================================== */}
-      <RoleDashboardHero
-        profile={myProfile}
-        originalWeekend={myOriginalWeekend}
-        onOpenWeekendDetail={(id) => setDetailWeekendId(id)}
-        ariaLabel="Pillar 2 Teams and Formation Hero"
-        heroGridClassName="p1-hero-grid"
-        sustainBorderedWidget
-        leftSlot={
-          <div className="space-y-4">
+      <BentoHubDashboard forcedWorkspaceKind="pillar_2" hidePortraitBelowFold />
+
+      <div className="space-y-4">
             {/* Pillar 2 Main Widget: Pre-Team Discernment & Team Readiness */}
             <AdaptiveWidgetCard
               title="pre-team discernment & team readiness"
@@ -1118,8 +1112,6 @@ export default function PillarTeamsPage() {
               </div>
             )}
           </div>
-        }
-      />
 
       {/* ====================================================================
           SECTION 2: WORKBENCH A — "GROWING NEW TEAMS"

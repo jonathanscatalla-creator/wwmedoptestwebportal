@@ -33,7 +33,7 @@ import { Card,
   Select,
   Textarea,
 } from '@/components/ui/primitives';
-import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { BentoHubDashboard } from '@/components/hub/BentoHubDashboard';
 import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { PillarFlaggedEffortsStrip } from '@/components/sustain/PillarFlaggedEffortsStrip';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
@@ -723,14 +723,11 @@ export default function PillarCommunityHomePage() {
       )}
 
       {/* ================================================================= */}
-      {/* TOP HERO: Shared <RoleDashboardHero /> (Original Weekend + 10/10) */}
+      {/* TOP HERO: Unified V2 Bento UI Layout (Pillar 3)                   */}
       {/* ================================================================= */}
-      <RoleDashboardHero
-        ariaLabel="Pillar 3 Community Home Hero"
-        heroGridClassName="p1-hero-grid"
-        sustainBorderedWidget
-        leftSlot={
-          <AdaptiveWidgetCard
+      <BentoHubDashboard forcedWorkspaceKind="pillar_3" hidePortraitBelowFold />
+
+      <AdaptiveWidgetCard
             title="love circles & graduate welcome"
             category="Pillar 3 · Community Life"
             subtitle="First-year graduate bridging, Love Circles, and upcoming gatherings"
@@ -836,8 +833,6 @@ export default function PillarCommunityHomePage() {
             </div>
           </Card>
           </AdaptiveWidgetCard>
-        }
-      />
 
       {/* Flagged Sustaining Efforts for Pillar 3 Community */}
       <PillarFlaggedEffortsStrip pillar="pillar_community" weekendId={upcomingWeekend?.id} />

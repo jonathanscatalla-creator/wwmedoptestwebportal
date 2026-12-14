@@ -28,7 +28,7 @@ import {
   CardViewDetailsCue,
   UniversalCardModal,
 } from '@/components/ui/UniversalCardModal';
-import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { BentoHubDashboard } from '@/components/hub/BentoHubDashboard';
 import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
 import { HistoricalMandatesCsvImportCard } from '@/components/leadership/HistoricalMandatesCsvImportCard';
@@ -1091,13 +1091,10 @@ export default function PillarStructurePage() {
         </div>
       )}
 
-      {/* Top Hero: Original Weekend Banner + [Edit My Profile] + 10/10 DQ Generator */}
-      <RoleDashboardHero
-        ariaLabel="Pillar 4 Shared Home Dashboard Hero"
-        heroGridClassName="p1-hero-grid"
-        sustainBorderedWidget
-        leftSlot={
-          canEditFinance ? (
+      {/* Top Hero: Unified V2 Bento UI Layout (Pillar 4) */}
+      <BentoHubDashboard forcedWorkspaceKind="pillar_4" hidePortraitBelowFold />
+
+      {canEditFinance ? (
             <WeekendFinancialPulseWidget
               onOpenFullReportModal={(weekendId) =>
                 setActiveFinancialModalWeekendId(weekendId)
@@ -1232,9 +1229,7 @@ export default function PillarStructurePage() {
                 </div>
               </Card>
             </AdaptiveWidgetCard>
-          )
-        }
-      />
+          )}
 
       {/* Three Distinct Portfolios — Own Stewardship FIRST, Siblings Read-Only Below */}
       <div className="p1-below-grid space-y-6 lg:block">

@@ -53,13 +53,20 @@ import {
 } from '@/lib/utils';
 import type { WeekendBatch } from '@/types/communio';
 
-type RoleWorkspaceKind =
+export type RoleWorkspaceKind =
   | 'zet'
   | 'pillar_1'
   | 'pillar_2'
   | 'pillar_3'
   | 'pillar_4'
   | 'non_board';
+
+export interface BentoHubDashboardProps {
+  /** Force a specific Pillar or ZET Bento layout (used on /weekend, /teams, /community, /structure). */
+  forcedWorkspaceKind?: RoleWorkspaceKind;
+  /** Hide the portrait below-the-fold hub cards when a Pillar page renders its full operational workspace directly below. */
+  hidePortraitBelowFold?: boolean;
+}
 
 type CardColorSlot = 'teal' | 'gold' | 'coral' | 'red';
 
@@ -150,7 +157,10 @@ const SLOT_STYLE_MAP: Record<
  *   Above-the-Fold Daily 10/10 Dialogue Question -> Below-the-Fold Quick Action Strip,
  *   Upcoming Weekend Summary, and Sustain the Next Weekend tiles.
  */
-export function BentoHubDashboard() {
+export function BentoHubDashboard({
+  forcedWorkspaceKind,
+  hidePortraitBelowFold = false,
+}: BentoHubDashboardProps = {}) {
   const { firebaseUser } = useFirebaseAuth();
 
   const activeRole = useCommunioStore((s) => s.activeRole);
@@ -191,6 +201,7 @@ export function BentoHubDashboard() {
   const canSeeFinance = canAccessConfidentialVault(activeRole);
 
   const workspaceKind: RoleWorkspaceKind = useMemo(() => {
+    if (forcedWorkspaceKind) return forcedWorkspaceKind;
     if (accessTier === 'zet') return 'zet';
     if (activeRole === 'pillar_weekend') return 'pillar_1';
     if (activeRole === 'pillar_teams') return 'pillar_2';
@@ -204,7 +215,7 @@ export function BentoHubDashboard() {
       return 'pillar_4';
     }
     return 'non_board';
-  }, [accessTier, activeRole]);
+  }, [forcedWorkspaceKind, accessTier, activeRole]);
 
   // Resolve active user profile
   const myProfile = useMemo(() => {
@@ -1233,7 +1244,9 @@ export function BentoHubDashboard() {
           {/* 3. Above-the-Fold Daily 10/10 Dialogue Question Widget */}
           <DailyDialogueGeneratorCard myProfile={myProfile} compactOnPhone />
 
-          {/* 4. Below the Fold: Pillar Quick Action Strip */}
+          {!hidePortraitBelowFold && (
+            <>
+              {/* 4. Below the Fold: Pillar Quick Action Strip */}
           <section aria-label="Quick Actions" className="space-y-1.5 pt-1">
             <p className="px-0.5 text-[11px] font-medium lowercase text-[#53565A]">
               quick actions
@@ -1311,6 +1324,8 @@ export function BentoHubDashboard() {
 
           {/* 6. Below the Fold: Sustain the Next Weekend Tiles */}
           <SustainWeekendCard profile={myProfile} />
+            </>
+          )}
         </div>
       </div>
 

@@ -34,7 +34,7 @@ import {
 import { Button, Card, Input, Select } from '@/components/ui/primitives';
 import { ReadOnlyBadge } from '@/components/auth/PermissionGate';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
-import { RoleDashboardHero } from '@/components/RoleDashboardHero';
+import { BentoHubDashboard } from '@/components/hub/BentoHubDashboard';
 import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { PillarFlaggedEffortsStrip } from '@/components/sustain/PillarFlaggedEffortsStrip';
 import { CrossPillarHandoffs } from '@/components/CrossPillarHandoffs';
@@ -1457,18 +1457,11 @@ export default function WeekendPillarWorkspacePage() {
   return (
     <div className="space-y-6">
       {/* ===================================================================== */}
-      {/* SECTION 1: Shared RoleDashboardHero (Banner + Batch Switcher + 10/10) */}
+      {/* SECTION 1: Unified V2 Bento UI Layout (Pillar 1)                       */}
       {/* ===================================================================== */}
-      <RoleDashboardHero
-        profile={myProfile}
-        originalWeekend={myOriginalWeekend}
-        onOpenWeekendDetail={(id) => setBannerDetailWeekendId(id)}
-        ariaLabel="Pillar 1 Weekend Dashboard Hero"
-        heroGridClassName="p1-hero-grid"
-        hideSustainSummaryHeader
-        sustainBorderedWidget
-        leftSlot={
-          <AdaptiveWidgetCard
+      <BentoHubDashboard forcedWorkspaceKind="pillar_1" hidePortraitBelowFold />
+
+      <AdaptiveWidgetCard
             title={`preparing the weekend — ${activeTitleName}`}
             category="Pillar 1 · The Weekend"
             subtitle={`${confirmedCount} Confirmed · ${registrations.filter((r) => r.status === 'pending_reservation').length} Pending · ${activeWeekend.venueName}`}
@@ -2090,8 +2083,6 @@ export default function WeekendPillarWorkspacePage() {
               </div>
             )}
           </AdaptiveWidgetCard>
-        }
-      />
 
       <WeekendDetailModal
         weekendId={bannerDetailWeekendId}
