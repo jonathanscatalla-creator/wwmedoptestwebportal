@@ -819,7 +819,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           /* Sticky Hub Top Header — h-14 px-3 on mobile, clean search/bell/avatar right cluster */
           <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
             <div className="mx-auto flex h-14 sm:h-[60px] max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
-              {/* Left: Fixed 3-Line Menu Trigger + WWME Logo + WWME DOP HUB */}
+              {/* Left: Fixed 3-Line Menu Trigger + Official WWME Horizontal Logo */}
               <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
                 <button
                   type="button"
@@ -833,19 +833,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 
                 <Link
                   href="/member-portal"
-                  aria-label="WWME DOP Hub"
-                  className="inline-flex min-w-0 shrink items-center gap-2 px-1 py-1"
+                  aria-label="WWME Philippines Community Hub"
+                  className="inline-flex min-w-0 shrink items-center px-1 py-1 sm:px-2"
                 >
                   <img
-                    src="/logos/WWME_Primary_Logo_RGB_English.png"
+                    src="/logos/WWME_Horizontal_Logo_RGB_1.png"
                     alt="Worldwide Marriage Encounter"
-                    width={36}
-                    height={36}
-                    className="h-7 w-7 shrink-0 object-contain sm:h-8 sm:w-8"
+                    width={176}
+                    height={46}
+                    className="h-7 w-auto max-w-[148px] object-contain sm:h-8 sm:max-w-[172px]"
                   />
-                  <span className="truncate text-xs font-semibold tracking-wide text-[#1A1C1E] sm:text-sm">
-                    WWME DOP HUB
-                  </span>
                 </Link>
               </div>
 
