@@ -247,19 +247,18 @@ export function DialogueGeneratorModal({
         {/* ===================== MODE 1: 365-DAY FEAST COMPANION ===================== */}
         {mode === 'feast_365' && (
           <>
-            {/* Browse Another Date Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-[#FAFAF8] p-2.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Button
+            {/* Browse Another Date Controls — Compact Single-Row Aligned Toolbar */}
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-[#FAFAF8] p-1.5 sm:p-2">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                <button
                   type="button"
-                  variant="outline"
-                  size="sm"
                   onClick={() => onStepFeastDate(-1)}
                   aria-label="Previous liturgical day"
+                  title="Previous day"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
                 >
                   <ChevronLeft className="h-4 w-4" />
-                  Prev
-                </Button>
+                </button>
                 <input
                   type="date"
                   aria-label="Browse another liturgical date"
@@ -267,43 +266,49 @@ export function DialogueGeneratorModal({
                   onChange={(e) => {
                     if (e.target.value) onChangeFeastDateKey(e.target.value);
                   }}
-                  className="h-9 cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 text-xs sm:text-sm font-semibold text-[#53565A] tabular-nums focus:border-[#CB333B] focus:outline-none"
+                  className="h-9 min-w-0 flex-1 sm:flex-none sm:w-auto cursor-pointer rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-[#53565A] tabular-nums focus:border-[#CB333B] focus:outline-none"
                 />
-                <Button
+                <button
                   type="button"
-                  variant="outline"
-                  size="sm"
                   onClick={() => onStepFeastDate(1)}
                   aria-label="Next liturgical day"
+                  title="Next day"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
                 >
-                  Next
                   <ChevronRight className="h-4 w-4" />
-                </Button>
-                {!resolvedFeast.isToday && (
-                  <Button
-                    type="button"
-                    variant="gold"
-                    size="sm"
-                    onClick={onResetFeastToToday}
-                  >
-                    Today
-                  </Button>
-                )}
+                </button>
               </div>
 
-              <Button type="button" variant="outline" size="sm" onClick={onCopyQuestion}>
-                {copiedQuestion ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    Copy
-                  </>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {!resolvedFeast.isToday && (
+                  <button
+                    type="button"
+                    onClick={onResetFeastToToday}
+                    className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#F0B323]/70 bg-[#FFF7E0] px-2.5 text-xs font-semibold text-[#7A5800] transition-colors hover:bg-[#F0B323]/30"
+                  >
+                    Today
+                  </button>
                 )}
-              </Button>
+                <button
+                  type="button"
+                  onClick={onCopyQuestion}
+                  aria-label={copiedQuestion ? 'Copied prompt' : 'Copy prompt'}
+                  title="Copy prompt"
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                >
+                  {copiedQuestion ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* Large Senior-Friendly Feast Question Box */}
@@ -366,24 +371,23 @@ export function DialogueGeneratorModal({
         {/* ===================== MODE 2: 90-DAY JOURNEY ===================== */}
         {mode === 'journey_90' && (
           <>
-            {/* 90-Day Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2">
-                <Button
+            {/* 90-Day Controls — Compact Aligned Toolbar */}
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-[#FAFAF8] p-1.5 sm:p-2">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                <button
                   type="button"
-                  variant="outline"
-                  size="sm"
                   onClick={() => onChangeJourneyDay(((journeyDay - 2 + 90) % 90) + 1)}
                   aria-label="Previous day"
+                  title="Previous day"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
                 >
                   <ChevronLeft className="h-4 w-4" />
-                  Prev
-                </Button>
+                </button>
                 <select
                   aria-label="Select 90-Day Journey Day"
                   value={journeyDay}
                   onChange={(e) => onChangeJourneyDay(Number(e.target.value))}
-                  className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-[#53565A] tabular-nums"
+                  className="h-9 min-w-0 flex-1 sm:flex-none rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] tabular-nums focus:border-[#CB333B] focus:outline-none"
                 >
                   {NINETY_DAY_GUARANTEE_QUESTIONS.map((q) => (
                     <option key={q.id} value={q.day}>
@@ -391,36 +395,45 @@ export function DialogueGeneratorModal({
                     </option>
                   ))}
                 </select>
-                <Button
+                <button
                   type="button"
-                  variant="outline"
-                  size="sm"
                   onClick={() => onChangeJourneyDay((journeyDay % 90) + 1)}
                   aria-label="Next day"
+                  title="Next day"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
                 >
-                  Next
                   <ChevronRight className="h-4 w-4" />
-                </Button>
+                </button>
               </div>
 
-              <div className="flex items-center gap-2">
-                <Button type="button" variant="primary" size="sm" onClick={handleRandomJourneyDay}>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleRandomJourneyDay}
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#CB333B] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#B02A31]"
+                >
                   <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
-                  Random Day
-                </Button>
-                <Button type="button" variant="outline" size="sm" onClick={onCopyQuestion}>
+                  <span>Random</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onCopyQuestion}
+                  aria-label={copiedQuestion ? 'Copied prompt' : 'Copy prompt'}
+                  title="Copy prompt"
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                >
                   {copiedQuestion ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-emerald-600" />
-                      Copied!
+                      <span>Copied</span>
                     </>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" />
-                      Copy
+                      <span>Copy</span>
                     </>
                   )}
-                </Button>
+                </button>
               </div>
             </div>
 
@@ -520,39 +533,52 @@ export function DialogueGeneratorModal({
                   : 'Areas to Reflect On (WWME AO2019)'}
               </span>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {vocation === 'religious' && (
-                  <Button
+                  <button
                     type="button"
-                    variant={selectedAspect === 'scripture_dialogue' ? 'teal' : 'outline'}
-                    size="sm"
                     onClick={() =>
                       onSelectAspect(
                         selectedAspect === 'scripture_dialogue' ? 'all' : 'scripture_dialogue'
                       )
                     }
+                    className={`inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                      selectedAspect === 'scripture_dialogue'
+                        ? 'bg-[#00A3AD] text-white'
+                        : 'border border-slate-200 bg-white text-[#53565A] hover:border-[#00A3AD]/60 hover:text-[#007a82]'
+                    }`}
                   >
                     <BookOpen className="h-3.5 w-3.5" />
-                    Scripture Option
-                  </Button>
+                    <span>Scripture</span>
+                  </button>
                 )}
-                <Button type="button" variant="primary" size="sm" onClick={onNextRandomQuestion}>
+                <button
+                  type="button"
+                  onClick={onNextRandomQuestion}
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#CB333B] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#B02A31]"
+                >
                   <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
-                  New Question
-                </Button>
-                <Button type="button" variant="outline" size="sm" onClick={onCopyQuestion}>
+                  <span>New</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onCopyQuestion}
+                  aria-label={copiedQuestion ? 'Copied prompt' : 'Copy prompt'}
+                  title="Copy prompt"
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                >
                   {copiedQuestion ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-emerald-600" />
-                      Copied!
+                      <span>Copied</span>
                     </>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" />
-                      Copy
+                      <span>Copy</span>
                     </>
                   )}
-                </Button>
+                </button>
               </div>
             </div>
 
