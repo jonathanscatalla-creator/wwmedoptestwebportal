@@ -1,4 +1,5 @@
 import type { CommunityProfile, UserRole } from '@/types/communio';
+import { getTestRolePreset, type TestRolePresetId } from '@/lib/testing-roles';
 
 export type DialogueVocation = 'couple' | 'religious';
 
@@ -45,8 +46,13 @@ export const PASTORAL_DQ_DISCLAIMER: Record<DialogueVocation, string> = {
  */
 export function detectDefaultDialogueVocation(
   profile?: CommunityProfile | null,
-  activeRole?: UserRole | null
+  activeRole?: UserRole | null,
+  testRolePresetId?: TestRolePresetId | null
 ): DialogueVocation {
+  const preset = getTestRolePreset(testRolePresetId);
+  if (preset) {
+    return preset.vocation === 'priest' ? 'religious' : 'couple';
+  }
   if (activeRole === 'zet_priest' || (activeRole && /priest|clergy|religious/i.test(activeRole))) {
     return 'religious';
   }

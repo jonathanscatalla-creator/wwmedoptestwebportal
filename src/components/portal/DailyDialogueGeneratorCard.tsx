@@ -93,13 +93,14 @@ export function DailyDialogueGeneratorCard({
   const activeDialect = useCommunioStore((s) => s.activeDialect);
   const setActiveDialect = useCommunioStore((s) => s.setActiveDialect);
   const activeRole = useCommunioStore((s) => s.activeRole);
+  const testRolePresetId = useCommunioStore((s) => s.testRolePresetId);
   const { dqMode, dqJourneyDay, updateDqPreferences } = useFirebaseAuth();
   const dialectCopy = getDialectCopy(activeDialect);
 
   // Automatic vocation detection from signed-in profile & active Testing Role Switcher
   const vocation: DialogueVocation = useMemo(
-    () => detectDefaultDialogueVocation(myProfile, activeRole),
-    [myProfile, activeRole]
+    () => detectDefaultDialogueVocation(myProfile, activeRole, testRolePresetId),
+    [myProfile, activeRole, testRolePresetId]
   );
 
   // 365-Day Feast Companion date (defaults to today in Asia/Manila)
