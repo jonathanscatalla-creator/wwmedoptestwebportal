@@ -47,6 +47,7 @@ interface UnifiedMemberPortalViewProps {
  */
 export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewProps) {
   const activeRole = useCommunioStore((s) => s.activeRole);
+  const testRolePresetId = useCommunioStore((s) => s.testRolePresetId);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const weekends = useCommunioStore((s) => s.weekends);
@@ -99,6 +100,7 @@ export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewP
     () =>
       resolveMemberPortalContext({
         activeRole,
+        testRolePresetId,
         forcedTier,
         profile: myProfile,
         weekends: mergedWeekends,
@@ -113,6 +115,7 @@ export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewP
       }),
     [
       activeRole,
+      testRolePresetId,
       forcedTier,
       myProfile,
       mergedWeekends,

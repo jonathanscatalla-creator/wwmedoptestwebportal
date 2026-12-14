@@ -243,14 +243,14 @@ export function AdaptiveWidgetCard({
               data-modal-overlay="true"
               aria-hidden="true"
               onClick={() => setOpen(false)}
-              className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity"
+              className="fixed inset-0 z-[60] bg-slate-900/55 backdrop-blur-sm transition-opacity"
             />
             <Dialog.Content
               onInteractOutside={(e) => e.preventDefault()}
               data-universal-modal="true"
               className={cn(
-                'fixed left-1/2 top-1/2 z-[51] -translate-x-1/2 -translate-y-1/2',
-                'flex max-h-[90dvh] w-[95vw] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
+                'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2',
+                'flex max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
                 modalMaxWidthClass
               )}
             >
@@ -276,11 +276,11 @@ export function AdaptiveWidgetCard({
                       <ArrowLeft className="h-4 w-4 shrink-0" />
                       <span>{backLabel}</span>
                     </button>
-                    <Dialog.Title className="font-heading text-base font-medium leading-snug text-[#53565A] break-words sm:text-lg">
+                    <Dialog.Title className="font-heading text-base font-medium leading-snug text-[#1A1C1E] break-words sm:text-lg">
                       {detailTitle ?? title}
                     </Dialog.Title>
                     {detailSubtitle && (
-                      <Dialog.Description className="text-xs font-montserrat-light text-[#53565A]/80 break-words">
+                      <Dialog.Description className="text-xs font-normal text-[#53565A] break-words">
                         {detailSubtitle}
                       </Dialog.Description>
                     )}
@@ -304,11 +304,11 @@ export function AdaptiveWidgetCard({
                           {category}
                         </p>
                       )}
-                      <Dialog.Title className="font-heading text-base font-medium lowercase leading-snug text-[#53565A] break-words sm:text-lg">
+                      <Dialog.Title className="font-heading text-base font-medium lowercase leading-snug text-[#1A1C1E] break-words sm:text-lg">
                         {title}
                       </Dialog.Title>
                       {subtitle && (
-                        <Dialog.Description className="text-xs font-montserrat-light text-[#53565A]/80 break-words">
+                        <Dialog.Description className="text-xs font-normal text-[#53565A] break-words">
                           {subtitle}
                         </Dialog.Description>
                       )}
@@ -318,7 +318,7 @@ export function AdaptiveWidgetCard({
               </div>
 
               {/* Scrollable Modal Body (Swaps cleanly between List View and Drill-Down Detail View) */}
-              <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain safe-pb">
+              <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain safe-pb">
                 {isDrilledDown ? detailView : renderContent(true)}
               </div>
             </Dialog.Content>

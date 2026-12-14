@@ -150,12 +150,12 @@ export function MobileQuickGlanceModal({
           data-modal-overlay="true"
           aria-hidden="true"
           onClick={() => onOpenChange(false)}
-          className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity"
+          className="fixed inset-0 z-[60] bg-slate-900/55 backdrop-blur-sm transition-opacity"
         />
         <Dialog.Content
           onInteractOutside={(e) => e.preventDefault()}
           data-universal-modal="true"
-          className="fixed left-1/2 top-1/2 z-[51] flex max-h-[90vh] w-[95vw] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl"
+          className="fixed left-1/2 top-1/2 z-[61] flex max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl"
         >
           {/* Standardized Sticky Header with Fixed Top-Right ✕ Button */}
           <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white py-4 pl-4 pr-14 sm:py-5 sm:pl-6 sm:pr-16">
@@ -187,11 +187,11 @@ export function MobileQuickGlanceModal({
                     {category}
                   </p>
                 )}
-                <Dialog.Title className="font-heading text-lg font-medium leading-snug text-[#53565A] break-words">
+                <Dialog.Title className="font-heading text-lg font-medium lowercase leading-snug text-[#1A1C1E] break-words">
                   {title}
                 </Dialog.Title>
                 {subtitle && (
-                  <Dialog.Description className="text-xs font-montserrat-light leading-relaxed text-[#53565A]/80 break-words">
+                  <Dialog.Description className="text-xs font-normal leading-relaxed text-[#53565A] break-words">
                     {subtitle}
                   </Dialog.Description>
                 )}
@@ -200,7 +200,7 @@ export function MobileQuickGlanceModal({
           </div>
 
           {/* Scrollable Body (Full Features matching Desktop Card) */}
-          <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 font-montserrat-light text-[#53565A] sm:px-6 sm:py-5">
+          <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-4 py-4 font-normal text-[#1A1C1E] sm:px-6 sm:py-5">
             {children}
           </div>
 

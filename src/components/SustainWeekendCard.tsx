@@ -49,6 +49,7 @@ import {
   getDaysUntilWeekend,
   getNextUpcomingWeekend,
 } from '@/lib/utils';
+import { formatCoupleName } from '@/lib/formatters';
 import type {
   CommunityProfile,
   FinanceReceiptAttachment,
@@ -65,6 +66,8 @@ interface SustainWeekendCardProps {
   weekendOverride?: WeekendBatch | null;
   /** Compact Bento Hub tile layout (uses 2-column action grid inside a lg:col-span-2 Bento tile). */
   bentoMode?: boolean;
+  /** V2 Desktop/Tablet Landscape Bottom-Right Bento Panel: compact 3x2 grid of 6 mini-widgets. */
+  bentoCompactGrid?: boolean;
   /** Render solely as a direct 6-effort modal launcher (used from the 3-way Post-Login Choice Screen). */
   modalOnly?: boolean;
   /** Controls visibility of the direct 6-effort launcher modal when modalOnly is true. */
@@ -91,6 +94,7 @@ export function SustainWeekendCard({
   profile: profileProp,
   weekendOverride,
   bentoMode = false,
+  bentoCompactGrid = false,
   modalOnly = false,
   modalOpen = false,
   onCloseModal,
@@ -176,10 +180,11 @@ export function SustainWeekendCard({
   );
 
   const profileId = myProfile?.id ?? firebaseUser?.uid ?? 'member-local';
-  const displayName =
+  const displayName = formatCoupleName(
     myProfile?.displayName ||
-    firebaseUser?.displayName ||
-    (activeRole === 'zet_priest' ? 'Fr. Lorenz Talangan, CM' : 'Encountered Couple');
+      firebaseUser?.displayName ||
+      (activeRole === 'zet_priest' ? 'Fr. Lorenz Talangan, CM' : 'Encountered Couple')
+  );
   const isClergyOrReligious =
     myProfile?.entityType === 'clergy_religious' || activeRole === 'zet_priest';
   const myLoveCircleName = useMemo(() => {
@@ -816,7 +821,7 @@ export function SustainWeekendCard({
             }`}
           >
             {myOffer?.matchedCandidateFirstNames?.trim()
-              ? `${prayerCoupleStatusLabel} · ${myOffer.matchedCandidateFirstNames}`
+              ? `${prayerCoupleStatusLabel} · ${formatCoupleName(myOffer.matchedCandidateFirstNames)}`
               : `1:1 Prayer Couple · ${prayerCoupleStatusLabel}`}
           </p>
         </div>
@@ -950,7 +955,7 @@ export function SustainWeekendCard({
             }}
           >
             <div
-              className="relative flex w-full max-w-[95vw] sm:max-w-2xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-xl"
+              className="relative flex w-full max-w-[calc(100vw-1.5rem)] sm:max-w-2xl max-h-[90svh] flex-col overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div
@@ -1062,6 +1067,116 @@ export function SustainWeekendCard({
             </div>
           </div>
         )
+      ) : bentoCompactGrid ? (
+        <section
+          aria-label="Sustain the Next Weekend"
+          className="flex h-full min-h-0 min-w-0 flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-gray-200/90 bg-white p-3.5 shadow-2xs"
+        >
+          <div className="flex shrink-0 items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="truncate font-heading text-sm font-medium lowercase text-[#1A1C1E]">
+                sustain the next weekend
+              </h2>
+              <p className="truncate text-[11px] font-normal text-[#53565A]">
+                {weekendName} · {daysUntil === 0 ? 'This Weekend' : daysUntil > 0 ? `${daysUntil}d away` : formattedDates}
+              </p>
+            </div>
+            <span className="inline-flex shrink-0 items-center rounded-full border border-[#F0B323]/60 bg-[#FFFDF4] px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
+              6 Ways
+            </span>
+          </div>
+
+          <div className="grid flex-1 min-h-0 grid-cols-3 grid-rows-2 gap-2 keep-cols">
+            {[
+              {
+                key: 'light',
+                emoji: '🕯️',
+                label: 'Pass Light',
+                status: myReferrals.length > 0 ? `${myReferrals.length} shared ✓` : 'Invite',
+                done: myReferrals.length > 0,
+                onClick: () => setInviteOpen(true),
+              },
+              {
+                key: 'vigil',
+                emoji: '🙏',
+                label: '24h Vigil',
+                status:
+                  myVigilHoursCount > 0
+                    ? `${myVigilHoursCount}h reserved ✓`
+                    : `${openVigilHoursCount} open`,
+                done: myVigilHoursCount > 0,
+                onClick: () => setVigilOpen(true),
+              },
+              {
+                key: 'prayer',
+                emoji: '💌',
+                label: 'Prayer Pair',
+                status: myOffer ? prayerCoupleStatusLabel : 'Offer 1:1',
+                done: Boolean(myOffer?.loveLetterMode && myOffer.loveLetterMode !== 'none'),
+                onClick: () => setPrayerCoupleOpen(true),
+              },
+              {
+                key: 'clear',
+                emoji: '🚗',
+                label: 'Clear Way',
+                status:
+                  myLogisticsOffers.length > 0
+                    ? `${myLogisticsOffers.length} offer ✓`
+                    : openRideNeedsForWeekend.length > 0
+                      ? `${openRideNeedsForWeekend.length} ride needs`
+                      : 'Rides & Care',
+                done: myLogisticsOffers.length > 0,
+                onClick: () => setClearTheWayOpen(true),
+              },
+              {
+                key: 'dream',
+                emoji: '💛',
+                label: 'Keep Dream',
+                status: myGiftsForWeekend.length > 0 ? 'Pledged ✓' : 'Support',
+                done: myGiftsForWeekend.length > 0,
+                onClick: () => setKeepDreamAliveOpen(true),
+              },
+              {
+                key: 'salubong',
+                emoji: '🕊️',
+                label: 'Salubong',
+                status: isSalubongGoing ? 'Going ✓' : 'Sun 3:30 PM',
+                done: isSalubongGoing,
+                onClick: () => void handleOneTapSalubongClick(),
+              },
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={item.onClick}
+                className={`flex min-h-0 min-w-0 cursor-pointer flex-col justify-between rounded-xl border px-2.5 py-2 text-left transition-all hover:border-[#F0B323] hover:bg-[#FFFDF4] active:scale-[0.98] ${
+                  item.done
+                    ? 'border-emerald-300 bg-emerald-50/55'
+                    : 'border-gray-200/90 bg-[#FAF9F6]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span aria-hidden="true" className="text-sm leading-none">
+                    {item.emoji}
+                  </span>
+                  {item.done && <Check className="h-3 w-3 shrink-0 text-emerald-600" />}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-[11px] font-semibold leading-tight text-[#1A1C1E]">
+                    {item.label}
+                  </p>
+                  <p
+                    className={`truncate text-[10px] leading-tight ${
+                      item.done ? 'font-semibold text-emerald-700' : 'text-[#53565A]'
+                    }`}
+                  >
+                    {item.status}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
       ) : (
         <>
           {/* All Screen Sizes (Phone, Tablet & Desktop): Always Show All 6 Sustain Effort Buttons */}

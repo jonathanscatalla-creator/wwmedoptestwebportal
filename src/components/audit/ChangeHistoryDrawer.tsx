@@ -62,11 +62,11 @@ export function ChangeHistoryButton({
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-xs"
+          className="fixed inset-0 z-[60] flex justify-end bg-slate-900/50 backdrop-blur-xs"
           onClick={() => setOpen(false)}
         >
           <div
-            className="flex h-dvh max-h-dvh w-full flex-col bg-white shadow-2xl sm:max-w-xl"
+            className="flex h-svh max-h-svh w-full flex-col overflow-x-clip bg-white shadow-2xl sm:max-w-xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Drawer Header */}

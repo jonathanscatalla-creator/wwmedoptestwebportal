@@ -187,14 +187,14 @@ export function MemberEventsCalendarModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-0 sm:p-4 lg:p-5"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4 lg:p-5"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="WWME DOP Events Month Calendar"
     >
       <div
-        className="relative flex w-full h-dvh sm:h-auto max-w-6xl sm:max-h-[92dvh] flex-col overflow-hidden rounded-none sm:rounded-2xl border-0 sm:border border-slate-200 bg-white shadow-2xl"
+        className="relative flex w-[calc(100vw-1.5rem)] max-w-lg sm:w-full sm:max-w-6xl max-h-[90svh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}

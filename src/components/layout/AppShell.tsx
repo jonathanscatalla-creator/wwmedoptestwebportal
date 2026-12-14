@@ -14,7 +14,6 @@ import {
   ClipboardCheck,
   Compass,
   Crown,
-  Eye,
   FileText,
   Flame,
   Globe,
@@ -26,6 +25,7 @@ import {
   MessageCircleHeart,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
   ShieldCheck,
   Sparkles,
   UserCog,
@@ -33,19 +33,22 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatCoupleName, getMemberInitials } from '@/lib/formatters';
+import {
+  getTestRolePreset,
+  isAuthBypassEnabled,
+  resolveActiveVocation,
+} from '@/lib/testing-roles';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
-import {
-  getAccessTier,
-  getSwitchableRolesForAuthenticatedRole,
-  ROLE_METADATA,
-} from '@/lib/rbac';
+import { getAccessTier, ROLE_METADATA } from '@/lib/rbac';
 import {
   getSidebarNavGroups,
   isSidebarItemActive,
   type SidebarIconKey,
 } from '@/lib/sidebar-nav';
 import { SpokeHeader } from '@/components/SpokeHeader';
+import { TestRoleSwitcher } from '@/components/layout/TestRoleSwitcher';
 import { BoardInvitationModal } from '@/components/zet/BoardInvitationModal';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
@@ -113,25 +116,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [serverSessionChecked, setServerSessionChecked] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
-
-  const [textScale, setTextScale] = useState<TextScalePreference>(() => {
-    if (typeof window === 'undefined') return 'normal';
-    try {
-      const saved = window.localStorage.getItem(TEXT_SCALE_STORAGE_KEY);
-      if (saved === 'lg' || saved === 'xl') return saved;
-    } catch {
-      // Ignore storage access errors
-    }
-    return 'normal';
-  });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [textScale, setTextScale] = useState<TextScalePreference>('normal');
 
   const [viewMode, setViewMode] = useState<ViewportViewMode>('desktop');
 
@@ -154,8 +140,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
       }
     };
-    const syncMode = () => applyLayout(resolveActiveViewportState());
-    queueMicrotask(syncMode);
+    const syncInitialClientPrefs = () => {
+      try {
+        const savedScale = window.localStorage.getItem(TEXT_SCALE_STORAGE_KEY);
+        if (savedScale === 'lg' || savedScale === 'xl') {
+          setTextScale(savedScale);
+        }
+      } catch {
+        // Ignore storage access errors
+      }
+      applyLayout(resolveActiveViewportState());
+    };
+    queueMicrotask(syncInitialClientPrefs);
     const onModeChange = (event: Event) => {
       const custom = event as CustomEvent<ViewportModeChangeDetail>;
       if (custom.detail?.resolved) {
@@ -213,12 +209,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   };
 
-  const authenticatedRole = useCommunioStore((s) => s.authenticatedRole);
   const activeRole = useCommunioStore((s) => s.activeRole);
+  const testRolePresetId = useCommunioStore((s) => s.testRolePresetId);
   const activeDialect = useCommunioStore((s) => s.activeDialect);
   const setActiveDialect = useCommunioStore((s) => s.setActiveDialect);
-  const setActiveRole = useCommunioStore((s) => s.setActiveRole);
-  const resetActiveRoleToAuthenticated = useCommunioStore((s) => s.resetActiveRoleToAuthenticated);
   const isAuthenticated = useCommunioStore((s) => s.isAuthenticated);
   const setAuthenticatedSession = useCommunioStore((s) => s.setAuthenticatedSession);
   const logout = useCommunioStore((s) => s.logout);
@@ -228,10 +222,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const { authReady, firebaseUser, signOutFirebase } = useFirebaseAuth();
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
-  const effectivelyAuthenticated = isAuthenticated || Boolean(firebaseUser?.emailVerified);
+  const bypassAuth = isAuthBypassEnabled();
+  const effectivelyAuthenticated =
+    bypassAuth || isAuthenticated || Boolean(firebaseUser?.emailVerified);
 
   const isSplashScreen =
-    (pathname === '/' && (!hasHydrated || !effectivelyAuthenticated)) ||
+    (pathname === '/' && hasHydrated && !effectivelyAuthenticated) ||
     pathname === '/welcome';
 
   const isDistractionFreeRoute =
@@ -352,15 +348,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   ]);
 
   const accessTier = getAccessTier(activeRole);
-  const authenticatedTier = getAccessTier(authenticatedRole);
   const isAdminTier = accessTier === 'zet' || accessTier === 'pillar';
-  const switchableRoles = getSwitchableRolesForAuthenticatedRole(authenticatedRole);
-  const canSwitchViews = switchableRoles.length > 1;
-  const isPreviewingOtherView = activeRole !== authenticatedRole;
   const currentClaimedProfile = communityProfiles.find((p) => p.id === claimedProfileId);
-  const isClergyReligious =
-    activeRole === 'zet_priest' || currentClaimedProfile?.entityType === 'clergy_religious';
+  const activePreset = getTestRolePreset(testRolePresetId);
+  const activeVocation = resolveActiveVocation({
+    testRolePresetId,
+    activeRole,
+    profile: currentClaimedProfile,
+  });
+  const isClergyReligious = activeVocation === 'religious';
   const roleMeta = ROLE_METADATA[activeRole];
+  const displayPersonaName = formatCoupleName(
+    activePreset?.personaName || currentClaimedProfile?.displayName || roleMeta.shortLabel
+  );
+  const avatarInitials = getMemberInitials(displayPersonaName);
 
   const navGroups = useMemo(
     () => getSidebarNavGroups(activeRole, isClergyReligious),
@@ -382,61 +383,26 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const showPortalChrome = hasHydrated && effectivelyAuthenticated && !isPublicAuthRoute;
 
-  const renderRoleSelectOptions = () => (
-    <>
-      {authenticatedTier === 'zet' && (
-        <optgroup label="Zone Ecclesial Team (ZET)">
-          {(['zet_couple', 'zet_priest'] as UserRole[])
-            .filter((r) => switchableRoles.includes(r))
-            .map((r) => (
-              <option key={r} value={r}>
-                {ROLE_METADATA[r].label}
-              </option>
-            ))}
-        </optgroup>
-      )}
-      <optgroup label="The Four Pillars">
-        {(
-          [
-            'pillar_weekend',
-            'pillar_teams',
-            'pillar_community',
-            'pillar_structure_secretariat',
-            'pillar_structure_finance',
-            'pillar_structure_governance',
-            'pillar_structure',
-          ] as UserRole[]
-        )
-          .filter((r) => switchableRoles.includes(r))
-          .map((r) => (
-            <option key={r} value={r}>
-              {ROLE_METADATA[r].label}
-            </option>
-          ))}
-      </optgroup>
-      <optgroup label="Community Views">
-        {(['presenting_team', 'encountered_member'] as UserRole[])
-          .filter((r) => switchableRoles.includes(r))
-          .map((r) => (
-            <option key={r} value={r}>
-              {r === 'presenting_team' ? 'Presenting Team' : 'Encountered Member'}
-            </option>
-          ))}
-      </optgroup>
-    </>
-  );
-
   // Distraction-free Sacred Space (/dialogue) and Post-Login Choice (/choose-view)
   if (isDistractionFreeRoute) {
     return (
-      <div className="min-h-svh overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
+      <div className="min-h-svh overflow-x-clip bg-[#FAF9F6] text-[#1A1C1E]">
         {!hasHydrated || !effectivelyAuthenticated ? (
-          <div className="flex min-h-svh items-center justify-center px-4 text-xs font-montserrat-light text-[#53565A]/70">
+          <div className="flex min-h-svh items-center justify-center px-4 text-xs font-normal text-[#53565A]/70">
             Preparing your calm space...
           </div>
         ) : (
           children
         )}
+      </div>
+    );
+  }
+
+  // Deterministic SSR/first-render gate on root Hub while Zustand persist hydrates
+  if (pathname === '/' && !hasHydrated) {
+    return (
+      <div className="flex min-h-svh items-center justify-center bg-[#FAF9F6] px-4 text-xs font-normal text-[#53565A]/75">
+        Loading WWME DOP Hub...
       </div>
     );
   }
@@ -526,13 +492,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh w-full overflow-x-clip bg-[#FAF9F6] text-[#53565A]">
       {/* ===================================================================== */}
-      {/* DESKTOP COLLAPSIBLE LEFT SIDEBAR (w-64 expanded / w-[76px] collapsed) */}
+      {/* DESKTOP COLLAPSIBLE LEFT SIDEBAR (w-64 expanded / w-16 icon rail collapsed) */}
       {/* ===================================================================== */}
       <aside
         aria-label="Portal Navigation Sidebar"
         className={cn(
           'app-desktop-sidebar hidden md:flex shrink-0 flex-col sticky top-0 h-svh border-r border-gray-200/80 bg-white transition-[width] duration-200 ease-out z-30',
-          sidebarCollapsed ? 'w-[76px]' : 'w-64'
+          sidebarCollapsed ? 'w-16' : 'w-64'
         )}
       >
         {/* Sidebar Top: Official WWME Logo + Collapse/Expand Toggle */}
@@ -634,32 +600,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Sidebar Footer: Role Context, Dialect, Text Size, Sign Out */}
         <div className="shrink-0 border-t border-gray-200/75 p-2.5 space-y-2">
           {!sidebarCollapsed && (
-            <div className="px-2 py-1 text-[11px] text-[#53565A]/75">
-              <p className="truncate font-semibold text-[#53565A]">{roleMeta.shortLabel}</p>
-              {currentClaimedProfile?.displayName && (
-                <p className="truncate font-montserrat-light">{currentClaimedProfile.displayName}</p>
-              )}
+            <div className="px-2 py-1 text-[11px] text-[#53565A]/80">
+              <p className="truncate font-semibold text-[#1A1C1E]">{roleMeta.shortLabel}</p>
+              <p className="truncate font-normal text-[#53565A]">{displayPersonaName}</p>
             </div>
-          )}
-
-          {!sidebarCollapsed && canSwitchViews && (
-            <select
-              aria-label="Switch leadership view"
-              value={activeRole}
-              onChange={(e) => {
-                const nextRole = e.target.value as UserRole;
-                if (!switchableRoles.includes(nextRole)) return;
-                setActiveRole(nextRole);
-              }}
-              className={cn(
-                'h-9 w-full truncate cursor-pointer rounded-xl border px-2.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
-                isPreviewingOtherView
-                  ? 'border-[#F0B323] bg-[#FFFDF4] font-semibold text-[#7A5800]'
-                  : 'border-gray-200 bg-[#FAF9F6] hover:border-[#CB333B]/45 hover:bg-white'
-              )}
-            >
-              {renderRoleSelectOptions()}
-            </select>
           )}
 
           {!sidebarCollapsed && (
@@ -728,7 +672,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setMobileDrawerOpen(false)}
             className="absolute inset-0 z-0 bg-slate-900/45 backdrop-blur-xs"
           />
-          <div className="relative z-10 flex h-dvh w-[288px] max-w-[86vw] flex-col bg-white shadow-2xl">
+          <div className="relative z-10 flex h-svh w-[80vw] max-w-[340px] flex-col bg-white shadow-2xl">
             {/* Drawer Header: Official WWME Logo + Top-Right X Close Button */}
             <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-gray-200/80 px-4">
               <Link
@@ -802,31 +746,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               ))}
             </nav>
 
-            {/* Drawer Footer: View Switcher (authorized), Dialect, Text Size, Privacy & Sign Out */}
+            {/* Drawer Footer: Active Persona, Dialect, Text Size, Privacy & Sign Out */}
             <div className="shrink-0 border-t border-gray-200/80 bg-[#FAF9F6]/70 p-3.5 space-y-2.5 safe-pb">
-              {canSwitchViews && (
-                <div className="space-y-1">
-                  <label
-                    htmlFor="drawer-role-switcher"
-                    className="block text-[11px] font-medium text-[#53565A]/75"
-                  >
-                    Stewardship View
-                  </label>
-                  <select
-                    id="drawer-role-switcher"
-                    value={activeRole}
-                    onChange={(e) => {
-                      const nextRole = e.target.value as UserRole;
-                      if (!switchableRoles.includes(nextRole)) return;
-                      setActiveRole(nextRole);
-                      setMobileDrawerOpen(false);
-                    }}
-                    className="h-10 w-full truncate rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none"
-                  >
-                    {renderRoleSelectOptions()}
-                  </select>
-                </div>
-              )}
+              <div className="rounded-xl border border-gray-200/80 bg-white px-3 py-2">
+                <p className="truncate text-xs font-semibold text-[#1A1C1E]">{displayPersonaName}</p>
+                <p className="truncate text-[11px] font-normal text-[#53565A]">{roleMeta.shortLabel}</p>
+              </div>
 
               <div className="flex items-center gap-2">
                 <label className="inline-flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 text-xs text-[#53565A]">
@@ -891,10 +816,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* ===================================================================== */}
       <div className="app-workspace-canvas flex min-h-svh min-w-0 flex-1 flex-col bg-[#FAF9F6]">
         {isHubRoute ? (
-          /* Sticky Hub Top Header — remains fixed while scrolling to the bottom */
+          /* Sticky Hub Top Header — h-14 px-3 on mobile, clean search/bell/avatar right cluster */
           <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
-            <div className="mx-auto flex min-h-[56px] sm:min-h-[64px] max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-5 lg:px-6">
-              {/* Left: Fixed 3-Line Menu Trigger + Official WWME Logo */}
+            <div className="mx-auto flex h-14 sm:h-[60px] max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
+              {/* Left: Fixed 3-Line Menu Trigger + WWME Logo + WWME DOP HUB */}
               <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
                 <button
                   type="button"
@@ -908,28 +833,31 @@ export function AppShell({ children }: { children: ReactNode }) {
 
                 <Link
                   href="/member-portal"
-                  aria-label="WWME Philippines Community Hub"
-                  className="inline-flex min-w-0 shrink items-center px-1 py-1 sm:px-2"
+                  aria-label="WWME DOP Hub"
+                  className="inline-flex min-w-0 shrink items-center gap-2 px-1 py-1"
                 >
                   <img
-                    src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+                    src="/logos/WWME_Primary_Logo_RGB_English.png"
                     alt="Worldwide Marriage Encounter"
-                    width={176}
-                    height={46}
-                    className="h-7 w-auto max-w-[148px] object-contain sm:h-8 sm:max-w-[168px]"
+                    width={36}
+                    height={36}
+                    className="h-7 w-7 shrink-0 object-contain sm:h-8 sm:w-8"
                   />
+                  <span className="truncate text-xs font-semibold tracking-wide text-[#1A1C1E] sm:text-sm">
+                    WWME DOP HUB
+                  </span>
                 </Link>
               </div>
 
-              {/* Right: Quick-Access Icons (/dialogue, /notifications, /my-profile) */}
+              {/* Right: Search, Notification Bell, Profile Avatar */}
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 <Link
-                  href="/dialogue"
-                  title="Tonight's 10/10 Dialogue (Sacred Space)"
-                  aria-label="Open 10/10 Dialogue Sacred Space"
+                  href="/roster"
+                  title="Search Community Roster"
+                  aria-label="Search Community Roster"
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
                 >
-                  <MessageCircleHeart className="h-[18px] w-[18px]" />
+                  <Search className="h-[18px] w-[18px]" />
                 </Link>
 
                 <Link
@@ -950,35 +878,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
                 <Link
                   href="/my-profile"
-                  title={isClergyReligious ? 'My Profile' : 'Our Profile'}
+                  title={`${displayPersonaName} · ${isClergyReligious ? 'My Profile' : 'Our Profile'}`}
                   aria-label={isClergyReligious ? 'My Profile' : 'Our Profile'}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] text-xs font-semibold text-[#CB333B] transition-colors hover:border-[#CB333B] hover:bg-[#CB333B] hover:text-white"
                 >
-                  <UserCog className="h-[18px] w-[18px]" />
+                  {avatarInitials}
                 </Link>
               </div>
             </div>
-
-            {/* Gentle Preview Banner when ZET/Pillar is viewing another role */}
-            {isPreviewingOtherView && (
-              <div className="border-t border-[#F0B323]/45 bg-[#FFFDF4]">
-                <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-[#7A5800] sm:px-6">
-                  <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
-                    <Eye className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
-                    <span className="truncate">
-                      Previewing <strong>{roleMeta.label}</strong>
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => resetActiveRoleToAuthenticated()}
-                    className="shrink-0 cursor-pointer rounded-lg bg-[#CB333B] px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#B02A31]"
-                  >
-                    Return to {ROLE_METADATA[authenticatedRole].shortLabel}
-                  </button>
-                </div>
-              </div>
-            )}
           </header>
         ) : (
           /* Sticky Spoke Top Bar on every focused sub-page */
@@ -1106,6 +1013,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
       </nav>
+
+      {/* Floating 13-Role Testing Switcher (testing phase only; sits strictly below modals) */}
+      <TestRoleSwitcher />
 
       {/* Global Login Interceptor for Pending Zone Board Invitations */}
       <BoardInvitationModal />

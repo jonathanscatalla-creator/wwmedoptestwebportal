@@ -1,6 +1,13 @@
 import { format, parseISO } from 'date-fns';
 import { SEED_WEEKENDS } from '@/lib/seed-data';
 import { formatWeekendName } from '@/lib/utils';
+import { formatCoupleName } from '@/lib/formatters';
+import {
+  getTestRolePreset,
+  resolveActiveVocation,
+  resolveHasWrittenTalks,
+  type TestRolePresetId,
+} from '@/lib/testing-roles';
 import type { MemberPortalEventItem } from '@/components/calendar/MemberEventsCalendarModal';
 import type {
   CommunityEvent,
@@ -31,7 +38,7 @@ export interface PresentingTeamAssignmentInfo {
 }
 
 export interface PresentingTeamEncouragementState {
-  variant: 'past_presenter' | 'rookie_commissioned' | 'booked_upcoming';
+  variant: 'past_presenter' | 'rookie_commissioned' | 'booked_upcoming' | 'priest_needs_talks' | 'priest_update_talks';
   headline: string;
   encouragementCopy: string;
   bookedPill: string | null;
@@ -39,6 +46,7 @@ export interface PresentingTeamEncouragementState {
   nextBooked: PresentingTeamAssignmentInfo | null;
   defaultRoleLabel: string;
   isClergy: boolean;
+  hasWrittenTalks: boolean;
   qualifiedSets: ('set_1' | 'set_2' | 'set_3')[];
   ao2019UpdatedSets: ('set_1' | 'set_2' | 'set_3')[];
   isWorkshopper: boolean;
@@ -206,6 +214,7 @@ function collectAssignmentsForProfile(
 
 export function resolveMemberPortalContext(params: {
   activeRole: UserRole;
+  testRolePresetId?: TestRolePresetId | null;
   forcedTier?: MemberPortalTier;
   profile: CommunityProfile | null | undefined;
   weekends: WeekendBatch[];
@@ -220,6 +229,7 @@ export function resolveMemberPortalContext(params: {
 }): ResolvedMemberPortalContext {
   const {
     activeRole,
+    testRolePresetId,
     forcedTier,
     profile,
     weekends,
@@ -233,13 +243,17 @@ export function resolveMemberPortalContext(params: {
     originalWeekend,
   } = params;
 
+  const activePreset = getTestRolePreset(testRolePresetId);
   const isClergy =
-    profile?.entityType === 'clergy_religious' || activeRole === 'zet_priest';
-  const displayName =
-    profile?.displayName ||
-    profile?.clergyFullName ||
-    profile?.clergyNickname ||
-    'WWME Member';
+    resolveActiveVocation({ testRolePresetId, activeRole, profile }) === 'religious';
+  const hasWrittenTalks = resolveHasWrittenTalks({ testRolePresetId, profile });
+  const displayName = formatCoupleName(
+    activePreset?.personaName ||
+      profile?.displayName ||
+      profile?.clergyFullName ||
+      profile?.clergyNickname ||
+      'WWME Member'
+  );
 
   // Match records in Pillar 2 collections
   const manifestRecord =
@@ -342,22 +356,38 @@ export function resolveMemberPortalContext(params: {
       Boolean(discernmentVote) ||
       Boolean(rookieRecord && rookieRecord.evaluationStatus !== 'completed_passed'));
 
-  const tier: MemberPortalTier =
-    forcedTier ??
-    (isCommissionedPresenter
-      ? 'presenting_team'
-      : isDiscernedPreTeam
-      ? 'discerned_pre_team'
-      : 'encountered_member');
+  // AUTOMATIC PRIEST PRESENTING TEAM RULE:
+  // All Priests (vocation === 'priest' / isClergy) are ALWAYS Tier A (Presenting Team) — never Tier B or C.
+  const tier: MemberPortalTier = isClergy
+    ? 'presenting_team'
+    : forcedTier ??
+      activePreset?.memberTierOverride ??
+      (isCommissionedPresenter
+        ? 'presenting_team'
+        : isDiscernedPreTeam
+        ? 'discerned_pre_team'
+        : 'encountered_member');
 
-  // Build Tier A Encouragement Copy across the 3 real-life states
+  // Build Tier A Encouragement Copy (including Automatic Priest talk-writing / update states)
   let ptVariant: PresentingTeamEncouragementState['variant'];
+  let ptHeadline: string;
   let ptCopy: string;
   let bookedPill: string | null = null;
 
-  if (nextBooked) {
+  if (isClergy && !hasWrittenTalks) {
+    ptVariant = 'priest_needs_talks';
+    ptHeadline = 'start writing your priest talks';
+    ptCopy =
+      'Welcome to the Presenting Team, Father! Every encountered Priest belongs to the Presenting Team. Begin writing your AO2019 priest talks or connect with a Workshopper couple to walk alongside you.';
+  } else if (isClergy && hasWrittenTalks && !nextBooked) {
+    ptVariant = 'priest_update_talks';
+    ptHeadline = 'refresh your talks & serve a weekend';
+    ptCopy =
+      'Thank you for your priestly witness! Review and update your current AO2019 talks, and book an upcoming Diocese of Parañaque Weekend as Presenting Priest.';
+  } else if (nextBooked) {
     ptVariant = 'booked_upcoming';
     bookedPill = `Booked: ${nextBooked.shortDateLabel} · ${nextBooked.roleLabel}`;
+    ptHeadline = 'your upcoming weekend ministry';
     if (lastServed) {
       ptCopy = `Thanks for giving the Weekend last ${lastServed.dateLabel} as ${lastServed.roleLabel}! You're all set for your next Weekend—manage your prep or volunteer for another date.`;
     } else {
@@ -365,25 +395,24 @@ export function resolveMemberPortalContext(params: {
     }
   } else if (lastServed) {
     ptVariant = 'past_presenter';
+    ptHeadline = 'thank you for sharing your story';
     ptCopy = `Thanks for giving the Weekend last ${lastServed.dateLabel} as ${lastServed.roleLabel}! Book another Weekend.`;
   } else {
     ptVariant = 'rookie_commissioned';
+    ptHeadline = 'ready for your rookie weekend';
     ptCopy = `You're commissioned and ready to share your story! Book your first Weekend as ${defaultRoleLabel}.`;
   }
 
   const presentingTeam: PresentingTeamEncouragementState = {
     variant: ptVariant,
-    headline: nextBooked
-      ? 'your upcoming weekend ministry'
-      : lastServed
-      ? 'thank you for sharing your story'
-      : 'ready for your rookie weekend',
+    headline: ptHeadline,
     encouragementCopy: ptCopy,
     bookedPill,
     lastServed,
     nextBooked,
     defaultRoleLabel,
     isClergy,
+    hasWrittenTalks,
     qualifiedSets,
     ao2019UpdatedSets,
     isWorkshopper,
@@ -432,11 +461,12 @@ export function resolveMemberPortalContext(params: {
     currentStepLabel = 'Kick-Off 2';
   }
 
-  const assignedWorkshopper =
+  const rawWorkshopper =
     manifestRecord?.assignedWorkshopperCouple ||
     deeperParticipant?.assignedWorkshopperCouple ||
     rookieRecord?.workshopperCouple ||
     null;
+  const assignedWorkshopper = rawWorkshopper ? formatCoupleName(rawWorkshopper) : null;
 
   const talkSetKey =
     manifestRecord?.currentSetWriting && manifestRecord.currentSetWriting !== 'none'
@@ -677,7 +707,7 @@ export function buildMemberCalendarEvents(
       venueName: dw.venueName || 'National Venue',
       subtitle:
         dw.notes ||
-        `Presented by ${dw.presentingCoupleName} & ${dw.presentingPriestName} (${dw.endorsingNetLabel})`,
+        `Presented by ${formatCoupleName(dw.presentingCoupleName)} · ${dw.presentingPriestName} (${dw.endorsingNetLabel})`,
       eventType: 'enrichment_session',
     });
   }

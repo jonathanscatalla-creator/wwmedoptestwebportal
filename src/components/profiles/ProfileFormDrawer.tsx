@@ -201,13 +201,13 @@ export function ProfileFormDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-end bg-slate-900/50 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-end bg-slate-900/50 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
-        className="flex h-dvh w-full max-w-2xl flex-col bg-white shadow-2xl safe-pb"
+        className="flex h-svh w-full max-w-2xl flex-col overflow-x-clip bg-white shadow-2xl safe-pb"
         onClick={(e) => e.stopPropagation()}
       >
         <div

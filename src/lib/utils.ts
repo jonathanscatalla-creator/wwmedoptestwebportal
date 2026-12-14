@@ -5,13 +5,9 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatCoupleName(husband: string, wife: string): string {
-  const h = (husband ?? '').trim();
-  const w = (wife ?? '').trim();
-  if (!w) return h;
-  if (!h) return w;
-  return `${h}❤️${w}`;
-}
+import { formatCoupleName as formatCoupleNameShared } from '@/lib/formatters';
+
+export const formatCoupleName = formatCoupleNameShared;
 
 function normalizeFuzzy(str: string): string {
   return str
@@ -153,11 +149,37 @@ export function formatWeekendDateRange(startDateStr: string, endDateStr?: string
   return `${MONTH_TITLE[sMonth]} ${sDay}, ${sYear} – ${MONTH_TITLE[eMonth]} ${eDay}, ${eYear}`;
 }
 
+function getManilaCalendarParts(now: Date = new Date()): { year: number; month: number; day: number } {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Manila',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+    const year = Number(parts.find((p) => p.type === 'year')?.value);
+    const month = Number(parts.find((p) => p.type === 'month')?.value);
+    const day = Number(parts.find((p) => p.type === 'day')?.value);
+    if (Number.isFinite(year) && Number.isFinite(month) && Number.isFinite(day)) {
+      return { year, month, day };
+    }
+  } catch {
+    // Fallback to UTC+8 offset if Intl timezone data is unavailable
+  }
+  const dt = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  return {
+    year: dt.getUTCFullYear(),
+    month: dt.getUTCMonth() + 1,
+    day: dt.getUTCDate(),
+  };
+}
+
 export function getDaysUntilWeekend(startDateStr: string, now: Date = new Date()): number {
   const [y, m, d] = startDateStr.split('-').map(Number);
-  const target = new Date(y, (m || 1) - 1, d || 1);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diffMs = target.getTime() - today.getTime();
+  const targetUtc = Date.UTC(y || 2026, (m || 1) - 1, d || 1);
+  const { year, month, day } = getManilaCalendarParts(now);
+  const todayUtc = Date.UTC(year, month - 1, day);
+  const diffMs = targetUtc - todayUtc;
   return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
 }
 
@@ -165,13 +187,14 @@ export function getNextUpcomingWeekend<T extends { startDate: string; status: st
   weekends: T[],
   now: Date = new Date()
 ): T | undefined {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const { year, month, day } = getManilaCalendarParts(now);
+  const todayUtc = Date.UTC(year, month - 1, day);
   const upcoming = weekends
     .filter((w) => {
       if (w.status === 'completed') return false;
       const [y, m, d] = w.startDate.split('-').map(Number);
-      const start = new Date(y, (m || 1) - 1, d || 1);
-      return start.getTime() >= today.getTime();
+      const startUtc = Date.UTC(y || 2026, (m || 1) - 1, d || 1);
+      return startUtc >= todayUtc;
     })
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
   return upcoming[0] ?? weekends.find((w) => w.status !== 'completed');
@@ -268,7 +291,7 @@ export function formatCoupleDisplayName(input: {
 
   if (hLast && wLast) {
     if (hLast.toLowerCase() === wLast.toLowerCase()) {
-      return `${hName}❤️${wName} ${hLast}`;
+      return `${hName} ❤️ ${wName} ${hLast}`;
     }
     return `${hName} ${hLast} ❤️ ${wName} ${wLast}`;
   }
@@ -278,7 +301,7 @@ export function formatCoupleDisplayName(input: {
   if (!hLast && wLast) {
     return `${hName} ❤️ ${wName} ${wLast}`;
   }
-  return `${hName}❤️${wName}`;
+  return `${hName} ❤️ ${wName}`;
 }
 
 /**
@@ -334,7 +357,7 @@ export function formatProfileDirectoryName(profile: {
       wifeLastName: profile.wifeLastName,
     });
   }
-  return profile.displayName;
+  return formatCoupleNameShared(profile.displayName);
 }
 
 /**

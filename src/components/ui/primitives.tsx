@@ -97,18 +97,18 @@ export function Card({
       {enableAutoPopup && autoPopupOpen && (
         <Dialog.Root modal={false} open={autoPopupOpen} onOpenChange={setAutoPopupOpen}>
           <Dialog.Portal>
-            <div data-modal-overlay="true" aria-hidden="true" onClick={() => setAutoPopupOpen(false)} className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity" />
+            <div data-modal-overlay="true" aria-hidden="true" onClick={() => setAutoPopupOpen(false)} className="fixed inset-0 z-[60] bg-slate-900/55 backdrop-blur-sm transition-opacity" />
             <Dialog.Content
               onInteractOutside={(e) => e.preventDefault()}
               data-universal-modal="true"
               className={cn(
-                'fixed left-1/2 top-1/2 z-[51] -translate-x-1/2 -translate-y-1/2',
-                'flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
+                'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2',
+                'flex max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-lg sm:max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
                 STRIP_COLORS[accentStrip]
               )}
             >
               <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 bg-white px-4 py-2.5 sm:px-5">
-                <Dialog.Title className="min-w-0 truncate font-heading text-sm font-medium lowercase text-[#53565A]/80">
+                <Dialog.Title className="min-w-0 truncate font-heading text-sm font-medium lowercase text-[#1A1C1E]">
                   {popupTitle || 'details'}
                 </Dialog.Title>
                 <Dialog.Close asChild>
@@ -122,7 +122,7 @@ export function Card({
                 </Dialog.Close>
               </div>
 
-              <div className="flex-1 overflow-y-auto overscroll-contain pt-2 safe-pb">
+              <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain pt-2 safe-pb">
                 <InsideCardModalContext.Provider value={true}>
                   {children}
                 </InsideCardModalContext.Provider>
@@ -360,13 +360,13 @@ export function StatCard({
       {!isInsideModal && open && (
         <Dialog.Root modal={false} open={open} onOpenChange={setOpen}>
           <Dialog.Portal>
-            <div data-modal-overlay="true" aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity" />
+            <div data-modal-overlay="true" aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-[60] bg-slate-900/55 backdrop-blur-sm transition-opacity" />
             <Dialog.Content
               onInteractOutside={(e) => e.preventDefault()}
               data-universal-modal="true"
               className={cn(
-                'fixed left-1/2 top-1/2 z-[51] -translate-x-1/2 -translate-y-1/2',
-                'flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
+                'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2',
+                'flex max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-lg sm:max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
                 STRIP_COLORS[stripMap[accent]]
               )}
             >
@@ -376,11 +376,11 @@ export function StatCard({
                     {icon}
                   </div>
                   <div className="min-w-0">
-                    <Dialog.Title className="font-heading text-lg sm:text-xl font-montserrat-medium lowercase text-[#53565A]">
+                    <Dialog.Title className="font-heading text-lg sm:text-xl font-montserrat-medium lowercase text-[#1A1C1E]">
                       {label}
                     </Dialog.Title>
                     {subtext && (
-                      <Dialog.Description className="mt-0.5 text-xs sm:text-sm text-[#53565A]/80">
+                      <Dialog.Description className="mt-0.5 text-xs sm:text-sm text-[#53565A]">
                         {subtext}
                       </Dialog.Description>
                     )}
@@ -397,15 +397,15 @@ export function StatCard({
                 </Dialog.Close>
               </div>
 
-              <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 space-y-4 safe-pb">
+              <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 space-y-4 safe-pb">
                 <InsideCardModalContext.Provider value={true}>
-                  <div className="rounded-2xl border border-gray-100 bg-[#FAFAF8] p-4">
-                    <p className="text-xs uppercase tracking-wider text-[#53565A]/70">{label}</p>
-                    <p className="mt-1 font-heading text-3xl font-bold text-slate-800 tabular-nums">
+                  <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
+                    <p className="text-xs uppercase tracking-wider text-[#53565A]">{label}</p>
+                    <p className="mt-1 font-heading text-3xl font-semibold text-[#1A1C1E] tabular-nums">
                       {value}
                     </p>
                     {subtext && (
-                      <p className="mt-1.5 text-sm text-[#53565A]/85">{subtext}</p>
+                      <p className="mt-1.5 text-sm text-[#53565A]">{subtext}</p>
                     )}
                   </div>
                   {popupContent}

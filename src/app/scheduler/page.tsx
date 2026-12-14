@@ -869,7 +869,7 @@ export default function SchedulerPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="event-drawer-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-5"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-5"
           onClick={() => {
             setSelectedEventId(null);
             setIsEditingEvent(false);
@@ -877,7 +877,7 @@ export default function SchedulerPage() {
           }}
         >
           <div
-            className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl safe-pb"
+            className="flex max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-lg sm:max-w-2xl flex-col overflow-y-auto overflow-x-clip overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl safe-pb"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -1456,9 +1456,9 @@ export default function SchedulerPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-event-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-3 sm:p-4 backdrop-blur-xs"
         >
-          <Card className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain shadow-2xl" accentStrip="red">
+          <Card className="max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-lg sm:max-w-2xl overflow-y-auto overflow-x-clip overscroll-contain shadow-2xl" accentStrip="red">
             <CardHeader className="flex-row items-start justify-between gap-3">
               <div className="min-w-0">
                 <CardTitle id="create-event-title">Schedule New Community / Diocesan Event</CardTitle>

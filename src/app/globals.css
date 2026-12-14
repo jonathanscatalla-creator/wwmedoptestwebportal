@@ -1,12 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  /* Official WWME Brand Manual Tokens (www.wwme.ph) */
+  /* Official WWME Brand Manual & V2 Tokens (www.wwme.ph) */
   --wwme-red: #CB333B;
   --wwme-red-hover: #B02A31;
   --wwme-yellow: #F0B323;
   --wwme-yellow-hover: #D89E1A;
+  --wwme-coral: #E06D5E;
   --wwme-gray: #53565A;
+  --wwme-ink: #1A1C1E;
   --wwme-teal: #00A3AD;
   --wwme-orange: #F68D2E;
   --surface-page: #FAF9F6;
@@ -17,10 +19,12 @@
 
 @theme inline {
   --color-background: var(--surface-page);
-  --color-foreground: var(--wwme-gray);
+  --color-foreground: var(--wwme-ink);
   --color-wwme-red: var(--wwme-red);
   --color-wwme-yellow: var(--wwme-yellow);
+  --color-wwme-coral: var(--wwme-coral);
   --color-wwme-gray: var(--wwme-gray);
+  --color-wwme-ink: var(--wwme-ink);
   --color-wwme-teal: var(--wwme-teal);
   --color-wwme-orange: var(--wwme-orange);
   --font-sans: var(--font-montserrat), Arial, sans-serif;
@@ -299,7 +303,7 @@ html[data-device="bar-phone-landscape"] div.fixed.inset-0.flex.justify-center:no
 html[data-device="foldable-unfolded"] div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) > div:not(.fixed) {
   width: 100% !important;
   max-width: 100% !important;
-  max-height: calc(100dvh - 0.75rem) !important;
+  max-height: 90svh !important;
   border-radius: 1rem !important;
 }
 
@@ -310,7 +314,7 @@ html[data-device="tablet"][data-orientation="portrait"] div.fixed.inset-0.flex.j
 html[data-device="tablet"][data-orientation="portrait"] div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) > div:not(.fixed) {
   width: 100% !important;
   max-width: 100% !important;
-  max-height: calc(100dvh - 1.5rem) !important;
+  max-height: 90svh !important;
 }
 
 /* Radix UI UniversalCardModal full-screen adaptation on phones, foldables, and portrait tablets */
@@ -318,16 +322,16 @@ html[data-device="foldable-cover"] [data-universal-modal="true"],
 html[data-device="bar-phone"] [data-universal-modal="true"],
 html[data-device="bar-phone-landscape"] [data-universal-modal="true"],
 html[data-device="foldable-unfolded"] [data-universal-modal="true"] {
-  width: calc(100vw - 0.75rem) !important;
-  max-width: calc(100vw - 0.75rem) !important;
-  max-height: calc(100dvh - 0.75rem) !important;
+  width: calc(100vw - 1.5rem) !important;
+  max-width: calc(100vw - 1.5rem) !important;
+  max-height: 90svh !important;
   border-radius: 1rem !important;
 }
 
 html[data-device="tablet"][data-orientation="portrait"] [data-universal-modal="true"] {
   width: calc(100vw - 1.5rem) !important;
-  max-width: calc(100vw - 1.5rem) !important;
-  max-height: calc(100dvh - 1.5rem) !important;
+  max-width: 42rem !important;
+  max-height: 90svh !important;
 }
 
 /* Slide-over drawers (ProfileFormDrawer, DocFormDrawer, DocViewerModal, Scheduler Event Drawer, History) */
@@ -346,8 +350,8 @@ html[data-device="foldable-unfolded"] div.fixed.inset-0.flex.justify-end:not(.ap
 html[data-device="tablet"][data-orientation="portrait"] div.fixed.inset-0.flex.justify-end:not(.app-mobile-drawer) > div:not(.fixed) {
   width: 100% !important;
   max-width: 100% !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
+  height: 100svh !important;
+  max-height: 100svh !important;
   border-radius: 0 !important;
 }
 
@@ -432,11 +436,11 @@ html[data-device="foldable-unfolded"] .grid[class*="grid-cols-4"]:not([class*="g
 /* Mobile portrait modal safety net (320px-639px viewports including emulated narrow screens) */
 @media (max-width: 639px) {
   div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) {
-    padding: 0.5rem;
+    padding: 0.75rem;
   }
   div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) > div:not(.fixed) {
-    max-width: 95vw !important;
-    max-height: 90dvh !important;
+    max-width: calc(100vw - 1.5rem) !important;
+    max-height: 90svh !important;
   }
 }
 
@@ -484,13 +488,13 @@ html[data-view-mode="phone"] .app-workspace-canvas main {
   padding-bottom: 5.5rem !important;
 }
 
-html[data-view-mode="phone"] .app-workspace-canvas main .grid:not([class*="grid-cols-7"]) {
+html[data-view-mode="phone"] .app-workspace-canvas main .grid:not([class*="grid-cols-7"]):not(.keep-cols) {
   grid-template-columns: minmax(0, 1fr) !important;
 }
 
 /* Reset responsive col-span-* (e.g. md:col-span-2 / xl:col-span-7) when phone mode runs on
    wider screens such as unfolded foldable phones (674px–980px+) to prevent ghost columns */
-html[data-view-mode="phone"] .app-workspace-canvas main .grid:not([class*="grid-cols-7"]) > * {
+html[data-view-mode="phone"] .app-workspace-canvas main .grid:not([class*="grid-cols-7"]):not(.keep-cols) > * {
   grid-column: span 1 / span 1 !important;
 }
 
@@ -659,4 +663,36 @@ html[data-view-mode="desktop"] .app-adaptive-inline-card.app-adaptive-inline-fle
     display: none !important;
   }
 }
+
+/* ============================================================================
+   WWME DOP Web Portal V2 — Strict 6x2 Bento Grid (Desktop & Tablet Landscape)
+   ============================================================================ */
+html[data-view-mode="desktop"] .bento-v2-desktop-only,
+html[data-view-mode="tablet"][data-orientation="landscape"] .bento-v2-desktop-only {
+  display: block !important;
+}
+
+html[data-view-mode="desktop"] .bento-v2-portrait-only,
+html[data-view-mode="tablet"][data-orientation="landscape"] .bento-v2-portrait-only {
+  display: none !important;
+}
+
+html[data-view-mode="phone"] .bento-v2-desktop-only,
+html[data-view-mode="tablet"][data-orientation="portrait"] .bento-v2-desktop-only {
+  display: none !important;
+}
+
+html[data-view-mode="phone"] .bento-v2-portrait-only,
+html[data-view-mode="tablet"][data-orientation="portrait"] .bento-v2-portrait-only {
+  display: block !important;
+}
+
+html[data-view-mode="tablet"][data-orientation="landscape"] .bento-v2-grid,
+html[data-view-mode="desktop"] .bento-v2-grid {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+}
+
 

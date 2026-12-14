@@ -697,14 +697,14 @@ export function MissionCallToActionCard({
       {/* Full-Screen Mission Pop-Up Modal ("Share the Gift of Love" / "Share Your Love on a Weekend") */}
       {missionPopupOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5"
           role="dialog"
           aria-modal="true"
           aria-label={missionTab === 'give' ? copy.giveWeekendTitle : copy.inviteTitle}
           onClick={() => setMissionPopupOpen(false)}
         >
           <div
-            className="relative w-full max-w-2xl max-h-[92dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="relative w-[calc(100vw-1.5rem)] max-w-lg sm:max-w-2xl max-h-[90svh] overflow-y-auto overflow-x-clip rounded-2xl border border-slate-200 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-[#FFFDF7] to-white px-5 py-4">

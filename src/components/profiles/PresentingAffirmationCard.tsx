@@ -291,14 +291,14 @@ export function PresentingAffirmationCard() {
     {/* Full-Screen Sacramental Witness & Affirmations Pop-Up */}
     {popupOpen && (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5"
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5"
         role="dialog"
         aria-modal="true"
         aria-label="Sacramental Witness & Affirmations"
         onClick={() => setPopupOpen(false)}
       >
         <div
-          className="relative w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#F0B323]/60 bg-white shadow-2xl"
+          className="relative w-[calc(100vw-1.5rem)] max-w-lg sm:max-w-3xl max-h-[90svh] overflow-y-auto overflow-x-clip rounded-2xl border border-[#F0B323]/60 bg-white shadow-2xl"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#F0B323]/35 bg-gradient-to-r from-[#FFFDF7] to-[#FFF7E0]/60 px-5 py-4">

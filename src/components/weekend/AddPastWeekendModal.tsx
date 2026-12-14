@@ -180,11 +180,11 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-past-weekend-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 p-3 sm:p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-100 border-t-[4px] border-t-[#00A3AD] bg-white shadow-2xl"
+        className="flex max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-lg sm:max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-100 border-t-[4px] border-t-[#00A3AD] bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

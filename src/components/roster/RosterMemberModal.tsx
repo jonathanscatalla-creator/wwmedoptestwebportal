@@ -8,6 +8,7 @@ import { ProfileWeekendsServedEditor } from '@/components/profiles/ProfileWeeken
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
   formatCoupleDisplayName,
+  formatCoupleName,
   formatClergyDisplayName,
 } from '@/lib/utils';
 import type {
@@ -258,32 +259,33 @@ export function RosterMemberModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="flex w-[calc(100vw-1.5rem)] max-w-lg sm:max-w-xl max-h-[90svh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 bg-white flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
-          <div>
-            <h3 className="font-heading text-sm font-semibold text-[#53565A]">
-              {editingProfile ? `Edit ${editingProfile.displayName}` : 'Add Member to Community Roster'}
+        <div className="shrink-0 bg-white flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="min-w-0">
+            <h3 className="font-heading text-sm font-medium lowercase text-[#1A1C1E] break-words">
+              {editingProfile ? `edit ${formatCoupleName(editingProfile.displayName)}` : 'add member to community roster'}
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-[#53565A]">
               Changes save immediately and sync across the WWME DOP Directory, linked Weekends, and Change History.
             </p>
           </div>
-          <button aria-label="Close"
+          <button
+            aria-label="Close"
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-[#CB333B]"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-5 text-xs">
+        <form onSubmit={handleSubmit} className="flex-1 min-w-0 overflow-y-auto overflow-x-clip space-y-4 p-4 sm:p-5 text-xs safe-pb">
           {!editingProfile && (
             <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
               <button

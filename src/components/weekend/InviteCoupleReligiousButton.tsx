@@ -162,11 +162,11 @@ export function InviteCoupleReligiousButton({
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 p-3 sm:p-4 backdrop-blur-xs"
           onClick={() => setOpen(false)}
         >
           <div
-            className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-gray-100 bg-white text-[#53565A] shadow-2xl"
+            className="max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-lg sm:max-w-xl overflow-y-auto overflow-x-clip rounded-2xl border border-gray-100 bg-white text-[#53565A] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}

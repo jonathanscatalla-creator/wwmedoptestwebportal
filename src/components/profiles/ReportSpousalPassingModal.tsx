@@ -73,14 +73,14 @@ export function ReportSpousalPassingModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Report Spousal Passing & Memorial Honors"
     >
       <div
-        className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#D8B4FE] bg-white shadow-2xl"
+        className="relative w-[calc(100vw-1.5rem)] max-w-lg max-h-[90svh] overflow-y-auto overflow-x-clip rounded-2xl border border-[#D8B4FE] bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 bg-white flex items-start justify-between gap-3 border-b border-purple-100 bg-[#F3E8FF]/60 px-5 py-4">

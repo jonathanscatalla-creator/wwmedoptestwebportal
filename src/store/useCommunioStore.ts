@@ -2,6 +2,7 @@
 
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
+import { getTestRolePreset, type TestRolePresetId } from '@/lib/testing-roles';
 
 const memoryStorageFallback = new Map<string, string>();
 const safePortalStorage: StateStorage = {
@@ -344,8 +345,10 @@ function createNextAuditEntry(
 interface CommunioState {
   authenticatedRole: UserRole;
   activeRole: UserRole;
+  testRolePresetId: TestRolePresetId | null;
   setActiveRole: (role: UserRole) => void;
   resetActiveRoleToAuthenticated: () => void;
+  applyTestRolePreset: (presetId: TestRolePresetId) => void;
 
   // Append-Only Tamper-Evident Cryptographic Audit Log (INSERT & SELECT only)
   auditLogs: AuditLogEntry[];
@@ -1266,6 +1269,7 @@ export const useCommunioStore = create<CommunioState>()(
     (set, get) => ({
       authenticatedRole: 'zet_couple',
       activeRole: 'zet_couple',
+      testRolePresetId: 'zet_couple',
       setActiveRole: (role) => {
         const allowed = getSwitchableRolesForAuthenticatedRole(get().authenticatedRole);
         if (!allowed.includes(role)) return;
@@ -1273,6 +1277,15 @@ export const useCommunioStore = create<CommunioState>()(
       },
       resetActiveRoleToAuthenticated: () =>
         set((state) => ({ activeRole: state.authenticatedRole })),
+      applyTestRolePreset: (presetId) => {
+        const preset = getTestRolePreset(presetId);
+        if (!preset) return;
+        set({
+          testRolePresetId: presetId,
+          authenticatedRole: preset.role,
+          activeRole: preset.role,
+        });
+      },
 
       auditLogs: [],
 
@@ -5532,6 +5545,7 @@ export const useCommunioStore = create<CommunioState>()(
           authEmail: email,
           authenticatedRole: role,
           activeRole: role,
+          testRolePresetId: null,
           claimedProfileId: profileId || null,
           communityProfiles: profileId
             ? state.communityProfiles.map((p) =>

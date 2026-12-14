@@ -84,6 +84,8 @@ export interface UniversalCardModalProps {
   editLabel?: string;
   /** Optional extra badges or actions rendered in the header */
   headerBadges?: ReactNode;
+  /** Optional sticky footer pinned to the bottom of the modal */
+  footer?: ReactNode;
   maxWidthClass?: string;
   children: ReactNode;
 }
@@ -108,6 +110,7 @@ export function UniversalCardModal({
   onStartEdit,
   editLabel = 'Edit Details',
   headerBadges,
+  footer,
   maxWidthClass = 'max-w-2xl',
   children,
 }: UniversalCardModalProps) {
@@ -131,14 +134,14 @@ export function UniversalCardModal({
           data-modal-overlay="true"
           aria-hidden="true"
           onClick={() => onOpenChange(false)}
-          className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm transition-opacity"
+          className="fixed inset-0 z-[60] bg-slate-900/55 backdrop-blur-sm transition-opacity"
         />
         <Dialog.Content
           onInteractOutside={(e) => e.preventDefault()}
           data-universal-modal="true"
           className={cn(
-            'fixed left-1/2 top-1/2 z-[51] -translate-x-1/2 -translate-y-1/2',
-            'flex max-h-[90dvh] w-[95vw] sm:w-[calc(100%-2rem)] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
+            'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2',
+            'flex max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-lg sm:w-[calc(100%-2rem)] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
             maxWidthClass
           )}
         >
@@ -161,11 +164,11 @@ export function UniversalCardModal({
                     {entityCategory}
                   </p>
                 )}
-                <Dialog.Title className="font-heading text-lg sm:text-2xl font-montserrat-medium lowercase text-[#53565A] leading-snug break-words">
+                <Dialog.Title className="font-heading text-lg sm:text-2xl font-montserrat-medium lowercase text-[#1A1C1E] leading-snug break-words">
                   {title}
                 </Dialog.Title>
                 {subtitle && (
-                  <Dialog.Description className="text-xs sm:text-sm font-montserrat-light text-[#53565A]/80 break-words">
+                  <Dialog.Description className="text-xs sm:text-sm font-normal text-[#53565A] break-words">
                     {subtitle}
                   </Dialog.Description>
                 )}
@@ -178,7 +181,7 @@ export function UniversalCardModal({
                 <button
                   type="button"
                   onClick={onStartEdit}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-100 px-3.5 py-2 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/40 hover:bg-[#CB333B]/10 hover:text-[#CB333B]"
+                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-100 px-3.5 py-2 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/40 hover:bg-[#CB333B]/10 hover:text-[#CB333B]"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   {editLabel}
@@ -188,9 +191,15 @@ export function UniversalCardModal({
           </div>
 
           {/* Scrollable Body */}
-          <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5 safe-pb">
+          <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5 safe-pb">
             {children}
           </div>
+
+          {footer && (
+            <div className="shrink-0 border-t border-gray-100 bg-[#FAF9F6] px-4 py-3 sm:px-6 safe-pb">
+              {footer}
+            </div>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

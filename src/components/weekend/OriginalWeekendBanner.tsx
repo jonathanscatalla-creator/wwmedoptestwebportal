@@ -8,6 +8,7 @@ import {
   formatProfileDirectoryName,
   formatWeekendTitleName,
 } from '@/lib/utils';
+import { formatCoupleName } from '@/lib/formatters';
 import type { CommunityProfile, WeekendBatch } from '@/types/communio';
 
 export interface OriginalWeekendBannerProps {
@@ -45,7 +46,7 @@ export function OriginalWeekendBanner({
       ? `${originalWeekend.startDate} – ${originalWeekend.endDate}`
       : originalWeekend.startDate;
   const venueLabel = originalWeekend.venueName?.trim() || '';
-  const memberName = profile ? formatProfileDirectoryName(profile) : '';
+  const memberName = profile ? formatCoupleName(formatProfileDirectoryName(profile)) : '';
   const weekendTitle = formatWeekendTitleName(originalWeekend.startDate);
   const classPhotoSrc =
     originalWeekend.classPhotoUrl || '/images/wwme-aug26-class-photo.jpg';
@@ -55,7 +56,7 @@ export function OriginalWeekendBanner({
   return (
     <>
       {/* ================================================================= */}
-      {/* PHONE MODE: Minimalist Scenic Strip (~1/6 screen height / ~16dvh) */}
+      {/* PHONE MODE: Minimalist Scenic Strip (~1/6 screen height / svh)    */}
       {/* ================================================================= */}
       <div
         role="button"

@@ -183,14 +183,14 @@ function ClaimInviteModalBody({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 p-3 sm:p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="claim-invite-title"
       onClick={onClose}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-gray-100 bg-white shadow-2xl border-t-[4px] border-t-[#F0B323]"
+        className="max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto overflow-x-clip overscroll-contain rounded-2xl border border-gray-100 bg-white shadow-2xl border-t-[4px] border-t-[#F0B323]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-6 py-4">

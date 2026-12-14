@@ -1,23 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   ArrowLeft,
   Bell,
-  Eye,
   Menu,
   MessageCircleHeart,
   UserCog,
 } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
-import {
-  getAccessTier,
-  getSwitchableRolesForAuthenticatedRole,
-  ROLE_METADATA,
-} from '@/lib/rbac';
+import { ROLE_METADATA } from '@/lib/rbac';
+import { resolveActiveVocation } from '@/lib/testing-roles';
 import { cn } from '@/lib/utils';
-import type { BoardNotificationRoleKey, UserRole } from '@/types/communio';
+import type { BoardNotificationRoleKey } from '@/types/communio';
 import type {
   TextScalePreference,
   ViewportViewMode,
@@ -134,19 +130,17 @@ export function SpokeHeader({
   onChangeViewMode,
 }: SpokeHeaderProps) {
   const pathname = usePathname();
-  const router = useRouter();
 
-  const authenticatedRole = useCommunioStore((s) => s.authenticatedRole);
   const activeRole = useCommunioStore((s) => s.activeRole);
-  const setActiveRole = useCommunioStore((s) => s.setActiveRole);
-  const resetActiveRoleToAuthenticated = useCommunioStore((s) => s.resetActiveRoleToAuthenticated);
+  const testRolePresetId = useCommunioStore((s) => s.testRolePresetId);
   const portalNotifications = useCommunioStore((s) => s.portalNotifications);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
 
   const currentProfile = communityProfiles.find((p) => p.id === claimedProfileId);
   const isClergyOrReligious =
-    activeRole === 'zet_priest' || currentProfile?.entityType === 'clergy_religious';
+    resolveActiveVocation({ testRolePresetId, activeRole, profile: currentProfile }) ===
+    'religious';
 
   const resolved = resolveSpokeMeta(pathname, isClergyOrReligious);
   const spokeTitle = titleOverride ?? resolved.title;
@@ -158,11 +152,6 @@ export function SpokeHeader({
       n.recipientRoles.includes(activeRole as BoardNotificationRoleKey) &&
       !n.readByRoles.includes(activeRole)
   ).length;
-
-  const switchableRoles = getSwitchableRolesForAuthenticatedRole(authenticatedRole);
-  const canSwitchViews = switchableRoles.length > 1;
-  const isPreviewingOtherView = activeRole !== authenticatedRole;
-  const authenticatedTier = getAccessTier(authenticatedRole);
 
   return (
     <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
@@ -205,65 +194,8 @@ export function SpokeHeader({
           </div>
         </div>
 
-        {/* Zone 2: Quick-Access Spoke Icons (10/10 Dialogue, Notifications, Profile) + Optional View Switcher */}
+        {/* Zone 2: Quick-Access Spoke Icons (10/10 Dialogue, Notifications, Profile) */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {canSwitchViews && (
-            <select
-              aria-label="Switch leadership view"
-              value={activeRole}
-              onChange={(e) => {
-                const nextRole = e.target.value as UserRole;
-                if (!switchableRoles.includes(nextRole)) return;
-                setActiveRole(nextRole);
-              }}
-              className={cn(
-                'hidden xl:block min-h-[44px] max-w-[175px] truncate cursor-pointer rounded-xl border px-2.5 text-xs font-medium text-[#53565A] transition-colors focus:border-[#CB333B] focus:outline-none',
-                isPreviewingOtherView
-                  ? 'border-[#F0B323] bg-[#FFFDF4] font-semibold text-[#7A5800]'
-                  : 'border-gray-200 bg-[#FAF9F6] hover:border-[#CB333B]/40 hover:bg-white'
-              )}
-            >
-              {authenticatedTier === 'zet' && (
-                <optgroup label="Zone Ecclesial Team">
-                  {(['zet_couple', 'zet_priest'] as UserRole[])
-                    .filter((r) => switchableRoles.includes(r))
-                    .map((r) => (
-                      <option key={r} value={r}>
-                        {ROLE_METADATA[r].label}
-                      </option>
-                    ))}
-                </optgroup>
-              )}
-              <optgroup label="The Four Pillars">
-                {(
-                  [
-                    'pillar_weekend',
-                    'pillar_teams',
-                    'pillar_community',
-                    'pillar_structure_secretariat',
-                    'pillar_structure_finance',
-                    'pillar_structure_governance',
-                    'pillar_structure',
-                  ] as UserRole[]
-                )
-                  .filter((r) => switchableRoles.includes(r))
-                  .map((r) => (
-                    <option key={r} value={r}>
-                      {ROLE_METADATA[r].label}
-                    </option>
-                  ))}
-              </optgroup>
-              <optgroup label="Community Views">
-                {(['presenting_team', 'encountered_member'] as UserRole[])
-                  .filter((r) => switchableRoles.includes(r))
-                  .map((r) => (
-                    <option key={r} value={r}>
-                      {r === 'presenting_team' ? 'Presenting Team' : 'Encountered Member'}
-                    </option>
-                  ))}
-              </optgroup>
-            </select>
-          )}
 
           {onCycleTextScale && textScale && (
             <button
@@ -327,30 +259,6 @@ export function SpokeHeader({
           </Link>
         </div>
       </div>
-
-      {/* Gentle Preview Strip when ZET/Pillar is viewing another role */}
-      {isPreviewingOtherView && (
-        <div className="border-t border-[#F0B323]/45 bg-[#FFFDF4]">
-          <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs text-[#7A5800] sm:px-5 lg:px-6">
-            <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
-              <Eye className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
-              <span className="truncate">
-                Viewing as <strong>{roleMeta.label}</strong>
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                resetActiveRoleToAuthenticated();
-                router.push('/member-portal');
-              }}
-              className="shrink-0 cursor-pointer rounded-lg bg-[#CB333B] px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#B02A31]"
-            >
-              Return to {ROLE_METADATA[authenticatedRole].shortLabel}
-            </button>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

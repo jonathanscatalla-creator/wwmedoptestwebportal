@@ -27,6 +27,7 @@ import { getWeekendFinancialPermissions } from '@/lib/weekend-financial-report';
 import { SEED_WEEKENDS } from '@/lib/seed-data';
 import {
   doesNameMatchProfile,
+  formatCoupleName,
   formatTeamRoleLabel,
   formatWeekendName,
 } from '@/lib/utils';
@@ -411,20 +412,20 @@ export function WeekendDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="w-[calc(100vw-1.5rem)] max-w-lg sm:max-w-3xl max-h-[90svh] overflow-y-auto overflow-x-clip rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Header */}
-        <div className="sticky top-0 z-10 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-[#53565A]/8 via-white to-[#00A3AD]/10 pl-5 pr-16 py-4">
+        <div className="sticky top-0 z-10 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-[#53565A]/8 via-white to-[#00A3AD]/10 pl-4 sm:pl-5 pr-16 py-4">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close Weekend details"
-            className="absolute right-3.5 top-3.5 z-10 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#CB333B]"
+            className="absolute right-3 top-3 z-10 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#CB333B]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -753,7 +754,7 @@ export function WeekendDetailModal({
                                 fallbackSubtitle: `${slot.label} • ${weekendCode}`,
                               }}
                             >
-                              {slot.name}
+                              {formatCoupleName(slot.name)}
                             </EntityTagButton>
                           ) : (
                             <span className="text-xs italic text-slate-400">Not yet assigned</span>
@@ -989,7 +990,7 @@ export function WeekendDetailModal({
                                   fallbackSubtitle: `${entry.role} • ${weekendCode}`,
                                 }}
                               >
-                                {entry.participantName}
+                                {formatCoupleName(entry.participantName)}
                               </EntityTagButton>
                             </td>
                             <td className="py-2 px-3">

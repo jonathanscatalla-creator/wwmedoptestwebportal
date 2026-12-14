@@ -26,6 +26,8 @@ import {
 import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatWeekendName } from '@/lib/utils';
+import { formatCoupleName } from '@/lib/formatters';
+import { getManilaTodayDateKey } from '@/lib/liturgicalCalendar';
 import {
   formatReadableDate,
   formatTeamRoleLabel,
@@ -41,6 +43,8 @@ import type {
 interface MemberEncouragementWidgetProps {
   context: ResolvedMemberPortalContext;
   profile: CommunityProfile | null | undefined;
+  /** When true, renders directly inside the Desktop/Tablet Landscape Left 2x2 Bento Panel without AdaptiveWidgetCard modal wrapper. */
+  bentoPanelMode?: boolean;
 }
 
 type BookingRoleChoice =
@@ -60,6 +64,7 @@ const COUPLE_ROLE_OPTIONS: { value: BookingRoleChoice; label: string }[] = [
 export function MemberEncouragementWidget({
   context,
   profile,
+  bentoPanelMode = false,
 }: MemberEncouragementWidgetProps) {
   const weekends = useCommunioStore((s) => s.weekends);
   const weekendTeams = useCommunioStore((s) => s.weekendTeams);
@@ -74,7 +79,7 @@ export function MemberEncouragementWidget({
   const updateCandidateMinorDetails = useCommunioStore((s) => s.updateCandidateMinorDetails);
   const addCandidate = useCommunioStore((s) => s.addCandidate);
 
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = getManilaTodayDateKey();
 
   const upcomingWeekends = useMemo<WeekendBatch[]>(() => {
     return [...weekends]
@@ -368,8 +373,8 @@ export function MemberEncouragementWidget({
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00A3AD]">
             Participating Couple · Hospitality &amp; Rooming
           </p>
-          <h3 className="mt-1 font-heading text-lg font-medium text-[#53565A] break-words">
-            {selectedCouple.husbandName} &amp; {selectedCouple.wifeName}
+          <h3 className="mt-1 font-heading text-lg font-medium text-[#1A1C1E] break-words">
+            {formatCoupleName(selectedCouple.husbandName, selectedCouple.wifeName)}
           </h3>
           <p className="text-xs font-montserrat-light text-[#53565A]/80">
             {selectedCouple.homeParish || 'Diocese of Parañaque'} · {assignedTitle}
@@ -535,12 +540,37 @@ export function MemberEncouragementWidget({
               </span>
             )}
           </div>
-          <h2 className="font-heading text-lg font-medium lowercase text-[#53565A] break-words">
+          <h2 className="font-heading text-lg font-medium lowercase text-[#1A1C1E] break-words">
             {pt.headline}
           </h2>
-          <p className="text-sm font-montserrat-light leading-relaxed text-[#53565A] break-words">
+          <p className="text-sm font-normal leading-relaxed text-[#53565A] break-words">
             {pt.encouragementCopy}
           </p>
+
+          {/* Automatic Priest Presenting Team Callout (Start Writing vs. Update Talks) */}
+          {context.isClergy && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] px-3.5 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-[#007a82]">
+                  {pt.hasWrittenTalks
+                    ? 'AO2019 Priest Talks Ready · Keep Them Fresh'
+                    : 'Begin Your Presenting Priest Talk Outlines'}
+                </p>
+                <p className="text-[11px] font-normal text-[#53565A]">
+                  {pt.hasWrittenTalks
+                    ? 'Review your talks before booking your next Diocese of Parañaque Weekend.'
+                    : 'All Priests are Presenting Team members. Open AO2019 outlines to draft your first talks.'}
+                </p>
+              </div>
+              <Link
+                href="/library"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg bg-[#00A3AD] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#00868e]"
+              >
+                <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                <span>{pt.hasWrittenTalks ? 'Update Talks' : 'Start Writing Talks'}</span>
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Workspace Switcher Tabs: Book / Volunteer vs. My Assigned Weekend */}
@@ -959,9 +989,8 @@ export function MemberEncouragementWidget({
                   ) : (
                     <div className="max-h-[260px] divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-200 bg-white">
                       {participatingCouples.map((c) => {
-                        const nicknamePair = [c.husbandNickname, c.wifeNickname]
-                          .filter(Boolean)
-                          .join(' & ');
+                        const nicknamePair = formatCoupleName(c.husbandNickname, c.wifeNickname);
+                        const fullPair = formatCoupleName(c.husbandName, c.wifeName);
                         return (
                           <button
                             key={c.id}
@@ -970,8 +999,8 @@ export function MemberEncouragementWidget({
                             className="flex min-h-[52px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#FAFAF8]"
                           >
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs font-semibold text-[#53565A]">
-                                {nicknamePair || `${c.husbandName} & ${c.wifeName}`}
+                              <p className="truncate text-xs font-semibold text-[#1A1C1E]">
+                                {nicknamePair || fullPair}
                               </p>
                               <p className="truncate text-[11px] font-montserrat-light text-[#53565A]/75">
                                 {c.roomNumber ? `Room ${c.roomNumber}` : 'Room TBA'}
@@ -1003,6 +1032,14 @@ export function MemberEncouragementWidget({
       </div>
     );
 
+    if (bentoPanelMode) {
+      return (
+        <div className="min-w-0">
+          {selectedCouple && coupleDetailView ? coupleDetailView : workspaceBody}
+        </div>
+      );
+    }
+
     return (
       <AdaptiveWidgetCard
         title={pt.headline}
@@ -1020,7 +1057,7 @@ export function MemberEncouragementWidget({
               }
             : {
                 value: pt.lastServed ? pt.lastServed.roleLabel : pt.defaultRoleLabel,
-                label: pt.lastServed ? 'Last Given' : 'Ready to Book',
+                label: pt.lastServed ? 'Last Given' : pt.isClergy && !pt.hasWrittenTalks ? 'Write Talks' : 'Ready to Book',
                 tone: 'red',
               },
         ]}
@@ -1033,9 +1070,10 @@ export function MemberEncouragementWidget({
         }
         detailTitle={
           selectedCouple
-            ? `${selectedCouple.husbandNickname || selectedCouple.husbandName} & ${
+            ? formatCoupleName(
+                selectedCouple.husbandNickname || selectedCouple.husbandName,
                 selectedCouple.wifeNickname || selectedCouple.wifeName
-              }`
+              )
             : undefined
         }
         backLabel="Back to List"
@@ -1153,6 +1191,10 @@ export function MemberEncouragementWidget({
       </div>
     );
 
+    if (bentoPanelMode) {
+      return <div className="min-w-0">{preTeamBody}</div>;
+    }
+
     return (
       <AdaptiveWidgetCard
         title="pre-team formation"
@@ -1220,7 +1262,10 @@ export function MemberEncouragementWidget({
               <span className="break-words">{activeCircle.parishCluster}</span>
             </p>
             <p className="text-xs text-[#53565A]/80">
-              Host Couple: <strong className="font-semibold">{activeCircle.leaderCouple}</strong>
+              Host Couple:{' '}
+              <strong className="font-semibold text-[#1A1C1E]">
+                {formatCoupleName(activeCircle.leaderCouple)}
+              </strong>
             </p>
           </div>
 
@@ -1286,6 +1331,10 @@ export function MemberEncouragementWidget({
       </div>
     </div>
   );
+
+  if (bentoPanelMode) {
+    return <div className="min-w-0">{encounteredBody}</div>;
+  }
 
   return (
     <AdaptiveWidgetCard

@@ -153,10 +153,10 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
             {authEmail || 'Master ZET Account'}
           </span>
         </div>
-        <h1 className="mt-2 font-heading text-xl font-semibold text-[#53565A] sm:text-2xl">
-          Welcome to the WWME Philippines Web Portal, Jonathan❤️Eden!
+        <h1 className="mt-2 font-heading text-xl font-semibold text-[#1A1C1E] sm:text-2xl">
+          Welcome to the WWME Philippines Web Portal, Jonathan ❤️ Eden!
         </h1>
-        <p className="mt-1 text-sm text-[#53565A]/80">
+        <p className="mt-1 text-sm text-[#53565A]">
           Please complete your official Zone Ecclesial Team (ZET) profile to finalize setup and unlock full portal stewardship.
         </p>
       </div>
@@ -164,7 +164,7 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
       {/* Form Body */}
       <form
         onSubmit={handleSubmit}
-        className="max-h-[75dvh] overflow-y-auto space-y-5 px-6 py-5 safe-pb"
+        className="max-h-[75svh] overflow-y-auto overflow-x-clip space-y-5 px-5 sm:px-6 py-5 safe-pb"
       >
         {error && (
           <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#CB333B]">

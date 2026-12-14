@@ -7,6 +7,8 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { getPortalHomeRoute } from '@/lib/entry-mode';
 import { detectDefaultDialogueVocation } from '@/lib/dialogue-questions';
+import { formatCoupleName } from '@/lib/formatters';
+import { getTestRolePreset } from '@/lib/testing-roles';
 
 /**
  * Distraction-Free Standalone 10/10 Dialogue "Sacred Space" View (`/dialogue`).
@@ -16,15 +18,22 @@ import { detectDefaultDialogueVocation } from '@/lib/dialogue-questions';
  */
 export default function StandaloneDialoguePage() {
   const activeRole = useCommunioStore((s) => s.activeRole);
+  const testRolePresetId = useCommunioStore((s) => s.testRolePresetId);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
   const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const { portalUser } = useFirebaseAuth();
 
   const myProfile = communityProfiles.find((p) => p.id === claimedProfileId) ?? null;
-  const vocation = detectDefaultDialogueVocation(myProfile, activeRole);
+  const activePreset = getTestRolePreset(testRolePresetId);
+  const vocation = detectDefaultDialogueVocation(myProfile, activeRole, testRolePresetId);
   const portalHomeRoute = getPortalHomeRoute(activeRole);
 
-  const greetingName = myProfile?.displayName?.trim() || portalUser?.displayName?.trim() || '';
+  const greetingName = formatCoupleName(
+    activePreset?.personaName ||
+      myProfile?.displayName?.trim() ||
+      portalUser?.displayName?.trim() ||
+      ''
+  );
 
   return (
     <div className="flex min-h-svh flex-col overflow-x-clip bg-[#FAFAF8] text-[#53565A]">
