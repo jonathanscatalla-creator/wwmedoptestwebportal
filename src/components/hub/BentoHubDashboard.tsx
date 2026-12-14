@@ -97,39 +97,44 @@ const SLOT_STYLE_MAP: Record<
     pillBg: string;
     pillText: string;
     iconBg: string;
+    iconText: string;
   }
 > = {
   teal: {
-    bg: 'bg-[#00A3AD] hover:bg-[#008F98]',
-    text: 'text-white',
-    subtext: 'text-white/85',
-    pillBg: 'bg-white/20',
-    pillText: 'text-white',
-    iconBg: 'bg-white/18 text-white',
+    bg: 'bg-white border-2 border-[#00A3AD] hover:bg-[#F2FBFB]',
+    text: 'text-[#1A1C1E]',
+    subtext: 'text-[#53565A]',
+    pillBg: 'bg-[#00A3AD]/12',
+    pillText: 'text-[#007a82]',
+    iconBg: 'bg-[#00A3AD]/12 text-[#00A3AD]',
+    iconText: 'text-[#00A3AD]',
   },
   gold: {
-    bg: 'bg-[#F0B323] hover:bg-[#E0A518]',
+    bg: 'bg-white border-2 border-[#F0B323] hover:bg-[#FFFDF4]',
     text: 'text-[#1A1C1E]',
-    subtext: 'text-[#1A1C1E]/80',
-    pillBg: 'bg-[#1A1C1E]/12',
-    pillText: 'text-[#1A1C1E]',
-    iconBg: 'bg-[#1A1C1E]/10 text-[#1A1C1E]',
+    subtext: 'text-[#53565A]',
+    pillBg: 'bg-[#F0B323]/20',
+    pillText: 'text-[#8C6400]',
+    iconBg: 'bg-[#F0B323]/18 text-[#9A6E00]',
+    iconText: 'text-[#9A6E00]',
   },
   coral: {
-    bg: 'bg-[#E06D5E] hover:bg-[#D15E4F]',
-    text: 'text-white',
-    subtext: 'text-white/85',
-    pillBg: 'bg-white/20',
-    pillText: 'text-white',
-    iconBg: 'bg-white/18 text-white',
+    bg: 'bg-white border-2 border-[#E06D5E] hover:bg-[#FFF6F4]',
+    text: 'text-[#1A1C1E]',
+    subtext: 'text-[#53565A]',
+    pillBg: 'bg-[#E06D5E]/15',
+    pillText: 'text-[#B84A39]',
+    iconBg: 'bg-[#E06D5E]/14 text-[#E06D5E]',
+    iconText: 'text-[#E06D5E]',
   },
   red: {
-    bg: 'bg-[#CB333B] hover:bg-[#B52A31]',
-    text: 'text-white',
-    subtext: 'text-white/85',
-    pillBg: 'bg-white/20',
-    pillText: 'text-white',
-    iconBg: 'bg-white/18 text-white',
+    bg: 'bg-white border-2 border-[#CB333B] hover:bg-[#FFF5F5]',
+    text: 'text-[#1A1C1E]',
+    subtext: 'text-[#53565A]',
+    pillBg: 'bg-[#CB333B]/12',
+    pillText: 'text-[#CB333B]',
+    iconBg: 'bg-[#CB333B]/12 text-[#CB333B]',
+    iconText: 'text-[#CB333B]',
   },
 };
 
@@ -1020,7 +1025,7 @@ export function BentoHubDashboard() {
                         </span>
                         <ArrowUpRight
                           aria-hidden="true"
-                          className="h-4 w-4 shrink-0 opacity-85 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                          className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${palette.iconText}`}
                         />
                       </div>
 
@@ -1195,12 +1200,12 @@ export function BentoHubDashboard() {
                     {/* Row 1: Icon + Single-Line Title + ↗ */}
                     <div className="flex items-center justify-between gap-1.5">
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="shrink-0 opacity-90">{card.icon}</span>
+                        <span className={`shrink-0 ${palette.iconText}`}>{card.icon}</span>
                         <span className="truncate font-heading text-[11.5px] md:text-xs font-medium leading-tight">
                           {card.title}
                         </span>
                       </span>
-                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-85" />
+                      <ArrowUpRight className={`h-3.5 w-3.5 shrink-0 ${palette.iconText}`} />
                     </div>
 
                     {/* Row 2: Key Metric */}
