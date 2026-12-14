@@ -74,6 +74,8 @@ interface DailyDialogueGeneratorCardProps {
   compactOnPhone?: boolean;
   /** On Desktop (1024px+), render inline without outer border/shadow (used in Unified Member Portal hero row). */
   borderlessDesktop?: boolean;
+  /** V2 Desktop/Tablet Landscape Center Bento Panel: constrains height cleanly inside the 6x2 Bento Grid. */
+  bentoDesktopMode?: boolean;
 }
 
 /**
@@ -89,6 +91,7 @@ export function DailyDialogueGeneratorCard({
   myProfile,
   compactOnPhone = true,
   borderlessDesktop = false,
+  bentoDesktopMode = false,
 }: DailyDialogueGeneratorCardProps) {
   const activeDialect = useCommunioStore((s) => s.activeDialect);
   const setActiveDialect = useCommunioStore((s) => s.setActiveDialect);
@@ -380,7 +383,11 @@ export function DailyDialogueGeneratorCard({
           </div>
         </CardHeader>
 
-        <CardContent className="flex flex-1 min-w-0 flex-col gap-2.5 p-3.5 sm:p-4">
+        <CardContent
+          className={`flex flex-1 min-w-0 min-h-0 flex-col gap-2.5 p-3.5 sm:p-4 ${
+            bentoDesktopMode ? 'overflow-y-auto overscroll-contain' : ''
+          }`}
+        >
           {/* 3-Mode Selector (Always 1 Row via flex) */}
           <div
             role="tablist"
