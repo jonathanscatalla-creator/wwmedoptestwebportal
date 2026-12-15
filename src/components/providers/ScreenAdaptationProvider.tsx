@@ -196,7 +196,7 @@ export function detectDeviceFormFactor(): {
     isNearSquareHardware ||
     isCompactHighDpiFoldable
   ) {
-    return { device: 'foldable-unfolded', orientation };
+    return { device: 'foldable-unfolded', orientation: 'landscape' };
   }
 
   return { device: 'tablet', orientation };
@@ -207,9 +207,8 @@ export function detectDeviceFormFactor(): {
  * using both hardware form-factor detection (touch/pointer, orientation, foldable screens,
  * Chrome Desktop-Site spoofing, iPadOS multi-touch, DPR) and current viewport dimensions.
  *
- * Foldable phones (both cover screen and unfolded inner screen) resolve to `'phone'`
- * so they always receive the touch-first mobile layout, compact pop-up widgets,
- * slide-over drawer, and thumb bottom bar instead of desktop chrome.
+ * Full-screen unfolded foldable inner screens resolve to `'tablet'` (with `'landscape'`
+ * orientation) so they receive the spacious tablet landscape layout.
  */
 export function detectDefaultViewportMode(): ViewportViewMode {
   if (typeof window === 'undefined') return 'desktop';
@@ -219,13 +218,12 @@ export function detectDefaultViewportMode(): ViewportViewMode {
   if (
     device === 'foldable-cover' ||
     device === 'bar-phone' ||
-    device === 'bar-phone-landscape' ||
-    device === 'foldable-unfolded'
+    device === 'bar-phone-landscape'
   ) {
     return 'phone';
   }
 
-  if (device === 'tablet') {
+  if (device === 'tablet' || device === 'foldable-unfolded') {
     return 'tablet';
   }
 

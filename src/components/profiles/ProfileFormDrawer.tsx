@@ -336,7 +336,8 @@ export function ProfileFormDrawer({
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-[#53565A]">Wedding Anniversary</label>
                   <Input
-                    type="date"
+                    type="text"
+                    placeholder="e.g., 2012, June 2012, or June 14, 2012"
                     value={churchWeddingDate}
                     onChange={(e) => setChurchWeddingDate(e.target.value)}
                   />
@@ -407,7 +408,8 @@ export function ProfileFormDrawer({
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-[#53565A]">Ordination / Profession Date</label>
                   <Input
-                    type="date"
+                    type="text"
+                    placeholder="e.g., 2008, May 2008, or May 10, 2008"
                     value={ordinationDate}
                     onChange={(e) => setOrdinationDate(e.target.value)}
                   />

@@ -201,18 +201,20 @@ export default function NationalDeeperHubPage() {
                 <div>
                   <label className="mb-1 block font-semibold text-[#53565A]">Start Date *</label>
                   <Input
-                    type="date"
+                    type="text"
                     required
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
+                    placeholder="e.g., 2026, Nov 2026, or Nov 13, 2026"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block font-semibold text-[#53565A]">End Date</label>
                   <Input
-                    type="date"
+                    type="text"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
+                    placeholder="e.g., 2026, Nov 2026, or Nov 15, 2026"
                   />
                 </div>
               </div>

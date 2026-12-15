@@ -1100,7 +1100,7 @@ export default function BookWeekendPublicPage() {
           </p>
 
           {/* Applicant Type Toggle */}
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAFAF8] p-1 border border-gray-200/70">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl bg-[#FAFAF8] p-1 border border-gray-200/70">
             <button
               type="button"
               onClick={() => handleApplicantTypeChange('couple')}

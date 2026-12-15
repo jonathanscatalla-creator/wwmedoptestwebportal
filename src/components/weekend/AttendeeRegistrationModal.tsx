@@ -288,10 +288,11 @@ export function AttendeeRegistrationFormBody({
             <label className="space-y-1 text-xs font-medium text-[#53565A]">
               <span>{isClergy ? 'Ordination / Profession Date' : 'Wedding Anniversary'}</span>
               <Input
-                type="date"
+                type="text"
                 value={draft.anniversaryDate ?? ''}
                 disabled={!canEdit}
                 onChange={(e) => setDraft((prev) => ({ ...prev, anniversaryDate: e.target.value }))}
+                placeholder="e.g., 2012, June 2012, or June 14, 2012"
                 className="h-9 text-xs bg-white tabular-nums"
               />
             </label>

@@ -276,7 +276,8 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
               <label className="text-xs font-medium text-[#53565A]">Church / Catholic Wedding Date *</label>
               <Input
                 required
-                type="date"
+                type="text"
+                placeholder="e.g., 2012, June 2012, or June 14, 2012"
                 value={churchWeddingDate}
                 onChange={(e) => setChurchWeddingDate(e.target.value)}
               />
@@ -284,7 +285,8 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
             <div className="space-y-1">
               <label className="text-xs font-medium text-[#53565A]">Civil Wedding Date (optional)</label>
               <Input
-                type="date"
+                type="text"
+                placeholder="e.g., 2011, May 2011, or May 5, 2011"
                 value={civilWeddingDate}
                 onChange={(e) => setCivilWeddingDate(e.target.value)}
               />
@@ -301,7 +303,8 @@ export function FirstTimeZETSetupModal({ asPage = false }: FirstTimeZETSetupModa
             <div className="space-y-1">
               <label className="text-xs font-medium text-[#53565A]">Original Weekend Date</label>
               <Input
-                type="date"
+                type="text"
+                placeholder="e.g., 2018, Oct 2018, or Oct 12, 2018"
                 value={weekendDate}
                 onChange={(e) => setWeekendDate(e.target.value)}
               />

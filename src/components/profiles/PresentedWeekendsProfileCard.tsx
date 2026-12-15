@@ -568,10 +568,11 @@ export function PresentedWeekendsProfileCard() {
                         Start Date *
                       </label>
                       <Input
-                        type="date"
+                        type="text"
                         required
                         value={newStartDate}
                         onChange={(e) => setNewStartDate(e.target.value)}
+                        placeholder="e.g., 2019, Aug 2019, or Aug 16, 2019"
                       />
                     </div>
                     <div>
@@ -579,9 +580,10 @@ export function PresentedWeekendsProfileCard() {
                         End Date
                       </label>
                       <Input
-                        type="date"
+                        type="text"
                         value={newEndDate}
                         onChange={(e) => setNewEndDate(e.target.value)}
+                        placeholder="e.g., 2019, Aug 2019, or Aug 18, 2019"
                       />
                     </div>
                     <div>

@@ -249,19 +249,21 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#53565A]">Start Date *</label>
               <Input
-                type="date"
+                type="text"
                 required
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
+                placeholder="e.g., 2019, Aug 2019, or Aug 16, 2019"
               />
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#53565A]">End Date *</label>
               <Input
-                type="date"
+                type="text"
                 required
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
+                placeholder="e.g., 2019, Aug 2019, or Aug 18, 2019"
               />
             </div>
             <div className="space-y-1">

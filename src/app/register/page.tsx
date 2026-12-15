@@ -587,10 +587,16 @@ function PublicRegisterContent() {
                         Date of Passing (Optional)
                       </label>
                       <Input
-                        type="date"
+                        type="text"
                         value={dateOfPassing}
                         onChange={(e) => setDateOfPassing(e.target.value)}
+                        placeholder="e.g., 2021, Nov 2021, or Nov 14, 2021"
                       />
+                      {describeFuzzyDate(dateOfPassing).recognized && (
+                        <p className="mt-1 text-[11px] font-medium text-[#6B21A8]">
+                          ✓ {describeFuzzyDate(dateOfPassing).label}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <p className="text-[11px] text-[#6B21A8]">

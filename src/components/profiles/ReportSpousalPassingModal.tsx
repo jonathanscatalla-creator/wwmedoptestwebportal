@@ -172,9 +172,10 @@ export function ReportSpousalPassingModal({
                   Date of Passing (Optional)
                 </label>
                 <Input
-                  type="date"
+                  type="text"
                   value={dateOfPassing}
                   onChange={(e) => setDateOfPassing(e.target.value)}
+                  placeholder="e.g., 2021, Nov 2021, or Nov 14, 2021"
                 />
               </div>
               <div>

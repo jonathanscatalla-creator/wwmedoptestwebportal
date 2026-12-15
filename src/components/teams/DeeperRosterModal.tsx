@@ -209,19 +209,21 @@ function DeeperRosterBody({
           <div className="space-y-1">
             <label className="text-xs font-semibold text-[#53565A]">Start Date</label>
             <Input
-              type="date"
+              type="text"
               disabled={!canEdit}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
+              placeholder="e.g., 2027, Q1 2027, or Mar 12, 2027"
             />
           </div>
           <div className="space-y-1">
             <label className="text-xs font-semibold text-[#53565A]">End Date</label>
             <Input
-              type="date"
+              type="text"
               disabled={!canEdit}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
+              placeholder="e.g., 2027, Mar 2027, or Mar 14, 2027"
             />
           </div>
 
