@@ -195,7 +195,8 @@ function WeekendAdminReportBuilderInner({ weekend, onClose }: InnerProps) {
 
     const rawAdmin =
       weekend.adminCouple ||
-      findByRole(/coordinators|set_1/i) ||
+      weekend.presentingCouple3 ||
+      findByRole(/coordinators|set_3/i) ||
       weekend.presentingCouple1 ||
       'Admin Presenting Couple TBA';
     const rawCouple2 =

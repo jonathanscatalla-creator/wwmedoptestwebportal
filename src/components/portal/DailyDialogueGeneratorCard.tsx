@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   BookOpen,
   CalendarDays,
@@ -24,6 +24,10 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/u
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { CLICKABLE_CARD_CLASS } from '@/components/ui/UniversalCardModal';
 import { DialogueGeneratorModal } from '@/components/portal/DialogueGeneratorModal';
+import {
+  resolveActiveViewportState,
+  VIEWPORT_MODE_EVENT,
+} from '@/components/providers/ScreenAdaptationProvider';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
@@ -68,6 +72,22 @@ function getJourneyMeetingLabel(day: number): string {
   return `Meeting ${meetingNum} of 6`;
 }
 
+function subscribeViewport(cb: () => void) {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener(VIEWPORT_MODE_EVENT, cb);
+  window.addEventListener('resize', cb);
+  return () => {
+    window.removeEventListener(VIEWPORT_MODE_EVENT, cb);
+    window.removeEventListener('resize', cb);
+  };
+}
+
+function getIsPortraitSnapshot(): boolean {
+  if (typeof window === 'undefined') return false;
+  const st = resolveActiveViewportState();
+  return st.resolved === 'phone' || (st.resolved === 'tablet' && st.orientation === 'portrait');
+}
+
 interface DailyDialogueGeneratorCardProps {
   myProfile?: CommunityProfile | null;
   /** On phone & tablet views (< lg or phone/tablet view mode), render a compact bordered widget showing the question immediately and opening the full DQ modal on tap (default true; set false on standalone /dialogue). */
@@ -99,6 +119,12 @@ export function DailyDialogueGeneratorCard({
   const testRolePresetId = useCommunioStore((s) => s.testRolePresetId);
   const { dqMode, dqJourneyDay, updateDqPreferences } = useFirebaseAuth();
   const dialectCopy = getDialectCopy(activeDialect);
+  const isPortrait = useSyncExternalStore(
+    subscribeViewport,
+    getIsPortraitSnapshot,
+    () => false
+  );
+  const compactInlineControls = isPortrait && !compactOnPhone;
 
   // Automatic vocation detection from signed-in profile & active Testing Role Switcher
   const vocation: DialogueVocation = useMemo(
@@ -349,29 +375,38 @@ export function DailyDialogueGeneratorCard({
             : CLICKABLE_CARD_CLASS
         }`}
       >
-        <CardHeader className="py-3 sm:py-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <CardHeader className={compactInlineControls ? 'py-2.5 px-3.5' : 'py-3 sm:py-3.5'}>
+          <div className="flex items-center justify-between gap-2 min-w-0">
             <div className="min-w-0 space-y-0.5">
-              <CardTitle className="flex items-center gap-2 text-base font-heading font-medium lowercase text-[#53565A]">
+              <CardTitle className="flex items-center gap-2 text-base font-heading font-medium lowercase text-[#53565A] truncate">
                 <MessageCircleHeart className="h-4 w-4 shrink-0 text-[#CB333B]" />
-                {dialectCopy.dqHeading}
+                <span className="truncate">{dialectCopy.dqHeading}</span>
               </CardTitle>
-              <p className="text-[11px] font-montserrat-light text-[#53565A]/70">
-                Sacred Space · {vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}
-              </p>
+              {!compactInlineControls && (
+                <p className="text-[11px] font-montserrat-light text-[#53565A]/70">
+                  Sacred Space · {vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}
+                </p>
+              )}
             </div>
 
             {/* Dialect Switcher (English · Taglish · Cebuano · Hiligaynon · Bikol) */}
             <div
-              className="flex items-center gap-1.5"
+              data-dq-compact-chrome={compactInlineControls ? 'true' : undefined}
+              className="flex shrink-0 items-center gap-1.5"
               onClick={(e) => e.stopPropagation()}
             >
-              <Globe2 className="h-3.5 w-3.5 shrink-0 text-[#53565A]/65" aria-hidden="true" />
+              {!compactInlineControls && (
+                <Globe2 className="h-3.5 w-3.5 shrink-0 text-[#53565A]/65" aria-hidden="true" />
+              )}
               <select
                 aria-label="Select Dialogue Question Dialect"
                 value={activeDialect}
                 onChange={(e) => setActiveDialect(e.target.value as SupportedDialect)}
-                className="min-h-[44px] sm:min-h-[36px] cursor-pointer rounded-lg border border-gray-200 bg-[#FAFAF8] px-2.5 text-xs font-semibold text-[#53565A] focus:border-[#CB333B] focus:outline-none"
+                className={
+                  compactInlineControls
+                    ? 'h-8 max-w-[100px] cursor-pointer truncate rounded-lg border border-gray-200 bg-[#FAFAF8] px-2 text-xs font-semibold text-[#53565A] focus:border-[#CB333B] focus:outline-none'
+                    : 'min-h-[44px] sm:min-h-[36px] cursor-pointer rounded-lg border border-gray-200 bg-[#FAFAF8] px-2.5 text-xs font-semibold text-[#53565A] focus:border-[#CB333B] focus:outline-none'
+                }
               >
                 {SUPPORTED_DIALECTS.map((d) => (
                   <option key={d.code} value={d.code}>
@@ -384,15 +419,18 @@ export function DailyDialogueGeneratorCard({
         </CardHeader>
 
         <CardContent
-          className={`flex flex-1 min-w-0 min-h-0 flex-col gap-2.5 p-3.5 sm:p-4 ${
-            bentoDesktopMode ? 'overflow-y-auto overscroll-contain' : ''
-          }`}
+          className={`flex flex-1 min-w-0 min-h-0 flex-col ${
+            compactInlineControls ? 'gap-2 p-3' : 'gap-2.5 p-3.5 sm:p-4'
+          } ${bentoDesktopMode ? 'overflow-y-auto overscroll-contain' : ''}`}
         >
           {/* 3-Mode Selector (Always 1 Row via flex) */}
           <div
             role="tablist"
             aria-label="Dialogue Companion Mode"
-            className="flex w-full items-center gap-1 rounded-xl bg-slate-100 p-1"
+            data-dq-compact-chrome={compactInlineControls ? 'true' : undefined}
+            className={`flex w-full items-center gap-1 rounded-xl bg-slate-100 ${
+              compactInlineControls ? 'p-0.5' : 'p-1'
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -400,119 +438,184 @@ export function DailyDialogueGeneratorCard({
               role="tab"
               aria-selected={dqMode === 'feast_365'}
               onClick={() => handleModeChange('feast_365')}
-              className={`inline-flex flex-1 min-w-0 min-h-[44px] sm:min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex flex-1 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                compactInlineControls ? 'h-8 py-1' : 'min-h-[44px] sm:min-h-[40px] py-1.5'
+              } ${
                 dqMode === 'feast_365'
                   ? 'bg-[#CB333B] text-white shadow-2xs'
                   : 'text-[#53565A] hover:text-[#CB333B]'
               }`}
             >
-              <CalendarDays className="h-3 w-3 shrink-0" />
-              <span className="min-[390px]:hidden">365 Feast</span>
-              <span className="hidden min-[390px]:inline truncate">365-Day Feast</span>
+              {!compactInlineControls && <CalendarDays className="h-3 w-3 shrink-0" />}
+              <span className="truncate">
+                {compactInlineControls ? '365 Feast' : '365-Day Feast'}
+              </span>
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={dqMode === 'journey_90'}
               onClick={() => handleModeChange('journey_90')}
-              className={`inline-flex flex-1 min-w-0 min-h-[44px] sm:min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex flex-1 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                compactInlineControls ? 'h-8 py-1' : 'min-h-[44px] sm:min-h-[40px] py-1.5'
+              } ${
                 dqMode === 'journey_90'
                   ? 'bg-[#53565A] text-white shadow-2xs'
                   : 'text-[#53565A] hover:text-[#CB333B]'
               }`}
             >
-              <Sparkles className="h-3 w-3 shrink-0" />
-              <span className="min-[390px]:hidden">90-Day</span>
-              <span className="hidden min-[390px]:inline truncate">90-Day Journey</span>
+              {!compactInlineControls && <Sparkles className="h-3 w-3 shrink-0" />}
+              <span className="truncate">
+                {compactInlineControls ? '90-Day' : '90-Day Journey'}
+              </span>
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={dqMode === 'random'}
               onClick={() => handleModeChange('random')}
-              className={`inline-flex flex-1 min-w-0 min-h-[44px] sm:min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex flex-1 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                compactInlineControls ? 'h-8 py-1' : 'min-h-[44px] sm:min-h-[40px] py-1.5'
+              } ${
                 dqMode === 'random'
                   ? 'bg-[#00A3AD] text-white shadow-2xs'
                   : 'text-[#53565A] hover:text-[#007a82]'
               }`}
             >
-              <Shuffle className="h-3 w-3 shrink-0" />
+              {!compactInlineControls && <Shuffle className="h-3 w-3 shrink-0" />}
               <span className="truncate">Random</span>
             </button>
           </div>
 
           {/* Mode-Specific Controls */}
-          {dqMode === 'feast_365' && (
-            <div
-              className="flex flex-wrap items-center justify-between gap-1.5"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex flex-wrap items-center gap-1">
+          {dqMode === 'feast_365' &&
+            (compactInlineControls ? (
+              <div
+                data-dq-compact-chrome="true"
+                className="flex h-9 flex-nowrap items-center justify-between gap-1 rounded-xl border border-slate-200 bg-[#FAFAF8] px-1 text-xs"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <button
                   type="button"
                   onClick={() => handleStepFeastDate(-1)}
                   aria-label="Previous day"
-                  title="Previous day"
-                  className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                  className="inline-flex h-7 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#53565A] hover:bg-white hover:text-[#CB333B]"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
-                <input
-                  type="date"
-                  aria-label="Browse another liturgical date"
-                  value={feastDateKey}
-                  onChange={(e) => {
-                    if (e.target.value) setFeastDateKey(e.target.value);
-                  }}
-                  className="min-h-[44px] sm:min-h-[36px] cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] tabular-nums focus:border-[#CB333B] focus:outline-none"
-                />
+                <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5">
+                  <input
+                    type="date"
+                    aria-label="Browse another liturgical date"
+                    value={feastDateKey}
+                    onChange={(e) => {
+                      if (e.target.value) setFeastDateKey(e.target.value);
+                    }}
+                    className="h-7 min-w-0 max-w-[144px] cursor-pointer rounded-md border-0 bg-transparent px-1 text-center text-xs font-semibold text-[#53565A] tabular-nums focus:outline-none"
+                  />
+                  {!resolvedFeast.isToday && (
+                    <button
+                      type="button"
+                      onClick={handleResetFeastToToday}
+                      className="inline-flex h-6 shrink-0 cursor-pointer items-center rounded-md border border-[#F0B323]/70 bg-[#FFF7E0] px-2 text-[11px] font-semibold text-[#7A5800]"
+                    >
+                      Today
+                    </button>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => handleStepFeastDate(1)}
                   aria-label="Next day"
-                  title="Next day"
-                  className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                  className="inline-flex h-7 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#53565A] hover:bg-white hover:text-[#CB333B]"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
-                {!resolvedFeast.isToday && (
+                <button
+                  type="button"
+                  onClick={handleCopyQuestion}
+                  aria-label={copiedQuestion ? 'Copied question' : 'Copy question'}
+                  className="inline-flex h-7 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:text-[#CB333B]"
+                >
+                  {copiedQuestion ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+            ) : (
+              <div
+                className="flex flex-wrap items-center justify-between gap-1.5"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex flex-wrap items-center gap-1">
                   <button
                     type="button"
-                    onClick={handleResetFeastToToday}
-                    className="min-h-[44px] sm:min-h-[36px] cursor-pointer rounded-lg border border-[#F0B323]/70 bg-[#FFF7E0] px-2.5 text-xs font-semibold text-[#7A5800] hover:bg-[#F0B323]/30"
+                    onClick={() => handleStepFeastDate(-1)}
+                    aria-label="Previous day"
+                    title="Previous day"
+                    className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
                   >
-                    Today
+                    <ChevronLeft className="h-4 w-4" />
                   </button>
-                )}
+                  <input
+                    type="date"
+                    aria-label="Browse another liturgical date"
+                    value={feastDateKey}
+                    onChange={(e) => {
+                      if (e.target.value) setFeastDateKey(e.target.value);
+                    }}
+                    className="min-h-[44px] sm:min-h-[36px] cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] tabular-nums focus:border-[#CB333B] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleStepFeastDate(1)}
+                    aria-label="Next day"
+                    title="Next day"
+                    className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  {!resolvedFeast.isToday && (
+                    <button
+                      type="button"
+                      onClick={handleResetFeastToToday}
+                      className="min-h-[44px] sm:min-h-[36px] cursor-pointer rounded-lg border border-[#F0B323]/70 bg-[#FFF7E0] px-2.5 text-xs font-semibold text-[#7A5800] hover:bg-[#F0B323]/30"
+                    >
+                      Today
+                    </button>
+                  )}
+                </div>
+
+                <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                  {copiedQuestion ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy
+                    </>
+                  )}
+                </Button>
               </div>
+            ))}
 
-              <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
-                {copiedQuestion ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    Copy
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
-
-          {dqMode === 'journey_90' && (
-            <div
-              className="flex flex-wrap items-center justify-between gap-2"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex flex-wrap items-center gap-1.5">
+          {dqMode === 'journey_90' &&
+            (compactInlineControls ? (
+              <div
+                data-dq-compact-chrome="true"
+                className="flex h-9 flex-nowrap items-center justify-between gap-1 rounded-xl border border-slate-200 bg-[#FAFAF8] px-1 text-xs"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <button
                   type="button"
                   onClick={() => handleJourneyDayChange(((safeJourneyDay - 2 + 90) % 90) + 1)}
                   aria-label="Previous 90-day journey day"
-                  className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                  className="inline-flex h-7 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#53565A] hover:bg-white hover:text-[#CB333B]"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -520,7 +623,7 @@ export function DailyDialogueGeneratorCard({
                   aria-label="Select 90-Day Journey Day"
                   value={safeJourneyDay}
                   onChange={(e) => handleJourneyDayChange(Number(e.target.value))}
-                  className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] tabular-nums"
+                  className="h-7 min-w-0 flex-1 max-w-[160px] cursor-pointer rounded-md border-0 bg-transparent px-1 text-center text-xs font-semibold text-[#53565A] tabular-nums focus:outline-none"
                 >
                   {NINETY_DAY_GUARANTEE_QUESTIONS.map((q) => (
                     <option key={q.id} value={q.day}>
@@ -528,112 +631,211 @@ export function DailyDialogueGeneratorCard({
                     </option>
                   ))}
                 </select>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => handleJourneyDayChange((safeJourneyDay % 90) + 1)}
-                >
-                  Next Day
-                </Button>
-              </div>
-              <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
-                {copiedQuestion ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    Copy
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
-
-          {dqMode === 'random' && (
-            <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  className={`text-[11px] font-semibold ${
-                    vocation === 'religious' ? 'text-[#007a82]' : 'text-[#53565A]/75'
-                  }`}
-                >
-                  {vocation === 'couple'
-                    ? 'Couple Dialogue Aspects'
-                    : 'Areas to Reflect On (AO2019)'}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {vocation === 'religious' && (
-                    <Button
-                      type="button"
-                      variant={effectiveSelectedAspect === 'scripture_dialogue' ? 'teal' : 'outline'}
-                      size="sm"
-                      onClick={() => {
-                        setSelectedAspect(
-                          effectiveSelectedAspect === 'scripture_dialogue'
-                            ? 'all'
-                            : 'scripture_dialogue'
-                        );
-                        setQuestionIndex(0);
-                      }}
-                    >
-                      <BookOpen className="h-3.5 w-3.5" />
-                      Scripture
-                    </Button>
-                  )}
-                  <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
-                    <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
-                    New
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
-                    {copiedQuestion ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedAspect('all');
+                  onClick={() => handleJourneyDayChange((safeJourneyDay % 90) + 1)}
+                  aria-label="Next 90-day journey day"
+                  className="inline-flex h-7 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#53565A] hover:bg-white hover:text-[#CB333B]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyQuestion}
+                  aria-label={copiedQuestion ? 'Copied question' : 'Copy question'}
+                  className="inline-flex h-7 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:text-[#CB333B]"
+                >
+                  {copiedQuestion ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+            ) : (
+              <div
+                className="flex flex-wrap items-center justify-between gap-2"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleJourneyDayChange(((safeJourneyDay - 2 + 90) % 90) + 1)}
+                    aria-label="Previous 90-day journey day"
+                    className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B]"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <select
+                    aria-label="Select 90-Day Journey Day"
+                    value={safeJourneyDay}
+                    onChange={(e) => handleJourneyDayChange(Number(e.target.value))}
+                    className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#53565A] tabular-nums"
+                  >
+                    {NINETY_DAY_GUARANTEE_QUESTIONS.map((q) => (
+                      <option key={q.id} value={q.day}>
+                        Day {q.day} of 90
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => handleJourneyDayChange((safeJourneyDay % 90) + 1)}
+                  >
+                    Next Day
+                  </Button>
+                </div>
+                <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                  {copiedQuestion ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy
+                    </>
+                  )}
+                </Button>
+              </div>
+            ))}
+
+          {dqMode === 'random' &&
+            (compactInlineControls ? (
+              <div
+                data-dq-compact-chrome="true"
+                className="flex h-9 flex-nowrap items-center justify-between gap-1.5 rounded-xl border border-slate-200 bg-[#FAFAF8] px-1.5 text-xs"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <select
+                  aria-label={
+                    vocation === 'couple'
+                      ? 'Filter Couple Dialogue Aspect'
+                      : 'Filter Religious Dialogue Area'
+                  }
+                  value={effectiveSelectedAspect}
+                  onChange={(e) => {
+                    setSelectedAspect(e.target.value);
                     setQuestionIndex(0);
                   }}
-                  className={`inline-flex min-h-[44px] sm:min-h-[32px] shrink-0 cursor-pointer items-center rounded-md px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                    effectiveSelectedAspect === 'all'
-                      ? 'bg-[#53565A] text-white'
-                      : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
-                  }`}
+                  className="h-7 min-w-0 flex-1 cursor-pointer truncate rounded-md border-0 bg-transparent px-1 text-xs font-semibold text-[#53565A] focus:outline-none"
                 >
-                  {vocation === 'couple' ? 'All Aspects' : 'All Areas'}
+                  <option value="all">
+                    {vocation === 'couple' ? 'All Aspects' : 'All Areas'}
+                  </option>
+                  {Object.entries(aspectLabels).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleGenerateNextQuestion}
+                  className="inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#CB333B] px-2.5 text-xs font-semibold text-white hover:bg-[#B02A31]"
+                >
+                  <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
+                  <span>New</span>
                 </button>
-                {Object.entries(aspectLabels).map(([key, label]) => (
+                <button
+                  type="button"
+                  onClick={handleCopyQuestion}
+                  aria-label={copiedQuestion ? 'Copied question' : 'Copy question'}
+                  className="inline-flex h-7 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[#53565A] hover:text-[#CB333B]"
+                >
+                  {copiedQuestion ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className={`text-[11px] font-semibold ${
+                      vocation === 'religious' ? 'text-[#007a82]' : 'text-[#53565A]/75'
+                    }`}
+                  >
+                    {vocation === 'couple'
+                      ? 'Couple Dialogue Aspects'
+                      : 'Areas to Reflect On (AO2019)'}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {vocation === 'religious' && (
+                      <Button
+                        type="button"
+                        variant={
+                          effectiveSelectedAspect === 'scripture_dialogue' ? 'teal' : 'outline'
+                        }
+                        size="sm"
+                        onClick={() => {
+                          setSelectedAspect(
+                            effectiveSelectedAspect === 'scripture_dialogue'
+                              ? 'all'
+                              : 'scripture_dialogue'
+                          );
+                          setQuestionIndex(0);
+                        }}
+                      >
+                        <BookOpen className="h-3.5 w-3.5" />
+                        Scripture
+                      </Button>
+                    )}
+                    <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
+                      <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
+                      New
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                      {copiedQuestion ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                   <button
-                    key={key}
                     type="button"
                     onClick={() => {
-                      setSelectedAspect(key);
+                      setSelectedAspect('all');
                       setQuestionIndex(0);
                     }}
                     className={`inline-flex min-h-[44px] sm:min-h-[32px] shrink-0 cursor-pointer items-center rounded-md px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                      effectiveSelectedAspect === key
-                        ? vocation === 'couple'
-                          ? 'bg-[#CB333B] text-white'
-                          : 'bg-[#00A3AD] text-white'
-                        : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#00A3AD]/50'
+                      effectiveSelectedAspect === 'all'
+                        ? 'bg-[#53565A] text-white'
+                        : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
                     }`}
                   >
-                    {label}
+                    {vocation === 'couple' ? 'All Aspects' : 'All Areas'}
                   </button>
-                ))}
+                  {Object.entries(aspectLabels).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => {
+                        setSelectedAspect(key);
+                        setQuestionIndex(0);
+                      }}
+                      className={`inline-flex min-h-[44px] sm:min-h-[32px] shrink-0 cursor-pointer items-center rounded-md px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                        effectiveSelectedAspect === key
+                          ? vocation === 'couple'
+                            ? 'bg-[#CB333B] text-white'
+                            : 'bg-[#00A3AD] text-white'
+                          : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#00A3AD]/50'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            ))}
 
           {/* Dialogue Prompt Box */}
           <div className="flex-1 min-w-0 rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/60 p-3.5 space-y-2.5 transition-colors hover:border-[#CB333B]/50">

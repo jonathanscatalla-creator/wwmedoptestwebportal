@@ -410,6 +410,7 @@ interface CommunioState {
   shiftScheduleTimes: (weekendId: string, dayNumber: 1 | 2 | 3, deltaMinutes: number) => void;
 
   prayerVigilSlots: PrayerVigilSlot[];
+  addPrayerVigilSlot: (slot: Omit<PrayerVigilSlot, 'id'>) => void;
   assignPrayerVigilSlot: (id: string, volunteerCouple: string, parishOrCircle: string) => void;
   dispatchVigilReminder: (id: string) => void;
 
@@ -859,6 +860,7 @@ interface CommunioState {
         | 'memberProfileIds'
         | 'lastAttendanceMap'
         | 'isBabyDialogueJourney'
+        | 'companionCouple'
       >
     >
   ) => void;
@@ -931,6 +933,7 @@ interface CommunioState {
     candidateId: string,
     matchedCandidateFirstNames: string
   ) => void;
+  clearCandidatePrayerMatch: (weekendId: string, candidateId: string) => void;
   submitPrayerCoupleLoveLetter: (
     offerId: string,
     mode: PrayerCoupleLoveLetterMode,
@@ -997,6 +1000,13 @@ interface CommunioState {
       survivingSpouseEmail?: string;
     }
   ) => { ok: boolean; formattedName?: string };
+  addPastoralCareAlert: (
+    alert: Omit<PastoralCareAlert, 'id' | 'createdAt' | 'isResolved'>
+  ) => void;
+  updatePastoralCareAlert: (
+    alertId: string,
+    patch: Partial<Omit<PastoralCareAlert, 'id' | 'createdAt'>>
+  ) => void;
   resolvePastoralCareAlert: (alertId: string) => void;
 
   // National Deeper Weekend Registry & Pre-Team Formation Gateway (Migration 018)
@@ -1227,22 +1237,7 @@ interface CommunioState {
   ) => void;
   updateCandidateMinorDetails: (
     candidateId: string,
-    patch: Partial<
-      Pick<
-        CandidateCouple,
-        | 'husbandNickname'
-        | 'wifeNickname'
-        | 'contactNumber'
-        | 'homeParish'
-        | 'dietaryRestrictions'
-        | 'medicalMobilityNotes'
-        | 'roomNumber'
-        | 'sponsorCouple'
-        | 'checkedIn'
-        | 'nametagIssued'
-        | 'roomKeyIssued'
-      >
-    >
+    patch: Partial<Omit<CandidateCouple, 'id' | 'weekendId'>>
   ) => void;
 
   // Pillar 2: Weekend Presenting Teams (Discernment, Deeper, Workshopping, Rookie)
@@ -1276,15 +1271,19 @@ export const useCommunioStore = create<CommunioState>()(
         set({ activeRole: role });
       },
       resetActiveRoleToAuthenticated: () =>
-        set((state) => ({ activeRole: state.authenticatedRole })),
+        set((state) => ({
+          activeRole: state.authenticatedRole,
+          testRolePresetId: null,
+        })),
       applyTestRolePreset: (presetId) => {
         const preset = getTestRolePreset(presetId);
         if (!preset) return;
-        set({
+        set((state) => ({
           testRolePresetId: presetId,
-          authenticatedRole: preset.role,
+          // Keep the user's real authenticatedRole intact when signed in (so ZET can always switch back)
+          authenticatedRole: state.isAuthenticated ? state.authenticatedRole : preset.role,
           activeRole: preset.role,
-        });
+        }));
       },
 
       auditLogs: [],
@@ -2157,6 +2156,16 @@ export const useCommunioStore = create<CommunioState>()(
         })),
 
       prayerVigilSlots: SEED_PRAYER_VIGIL,
+      addPrayerVigilSlot: (slot) =>
+        set((state) => ({
+          prayerVigilSlots: [
+            {
+              ...slot,
+              id: `vigil-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            },
+            ...state.prayerVigilSlots,
+          ],
+        })),
       assignPrayerVigilSlot: (id, volunteerCouple, parishOrCircle) =>
         set((state) => ({
           prayerVigilSlots: state.prayerVigilSlots.map((slot) =>
@@ -7789,16 +7798,31 @@ export const useCommunioStore = create<CommunioState>()(
         set((state) => {
           const nowIso = new Date().toISOString();
           const targetOffer = (state.prayerCoupleOffers ?? []).find((o) => o.id === offerId);
-          const nextOffers = (state.prayerCoupleOffers ?? []).map((o) =>
-            o.id === offerId
-              ? {
-                  ...o,
-                  matchedCandidateId: candidateId,
-                  matchedCandidateFirstNames: matchedCandidateFirstNames.trim(),
-                  updatedAt: nowIso,
-                }
-              : o
-          );
+          const nextOffers = (state.prayerCoupleOffers ?? []).map((o) => {
+            if (o.id === offerId) {
+              return {
+                ...o,
+                matchedCandidateId: candidateId,
+                matchedCandidateFirstNames: matchedCandidateFirstNames.trim(),
+                updatedAt: nowIso,
+              };
+            }
+            // Clear any previous offer linked to the same candidate in this weekend so pairing stays 1:1
+            if (
+              targetOffer &&
+              candidateId &&
+              o.weekendId === targetOffer.weekendId &&
+              o.matchedCandidateId === candidateId
+            ) {
+              return {
+                ...o,
+                matchedCandidateId: '',
+                matchedCandidateFirstNames: '',
+                updatedAt: nowIso,
+              };
+            }
+            return o;
+          });
 
           // Sync with candidatePrayerMatches for Pillar 1 staging & cross-checks
           let nextMatches = state.candidatePrayerMatches ?? [];
@@ -7838,6 +7862,25 @@ export const useCommunioStore = create<CommunioState>()(
           return {
             prayerCoupleOffers: nextOffers,
             candidatePrayerMatches: nextMatches,
+          };
+        }),
+      clearCandidatePrayerMatch: (weekendId, candidateId) =>
+        set((state) => {
+          const nowIso = new Date().toISOString();
+          return {
+            prayerCoupleOffers: (state.prayerCoupleOffers ?? []).map((o) =>
+              o.weekendId === weekendId && o.matchedCandidateId === candidateId
+                ? {
+                    ...o,
+                    matchedCandidateId: '',
+                    matchedCandidateFirstNames: '',
+                    updatedAt: nowIso,
+                  }
+                : o
+            ),
+            candidatePrayerMatches: (state.candidatePrayerMatches ?? []).filter(
+              (m) => !(m.weekendId === weekendId && m.candidateId === candidateId)
+            ),
           };
         }),
       submitPrayerCoupleLoveLetter: (offerId, mode, loveLetterText) =>
@@ -8473,6 +8516,24 @@ export const useCommunioStore = create<CommunioState>()(
         });
         return { ok: Boolean(formattedName), formattedName };
       },
+      addPastoralCareAlert: (alert) =>
+        set((state) => ({
+          pastoralCareAlerts: [
+            {
+              ...alert,
+              id: `pca-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              isResolved: false,
+              createdAt: new Date().toISOString(),
+            },
+            ...state.pastoralCareAlerts,
+          ],
+        })),
+      updatePastoralCareAlert: (alertId, patch) =>
+        set((state) => ({
+          pastoralCareAlerts: state.pastoralCareAlerts.map((a) =>
+            a.id === alertId ? { ...a, ...patch } : a
+          ),
+        })),
       resolvePastoralCareAlert: (alertId) =>
         set((state) => ({
           pastoralCareAlerts: state.pastoralCareAlerts.map((a) =>

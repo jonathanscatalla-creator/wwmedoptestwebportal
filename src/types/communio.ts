@@ -175,6 +175,8 @@ export type CandidatePipelineStage =
   | 'inquired'
   | 'invited_sponsor'
   | 'confirmed'
+  | 'waitlisted'
+  | 'cancelled'
   | 'deposit_paid'
   | 'room_assigned'
   | 'ready';
@@ -283,6 +285,7 @@ export interface LoveCircle {
   memberProfileIds?: string[];
   lastAttendanceMap?: Record<string, string>; // profileId -> YYYY-MM-DD
   isBabyDialogueJourney?: boolean;
+  companionCouple?: string;
 }
 
 export interface EncounteredCouple {
@@ -873,6 +876,8 @@ export interface PastoralCareAlert {
   homeParish?: string;
   alertType: 'bereavement' | 'anniversary_remembrance' | 'pastoral_followup';
   message: string;
+  visitNotes?: string;
+  consentConfirmed?: boolean;
   isResolved: boolean;
   createdAt: string;
 }

@@ -354,6 +354,33 @@ export function canAccessConfidentialVault(role: UserRole): boolean {
   );
 }
 
+/**
+ * Strict Financial Isolation Guard:
+ * Treasury balances, Weekend financial handoffs, Scholarship Care Fund amounts,
+ * and Expense Claim peso figures are strictly restricted to Finance Couple and ZET.
+ */
+export function canAccessFinanceStewardship(role: UserRole): boolean {
+  return (
+    role === 'zet_couple' ||
+    role === 'zet_priest' ||
+    role === 'pillar_structure_finance'
+  );
+}
+
+/**
+ * Role guard for Pillar 4 Governance, Safe Environment, Data Privacy, and Living Record.
+ */
+export function canAccessStructureStewardship(role: UserRole): boolean {
+  return (
+    role === 'zet_couple' ||
+    role === 'zet_priest' ||
+    role === 'pillar_structure' ||
+    role === 'pillar_structure_secretariat' ||
+    role === 'pillar_structure_finance' ||
+    role === 'pillar_structure_governance'
+  );
+}
+
 export function canEditModule(role: UserRole, module: ModuleKey): boolean {
   if (module === 'safeguarding') {
     return canAccessConfidentialVault(role);

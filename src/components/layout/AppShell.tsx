@@ -951,7 +951,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </footer>
       </div>
 
-      {/* Floating 13-Role Testing Switcher (only shown when auth bypass is explicitly enabled) */}
+      {/* [TESTING ONLY] Floating ZET Role-Switcher Dropdown — remove this line + TestRoleSwitcher.tsx (or flip ENABLE_FLOATING_ZET_ROLE_SWITCHER=false) when done testing */}
       <TestRoleSwitcher />
 
       {/* Global Login Interceptor for Pending Zone Board Invitations */}

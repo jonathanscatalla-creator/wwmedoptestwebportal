@@ -251,6 +251,15 @@ html[data-text-scale="xl"] .text-sm {
   line-height: 1.55 !important;
 }
 
+/* Keep DQ modal & portrait control chrome crisp and single-row so the actual
+   Dialogue Question blockquote always remains visible on the first screen. */
+[data-dq-compact-chrome="true"] [class*="text-[10px]"],
+[data-dq-compact-chrome="true"] [class*="text-[11px]"],
+[data-dq-compact-chrome="true"] .text-xs {
+  font-size: 0.78rem !important;
+  line-height: 1.2 !important;
+}
+
 /* ============================================================================
    Full-Width Page Layouts on Phones & Portrait Tablets
    Moves the docked 256px sidebar into the slide-over hamburger drawer so EVERY
@@ -355,8 +364,8 @@ html[data-device="foldable-cover"] .fold-hinge-safe {
   gap: 1.25rem;
 }
 
-html[data-device="tablet"][data-orientation="portrait"] .grid[class*="grid-cols-3"]:not([class*="grid-cols-7"]),
-html[data-device="tablet"][data-orientation="portrait"] .grid[class*="grid-cols-4"]:not([class*="grid-cols-7"]) {
+html[data-device="tablet"][data-orientation="portrait"] .grid[class*="grid-cols-3"]:not([class*="grid-cols-7"]):not(.keep-cols),
+html[data-device="tablet"][data-orientation="portrait"] .grid[class*="grid-cols-4"]:not([class*="grid-cols-7"]):not(.keep-cols) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 

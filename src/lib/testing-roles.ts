@@ -235,6 +235,27 @@ export function isAuthBypassEnabled(): boolean {
 }
 
 /**
+ * MASTER TOGGLE — Floating ZET Role-Switcher Dropdown (Testing Tool)
+ * ------------------------------------------------------------------
+ * Quick disable after testing:
+ *   - Flip `ENABLE_FLOATING_ZET_ROLE_SWITCHER` to `false` below, OR
+ *   - Set `NEXT_PUBLIC_ENABLE_ZET_ROLE_SWITCHER=false` in your environment.
+ *
+ * Full permanent removal after testing:
+ *   1. Delete `<TestRoleSwitcher />` (and its import) in `src/components/layout/AppShell.tsx`
+ *   2. Delete `src/components/layout/TestRoleSwitcher.tsx`
+ */
+export const ENABLE_FLOATING_ZET_ROLE_SWITCHER = true;
+
+export function isFloatingZetRoleSwitcherEnabled(): boolean {
+  const raw = process.env.NEXT_PUBLIC_ENABLE_ZET_ROLE_SWITCHER;
+  if (raw !== undefined && raw !== '') {
+    return raw.toLowerCase() === 'true' || raw === '1';
+  }
+  return ENABLE_FLOATING_ZET_ROLE_SWITCHER;
+}
+
+/**
  * Automatic vocation detection combining the active Testing Role preset, activeRole,
  * and signed-in CommunityProfile.
  */

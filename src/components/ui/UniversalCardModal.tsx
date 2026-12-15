@@ -4,6 +4,26 @@ import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from 're
 import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, Pencil, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  resolveActiveViewportState,
+  VIEWPORT_MODE_EVENT,
+} from '@/components/providers/ScreenAdaptationProvider';
+
+function subscribeViewport(cb: () => void) {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener(VIEWPORT_MODE_EVENT, cb);
+  window.addEventListener('resize', cb);
+  return () => {
+    window.removeEventListener(VIEWPORT_MODE_EVENT, cb);
+    window.removeEventListener('resize', cb);
+  };
+}
+
+function getIsPortraitSnapshot(): boolean {
+  if (typeof window === 'undefined') return false;
+  const st = resolveActiveViewportState();
+  return st.resolved === 'phone' || (st.resolved === 'tablet' && st.orientation === 'portrait');
+}
 
 export const CLICKABLE_CARD_CLASS =
   'cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#CB333B]/30';
@@ -86,8 +106,10 @@ export interface UniversalCardModalProps {
   headerBadges?: ReactNode;
   /** Optional compact control rendered inline in the top-right header next to Close (✕) */
   headerRight?: ReactNode;
-  /** Hide subtitle on Phone Portrait (< sm) so primary content sits above the fold */
+  /** Hide subtitle on Phone Portrait & Tablet Portrait so primary content sits above the fold */
   hideSubtitleOnPhone?: boolean;
+  /** Use ultra-compact header/body/footer chrome on Phone Portrait & Tablet Portrait */
+  compactPortrait?: boolean;
   /** Optional sticky footer pinned to the bottom of the modal */
   footer?: ReactNode;
   maxWidthClass?: string;
@@ -116,10 +138,19 @@ export function UniversalCardModal({
   headerBadges,
   headerRight,
   hideSubtitleOnPhone = false,
+  compactPortrait = false,
   footer,
   maxWidthClass = 'max-w-2xl',
   children,
 }: UniversalCardModalProps) {
+  const isPortrait = useSyncExternalStore(
+    subscribeViewport,
+    getIsPortraitSnapshot,
+    () => false
+  );
+  const useCompactChrome = compactPortrait && isPortrait;
+  const shouldHideSubtitle = hideSubtitleOnPhone && isPortrait;
+
   // Synchronize URL query parameters (?modal=<modalType>&id=<entityId>) without triggering a page reload
   useEffect(() => {
     if (typeof window === 'undefined' || !modalType) return;
@@ -148,22 +179,41 @@ export function UniversalCardModal({
           className={cn(
             'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2',
             'flex max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-lg sm:w-[calc(100%-2rem)] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl',
+            useCompactChrome && 'max-h-[92svh]',
             maxWidthClass
           )}
         >
-          {/* Standardized Sticky Header with Compact Phone Portrait Chrome */}
-          <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white px-4 py-2.5 sm:px-6 sm:py-4">
-            <div className="flex items-start justify-between gap-2 min-w-0">
+          {/* Standardized Sticky Header with Consistent Phone & Tablet Portrait Compact Chrome */}
+          <div
+            data-dq-compact-chrome={useCompactChrome ? 'true' : undefined}
+            className={cn(
+              'relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white',
+              useCompactChrome ? 'px-3.5 py-2' : 'px-4 py-2.5 sm:px-6 sm:py-4'
+            )}
+          >
+            <div className="flex items-center justify-between gap-2 min-w-0">
               <div className="min-w-0 flex-1 space-y-0.5">
                 {entityCategory && (
-                  <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#CB333B] leading-tight truncate">
+                  <p
+                    className={cn(
+                      'font-semibold uppercase tracking-wider text-[#CB333B] leading-tight truncate',
+                      useCompactChrome ? 'text-[10px]' : 'text-[10px] sm:text-[11px]'
+                    )}
+                  >
                     {entityCategory}
                   </p>
                 )}
-                <Dialog.Title className="font-heading text-base sm:text-2xl font-montserrat-medium lowercase text-[#1A1C1E] leading-tight break-words">
+                <Dialog.Title
+                  className={cn(
+                    'font-heading font-montserrat-medium lowercase text-[#1A1C1E] leading-tight',
+                    useCompactChrome
+                      ? 'text-[15px] truncate'
+                      : 'text-base sm:text-2xl break-words'
+                  )}
+                >
                   {title}
                 </Dialog.Title>
-                {subtitle && (
+                {subtitle && !shouldHideSubtitle && (
                   <Dialog.Description
                     className={cn(
                       'text-xs sm:text-sm font-normal text-[#53565A] break-words leading-snug line-clamp-1 sm:line-clamp-none',
@@ -195,7 +245,7 @@ export function UniversalCardModal({
                   <button
                     type="button"
                     aria-label="Close modal"
-                    className="inline-flex min-h-[44px] min-w-[44px] -mr-2 -mt-1 sm:-mr-2 sm:-mt-1 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
+                    className="inline-flex min-h-[44px] min-w-[44px] -mr-2 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
                   >
                     <X className="h-5 w-5 sm:h-6 sm:w-6" />
                   </button>
@@ -205,12 +255,22 @@ export function UniversalCardModal({
           </div>
 
           {/* Scrollable Body */}
-          <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-4 py-3 sm:px-6 sm:py-5 safe-pb">
+          <div
+            className={cn(
+              'flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain safe-pb',
+              useCompactChrome ? 'px-3.5 py-2.5' : 'px-4 py-3 sm:px-6 sm:py-5'
+            )}
+          >
             {children}
           </div>
 
           {footer && (
-            <div className="shrink-0 border-t border-gray-100 bg-[#FAF9F6] px-4 py-2.5 sm:px-6 sm:py-3 safe-pb">
+            <div
+              className={cn(
+                'shrink-0 border-t border-gray-100 bg-[#FAF9F6] safe-pb',
+                useCompactChrome ? 'px-3.5 py-2' : 'px-4 py-2.5 sm:px-6 sm:py-3'
+              )}
+            >
               {footer}
             </div>
           )}

@@ -1039,6 +1039,214 @@
         "consentGiven", "status", "registeredBy", "source",
         "createdAt", "updatedAt"
       ]
+    },
+    "WeekendFinancialHandoff": {
+      "title": "WeekendFinancialHandoff",
+      "description": "Pillar 1 to Pillar 4 Weekend financial handoff and Scholarship Care Fund reconciliation record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "weekendId": { "type": "string", "maxLength": 128 },
+        "weekendLabel": { "type": "string", "maxLength": 160 },
+        "venueName": { "type": "string", "maxLength": 160 },
+        "handoffDate": { "type": "string", "maxLength": 32 },
+        "collectedFeesPhp": { "type": "number" },
+        "venueAndTeamExpensesPhp": { "type": "number" },
+        "scholarshipSubsidyCount": { "type": "number" },
+        "scholarshipSubsidyPhp": { "type": "number" },
+        "netSurplusPhp": { "type": "number" },
+        "status": { "type": "string", "enum": ["reconciled", "pending_review", "discrepancy"] },
+        "submittedBy": { "type": "string", "maxLength": 160 },
+        "reconciledBy": { "type": "string", "maxLength": 160 },
+        "reconciledAt": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "weekendId", "weekendLabel", "venueName", "handoffDate",
+        "collectedFeesPhp", "venueAndTeamExpensesPhp", "scholarshipSubsidyCount",
+        "scholarshipSubsidyPhp", "netSurplusPhp", "status", "submittedBy",
+        "updatedAt", "updatedByUid", "updatedAtServer"
+      ]
+    },
+    "Pillar4LedgerEntry": {
+      "title": "Pillar4LedgerEntry",
+      "description": "Diocesan Finance ledger entry synced by Pillar 4 Faithful Stewardship.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "weekendId": { "type": "string", "maxLength": 128 },
+        "entryType": { "type": "string", "enum": ["income", "expense"] },
+        "category": { "type": "string", "maxLength": 64 },
+        "description": { "type": "string", "maxLength": 240 },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "maxLength": 32 },
+        "referenceNumber": { "type": "string", "maxLength": 120 },
+        "recordedAt": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "voided"] },
+        "actorLabel": { "type": "string", "maxLength": 160 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "weekendId", "entryType", "category", "description", "amount",
+        "recordedAt", "updatedByUid", "updatedAtServer"
+      ]
+    },
+    "SecretariatMinute": {
+      "title": "SecretariatMinute",
+      "description": "Board and ZET meeting minutes and action items stewarded in Quiet Service.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 180 },
+        "meetingDate": { "type": "string", "maxLength": 32 },
+        "venue": { "type": "string", "maxLength": 160 },
+        "secretaryCouple": { "type": "string", "maxLength": 160 },
+        "actionItemsCount": { "type": "number" },
+        "summary": { "type": "string", "maxLength": 1200 },
+        "actionItems": { "type": "array" },
+        "pdfReference": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["approved", "draft", "archived"] },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "meetingDate", "venue", "secretaryCouple",
+        "actionItemsCount", "summary", "actionItems", "status",
+        "updatedAt", "updatedByUid", "updatedAtServer"
+      ]
+    },
+    "ExpenseClaim": {
+      "title": "ExpenseClaim",
+      "description": "Ministry expense claim with receipt verification and Finance/ZET disbursement workflow.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "claimantCouple": { "type": "string", "maxLength": 160 },
+        "pillarLabel": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 180 },
+        "amountPhp": { "type": "number" },
+        "receiptRef": { "type": "string", "maxLength": 180 },
+        "submittedDate": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["pending_approval", "approved", "disbursed", "returned"] },
+        "approvedBy": { "type": "string", "maxLength": 160 },
+        "disbursedAt": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "claimantCouple", "pillarLabel", "title", "amountPhp",
+        "receiptRef", "submittedDate", "status", "updatedAt",
+        "updatedByUid", "updatedAtServer"
+      ]
+    },
+    "GovernanceComplianceRecord": {
+      "title": "GovernanceComplianceRecord",
+      "description": "R.A. 10173 Data Privacy audit, WWME National Charter alignment, or official role appointment record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "enum": ["ra_10173", "national_charter", "role_appointment"] },
+        "title": { "type": "string", "maxLength": 180 },
+        "stewardName": { "type": "string", "maxLength": 160 },
+        "referenceCode": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["compliant", "review_scheduled", "action_needed"] },
+        "effectiveDate": { "type": "string", "maxLength": 32 },
+        "nextReviewDate": { "type": "string", "maxLength": 32 },
+        "zetApprovedBy": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 800 },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "category", "title", "stewardName", "referenceCode",
+        "status", "effectiveDate", "nextReviewDate", "summary",
+        "updatedAt", "updatedByUid", "updatedAtServer"
+      ]
+    },
+    "SafeEnvironmentRecord": {
+      "title": "SafeEnvironmentRecord",
+      "description": "Diocesan Safe Environment / Good Treatment & Care clearance record for board and presenting teams.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "leaderName": { "type": "string", "maxLength": 160 },
+        "roleTitle": { "type": "string", "maxLength": 120 },
+        "pillarOrUnit": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["cleared", "expiring_soon", "renewal_due"] },
+        "clearedDate": { "type": "string", "maxLength": 32 },
+        "expiryDate": { "type": "string", "maxLength": 32 },
+        "verifiedBy": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "leaderName", "roleTitle", "pillarOrUnit", "status",
+        "clearedDate", "expiryDate", "verifiedBy", "updatedAt",
+        "updatedByUid", "updatedAtServer"
+      ]
+    },
+    "AuditLogRecord": {
+      "title": "AuditLogRecord",
+      "description": "Strictly append-only SHA-256 hash-chained audit trail record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "sequence_num": { "type": "number" },
+        "entity_type": { "type": "string", "maxLength": 80 },
+        "tab_name": { "type": "string", "maxLength": 80 },
+        "entry_id": { "type": "string", "maxLength": 128 },
+        "parent_record_id": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "enum": ["CREATE", "UPDATE", "DELETE"] },
+        "changed_by": { "type": "string", "maxLength": 180 },
+        "changed_at": { "type": "string", "maxLength": 40 },
+        "old_data": { "type": "object" },
+        "new_data": { "type": "object" },
+        "prev_hash": { "type": "string", "maxLength": 64 },
+        "record_hash": { "type": "string", "maxLength": 64 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "sequence_num", "entity_type", "entry_id", "action",
+        "changed_by", "changed_at", "prev_hash", "record_hash",
+        "actorUid", "createdAt"
+      ]
+    },
+    "PastWeekendArchive": {
+      "title": "PastWeekendArchive",
+      "description": "Locked institutional archive for past Weekend Admin Reports and annual financial certificates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "archiveKind": { "type": "string", "enum": ["weekend_admin_report", "financial_certificate"] },
+        "title": { "type": "string", "maxLength": 180 },
+        "referenceLabel": { "type": "string", "maxLength": 180 },
+        "periodDate": { "type": "string", "maxLength": 32 },
+        "venueOrUnit": { "type": "string", "maxLength": 180 },
+        "certifiedBy": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "confirmedCouples": { "type": "number" },
+        "graduatedCouples": { "type": "number" },
+        "status": { "type": "string", "enum": ["archived"] },
+        "archivedAt": { "type": "string", "maxLength": 40 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "archiveKind", "title", "referenceLabel", "periodDate",
+        "venueOrUnit", "certifiedBy", "summary", "status", "archivedAt",
+        "updatedByUid", "updatedAtServer"
+      ]
     }
   },
   "firestore": {
@@ -1169,6 +1377,38 @@
     "/publicWeekendApplications/{applicationId}": {
       "schema": { "$ref": "#/entities/PublicWeekendApplication" },
       "description": "Public /apply Weekend registration intake records (write-only for applicants, read/manage by Pillar 1 & ZET)."
+    },
+    "/weekendFinancialHandoffs/{handoffId}": {
+      "schema": { "$ref": "#/entities/WeekendFinancialHandoff" },
+      "description": "Pillar 4 Faithful Stewardship Weekend fee handoff and Scholarship Care Fund reconciliation records (Finance & ZET only)."
+    },
+    "/ledgerEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/Pillar4LedgerEntry" },
+      "description": "Pillar 4 Faithful Stewardship financial ledger entries (Finance & ZET only)."
+    },
+    "/secretariatMinutes/{minuteId}": {
+      "schema": { "$ref": "#/entities/SecretariatMinute" },
+      "description": "Pillar 4 Quiet Service Board & ZET meeting minutes and action items."
+    },
+    "/expenseClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/ExpenseClaim" },
+      "description": "Pillar 4 Quiet Service ministry expense claims with receipt references and Finance/ZET disbursement."
+    },
+    "/governanceCompliance/{recordId}": {
+      "schema": { "$ref": "#/entities/GovernanceComplianceRecord" },
+      "description": "Pillar 4 Sacred Trust R.A. 10173 privacy audits, WWME National Charter reviews, and role appointments."
+    },
+    "/safeEnvironmentRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/SafeEnvironmentRecord" },
+      "description": "Pillar 4 Sacred Trust Safe Environment clearances for board members and presenting teams."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogRecord" },
+      "description": "Pillar 4 Living Record strictly append-only SHA-256 hash-chained audit trail."
+    },
+    "/pastWeekends/{archiveId}": {
+      "schema": { "$ref": "#/entities/PastWeekendArchive" },
+      "description": "Pillar 4 Living Record permanent institutional archives for Weekend Admin Reports and annual financial certificates."
     }
   }
 }

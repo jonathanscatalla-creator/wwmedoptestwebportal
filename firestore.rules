@@ -585,6 +585,7 @@ service cloud.firestore {
           'id', 'name', 'parishCluster', 'vicariate', 'leaderCouple', 'leaderUid',
           'hostCoupleProfileId', 'meetingCadence', 'nextGatheringDate',
           'currentLcdjTopic', 'memberProfileIds', 'lastAttendanceMap',
+          'isBabyDialogueJourney', 'companionCouple',
           'isActive', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
@@ -599,6 +600,8 @@ service cloud.firestore {
         && (!('currentLcdjTopic' in data) || (data.currentLcdjTopic is string && data.currentLcdjTopic.size() <= 240))
         && (!('memberProfileIds' in data) || isValidStringList(data.memberProfileIds, 80, 128))
         && (!('lastAttendanceMap' in data) || data.lastAttendanceMap is map)
+        && (!('isBabyDialogueJourney' in data) || data.isBabyDialogueJourney is bool)
+        && (!('companionCouple' in data) || (data.companionCouple is string && data.companionCouple.size() <= 140))
         && data.isActive is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -1164,7 +1167,7 @@ service cloud.firestore {
         && (
           (
             isVerifiedUser()
-            && (isZetAdmin() || isContinuityPillar() || isStructurePillar())
+            && (isZetAdmin() || isContinuityPillar() || isTeamsPillar() || isStructurePillar())
             && (
               (
                 incoming().isClaimed == false
@@ -1237,6 +1240,18 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'homeParish', 'batchNumber', 'loveCircleId',
               'memberStatus', 'approvalStatus', 'directoryOptIn', 'updatedAt'
+            ])
+          )
+          // Action 2B: Pillar 2 Teams & Formation presenter roster maintenance (claim fields immutable)
+          || (
+            isTeamsPillar()
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().isClaimed == existing().isClaimed
+            && (!('claimedByUid' in existing()) ? !('claimedByUid' in incoming()) : ('claimedByUid' in incoming() && incoming().claimedByUid == existing().claimedByUid))
+            && (!('claimedAt' in existing()) ? !('claimedAt' in incoming()) : ('claimedAt' in incoming() && incoming().claimedAt == existing().claimedAt))
+            && (!('redeemedInviteId' in existing()) ? !('redeemedInviteId' in incoming()) : ('redeemedInviteId' in incoming() && incoming().redeemedInviteId == existing().redeemedInviteId))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'homeParish', 'memberStatus', 'updatedAt'
             ])
           )
           // Action 3: Claimed profile owner updates own public directory fields
@@ -1847,7 +1862,8 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'name', 'parishCluster', 'vicariate', 'leaderCouple', 'leaderUid',
               'hostCoupleProfileId', 'meetingCadence', 'nextGatheringDate',
-              'currentLcdjTopic', 'memberProfileIds', 'lastAttendanceMap', 'isActive', 'updatedAt'
+              'currentLcdjTopic', 'memberProfileIds', 'lastAttendanceMap',
+              'isBabyDialogueJourney', 'companionCouple', 'isActive', 'updatedAt'
             ])
           )
           || (
@@ -2957,6 +2973,491 @@ service cloud.firestore {
       allow delete: if isVerifiedUser()
         && isValidId(applicationId)
         && (isWeekendPillar() || isZetAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 20: /weekendFinancialHandoffs/{handoffId} (FINANCE & ZET ONLY)
+    // =========================================================================
+    function isValidWeekendFinancialHandoff(data) {
+      return data.keys().hasAll([
+          'id', 'weekendId', 'weekendLabel', 'venueName', 'handoffDate',
+          'collectedFeesPhp', 'venueAndTeamExpensesPhp', 'scholarshipSubsidyCount',
+          'scholarshipSubsidyPhp', 'netSurplusPhp', 'status', 'submittedBy',
+          'updatedAt', 'updatedByUid', 'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekendId', 'weekendLabel', 'venueName', 'handoffDate',
+          'collectedFeesPhp', 'venueAndTeamExpensesPhp', 'scholarshipSubsidyCount',
+          'scholarshipSubsidyPhp', 'netSurplusPhp', 'status', 'submittedBy',
+          'reconciledBy', 'reconciledAt', 'notes', 'updatedAt',
+          'updatedByUid', 'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.weekendId)
+        && data.weekendLabel is string && data.weekendLabel.size() >= 1 && data.weekendLabel.size() <= 160
+        && data.venueName is string && data.venueName.size() >= 1 && data.venueName.size() <= 160
+        && data.handoffDate is string && data.handoffDate.size() >= 1 && data.handoffDate.size() <= 32
+        && data.collectedFeesPhp is number && data.collectedFeesPhp >= 0
+        && data.venueAndTeamExpensesPhp is number && data.venueAndTeamExpensesPhp >= 0
+        && data.scholarshipSubsidyCount is number && data.scholarshipSubsidyCount >= 0
+        && data.scholarshipSubsidyPhp is number && data.scholarshipSubsidyPhp >= 0
+        && data.netSurplusPhp is number
+        && data.status in ['reconciled', 'pending_review', 'discrepancy']
+        && data.submittedBy is string && data.submittedBy.size() >= 1 && data.submittedBy.size() <= 160
+        && (!('reconciledBy' in data) || (data.reconciledBy is string && data.reconciledBy.size() <= 160))
+        && (!('reconciledAt' in data) || (data.reconciledAt is string && data.reconciledAt.size() <= 40))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAtServer == request.time;
+    }
+
+    match /weekendFinancialHandoffs/{handoffId} {
+      allow get: if isVerifiedUser()
+        && isValidId(handoffId)
+        && (isZetAdmin() || isStructureFinance());
+
+      allow list: if isVerifiedUser()
+        && (isZetAdmin() || isStructureFinance());
+
+      allow create: if isVerifiedUser()
+        && isValidId(handoffId)
+        && isValidWeekendFinancialHandoff(incoming())
+        && incoming().id == handoffId
+        && (isZetAdmin() || isStructureFinance());
+
+      allow update: if isVerifiedUser()
+        && isValidId(handoffId)
+        && isValidWeekendFinancialHandoff(incoming())
+        && incoming().id == existing().id
+        && incoming().weekendId == existing().weekendId
+        && (
+          isZetAdmin()
+          || (
+            isStructureFinance()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'collectedFeesPhp', 'venueAndTeamExpensesPhp', 'scholarshipSubsidyCount',
+              'scholarshipSubsidyPhp', 'netSurplusPhp', 'status', 'reconciledBy',
+              'reconciledAt', 'notes', 'updatedAt', 'updatedByUid', 'updatedAtServer'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(handoffId) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 21: /ledgerEntries/{entryId} (FINANCE & ZET ONLY)
+    // =========================================================================
+    function isValidPillar4LedgerEntry(data) {
+      return data.keys().hasAll([
+          'id', 'weekendId', 'entryType', 'category', 'description',
+          'amount', 'recordedAt', 'updatedByUid', 'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekendId', 'entryType', 'category', 'description',
+          'amount', 'paymentMethod', 'referenceNumber', 'fundraisingApprovalRef',
+          'notes', 'recordedAt', 'status', 'actorLabel', 'updatedByUid', 'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.weekendId)
+        && data.entryType in ['income', 'expense']
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 240
+        && data.amount is number && data.amount > 0
+        && (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod.size() <= 32))
+        && (!('referenceNumber' in data) || (data.referenceNumber is string && data.referenceNumber.size() <= 120))
+        && (!('fundraisingApprovalRef' in data) || (data.fundraisingApprovalRef is string && data.fundraisingApprovalRef.size() <= 120))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.recordedAt is string && data.recordedAt.size() <= 40
+        && (!('status' in data) || data.status in ['active', 'voided'])
+        && (!('actorLabel' in data) || (data.actorLabel is string && data.actorLabel.size() <= 160))
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAtServer == request.time;
+    }
+
+    match /ledgerEntries/{entryId} {
+      allow get: if isVerifiedUser()
+        && isValidId(entryId)
+        && (isZetAdmin() || isStructureFinance());
+
+      allow list: if isVerifiedUser()
+        && (isZetAdmin() || isStructureFinance());
+
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidPillar4LedgerEntry(incoming())
+        && incoming().id == entryId
+        && (isZetAdmin() || isStructureFinance());
+
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidPillar4LedgerEntry(incoming())
+        && incoming().id == existing().id
+        && (
+          isZetAdmin()
+          || (
+            isStructureFinance()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'description', 'category', 'paymentMethod', 'referenceNumber',
+              'notes', 'status', 'actorLabel', 'updatedByUid', 'updatedAtServer'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(entryId) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 22: /secretariatMinutes/{minuteId} (STRUCTURE & ZET)
+    // =========================================================================
+    function isValidSecretariatMinute(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'meetingDate', 'venue', 'secretaryCouple',
+          'actionItemsCount', 'summary', 'actionItems', 'status',
+          'updatedAt', 'updatedByUid', 'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'meetingDate', 'venue', 'secretaryCouple',
+          'actionItemsCount', 'summary', 'actionItems', 'pdfReference',
+          'status', 'updatedAt', 'updatedByUid', 'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.meetingDate is string && data.meetingDate.size() >= 1 && data.meetingDate.size() <= 32
+        && data.venue is string && data.venue.size() >= 1 && data.venue.size() <= 160
+        && data.secretaryCouple is string && data.secretaryCouple.size() >= 1 && data.secretaryCouple.size() <= 160
+        && data.actionItemsCount is number && data.actionItemsCount >= 0 && data.actionItemsCount <= 50
+        && data.summary is string && data.summary.size() <= 1200
+        && data.actionItems is list && data.actionItems.size() <= 50
+        && (data.actionItems.size() == 0 || data.actionItems[0] is string)
+        && (!('pdfReference' in data) || (data.pdfReference is string && data.pdfReference.size() <= 200))
+        && data.status in ['approved', 'draft', 'archived']
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAtServer == request.time;
+    }
+
+    match /secretariatMinutes/{minuteId} {
+      allow get: if isVerifiedUser()
+        && isValidId(minuteId)
+        && isZetOrStructure();
+
+      allow list: if isVerifiedUser()
+        && isZetOrStructure();
+
+      allow create: if isVerifiedUser()
+        && isValidId(minuteId)
+        && isValidSecretariatMinute(incoming())
+        && incoming().id == minuteId
+        && (isZetAdmin() || isStructureSecretariat());
+
+      allow update: if isVerifiedUser()
+        && isValidId(minuteId)
+        && isValidSecretariatMinute(incoming())
+        && incoming().id == existing().id
+        && (
+          isZetAdmin()
+          || (
+            isStructureSecretariat()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'venue', 'secretaryCouple', 'actionItemsCount', 'summary',
+              'actionItems', 'pdfReference', 'status', 'updatedAt', 'updatedByUid', 'updatedAtServer'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(minuteId) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 23: /expenseClaims/{claimId} (FINANCE & ZET DISBURSE; STRUCTURE FILES)
+    // =========================================================================
+    function isValidExpenseClaim(data) {
+      return data.keys().hasAll([
+          'id', 'claimantCouple', 'pillarLabel', 'title', 'amountPhp',
+          'receiptRef', 'submittedDate', 'status', 'updatedAt',
+          'updatedByUid', 'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id', 'claimantCouple', 'pillarLabel', 'title', 'amountPhp',
+          'receiptRef', 'submittedDate', 'status', 'approvedBy', 'disbursedAt',
+          'notes', 'updatedAt', 'updatedByUid', 'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && data.claimantCouple is string && data.claimantCouple.size() >= 1 && data.claimantCouple.size() <= 160
+        && data.pillarLabel is string && data.pillarLabel.size() >= 1 && data.pillarLabel.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.amountPhp is number && data.amountPhp > 0
+        && data.receiptRef is string && data.receiptRef.size() >= 1 && data.receiptRef.size() <= 180
+        && data.submittedDate is string && data.submittedDate.size() <= 32
+        && data.status in ['pending_approval', 'approved', 'disbursed', 'returned']
+        && (!('approvedBy' in data) || (data.approvedBy is string && data.approvedBy.size() <= 160))
+        && (!('disbursedAt' in data) || (data.disbursedAt is string && data.disbursedAt.size() <= 40))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAtServer == request.time;
+    }
+
+    match /expenseClaims/{claimId} {
+      allow get: if isVerifiedUser()
+        && isValidId(claimId)
+        && (isZetAdmin() || isStructureFinance());
+
+      allow list: if isVerifiedUser()
+        && (isZetAdmin() || isStructureFinance());
+
+      allow create: if isVerifiedUser()
+        && isValidId(claimId)
+        && isValidExpenseClaim(incoming())
+        && incoming().id == claimId
+        && incoming().status == 'pending_approval'
+        && isZetOrStructure();
+
+      allow update: if isVerifiedUser()
+        && isValidId(claimId)
+        && isValidExpenseClaim(incoming())
+        && incoming().id == existing().id
+        && (
+          isZetAdmin()
+          || (
+            isStructureFinance()
+            && existing().status != 'disbursed'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'approvedBy', 'disbursedAt', 'notes',
+              'updatedAt', 'updatedByUid', 'updatedAtServer'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(claimId) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 24: /governanceCompliance/{recordId} (GOVERNANCE & ZET WRITE)
+    // =========================================================================
+    function isValidGovernanceCompliance(data) {
+      return data.keys().hasAll([
+          'id', 'category', 'title', 'stewardName', 'referenceCode',
+          'status', 'effectiveDate', 'nextReviewDate', 'summary',
+          'updatedAt', 'updatedByUid', 'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id', 'category', 'title', 'stewardName', 'referenceCode',
+          'status', 'effectiveDate', 'nextReviewDate', 'zetApprovedBy',
+          'summary', 'updatedAt', 'updatedByUid', 'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && data.category in ['ra_10173', 'national_charter', 'role_appointment']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.stewardName is string && data.stewardName.size() >= 1 && data.stewardName.size() <= 160
+        && data.referenceCode is string && data.referenceCode.size() >= 1 && data.referenceCode.size() <= 64
+        && data.status in ['compliant', 'review_scheduled', 'action_needed']
+        && data.effectiveDate is string && data.effectiveDate.size() <= 32
+        && data.nextReviewDate is string && data.nextReviewDate.size() <= 32
+        && (!('zetApprovedBy' in data) || (data.zetApprovedBy is string && data.zetApprovedBy.size() <= 160))
+        && data.summary is string && data.summary.size() <= 800
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAtServer == request.time;
+    }
+
+    match /governanceCompliance/{recordId} {
+      allow get: if isVerifiedUser()
+        && isValidId(recordId)
+        && isZetOrStructure();
+
+      allow list: if isVerifiedUser()
+        && isZetOrStructure();
+
+      allow create: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidGovernanceCompliance(incoming())
+        && incoming().id == recordId
+        && (isZetAdmin() || isStructureGovernance());
+
+      allow update: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidGovernanceCompliance(incoming())
+        && incoming().id == existing().id
+        && (
+          isZetAdmin()
+          || (
+            isStructureGovernance()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'nextReviewDate', 'zetApprovedBy', 'summary',
+              'updatedAt', 'updatedByUid', 'updatedAtServer'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(recordId) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 25: /safeEnvironmentRecords/{recordId} (GOVERNANCE & ZET WRITE)
+    // =========================================================================
+    function isValidSafeEnvironmentRecord(data) {
+      return data.keys().hasAll([
+          'id', 'leaderName', 'roleTitle', 'pillarOrUnit', 'status',
+          'clearedDate', 'expiryDate', 'verifiedBy', 'updatedAt',
+          'updatedByUid', 'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id', 'leaderName', 'roleTitle', 'pillarOrUnit', 'status',
+          'clearedDate', 'expiryDate', 'verifiedBy', 'notes',
+          'updatedAt', 'updatedByUid', 'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && data.leaderName is string && data.leaderName.size() >= 1 && data.leaderName.size() <= 160
+        && data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 120
+        && data.pillarOrUnit is string && data.pillarOrUnit.size() >= 1 && data.pillarOrUnit.size() <= 120
+        && data.status in ['cleared', 'expiring_soon', 'renewal_due']
+        && data.clearedDate is string && data.clearedDate.size() <= 32
+        && data.expiryDate is string && data.expiryDate.size() <= 32
+        && data.verifiedBy is string && data.verifiedBy.size() >= 1 && data.verifiedBy.size() <= 160
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAtServer == request.time;
+    }
+
+    match /safeEnvironmentRecords/{recordId} {
+      allow get: if isVerifiedUser()
+        && isValidId(recordId)
+        && isZetOrStructure();
+
+      allow list: if isVerifiedUser()
+        && isZetOrStructure();
+
+      allow create: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidSafeEnvironmentRecord(incoming())
+        && incoming().id == recordId
+        && (isZetAdmin() || isStructureGovernance());
+
+      allow update: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidSafeEnvironmentRecord(incoming())
+        && incoming().id == existing().id
+        && (
+          isZetAdmin()
+          || (
+            isStructureGovernance()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'clearedDate', 'expiryDate', 'verifiedBy', 'notes',
+              'updatedAt', 'updatedByUid', 'updatedAtServer'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(recordId) && isZetAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION 26: /auditLogs/{logId} (STRICTLY APPEND-ONLY SHA-256 HASH CHAIN)
+    // =========================================================================
+    function isValidAuditLogEntry(data) {
+      return data.keys().hasAll([
+          'id', 'sequence_num', 'entity_type', 'entry_id', 'action',
+          'changed_by', 'changed_at', 'prev_hash', 'record_hash',
+          'actorUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'sequence_num', 'entity_type', 'tab_name', 'entry_id',
+          'parent_record_id', 'action', 'changed_by', 'changed_at',
+          'old_data', 'new_data', 'prev_hash', 'record_hash',
+          'actorUid', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.sequence_num is number && data.sequence_num >= 1
+        && data.entity_type is string && data.entity_type.size() >= 1 && data.entity_type.size() <= 80
+        && (!('tab_name' in data) || (data.tab_name is string && data.tab_name.size() <= 80))
+        && data.entry_id is string && data.entry_id.size() >= 1 && data.entry_id.size() <= 128
+        && (!('parent_record_id' in data) || data.parent_record_id == null || (data.parent_record_id is string && data.parent_record_id.size() <= 128))
+        && data.action in ['CREATE', 'UPDATE', 'DELETE']
+        && data.changed_by is string && data.changed_by.size() >= 1 && data.changed_by.size() <= 180
+        && data.changed_at is string && data.changed_at.size() <= 40
+        && (!('old_data' in data) || data.old_data == null || data.old_data is map)
+        && (!('new_data' in data) || data.new_data == null || data.new_data is map)
+        && data.prev_hash is string && (data.prev_hash == 'GENESIS' || data.prev_hash.matches('^[a-f0-9]{64}$'))
+        && data.record_hash is string && data.record_hash.matches('^[a-f0-9]{64}$')
+        && data.actorUid == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isVerifiedUser()
+        && isValidId(logId)
+        && isZetOrStructure();
+
+      allow list: if isVerifiedUser()
+        && isZetOrStructure();
+
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidAuditLogEntry(incoming())
+        && incoming().id == logId
+        && (isZetOrStructure() || isWeekendPillar());
+
+      // Strictly immutable: zero updates or deletions ever permitted
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // COLLECTION 27: /pastWeekends/{archiveId} (LOCKED INSTITUTIONAL ARCHIVES)
+    // =========================================================================
+    function isValidPastWeekendArchive(data) {
+      return data.keys().hasAll([
+          'id', 'archiveKind', 'title', 'referenceLabel', 'periodDate',
+          'venueOrUnit', 'certifiedBy', 'summary', 'status', 'archivedAt',
+          'updatedByUid', 'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id', 'archiveKind', 'title', 'referenceLabel', 'periodDate',
+          'venueOrUnit', 'certifiedBy', 'summary', 'confirmedCouples',
+          'graduatedCouples', 'status', 'archivedAt', 'updatedByUid', 'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && data.archiveKind in ['weekend_admin_report', 'financial_certificate']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.referenceLabel is string && data.referenceLabel.size() >= 1 && data.referenceLabel.size() <= 180
+        && data.periodDate is string && data.periodDate.size() <= 32
+        && data.venueOrUnit is string && data.venueOrUnit.size() >= 1 && data.venueOrUnit.size() <= 180
+        && data.certifiedBy is string && data.certifiedBy.size() >= 1 && data.certifiedBy.size() <= 160
+        && data.summary is string && data.summary.size() <= 1000
+        && (!('confirmedCouples' in data) || data.confirmedCouples is number)
+        && (!('graduatedCouples' in data) || data.graduatedCouples is number)
+        && data.status == 'archived'
+        && data.archivedAt is string && data.archivedAt.size() <= 40
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAtServer == request.time;
+    }
+
+    match /pastWeekends/{archiveId} {
+      allow get: if isVerifiedUser()
+        && isValidId(archiveId)
+        && (isZetOrStructure() || isWeekendPillar());
+
+      allow list: if isVerifiedUser()
+        && (isZetOrStructure() || isWeekendPillar());
+
+      allow create: if isVerifiedUser()
+        && isValidId(archiveId)
+        && isValidPastWeekendArchive(incoming())
+        && incoming().id == archiveId
+        && (isZetOrStructure() || isWeekendPillar());
+
+      // Locked institutional archives cannot be altered after sealing except by ZET admin
+      allow update: if isVerifiedUser()
+        && isValidId(archiveId)
+        && isValidPastWeekendArchive(incoming())
+        && incoming().id == existing().id
+        && isZetAdmin();
+
+      allow delete: if false;
     }
   }
 }

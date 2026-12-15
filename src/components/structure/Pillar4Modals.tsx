@@ -95,6 +95,7 @@ const MODAL_META: Record<
 export interface Pillar4ModalsProps {
   modalKey: Pillar4ModalKey | null;
   onClose: () => void;
+  onSwitchModal?: (nextKey: Pillar4ModalKey) => void;
 }
 
 function downloadCsv(filename: string, rows: string[][]) {
@@ -196,7 +197,7 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
   );
 
   const auditedReportsCount = useMemo(
-    () => weekendFinancialReports.filter((r) => r.status === 'audited').length,
+    () => weekendFinancialReports.filter((r) => r.status === 'audited_approved').length,
     [weekendFinancialReports]
   );
 
@@ -521,7 +522,7 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                             <option value="">General Diocesan</option>
                             {weekends.map((w) => (
                               <option key={w.id} value={w.id}>
-                                {formatWeekendName(w.batchName)}
+                                {formatWeekendName(w.startDate)}
                               </option>
                             ))}
                           </select>

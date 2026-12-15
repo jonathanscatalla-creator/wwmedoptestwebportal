@@ -7,7 +7,6 @@ import {
   Award,
   BookOpen,
   Building2,
-  Check,
   CheckCircle2,
   ClipboardList,
   Coins,
@@ -20,7 +19,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Users,
-  X,
 } from 'lucide-react';
 import { Card, Button, Input, Select, Textarea } from '@/components/ui/primitives';
 import {
@@ -35,13 +33,14 @@ import { HistoricalMandatesCsvImportCard } from '@/components/leadership/Histori
 import { GovernanceSatellitesAndReportCard } from '@/components/structure/GovernanceSatellitesAndReportCard';
 import { WeekendFinancialPulseWidget } from '@/components/structure/WeekendFinancialPulseWidget';
 import { FinanceStewardshipWorkspace } from '@/components/structure/FinanceStewardshipWorkspace';
+import { Pillar4Modals, type Pillar4ModalKey } from '@/components/structure/Pillar4Modals';
 import { WeekendFinancialReportModal } from '@/components/weekend/WeekendFinancialReportModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
+import { formatCoupleName } from '@/lib/formatters';
 import { isMandateCurrentlyActive } from '@/lib/leadership-seed';
 import { cn } from '@/lib/utils';
 import type {
-  BoardMeeting,
   StructurePortfolio,
 } from '@/types/communio';
 
@@ -65,21 +64,21 @@ const INITIAL_ADHOC_COMMITTEES: AdHocCommittee[] = [
   {
     id: 'adhoc-1',
     name: 'World Marriage Day Diocesan Celebration Committee',
-    leadCouple: 'Ed & Maricel Ramos',
+    leadCouple: formatCoupleName('Ed & Maricel Ramos'),
     purpose: 'Coordinate diocesan Mass, renewal of vows, and fellowship across Parañaque, Las Piñas, and Muntinlupa parishes.',
     status: 'Active',
   },
   {
     id: 'adhoc-2',
     name: 'Diocesan Family Day & Anniversary Steering Team',
-    leadCouple: 'Rene & Tess Mendoza',
+    leadCouple: formatCoupleName('Rene & Tess Mendoza'),
     purpose: 'Plan annual community gathering, venue stewardship, and parish invitations in harmony with Pillar 3.',
     status: 'Discerning',
   },
   {
     id: 'adhoc-3',
     name: 'Leadership Transmission & Manual Archive Task Force',
-    leadCouple: 'Jun & Liza Villanueva',
+    leadCouple: formatCoupleName('Jun & Liza Villanueva'),
     purpose: 'Assemble handover records and canonical archives for incoming Zone Board & Pillar leaders.',
     status: 'Active',
   },
@@ -104,8 +103,6 @@ const INITIAL_BISHOP_LIAISON_LOGS: BishopLiaisonNote[] = [
   },
 ];
 
-type ReadOnlySummaryKind = 'secretariat' | 'finance' | 'governance' | null;
-
 export default function PillarStructurePage() {
   const {
     isZET,
@@ -121,7 +118,6 @@ export default function PillarStructurePage() {
   const canEditGovernance = canEditStructurePortfolio('governance');
 
   const boardMeetings = useCommunioStore((s) => s.boardMeetings);
-  const updateBoardMeeting = useCommunioStore((s) => s.updateBoardMeeting);
   const actionItems = useCommunioStore((s) => s.actionItems);
   const toggleActionItem = useCommunioStore((s) => s.toggleActionItem);
   const addActionItem = useCommunioStore((s) => s.addActionItem);
@@ -142,14 +138,9 @@ export default function PillarStructurePage() {
   );
   const [bishopLogs, setBishopLogs] = useState<BishopLiaisonNote[]>(INITIAL_BISHOP_LIAISON_LOGS);
 
-  // Modals: Read-Only Sibling Pop-Up & Editable Modals
-  const [readOnlySummaryModal, setReadOnlySummaryModal] = useState<ReadOnlySummaryKind>(null);
+  // Unified Pillar 4 "Stewardship & Trust" Modal (retires legacy read-only & duplicate minutes popups)
+  const [activePillar4Modal, setActivePillar4Modal] = useState<Pillar4ModalKey | null>(null);
   const [activeFinancialModalWeekendId, setActiveFinancialModalWeekendId] = useState<string | null>(null);
-  const [editingMeeting, setEditingMeeting] = useState<BoardMeeting | null>(null);
-  const [meetTitle, setMeetTitle] = useState('');
-  const [meetDate, setMeetDate] = useState('');
-  const [meetVenue, setMeetVenue] = useState('');
-  const [meetAgenda, setMeetAgenda] = useState('');
 
   const [newActionText, setNewActionText] = useState('');
   const [newActionOwner, setNewActionOwner] = useState('');
@@ -255,26 +246,8 @@ export default function PillarStructurePage() {
   ]);
 
   // Handlers
-  const openEditMeetingModal = (m: BoardMeeting) => {
-    if (!canEditSecretariat) return;
-    setEditingMeeting(m);
-    setMeetTitle(m.title);
-    setMeetDate(m.meetingDate);
-    setMeetVenue(m.venue);
-    setMeetAgenda(m.agenda);
-  };
-
-  const handleSaveMeeting = (e: FormEvent) => {
-    e.preventDefault();
-    if (!editingMeeting || !canEditSecretariat) return;
-    updateBoardMeeting(editingMeeting.id, {
-      title: meetTitle.trim(),
-      meetingDate: meetDate,
-      venue: meetVenue.trim(),
-      agenda: meetAgenda.trim(),
-    });
-    setEditingMeeting(null);
-    showToast('Zone Board agenda & minutes updated.');
+  const openQuietServiceMinutesModal = () => {
+    setActivePillar4Modal('pillar4_quiet_service');
   };
 
   const handleAddActionItem = (e: FormEvent) => {
@@ -418,11 +391,11 @@ export default function PillarStructurePage() {
           <div
             role="button"
             tabIndex={0}
-            onClick={() => setReadOnlySummaryModal('secretariat')}
+            onClick={() => setActivePillar4Modal('pillar4_quiet_service')}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                setReadOnlySummaryModal('secretariat');
+                setActivePillar4Modal('pillar4_quiet_service');
               }
             }}
             className={cn(
@@ -537,10 +510,10 @@ export default function PillarStructurePage() {
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => openEditMeetingModal(m)}
+                    onClick={openQuietServiceMinutesModal}
                   >
                     <Pencil className="h-3 w-3" />
-                    Edit
+                    Quiet Service
                   </Button>
                 </div>
               ))}
@@ -714,11 +687,11 @@ export default function PillarStructurePage() {
           <div
             role="button"
             tabIndex={0}
-            onClick={() => setReadOnlySummaryModal('finance')}
+            onClick={() => setActivePillar4Modal('pillar4_faithful_stewardship')}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                setReadOnlySummaryModal('finance');
+                setActivePillar4Modal('pillar4_faithful_stewardship');
               }
             }}
             className={cn(
@@ -809,11 +782,11 @@ export default function PillarStructurePage() {
           <div
             role="button"
             tabIndex={0}
-            onClick={() => setReadOnlySummaryModal('governance')}
+            onClick={() => setActivePillar4Modal('pillar4_sacred_trust')}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                setReadOnlySummaryModal('governance');
+                setActivePillar4Modal('pillar4_sacred_trust');
               }
             }}
             className={cn(
@@ -1245,171 +1218,13 @@ export default function PillarStructurePage() {
       <CrossPillarHandoffs currentPillar="structure" />
 
       {/* ===================================================================== */}
-      {/* READ-ONLY SIBLING SUMMARY MODAL (top-right ✕, Esc + backdrop)         */}
+      {/* UNIFIED PILLAR 4 "STEWARDSHIP & TRUST" MODALS (SINGLE SOURCE OF TRUTH)*/}
       {/* ===================================================================== */}
-      <UniversalCardModal
-        open={Boolean(readOnlySummaryModal)}
-        onOpenChange={(open) => {
-          if (!open) setReadOnlySummaryModal(null);
-        }}
-        title={
-          readOnlySummaryModal === 'secretariat'
-            ? 'Secretariat — Shared Status Summary'
-            : readOnlySummaryModal === 'finance'
-              ? 'Finance — Aggregate Stewardship Summary'
-              : 'Governance & Care — Readiness Summary'
-        }
-        entityCategory="Pillar 4 Sibling Portfolio"
-        subtitle="Read-only visibility across Pillar 4 couples. Editing remains with the stewarding couple and ZET."
-        canEdit={false}
-        headerBadges={
-          <span className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-[#FAFAF8] px-2.5 py-0.5 text-[11px] font-medium text-[#53565A]">
-            <Eye className="h-3 w-3" />
-            Read-Only Status
-          </span>
-        }
-      >
-        {readOnlySummaryModal === 'secretariat' && (
-          <div className="space-y-3 text-xs text-[#53565A]">
-            <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3.5">
-              <p className="text-[11px] text-[#53565A]/70">Last Approved Zone Board Minutes</p>
-              <p className="mt-1 font-semibold text-[#53565A]">
-                {metrics.latestMeeting?.title || 'Zone Board Meeting'} ·{' '}
-                {metrics.latestMeeting?.meetingDate || 'Current quarter'}
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-gray-200 bg-white p-3.5">
-                <p className="text-[11px] text-[#53565A]/70">Semiannual NET Report</p>
-                <p className="mt-1 font-semibold text-emerald-700">Ready for ZET review</p>
-              </div>
-              <div className="rounded-xl border border-gray-200 bg-white p-3.5">
-                <p className="text-[11px] text-[#53565A]/70">Unclaimed Profiles</p>
-                <p className="mt-1 font-semibold text-amber-800 tabular-nums">
-                  {metrics.unclaimedProfilesCount} awaiting 7-day Claim Link
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {readOnlySummaryModal === 'finance' && (
-          <div className="space-y-3 text-xs text-[#53565A]">
-            <p className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 text-emerald-950">
-              To honor donor privacy, individual gift details and raw ledger entries are visible
-              only to the Finance Couple and ZET. Below is the shared diocesan health status.
-            </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3.5">
-                <p className="text-[11px] text-[#53565A]/70">Aggregate Treasury Health</p>
-                <p className="mt-1 font-semibold text-emerald-700">{metrics.treasuryHealthLabel}</p>
-              </div>
-              <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3.5">
-                <p className="text-[11px] text-[#53565A]/70">Weekend Reports</p>
-                <p className="mt-1 font-semibold text-[#53565A] tabular-nums">
-                  {metrics.auditedWeekendReports} audited · {metrics.pendingWeekendReports} pending
-                </p>
-              </div>
-              <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3.5">
-                <p className="text-[11px] text-[#53565A]/70">Annual Budget</p>
-                <p className="mt-1 font-semibold text-emerald-700">Approved &amp; on track</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {readOnlySummaryModal === 'governance' && (
-          <div className="space-y-3 text-xs text-[#53565A]">
-            <p className="rounded-xl border border-gray-200 bg-[#FAFAF8] px-3.5 py-2.5 text-[#53565A]">
-              Confidential Safeguarding / Good Treatment &amp; Care records are strictly protected
-              and shared only between Governance &amp; Care and ZET.
-            </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
-                <p className="text-[11px] text-[#53565A]/70">Safeguarding &amp; RA 10173 Status</p>
-                <p className="mt-1 font-semibold text-emerald-800">
-                  {metrics.overdueReviews === 0
-                    ? 'Protocols current; 0 overdue reviews'
-                    : `${metrics.overdueReviews} periodic venue review(s) scheduled`}
-                </p>
-              </div>
-              <div className="rounded-xl border border-gray-200 bg-white p-3.5">
-                <p className="text-[11px] text-[#53565A]/70">Active Ad Hoc Committees</p>
-                <ul className="mt-1 space-y-1">
-                  {adHocCommittees.map((c) => (
-                    <li key={c.id} className="font-medium text-[#53565A]">
-                      • {c.name}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        )}
-      </UniversalCardModal>
-
-      {/* ===================================================================== */}
-      {/* EDITABLE MODALS (Strictly Role-Guarded)                               */}
-      {/* ===================================================================== */}
-      <UniversalCardModal
-        open={Boolean(editingMeeting)}
-        onOpenChange={(open) => {
-          if (!open) setEditingMeeting(null);
-        }}
-        title="Edit Zone Board Agenda & Minutes"
-        entityCategory="Pillar 4 · Secretariat"
-        canEdit={false}
-      >
-        <form onSubmit={handleSaveMeeting} className="space-y-3 text-xs">
-          <div>
-            <label className="mb-1 block font-semibold text-[#53565A]">Meeting Title</label>
-            <Input
-              required
-              value={meetTitle}
-              onChange={(e) => setMeetTitle(e.target.value)}
-            />
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block font-semibold text-[#53565A]">Meeting Date</label>
-              <Input
-                type="date"
-                required
-                value={meetDate}
-                onChange={(e) => setMeetDate(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block font-semibold text-[#53565A]">Venue / Host</label>
-              <Input
-                required
-                value={meetVenue}
-                onChange={(e) => setMeetVenue(e.target.value)}
-              />
-            </div>
-          </div>
-          <div>
-            <label className="mb-1 block font-semibold text-[#53565A]">
-              Agenda &amp; Approved Minutes Summary
-            </label>
-            <Textarea
-              rows={4}
-              value={meetAgenda}
-              onChange={(e) => setMeetAgenda(e.target.value)}
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setEditingMeeting(null)}>
-              <X className="h-3.5 w-3.5" />
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary">
-              <Check className="h-3.5 w-3.5" />
-              Save Minutes
-            </Button>
-          </div>
-        </form>
-      </UniversalCardModal>
+      <Pillar4Modals
+        modalKey={activePillar4Modal}
+        onClose={() => setActivePillar4Modal(null)}
+        onSwitchModal={(nextKey) => setActivePillar4Modal(nextKey)}
+      />
 
       <UniversalCardModal
         open={committeeModalOpen}

@@ -61,17 +61,17 @@ export default function StandaloneDialoguePage() {
       </header>
 
       {/* Centered, serene Sacred Space canvas */}
-      <main className="flex flex-1 min-w-0 flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
-        <div className="w-full min-w-0 max-w-2xl space-y-6">
+      <main className="flex flex-1 min-w-0 flex-col items-center justify-start sm:justify-center px-3.5 py-4 sm:px-6 sm:py-10">
+        <div className="w-full min-w-0 max-w-2xl space-y-3 sm:space-y-6">
           {/* Calm header */}
-          <div className="space-y-1.5 text-center">
+          <div className="space-y-1 text-center">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#CB333B]/80">
               Sacred Space · {vocation === 'religious' ? 'For Priests & Religious' : 'For Couples'}
             </p>
-            <h1 className="font-heading text-2xl font-medium lowercase tracking-tight text-[#53565A] sm:text-3xl">
+            <h1 className="font-heading text-xl font-medium lowercase tracking-tight text-[#53565A] sm:text-3xl">
               tonight&apos;s 10/10 dialogue
             </h1>
-            <p className="mx-auto max-w-lg text-sm font-montserrat-light leading-relaxed text-[#53565A]/80 break-words">
+            <p className="hidden sm:block mx-auto max-w-lg text-sm font-montserrat-light leading-relaxed text-[#53565A]/80 break-words">
               {greetingName ? (
                 <>
                   Peace be with you, <span className="font-medium text-[#53565A]">{greetingName}</span>.{' '}
