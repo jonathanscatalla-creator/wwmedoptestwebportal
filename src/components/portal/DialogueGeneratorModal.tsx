@@ -22,7 +22,8 @@ import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { UniversalCardModal } from '@/components/ui/UniversalCardModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatCoupleName } from '@/lib/formatters';
-import { SUPPORTED_DIALECTS, type SupportedDialect } from '@/lib/i18n/dialects';
+import { SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
+import type { SupportedDialect } from '@/types/communio';
 import {
   NINETY_DAY_ABBREVIATIONS,
   NINETY_DAY_GUARANTEE_QUESTIONS,
