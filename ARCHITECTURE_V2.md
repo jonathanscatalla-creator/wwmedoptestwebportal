@@ -54,6 +54,9 @@
   2. `pillar3_kindling_the_flame` → **Kindling the Flame** (*Post-Weekend Bridging & 4th-Night Reunions* — `#F0B323`)
   3. `pillar3_warmth_of_community` → **Warmth of Community** (*Pastoral Care, Prayer Alerts & Gatherings* — `#E06D5E`)
   4. `pillar3_living_memory` → **Living Memory** (*Master Community Roster & Shared Photo Archives* — `#CB333B`)
-- All legacy `p1_*`, `p2_*`, `p3_*`, and `zet_pillar_1..3` keys alias cleanly inside `src/components/hub/BentoUnitWorkspaceModal.tsx`.
-
-
+- **Pillar 4 — Structure (*Stewardship & Trust*, `src/components/structure/Pillar4Modals.tsx`):**
+  1. `pillar4_faithful_stewardship` → **Faithful Stewardship** (*Finance Pulse, Reconciliations & Scholarship Care Fund* — `#00A3AD`, strictly gated via `canAccessConfidentialVault`)
+  2. `pillar4_quiet_service` → **Quiet Service** (*Secretariat, Minutes, Board Claims & Action Items* — `#F0B323`)
+  3. `pillar4_sacred_trust` → **Sacred Trust** (*Governance, Safe Environment Clearances, RA 10173 Privacy & Role Appointments* — `#E06D5E`)
+  4. `pillar4_living_record` → **Living Record** (*Immutable SHA-256 `auditLogs` Verifier & Institutional Archives* — `#CB333B`)
+- All legacy `p1_*`, `p2_*`, `p3_*`, `p4_*`, and `zet_pillar_1..4` keys alias cleanly inside `src/components/hub/BentoUnitWorkspaceModal.tsx`.

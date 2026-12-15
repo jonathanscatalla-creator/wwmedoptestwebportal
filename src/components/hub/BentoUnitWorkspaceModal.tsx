@@ -21,12 +21,14 @@ import { canAccessConfidentialVault } from '@/lib/rbac';
 import { Pillar1Modals, type Pillar1ModalKey } from '@/components/weekend/Pillar1Modals';
 import { Pillar2Modals, type Pillar2ModalKey } from '@/components/teams/Pillar2Modals';
 import { Pillar3Modals, type Pillar3ModalKey } from '@/components/community/Pillar3Modals';
+import { Pillar4Modals, type Pillar4ModalKey } from '@/components/structure/Pillar4Modals';
 import type { WeekendBatch } from '@/types/communio';
 
 export type BentoWorkspaceModalKey =
   | Pillar1ModalKey
   | Pillar2ModalKey
   | Pillar3ModalKey
+  | Pillar4ModalKey
   // ZET 2x2 Pillar Modals + Overview
   | 'zet_pillar_1'
   | 'zet_pillar_2'
@@ -51,7 +53,7 @@ export type BentoWorkspaceModalKey =
   | 'p3_pastoral_care'
   | 'p3_roster_photos'
   | 'p3_community_pulse'
-  // Pillar 4 2x2 + Overview
+  // Pillar 4 2x2 + Overview (legacy aliases routed to Pillar4Modals)
   | 'p4_secretariat_claims'
   | 'p4_governance_care'
   | 'p4_audit_retention'
@@ -125,6 +127,27 @@ function resolvePillar3ModalKey(key: BentoWorkspaceModalKey): Pillar3ModalKey | 
   return null;
 }
 
+function resolvePillar4ModalKey(key: BentoWorkspaceModalKey): Pillar4ModalKey | null {
+  if (
+    key === 'pillar4_faithful_stewardship' ||
+    key === 'p4_finance_ledger' ||
+    key === 'p4_ledger_claims_overview' ||
+    key === 'zet_pillar_4'
+  ) {
+    return 'pillar4_faithful_stewardship';
+  }
+  if (key === 'pillar4_quiet_service' || key === 'p4_secretariat_claims') {
+    return 'pillar4_quiet_service';
+  }
+  if (key === 'pillar4_sacred_trust' || key === 'p4_governance_care') {
+    return 'pillar4_sacred_trust';
+  }
+  if (key === 'pillar4_living_record' || key === 'p4_audit_retention') {
+    return 'pillar4_living_record';
+  }
+  return null;
+}
+
 interface BentoUnitWorkspaceModalProps {
   modalKey: BentoWorkspaceModalKey | null;
   onClose: () => void;
@@ -134,7 +157,7 @@ interface BentoUnitWorkspaceModalProps {
 }
 
 const MODAL_META: Record<
-  Exclude<BentoWorkspaceModalKey, Pillar1ModalKey | Pillar2ModalKey | Pillar3ModalKey>,
+  Exclude<BentoWorkspaceModalKey, Pillar1ModalKey | Pillar2ModalKey | Pillar3ModalKey | Pillar4ModalKey>,
   {
     title: string;
     category: string;
@@ -417,9 +440,16 @@ export function BentoUnitWorkspaceModal({
   if (resolvedP3Key) {
     return <Pillar3Modals modalKey={resolvedP3Key} onClose={onClose} />;
   }
+  const resolvedP4Key = resolvePillar4ModalKey(modalKey);
+  if (resolvedP4Key) {
+    return <Pillar4Modals modalKey={resolvedP4Key} onClose={onClose} />;
+  }
   const meta =
     MODAL_META[
-      modalKey as Exclude<BentoWorkspaceModalKey, Pillar1ModalKey | Pillar2ModalKey | Pillar3ModalKey>
+      modalKey as Exclude<
+        BentoWorkspaceModalKey,
+        Pillar1ModalKey | Pillar2ModalKey | Pillar3ModalKey | Pillar4ModalKey
+      >
     ];
 
   const handleQuickAddCandidate = (e: React.FormEvent) => {
@@ -958,204 +988,7 @@ export function BentoUnitWorkspaceModal({
       );
     }
 
-    // 4. PILLAR 4 / ZET PILLAR 4 VIEWS (STRICTLY GUARDED BY RBAC)
-    if (
-      modalKey === 'zet_pillar_4' ||
-      modalKey === 'p4_secretariat_claims' ||
-      modalKey === 'p4_governance_care' ||
-      modalKey === 'p4_audit_retention' ||
-      modalKey === 'p4_finance_ledger' ||
-      modalKey === 'p4_ledger_claims_overview'
-    ) {
-      const pendingClaims = boardAccountClaims.filter((c) => c.status === 'pending');
-      const activeInvites = (pillarInvitations ?? []).filter((i) => i.status === 'pending');
-      const compliantChecks = safeguardingAudits.filter((s) => s.isCompliant).length;
-
-      return (
-        <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-2 keep-cols">
-            {canSeeFinance ? (
-              <div className="rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-3">
-                <p className="text-[11px] font-medium text-[#CB333B]">Treasury Net</p>
-                <p className="truncate text-base font-semibold text-[#1A1C1E] tabular-nums">
-                  {formatPHP(activeLedgerBalance)}
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-3">
-                <p className="text-[11px] font-medium text-[#53565A]">Meetings</p>
-                <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
-                  {boardMeetings.length}
-                </p>
-              </div>
-            )}
-            <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-3">
-              <p className="text-[11px] font-medium text-[#8C6400]">Pending Claims</p>
-              <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
-                {pendingClaims.length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-3">
-              <p className="text-[11px] font-medium text-[#007a82]">7-Day Invites</p>
-              <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
-                {activeInvites.length}
-              </p>
-            </div>
-          </div>
-
-          {/* Quick Manual Transaction Logger for Finance / ZET */}
-          {canSeeFinance &&
-            (modalKey === 'p4_finance_ledger' ||
-              modalKey === 'p4_ledger_claims_overview' ||
-              modalKey === 'zet_pillar_4') && (
-              <form
-                onSubmit={handleQuickLogTransaction}
-                className="space-y-2.5 rounded-2xl border border-gray-200 bg-[#FAF9F6] p-3.5"
-              >
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#1A1C1E]">
-                  <Wallet className="h-3.5 w-3.5 text-[#CB333B]" />
-                  Quick Manual Treasury Entry (Zero Bank APIs)
-                </p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 keep-cols">
-                  <select
-                    aria-label="Transaction Type"
-                    value={txType}
-                    onChange={(e) => setTxType(e.target.value as 'income' | 'expense')}
-                    className="min-h-[42px] rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-semibold text-[#1A1C1E]"
-                  >
-                    <option value="income">Inflow (+)</option>
-                    <option value="expense">Outflow (-)</option>
-                  </select>
-                  <select
-                    aria-label="Payment Method"
-                    value={txMethod}
-                    onChange={(e) =>
-                      setTxMethod(e.target.value as 'cash' | 'gcash' | 'bank_transfer' | 'check')
-                    }
-                    className="min-h-[42px] rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-semibold text-[#1A1C1E]"
-                  >
-                    <option value="gcash">GCash</option>
-                    <option value="cash">Cash</option>
-                    <option value="bank_transfer">Bank Transfer</option>
-                    <option value="check">Check</option>
-                  </select>
-                  <input
-                    type="number"
-                    min="1"
-                    step="0.01"
-                    required
-                    value={txAmount}
-                    onChange={(e) => setTxAmount(e.target.value)}
-                    placeholder="Amount (Php)"
-                    className="min-h-[42px] rounded-xl border border-gray-200 bg-white px-3 text-xs text-[#1A1C1E] tabular-nums"
-                  />
-                  <input
-                    type="text"
-                    required
-                    value={txDesc}
-                    onChange={(e) => setTxDesc(e.target.value)}
-                    placeholder="Description"
-                    className="min-h-[42px] rounded-xl border border-gray-200 bg-white px-3 text-xs text-[#1A1C1E]"
-                  />
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  {txSavedMsg ? (
-                    <p className="text-xs font-semibold text-emerald-700">{txSavedMsg}</p>
-                  ) : (
-                    <span className="text-[11px] text-[#53565A]">
-                      Attach receipts &amp; reconcile in full Structure Treasury view.
-                    </span>
-                  )}
-                  <button
-                    type="submit"
-                    className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#CB333B] px-3.5 text-xs font-semibold text-white hover:bg-[#B02A31]"
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                    Record Entry
-                  </button>
-                </div>
-              </form>
-            )}
-
-          {modalKey === 'p4_governance_care' && (
-            <div className="rounded-xl border border-gray-200 bg-white p-3.5 space-y-2">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-[#1A1C1E]">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                Safeguarding Compliance: {compliantChecks} / {safeguardingAudits.length} Verified
-              </p>
-              <div className="space-y-1.5">
-                {safeguardingAudits.slice(0, 5).map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-2 text-xs text-[#53565A]"
-                  >
-                    <span className="truncate">{item.checklistItem}</span>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        item.isCompliant
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-amber-50 text-amber-800'
-                      }`}
-                    >
-                      {item.isCompliant ? 'Compliant ✓' : 'Pending'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {modalKey === 'p4_audit_retention' && (
-            <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
-              {auditLogs.length === 0 ? (
-                <p className="p-3.5 text-xs text-[#53565A]">
-                  Tamper-evident audit log active. Recent changes appear here automatically.
-                </p>
-              ) : (
-                auditLogs.slice(0, 6).map((log) => (
-                  <div key={log.id} className="px-3.5 py-2.5 text-xs">
-                    <p className="font-semibold text-[#1A1C1E]">{log.action}</p>
-                    <p className="text-[11px] text-[#53565A]">
-                      {log.tab_name ?? log.entity_type} · {log.changed_by}
-                    </p>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-
-          {(modalKey === 'p4_secretariat_claims' ||
-            modalKey === 'p4_ledger_claims_overview') && (
-            <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
-              {pendingClaims.length === 0 ? (
-                <p className="p-3.5 text-xs text-[#53565A]">
-                  No pending board account claims in the queue.
-                </p>
-              ) : (
-                pendingClaims.slice(0, 5).map((claim) => (
-                  <div
-                    key={claim.id}
-                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-[#1A1C1E]">
-                        {formatCoupleName(claim.applicantName)}
-                      </p>
-                      <p className="truncate text-[11px] text-[#53565A]">
-                        {claim.claimedRole.replace(/_/g, ' ')} · {claim.homeParish}
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                      Pending Review
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-      );
-    }
+    // 4. PILLAR 4 / ZET PILLAR 4 VIEWS are delegated to Pillar4Modals above.
 
     // 5. NON-BOARD READ-ONLY UPCOMING WEEKEND SNAPSHOT (ZERO FINANCIAL DATA)
     return (

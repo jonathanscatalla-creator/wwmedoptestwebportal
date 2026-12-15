@@ -618,47 +618,47 @@ export function BentoHubDashboard({
       ];
     }
 
-    // Pillar 4 (Secretariat / Finance / Governance)
+    // Pillar 4 (Stewardship & Trust — Finance / Secretariat / Governance / Living Record)
     return [
       {
         id: 'p4-1',
         slot: 'teal',
-        title: 'Secretariat & Claims',
-        metric: `${liveMetrics.pendingClaims} Pending`,
-        meta: `${liveMetrics.activeClaimLinks} 7-Day Links`,
-        statusPill: 'Queue',
-        icon: <ClipboardCheck className="h-4 w-4" />,
-        modalKey: 'p4_secretariat_claims',
+        title: 'Faithful Stewardship',
+        metric: canSeeFinance ? formatPHP(liveMetrics.treasuryBalance) : 'Finance Only',
+        meta: `${ledgerEntries.filter((e) => e.status !== 'voided').length} Ledger Entries`,
+        statusPill: 'Reconciled',
+        icon: <Wallet className="h-4 w-4" />,
+        modalKey: 'pillar4_faithful_stewardship',
       },
       {
         id: 'p4-2',
         slot: 'gold',
-        title: 'Governance & Care',
-        metric: `${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding}`,
-        meta: 'Safeguarding Checks',
-        statusPill: 'Verified',
-        icon: <ShieldCheck className="h-4 w-4" />,
-        modalKey: 'p4_governance_care',
+        title: 'Quiet Service',
+        metric: `${liveMetrics.pendingClaims} Pending`,
+        meta: `${liveMetrics.activeClaimLinks} 7-Day Invites`,
+        statusPill: 'Secretariat',
+        icon: <ClipboardCheck className="h-4 w-4" />,
+        modalKey: 'pillar4_quiet_service',
       },
       {
         id: 'p4-3',
         slot: 'coral',
-        title: 'Audit Log & Retention',
-        metric: `${auditLogs.length} Logs`,
-        meta: 'RA 10173 Proof Policy',
-        statusPill: 'Compliant',
-        icon: <History className="h-4 w-4" />,
-        modalKey: 'p4_audit_retention',
+        title: 'Sacred Trust',
+        metric: `${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding}`,
+        meta: 'Safe Env & RA 10173',
+        statusPill: 'Verified',
+        icon: <ShieldCheck className="h-4 w-4" />,
+        modalKey: 'pillar4_sacred_trust',
       },
       {
         id: 'p4-4',
         slot: 'red',
-        title: 'Finance Pulse & Ledger',
-        metric: canSeeFinance ? formatPHP(liveMetrics.treasuryBalance) : 'Finance Only',
-        meta: `${ledgerEntries.filter((e) => e.status !== 'voided').length} Entries`,
-        statusPill: 'Reconciled',
-        icon: <Wallet className="h-4 w-4" />,
-        modalKey: 'p4_finance_ledger',
+        title: 'Living Record',
+        metric: `${auditLogs.length} Logs`,
+        meta: 'SHA-256 Hash Chain',
+        statusPill: 'Immutable',
+        icon: <History className="h-4 w-4" />,
+        modalKey: 'pillar4_living_record',
       },
     ];
   }, [
@@ -892,10 +892,10 @@ export function BentoHubDashboard({
     }
     if (workspaceKind === 'pillar_4') {
       return [
-        { id: 'qa-p4-1', label: 'Log Transaction', icon: <Wallet className="h-3.5 w-3.5" />, modalKey: 'p4_finance_ledger' },
-        { id: 'qa-p4-2', label: 'Pending Claims', icon: <ClipboardCheck className="h-3.5 w-3.5" />, modalKey: 'p4_secretariat_claims' },
-        { id: 'qa-p4-3', label: 'Governance', icon: <ShieldCheck className="h-3.5 w-3.5" />, modalKey: 'p4_governance_care' },
-        { id: 'qa-p4-4', label: 'Audit Log', icon: <History className="h-3.5 w-3.5" />, modalKey: 'p4_audit_retention' },
+        { id: 'qa-p4-1', label: 'Faithful Stewardship', icon: <Wallet className="h-3.5 w-3.5" />, modalKey: 'pillar4_faithful_stewardship' },
+        { id: 'qa-p4-2', label: 'Quiet Service', icon: <ClipboardCheck className="h-3.5 w-3.5" />, modalKey: 'pillar4_quiet_service' },
+        { id: 'qa-p4-3', label: 'Sacred Trust', icon: <ShieldCheck className="h-3.5 w-3.5" />, modalKey: 'pillar4_sacred_trust' },
+        { id: 'qa-p4-4', label: 'Living Record', icon: <History className="h-3.5 w-3.5" />, modalKey: 'pillar4_living_record' },
       ];
     }
     // Non-board quick actions (zero financial data)
