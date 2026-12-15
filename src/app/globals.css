@@ -35,8 +35,10 @@
   box-sizing: border-box;
 }
 
-html {
-  scrollbar-gutter: stable;
+@media (hover: hover) {
+  html {
+    scrollbar-gutter: stable;
+  }
 }
 
 html,
@@ -132,123 +134,58 @@ h1 {
    and Tablets in Portrait Mode — while keeping Desktop crisp at 16px.
    ============================================================================ */
 
-/* Zero-flicker CSS fallbacks before JS hydration on touch handhelds & tablets */
+/* Zero-flicker CSS baseline: crisp 16px across phones, foldables, tablets, and desktop
+   so rem spacing, 2x2 Bento cards, and 4-column modal stat strips scale accurately
+   down to 320px-375px cover screens. Senior-friendly boost stays opt-in via A+ / A++. */
 html {
   --base-font-size: 16px;
   --text-scale-boost: 0px;
   font-size: calc(var(--base-font-size) + var(--text-scale-boost));
 }
 
-@media (pointer: coarse) and (max-width: 639px) {
-  html {
-    --base-font-size: 19px;
-  }
-}
-
-@media (pointer: coarse) and (min-width: 640px) and (max-width: 1500px) {
-  html {
-    --base-font-size: 22px;
-  }
-}
-
-/* Precise runtime form-factor adaptation via ScreenAdaptationProvider */
-html[data-device="desktop"] {
+html[data-device="desktop"],
+html[data-device="foldable-cover"],
+html[data-device="bar-phone"],
+html[data-device="bar-phone-landscape"],
+html[data-device="tablet"],
+html[data-device="foldable-unfolded"] {
   --base-font-size: 16px;
 }
 
-html[data-device="foldable-cover"] {
-  --base-font-size: 18px;
-}
-
-html[data-device="bar-phone"] {
-  --base-font-size: 19px;
-}
-
-html[data-device="bar-phone-landscape"] {
-  --base-font-size: 18px;
-}
-
-html[data-device="tablet"] {
-  --base-font-size: 20px;
-}
-
-html[data-device="tablet"][data-orientation="portrait"] {
-  --base-font-size: 21px;
-}
-
-html[data-device="foldable-unfolded"] {
-  --base-font-size: 22.5px;
-}
-
-/* Compensate for Chrome's Desktop-site / high-DPI scaling on unfolded foldables (e.g. Galaxy Z Fold6) */
-@media (min-width: 900px) {
-  html[data-device="foldable-unfolded"] {
-    --base-font-size: 24px;
-  }
-}
-
-/* User-selectable Senior-Friendly Text Size boost (A / A+ / A++) that stacks on top of device base size */
+/* User-selectable Senior-Friendly Text Size boost (A / A+ / A++) */
 html[data-text-scale="lg"] {
-  --text-scale-boost: 3px;
+  --text-scale-boost: 2px;
 }
 
 html[data-text-scale="xl"] {
-  --text-scale-boost: 6px;
+  --text-scale-boost: 4px;
 }
 
-/* ============================================================================
-   Universal Senior-Friendly Readability Across ALL Views & Pop-Ups
-   Applies to all phones, foldables, tablets, AND desktop when A+ / A++ is active
-   ============================================================================ */
-html[data-device="foldable-cover"] [class*="text-[9px]"],
-html[data-device="bar-phone"] [class*="text-[9px]"],
-html[data-device="bar-phone-landscape"] [class*="text-[9px]"],
-html[data-device="foldable-unfolded"] [class*="text-[9px]"],
-html[data-device="tablet"] [class*="text-[9px]"],
+/* Opt-in Senior-Friendly micro-label boost when A+ / A++ is explicitly selected */
 html[data-text-scale="lg"] [class*="text-[9px]"],
 html[data-text-scale="xl"] [class*="text-[9px]"],
-html[data-device="foldable-cover"] [class*="text-[10px]"],
-html[data-device="bar-phone"] [class*="text-[10px]"],
-html[data-device="bar-phone-landscape"] [class*="text-[10px]"],
-html[data-device="foldable-unfolded"] [class*="text-[10px]"],
-html[data-device="tablet"] [class*="text-[10px]"],
 html[data-text-scale="lg"] [class*="text-[10px]"],
 html[data-text-scale="xl"] [class*="text-[10px]"] {
-  font-size: 0.84rem !important;
+  font-size: 0.78rem !important;
+  line-height: 1.35 !important;
+}
+
+html[data-text-scale="lg"] [class*="text-[11px]"],
+html[data-text-scale="xl"] [class*="text-[11px]"] {
+  font-size: 0.85rem !important;
   line-height: 1.4 !important;
 }
 
-html[data-device="foldable-cover"] [class*="text-[11px]"],
-html[data-device="bar-phone"] [class*="text-[11px]"],
-html[data-device="bar-phone-landscape"] [class*="text-[11px]"],
-html[data-device="foldable-unfolded"] [class*="text-[11px]"],
-html[data-device="tablet"] [class*="text-[11px]"],
-html[data-text-scale="lg"] [class*="text-[11px]"],
-html[data-text-scale="xl"] [class*="text-[11px]"] {
+html[data-text-scale="lg"] .text-xs,
+html[data-text-scale="xl"] .text-xs {
   font-size: 0.9rem !important;
   line-height: 1.45 !important;
 }
 
-html[data-device="foldable-cover"] .text-xs,
-html[data-device="bar-phone"] .text-xs,
-html[data-device="bar-phone-landscape"] .text-xs,
-html[data-device="foldable-unfolded"] .text-xs,
-html[data-device="tablet"] .text-xs,
-html[data-text-scale="lg"] .text-xs,
-html[data-text-scale="xl"] .text-xs {
-  font-size: 0.94rem !important;
-  line-height: 1.5 !important;
-}
-
-html[data-device="foldable-cover"] .text-sm,
-html[data-device="bar-phone"] .text-sm,
-html[data-device="bar-phone-landscape"] .text-sm,
-html[data-device="foldable-unfolded"] .text-sm,
-html[data-device="tablet"] .text-sm,
 html[data-text-scale="lg"] .text-sm,
 html[data-text-scale="xl"] .text-sm {
-  font-size: 1rem !important;
-  line-height: 1.55 !important;
+  font-size: 0.98rem !important;
+  line-height: 1.5 !important;
 }
 
 /* Keep DQ modal & portrait control chrome crisp and single-row so the actual
@@ -320,12 +257,13 @@ html[data-device="tablet"][data-orientation="portrait"] div.fixed.inset-0.flex.j
   max-height: 90svh !important;
 }
 
-/* Radix UI UniversalCardModal full-screen adaptation on phones and portrait tablets */
+/* Radix UI UniversalCardModal centered Phone Portrait & Tablet Portrait sizing */
 html[data-device="foldable-cover"] [data-universal-modal="true"],
 html[data-device="bar-phone"] [data-universal-modal="true"],
-html[data-device="bar-phone-landscape"] [data-universal-modal="true"] {
-  width: calc(100vw - 1.5rem) !important;
-  max-width: calc(100vw - 1.5rem) !important;
+html[data-device="bar-phone-landscape"] [data-universal-modal="true"],
+html[data-view-mode="phone"] [data-universal-modal="true"] {
+  width: calc(100vw - 1rem) !important;
+  max-width: min(32rem, calc(100vw - 1rem)) !important;
   max-height: 90svh !important;
   border-radius: 1rem !important;
 }
@@ -436,17 +374,17 @@ html[data-view-mode="tablet"][data-orientation="portrait"] form .grid:not([class
 }
 .fixed.inset-0:not(.app-mobile-drawer) button[aria-label^="Close" i] > svg,
 [role="dialog"]:not(.app-mobile-drawer) button[aria-label^="Close" i] > svg {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
-/* Mobile portrait modal safety net (320px-639px viewports including emulated narrow screens) */
-@media (max-width: 639px) {
+/* Mobile portrait modal safety net (320px-767px viewports including emulated narrow screens) */
+@media (max-width: 767px) {
   div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) {
-    padding: 0.75rem;
+    padding: 0.5rem;
   }
   div.fixed.inset-0.flex.justify-center:not(.app-mobile-drawer) > div:not(.fixed) {
-    max-width: calc(100vw - 1.5rem) !important;
+    max-width: calc(100vw - 1rem) !important;
     max-height: 90svh !important;
   }
 }

@@ -1133,8 +1133,8 @@ export function BentoHubDashboard({
       {/* MODE B: PHONE PORTRAIT & TABLET PORTRAIT — COMPACT ZET-STANDARD   */}
       {/* ================================================================= */}
       <div className="bento-v2-portrait-only block lg:hidden">
-        <div className="mx-auto w-full max-w-3xl space-y-2.5 md:space-y-4 md:px-2">
-          {/* 1. Compact Merged Top Banner (p-3.5 rounded-2xl on Phone, p-5 on Tablet Portrait) */}
+        <div className="mx-auto w-full max-w-3xl space-y-2 sm:space-y-2.5 md:space-y-4 md:px-2">
+          {/* 1. Compact Merged Top Banner (slim above-the-fold strip on Phone Portrait) */}
           <section
             role="button"
             tabIndex={0}
@@ -1146,7 +1146,7 @@ export function BentoHubDashboard({
               }
             }}
             aria-label="Open Original Weekend Memories"
-            className="relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 overflow-hidden rounded-2xl border border-gray-200/80 bg-[#1A1C1E] p-3.5 md:p-5 text-left text-white shadow-sm"
+            className="relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-2xl border border-gray-200/80 bg-[#1A1C1E] p-2.5 sm:p-3.5 md:p-5 text-left text-white shadow-sm"
           >
             <img
               src={bannerPhotoSrc}
@@ -1159,17 +1159,17 @@ export function BentoHubDashboard({
               className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1A1C1E]/90 via-[#5A2D0C]/72 to-[#1A1C1E]/80"
             />
 
-            <div className="relative z-10 min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center rounded-full bg-[#F0B323] px-2 py-0.5 text-[10px] font-semibold text-[#1A1C1E]">
+            <div className="relative z-10 min-w-0 flex-1 space-y-0.5 sm:space-y-1">
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="inline-flex items-center rounded-full bg-[#F0B323] px-2 py-0.5 text-[10px] font-semibold leading-tight text-[#1A1C1E]">
                   {tierPillLabel}
                 </span>
-                <span className="inline-flex items-center rounded-full border border-white/25 bg-white/12 px-2 py-0.5 text-[10px] font-medium text-white/95">
+                <span className="inline-flex items-center rounded-full border border-white/25 bg-white/12 px-1.5 py-0.5 text-[10px] font-medium leading-tight text-white/95">
                   DOP
                 </span>
               </div>
               <h1
-                className="truncate font-heading text-base md:text-xl font-medium leading-tight text-white"
+                className="truncate font-heading text-[15px] sm:text-base md:text-xl font-medium leading-tight text-white"
                 style={{ textTransform: 'none' }}
               >
                 {greeting}, {displayPersonaName}!
@@ -1189,6 +1189,64 @@ export function BentoHubDashboard({
             </Link>
           </section>
 
+          {/* 1b. Compact Horizontal Pillar Switcher Bar (Single-Row, Non-Wrapping on Phone Portrait) */}
+          {workspaceKind !== 'non_board' && (
+            <nav
+              aria-label="Pillar Workspaces"
+              className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
+            >
+              {(
+                [
+                  {
+                    key: 'zet' as const,
+                    label: 'Hub',
+                    href: '/member-portal',
+                    activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
+                  },
+                  {
+                    key: 'pillar_1' as const,
+                    label: 'P1 Weekend',
+                    href: '/weekend',
+                    activeClass: 'border-[#00A3AD] bg-[#00A3AD] text-white',
+                  },
+                  {
+                    key: 'pillar_2' as const,
+                    label: 'P2 Teams',
+                    href: '/teams',
+                    activeClass: 'border-[#F0B323] bg-[#F0B323] text-[#1A1C1E]',
+                  },
+                  {
+                    key: 'pillar_3' as const,
+                    label: 'P3 Community',
+                    href: '/community',
+                    activeClass: 'border-[#E06D5E] bg-[#E06D5E] text-white',
+                  },
+                  {
+                    key: 'pillar_4' as const,
+                    label: 'P4 Structure',
+                    href: '/structure',
+                    activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
+                  },
+                ]
+              ).map((tab) => {
+                const isActive = workspaceKind === tab.key;
+                return (
+                  <Link
+                    key={tab.key}
+                    href={tab.href}
+                    className={`inline-flex min-h-[34px] shrink-0 items-center justify-center rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                      isActive
+                        ? `${tab.activeClass} shadow-2xs`
+                        : 'border-gray-200/90 bg-white text-[#53565A] hover:border-[#CB333B]/45 hover:text-[#1A1C1E]'
+                    }`}
+                  >
+                    {tab.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
+
           {/* 2. Compact 2×2 Rectangular Matrix (ZET & Pillars 1–4) OR Non-Board Encouragement Card */}
           {workspaceKind === 'non_board' ? (
             <div className="min-w-0">
@@ -1197,7 +1255,7 @@ export function BentoHubDashboard({
           ) : (
             <section
               aria-label="Workspace Matrix"
-              className="grid grid-cols-2 gap-2.5 md:gap-4 keep-cols"
+              className="grid min-w-0 grid-cols-2 gap-2 sm:gap-2.5 md:gap-4 keep-cols"
             >
               {matrixCards.map((card) => {
                 const palette = SLOT_STYLE_MAP[card.slot];
@@ -1206,31 +1264,33 @@ export function BentoHubDashboard({
                     key={card.id}
                     type="button"
                     onClick={() => setActiveModalKey(card.modalKey)}
-                    className={`group relative flex min-h-[96px] md:min-h-[112px] min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-3 md:p-4 text-left shadow-xs transition-all active:scale-[0.98] ${palette.bg} ${palette.text}`}
+                    className={`group relative flex min-h-[86px] sm:min-h-[94px] md:min-h-[112px] min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-2.5 sm:p-3 md:p-4 text-left shadow-xs transition-all active:scale-[0.98] ${palette.bg} ${palette.text}`}
                   >
-                    {/* Row 1: Icon + Single-Line Title + ↗ */}
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className={`shrink-0 ${palette.iconText}`}>{card.icon}</span>
-                        <span className="truncate font-heading text-[11.5px] md:text-xs font-medium leading-tight">
+                    {/* Row 1: Single-Line Quadrant Title + ↗ (zero mid-word breaks down to 344px) */}
+                    <div className="flex min-w-0 items-center justify-between gap-1">
+                      <span className="flex min-w-0 items-center gap-1">
+                        <span className={`hidden min-[400px]:inline-flex shrink-0 ${palette.iconText}`}>
+                          {card.icon}
+                        </span>
+                        <span className="truncate font-heading text-[11px] min-[375px]:text-[11.5px] sm:text-xs font-medium leading-tight tracking-[-0.015em]">
                           {card.title}
                         </span>
                       </span>
-                      <ArrowUpRight className={`h-3.5 w-3.5 shrink-0 ${palette.iconText}`} />
+                      <ArrowUpRight className={`h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 ${palette.iconText}`} />
                     </div>
 
                     {/* Row 2: Key Metric */}
-                    <p className="truncate text-lg md:text-xl font-semibold leading-tight tabular-nums">
+                    <p className="truncate text-[17px] sm:text-lg md:text-xl font-semibold leading-tight tabular-nums">
                       {card.metric}
                     </p>
 
                     {/* Row 3: Short Metadata + Compact Status Pill */}
-                    <div className="flex items-center justify-between gap-1">
-                      <span className={`truncate text-[11px] leading-tight ${palette.subtext}`}>
+                    <div className="flex min-w-0 items-center justify-between gap-1">
+                      <span className={`min-w-0 truncate text-[10.5px] sm:text-[11px] leading-tight ${palette.subtext}`}>
                         {card.meta}
                       </span>
                       <span
-                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none ${palette.pillBg} ${palette.pillText}`}
+                        className={`max-w-[54%] shrink-0 truncate rounded-full px-1.5 py-0.5 text-[9.5px] sm:text-[10px] font-semibold leading-none ${palette.pillBg} ${palette.pillText}`}
                       >
                         {card.statusPill}
                       </span>
@@ -1247,83 +1307,83 @@ export function BentoHubDashboard({
           {!hidePortraitBelowFold && (
             <>
               {/* 4. Below the Fold: Pillar Quick Action Strip */}
-          <section aria-label="Quick Actions" className="space-y-1.5 pt-1">
-            <p className="px-0.5 text-[11px] font-medium lowercase text-[#53565A]">
-              quick actions
-            </p>
-            <div className="grid grid-cols-2 gap-2 keep-cols">
-              {quickActionStrip.map((action) =>
-                action.href ? (
-                  <Link
-                    key={action.id}
-                    href={action.href}
-                    className="inline-flex min-h-[44px] min-w-0 items-center justify-between gap-2 rounded-xl border border-gray-200/90 bg-white px-3 py-2 text-xs font-semibold text-[#1A1C1E] shadow-2xs transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="shrink-0 text-[#CB333B]">{action.icon}</span>
-                      <span className="truncate">{action.label}</span>
-                    </span>
-                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#53565A]/60" />
-                  </Link>
-                ) : (
-                  <button
-                    key={action.id}
-                    type="button"
-                    onClick={() => action.modalKey && setActiveModalKey(action.modalKey)}
-                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border border-gray-200/90 bg-white px-3 py-2 text-left text-xs font-semibold text-[#1A1C1E] shadow-2xs transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="shrink-0 text-[#CB333B]">{action.icon}</span>
-                      <span className="truncate">{action.label}</span>
-                    </span>
-                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#53565A]/60" />
-                  </button>
-                )
-              )}
-            </div>
-          </section>
-
-          {/* 5. Below the Fold: Role Overview / Upcoming Weekend Summary Card */}
-          <button
-            type="button"
-            onClick={() => setActiveModalKey(overviewPanel.modalKey)}
-            className="flex w-full min-w-0 cursor-pointer flex-col gap-2.5 rounded-2xl border border-gray-200/90 bg-white p-3.5 md:p-5 text-left shadow-2xs transition-all hover:border-[#CB333B]/50"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <h2 className="truncate font-heading text-sm md:text-base font-medium lowercase text-[#1A1C1E]">
-                    {overviewPanel.title}
-                  </h2>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
-                </div>
-                <p className="truncate text-[11px] font-normal text-[#53565A]">
-                  {overviewPanel.subtitle}
+              <section aria-label="Quick Actions" className="space-y-1.5 pt-1">
+                <p className="px-0.5 text-[11px] font-medium lowercase text-[#53565A]">
+                  quick actions
                 </p>
-              </div>
-              <span className="shrink-0 rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] px-2.5 py-0.5 text-[10px] font-semibold text-[#CB333B]">
-                {overviewPanel.badge}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 keep-cols">
-              {overviewPanel.stats.map((st) => (
-                <div
-                  key={st.label}
-                  className="min-w-0 rounded-xl border border-gray-200/80 bg-[#FAF9F6] p-2.5"
-                >
-                  <p className="truncate text-[10px] font-medium text-[#53565A]">{st.label}</p>
-                  <p className="mt-0.5 truncate text-sm md:text-base font-semibold text-[#1A1C1E] tabular-nums">
-                    {st.value}
-                  </p>
-                  <p className="truncate text-[10px] font-normal text-[#53565A]">{st.sub}</p>
+                <div className="grid min-w-0 grid-cols-2 gap-2 keep-cols">
+                  {quickActionStrip.map((action) =>
+                    action.href ? (
+                      <Link
+                        key={action.id}
+                        href={action.href}
+                        className="inline-flex min-h-[44px] min-w-0 items-center justify-between gap-1.5 rounded-xl border border-gray-200/90 bg-white px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#1A1C1E] shadow-2xs transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="shrink-0 text-[#CB333B]">{action.icon}</span>
+                          <span className="truncate">{action.label}</span>
+                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#53565A]/60" />
+                      </Link>
+                    ) : (
+                      <button
+                        key={action.id}
+                        type="button"
+                        onClick={() => action.modalKey && setActiveModalKey(action.modalKey)}
+                        className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-xl border border-gray-200/90 bg-white px-2.5 sm:px-3 py-2 text-left text-xs font-semibold text-[#1A1C1E] shadow-2xs transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="shrink-0 text-[#CB333B]">{action.icon}</span>
+                          <span className="truncate">{action.label}</span>
+                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#53565A]/60" />
+                      </button>
+                    )
+                  )}
                 </div>
-              ))}
-            </div>
-          </button>
+              </section>
 
-          {/* 6. Below the Fold: Sustain the Next Weekend Tiles */}
-          <SustainWeekendCard profile={myProfile} />
+              {/* 5. Below the Fold: Role Overview / Upcoming Weekend Summary Card */}
+              <button
+                type="button"
+                onClick={() => setActiveModalKey(overviewPanel.modalKey)}
+                className="flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border border-gray-200/90 bg-white p-3 sm:p-3.5 md:p-5 text-left shadow-2xs transition-all hover:border-[#CB333B]/50"
+              >
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <h2 className="truncate font-heading text-sm md:text-base font-medium lowercase text-[#1A1C1E]">
+                        {overviewPanel.title}
+                      </h2>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                    </div>
+                    <p className="truncate text-[11px] font-normal text-[#53565A]">
+                      {overviewPanel.subtitle}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] px-2 py-0.5 text-[10px] font-semibold text-[#CB333B]">
+                    {overviewPanel.badge}
+                  </span>
+                </div>
+
+                <div className="grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2 keep-cols">
+                  {overviewPanel.stats.map((st) => (
+                    <div
+                      key={st.label}
+                      className="min-w-0 rounded-xl border border-gray-200/80 bg-[#FAF9F6] p-2 sm:p-2.5"
+                    >
+                      <p className="truncate text-[10px] font-medium text-[#53565A]">{st.label}</p>
+                      <p className="mt-0.5 truncate text-sm md:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                        {st.value}
+                      </p>
+                      <p className="truncate text-[10px] font-normal text-[#53565A]">{st.sub}</p>
+                    </div>
+                  ))}
+                </div>
+              </button>
+
+              {/* 6. Below the Fold: Sustain the Next Weekend Tiles */}
+              <SustainWeekendCard profile={myProfile} />
             </>
           )}
         </div>

@@ -341,34 +341,29 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
         <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-[2px]" />
         <Dialog.Content
           aria-describedby={undefined}
+          data-universal-modal="true"
           className={`fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-gray-200 bg-white font-sans font-normal text-[#1A1C1E] shadow-2xl flex flex-col ${
             isPortrait
-              ? 'w-[calc(100vw-1.5rem)] max-w-lg max-h-[90svh]'
+              ? 'w-[calc(100vw-1rem)] sm:w-[calc(100vw-1.5rem)] max-w-lg max-h-[90svh]'
               : 'w-[92vw] max-w-5xl max-h-[88svh]'
           }`}
         >
           {/* Slim Sticky Header */}
-          <header
-            className={`shrink-0 border-b border-gray-100 bg-[#FAF9F6] flex items-center justify-between gap-2 ${
-              isPortrait ? 'px-4 py-2.5' : 'px-6 py-3.5'
-            }`}
-          >
-            <div className="min-w-0">
-              <p className={`truncate text-[11px] font-semibold uppercase tracking-wide ${meta.accentText}`}>
+          <header className="shrink-0 border-b border-gray-100 bg-[#FAF9F6] px-3.5 py-2 sm:px-6 sm:py-3.5 flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className={`truncate text-[10px] font-semibold uppercase tracking-wide ${meta.accentText}`}>
                 {meta.badge}
               </p>
-              <Dialog.Title className="truncate text-base sm:text-lg font-medium lowercase text-[#1A1C1E]">
+              <Dialog.Title className="truncate text-base sm:text-xl font-medium lowercase text-[#1A1C1E]">
                 {meta.title}
               </Dialog.Title>
-              {!isPortrait && (
-                <p className="truncate text-xs text-[#53565A]">{meta.subtitle}</p>
-              )}
+              <p className="truncate text-[11px] sm:text-xs text-[#53565A]">{meta.subtitle}</p>
             </div>
             <Dialog.Close asChild>
               <button
                 type="button"
                 aria-label="Close modal"
-                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-[#53565A] hover:bg-gray-50"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-[#53565A] hover:bg-gray-50"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -376,7 +371,7 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
           </header>
 
           {/* Scrollable Body */}
-          <div className={`min-h-0 flex-1 overflow-y-auto ${isPortrait ? 'px-4 py-3 space-y-3' : 'px-6 py-4 space-y-4'}`}>
+          <div className="min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain px-3.5 py-2.5 sm:px-6 sm:py-4 space-y-2.5 sm:space-y-4">
             {toastMsg && (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -401,36 +396,36 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                   </div>
                 ) : (
                   <>
-                    {/* Top Stat Summary Strip */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5">
-                        <p className="text-[11px] text-[#007a82]">Balance</p>
-                        <p className="truncate text-sm sm:text-base font-semibold tabular-nums text-[#1A1C1E]">
+                    {/* Top Stat Summary Strip (Single-Row 4-Card) */}
+                    <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                      <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                        <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Balance</p>
+                        <p className="truncate text-xs sm:text-base font-semibold tabular-nums text-[#1A1C1E]">
                           {formatPHP(treasuryBalance)}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                        <p className="text-[11px] text-[#53565A]">WE Reconciled</p>
-                        <p className="text-sm sm:text-base font-semibold tabular-nums text-[#1A1C1E]">
-                          {auditedReportsCount} / {Math.max(weekendFinancialReports.length, 1)}
+                      <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                        <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Reconciled</p>
+                        <p className="truncate text-xs sm:text-base font-semibold tabular-nums text-[#1A1C1E]">
+                          {auditedReportsCount}/{Math.max(weekendFinancialReports.length, 1)}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5">
-                        <p className="text-[11px] text-[#8C6400]">Care Fund</p>
-                        <p className="truncate text-sm sm:text-base font-semibold tabular-nums text-[#1A1C1E]">
+                      <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-1.5 sm:p-2.5">
+                        <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Care Fund</p>
+                        <p className="truncate text-xs sm:text-base font-semibold tabular-nums text-[#1A1C1E]">
                           {formatPHP(careFundTotal)}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
-                        <p className="text-[11px] text-emerald-700">Audited</p>
-                        <p className="text-sm sm:text-base font-semibold tabular-nums text-emerald-900">
-                          {monthlyReconciliations.length} Mos ✓
+                      <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
+                        <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-700">Audited</p>
+                        <p className="truncate text-xs sm:text-base font-semibold tabular-nums text-emerald-900">
+                          {monthlyReconciliations.length}m ✓
                         </p>
                       </div>
                     </div>
 
                     {/* Compact Single-Row Toolbar */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-nowrap items-center gap-1.5">
                       <div className="relative flex-1 min-w-0">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#53565A]" />
                         <input
@@ -438,14 +433,14 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
                           placeholder="Search ledger..."
-                          className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-3 text-xs text-[#1A1C1E]"
+                          className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs text-[#1A1C1E]"
                         />
                       </div>
                       <select
                         aria-label="Filter ledger"
                         value={filterKey}
                         onChange={(e) => setFilterKey(e.target.value)}
-                        className="h-9 shrink-0 rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-medium text-[#1A1C1E]"
+                        className="h-9 max-w-[96px] sm:max-w-none shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#1A1C1E]"
                       >
                         <option value="all">All</option>
                         <option value="income">Inflow</option>
@@ -455,10 +450,10 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                       <button
                         type="button"
                         onClick={() => setShowNewTx((v) => !v)}
-                        className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#00A3AD] px-3 text-xs font-medium text-white hover:bg-[#008991]"
+                        className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#00A3AD] px-2.5 sm:px-3 text-xs font-medium text-white hover:bg-[#008991]"
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        <span>New Entry</span>
+                        <span>{isPortrait ? 'Add' : 'New Entry'}</span>
                       </button>
                     </div>
 
@@ -662,34 +657,34 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
             {/* ============================================================== */}
             {modalKey === 'pillar4_quiet_service' && (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <div className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5">
-                    <p className="text-[11px] text-[#8C6400]">Minutes</p>
-                    <p className="text-sm sm:text-base font-semibold tabular-nums">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Minutes</p>
+                    <p className="truncate text-xs sm:text-base font-semibold tabular-nums">
                       {boardMeetings.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">
-                    <p className="text-[11px] text-amber-800">Claims Pending</p>
-                    <p className="text-sm sm:text-base font-semibold tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50/70 p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-amber-800">Claims</p>
+                    <p className="truncate text-xs sm:text-base font-semibold tabular-nums">
                       {pendingClaims.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[11px] text-[#53565A]">Outflows</p>
-                    <p className="truncate text-sm sm:text-base font-semibold tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Outflows</p>
+                    <p className="truncate text-xs sm:text-base font-semibold tabular-nums">
                       {canSeeFinance
                         ? formatPHP(
                             activeLedgerEntries
                               .filter((e) => e.entryType === 'expense')
                               .reduce((s, e) => s + e.amount, 0)
                           )
-                        : 'Protected'}
+                        : 'Locked'}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
-                    <p className="text-[11px] text-emerald-700">Action Done</p>
-                    <p className="text-sm sm:text-base font-semibold tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-700">Done</p>
+                    <p className="truncate text-xs sm:text-base font-semibold tabular-nums">
                       {actionItems.length > 0
                         ? `${Math.round(
                             (actionItems.filter((a) => a.completed).length / actionItems.length) * 100
@@ -700,7 +695,7 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                 </div>
 
                 {/* Single-Row Toolbar */}
-                <div className="flex items-center gap-2">
+                <div className="flex flex-nowrap items-center gap-1.5">
                   <div className="relative flex-1 min-w-0">
                     <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#53565A]" />
                     <input
@@ -708,14 +703,14 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search claims / minutes..."
-                      className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-3 text-xs"
+                      className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                     />
                   </div>
                   <select
                     aria-label="Filter secretariat"
                     value={filterKey}
                     onChange={(e) => setFilterKey(e.target.value)}
-                    className="h-9 shrink-0 rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-medium"
+                    className="h-9 max-w-[96px] sm:max-w-none shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium"
                   >
                     <option value="all">All</option>
                     <option value="pending">Pending</option>
@@ -724,10 +719,10 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                   <button
                     type="button"
                     onClick={() => setShowNewAction((v) => !v)}
-                    className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#F0B323] px-3 text-xs font-medium text-[#1A1C1E] hover:bg-[#dfa419]"
+                    className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#F0B323] px-2.5 sm:px-3 text-xs font-medium text-[#1A1C1E] hover:bg-[#dfa419]"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    <span>Log Item</span>
+                    <span>{isPortrait ? 'Log' : 'Log Item'}</span>
                   </button>
                 </div>
 
@@ -904,46 +899,46 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
             {/* ============================================================== */}
             {modalKey === 'pillar4_sacred_trust' && (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <div className="rounded-xl border border-[#E06D5E]/35 bg-[#FFF6F5] p-2.5">
-                    <p className="text-[11px] text-[#B54638]">Cleared</p>
-                    <p className="text-sm sm:text-base font-semibold tabular-nums">
-                      {compliantSafeguarding} / {safeguardingAudits.length}
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#E06D5E]/35 bg-[#FFF6F5] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#B54638]">Cleared</p>
+                    <p className="truncate text-xs sm:text-base font-semibold tabular-nums">
+                      {compliantSafeguarding}/{safeguardingAudits.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
-                    <p className="text-[11px] text-emerald-700">Safe Env</p>
-                    <p className="text-sm sm:text-base font-semibold tabular-nums">{safeEnvPct}%</p>
+                  <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-700">Safe Env</p>
+                    <p className="truncate text-xs sm:text-base font-semibold tabular-nums">{safeEnvPct}%</p>
                   </div>
-                  <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5">
-                    <p className="text-[11px] text-[#007a82]">RA 10173</p>
-                    <p className="text-sm sm:text-base font-semibold">Active ✓</p>
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">RA 10173</p>
+                    <p className="truncate text-xs sm:text-base font-semibold">Active ✓</p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[11px] text-[#53565A]">Invites</p>
-                    <p className="text-sm sm:text-base font-semibold tabular-nums">
-                      {(pillarInvitations ?? []).filter((i) => i.status === 'pending').length} Active
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Invites</p>
+                    <p className="truncate text-xs sm:text-base font-semibold tabular-nums">
+                      {(pillarInvitations ?? []).filter((i) => i.status === 'pending').length}
                     </p>
                   </div>
                 </div>
 
                 {/* Single-Row Toolbar */}
-                <div className="flex items-center gap-2">
+                <div className="flex flex-nowrap items-center gap-1.5">
                   <div className="relative flex-1 min-w-0">
                     <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#53565A]" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search compliance / roles..."
-                      className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-3 text-xs"
+                      placeholder="Search compliance..."
+                      className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                     />
                   </div>
                   <select
                     aria-label="Filter compliance"
                     value={filterKey}
                     onChange={(e) => setFilterKey(e.target.value)}
-                    className="h-9 shrink-0 rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-medium"
+                    className="h-9 max-w-[112px] sm:max-w-none shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium"
                   >
                     <option value="all">All</option>
                     <option value="pending">Needs Check</option>
@@ -1037,39 +1032,39 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
             {/* ============================================================== */}
             {modalKey === 'pillar4_living_record' && (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <div className="rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-2.5">
-                    <p className="text-[11px] text-[#CB333B]">Logs</p>
-                    <p className="text-sm sm:text-base font-semibold tabular-nums">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#CB333B]">Logs</p>
+                    <p className="truncate text-xs sm:text-base font-semibold tabular-nums">
                       {auditLogs.length}
                     </p>
                   </div>
                   <div
-                    className={`rounded-xl border p-2.5 ${
+                    className={`min-w-0 rounded-xl border p-1.5 sm:p-2.5 ${
                       chainVerification.isIntact
                         ? 'border-emerald-200 bg-emerald-50/70'
                         : 'border-red-300 bg-red-50'
                     }`}
                   >
-                    <p className="text-[11px] text-[#53565A]">SHA-256</p>
-                    <p className="text-sm sm:text-base font-semibold">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">SHA-256</p>
+                    <p className="truncate text-xs sm:text-base font-semibold">
                       {chainVerification.isIntact ? 'Intact ✓' : 'Alert'}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[11px] text-[#53565A]">WE Archived</p>
-                    <p className="text-sm sm:text-base font-semibold tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Archives</p>
+                    <p className="truncate text-xs sm:text-base font-semibold tabular-nums">
                       {archivedAdminReports.length + completedWeekends.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[11px] text-[#53565A]">Immutable</p>
-                    <p className="text-sm sm:text-base font-semibold">Append-Only</p>
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Ledger</p>
+                    <p className="truncate text-xs sm:text-sm font-semibold">Locked</p>
                   </div>
                 </div>
 
                 {/* Single-Row Toolbar */}
-                <div className="flex items-center gap-2">
+                <div className="flex flex-nowrap items-center gap-1.5">
                   <div className="relative flex-1 min-w-0">
                     <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#53565A]" />
                     <input
@@ -1077,14 +1072,14 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search logs / archives..."
-                      className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-3 text-xs"
+                      className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                     />
                   </div>
                   <select
                     aria-label="Filter records"
                     value={filterKey}
                     onChange={(e) => setFilterKey(e.target.value)}
-                    className="h-9 shrink-0 rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-medium"
+                    className="h-9 max-w-[112px] sm:max-w-none shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium"
                   >
                     <option value="all">All Logs</option>
                     <option value="audit">Audit Only</option>
@@ -1197,17 +1192,17 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
             )}
           </div>
 
-          {/* Sticky Footer */}
-          <footer className="shrink-0 border-t border-gray-100 bg-[#FAF9F6] px-4 sm:px-6 py-2.5 pb-4 sm:pb-3 flex items-center justify-between gap-2">
+          {/* Sticky Action Footer (Balanced Single Row + Safe Bottom Inset) */}
+          <footer className="shrink-0 border-t border-gray-100 bg-[#FAF9F6] px-3.5 py-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-2.5">
             {modalKey === 'pillar4_faithful_stewardship' && (
-              <>
+              <div className={`grid gap-1.5 keep-cols ${canSeeFinance ? 'grid-cols-2' : 'grid-cols-1'} sm:flex sm:items-center sm:justify-between sm:gap-2`}>
                 <Link
                   href="/structure"
                   onClick={onClose}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-xs font-medium text-[#1A1C1E] hover:bg-gray-50"
+                  className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3 text-[11px] sm:text-xs font-medium text-[#1A1C1E] hover:bg-gray-50"
                 >
-                  <FileText className="h-3.5 w-3.5 text-[#00A3AD]" />
-                  <span>Financial Report</span>
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
+                  <span className="truncate">Financial Report</span>
                 </Link>
                 {canSeeFinance && (
                   <button
@@ -1228,105 +1223,103 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                       );
                       notify('Ledger exported to CSV.');
                     }}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#00A3AD] px-4 text-xs font-medium text-white hover:bg-[#008991]"
+                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#00A3AD] px-2.5 sm:px-4 text-[11px] sm:text-xs font-medium text-white hover:bg-[#008991]"
                   >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Ledger Export</span>
+                    <Download className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">Ledger Export</span>
                   </button>
                 )}
-              </>
+              </div>
             )}
 
             {modalKey === 'pillar4_quiet_service' && (
-              <>
+              <div className="grid grid-cols-2 gap-1.5 keep-cols sm:flex sm:items-center sm:justify-between sm:gap-2">
                 <Link
                   href="/structure"
                   onClick={onClose}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-xs font-medium text-[#1A1C1E] hover:bg-gray-50"
+                  className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3 text-[11px] sm:text-xs font-medium text-[#1A1C1E] hover:bg-gray-50"
                 >
-                  <ClipboardCheck className="h-3.5 w-3.5 text-[#8C6400]" />
-                  <span>Open Secretariat</span>
+                  <ClipboardCheck className="h-3.5 w-3.5 shrink-0 text-[#8C6400]" />
+                  <span className="truncate">Secretariat</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => setShowNewAction(true)}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#F0B323] px-4 text-xs font-medium text-[#1A1C1E] hover:bg-[#dfa419]"
+                  className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#F0B323] px-2.5 sm:px-4 text-[11px] sm:text-xs font-medium text-[#1A1C1E] hover:bg-[#dfa419]"
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Log Action</span>
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Log Action</span>
                 </button>
-              </>
+              </div>
             )}
 
             {modalKey === 'pillar4_sacred_trust' && (
-              <>
+              <div className="grid grid-cols-2 gap-1.5 keep-cols sm:flex sm:items-center sm:justify-between sm:gap-2">
                 <Link
                   href="/structure"
                   onClick={onClose}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-xs font-medium text-[#1A1C1E] hover:bg-gray-50"
+                  className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3 text-[11px] sm:text-xs font-medium text-[#1A1C1E] hover:bg-gray-50"
                 >
-                  <FileCheck2 className="h-3.5 w-3.5 text-[#E06D5E]" />
-                  <span>View Bylaws</span>
+                  <FileCheck2 className="h-3.5 w-3.5 shrink-0 text-[#E06D5E]" />
+                  <span className="truncate">View Bylaws</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => notify(`RA 10173 & Safe Environment check: ${safeEnvPct}% cleared.`)}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#E06D5E] px-4 text-xs font-medium text-white hover:bg-[#cc5b4c]"
+                  className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#E06D5E] px-2.5 sm:px-4 text-[11px] sm:text-xs font-medium text-white hover:bg-[#cc5b4c]"
                 >
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>Safe Env Audit</span>
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Safe Env Audit</span>
                 </button>
-              </>
+              </div>
             )}
 
             {modalKey === 'pillar4_living_record' && (
-              <>
+              <div className="grid grid-cols-3 gap-1.5 keep-cols sm:flex sm:items-center sm:justify-between sm:gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     setVerifiedPulseAt(new Date().toLocaleTimeString());
                     notify(chainVerification.reason);
                   }}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-xs font-medium text-[#1A1C1E] hover:bg-gray-50"
+                  className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-gray-200 bg-white px-2 sm:px-3 text-[11px] sm:text-xs font-medium text-[#1A1C1E] hover:bg-gray-50"
                 >
-                  <History className="h-3.5 w-3.5 text-[#CB333B]" />
-                  <span>Verify Hash</span>
+                  <History className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                  <span className="truncate">Verify</span>
                 </button>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      downloadCsv(
-                        'wwme-dop-audit-log.csv',
-                        [
-                          ['Seq', 'Action', 'Entity', 'Actor', 'Timestamp', 'RecordHash'],
-                          ...sortedAuditLogs.map((l) => [
-                            String(l.sequence_num),
-                            l.action,
-                            l.entity_type,
-                            l.changed_by,
-                            l.changed_at,
-                            l.record_hash,
-                          ]),
-                        ]
-                      );
-                      notify('Audit log exported.');
-                    }}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-xs font-medium text-[#1A1C1E] hover:bg-gray-50"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Export</span>
-                  </button>
-                  <Link
-                    href="/audit-log"
-                    onClick={onClose}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#CB333B] px-4 text-xs font-medium text-white hover:bg-[#b02a31]"
-                  >
-                    <Archive className="h-3.5 w-3.5" />
-                    <span>Full Archive</span>
-                  </Link>
-                </div>
-              </>
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadCsv(
+                      'wwme-dop-audit-log.csv',
+                      [
+                        ['Seq', 'Action', 'Entity', 'Actor', 'Timestamp', 'RecordHash'],
+                        ...sortedAuditLogs.map((l) => [
+                          String(l.sequence_num),
+                          l.action,
+                          l.entity_type,
+                          l.changed_by,
+                          l.changed_at,
+                          l.record_hash,
+                        ]),
+                      ]
+                    );
+                    notify('Audit log exported.');
+                  }}
+                  className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-gray-200 bg-white px-2 sm:px-3 text-[11px] sm:text-xs font-medium text-[#1A1C1E] hover:bg-gray-50"
+                >
+                  <Download className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Export</span>
+                </button>
+                <Link
+                  href="/audit-log"
+                  onClick={onClose}
+                  className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 rounded-xl bg-[#CB333B] px-2 sm:px-4 text-[11px] sm:text-xs font-medium text-white hover:bg-[#b02a31]"
+                >
+                  <Archive className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Archive</span>
+                </Link>
+              </div>
             )}
           </footer>
         </Dialog.Content>

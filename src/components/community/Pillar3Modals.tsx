@@ -1276,21 +1276,21 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
           data-universal-modal="true"
           className={
             isPortrait
-              ? 'fixed inset-x-0 bottom-0 z-[61] flex max-h-[90svh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl border-t border-gray-200 focus:outline-none'
-              : 'fixed left-1/2 top-1/2 z-[61] flex max-h-[88svh] w-[calc(100vw-2rem)] max-w-5xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-3xl bg-white shadow-2xl border border-gray-200 focus:outline-none'
+              ? 'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2 flex w-[calc(100vw-1rem)] sm:w-[calc(100vw-1.5rem)] max-w-lg max-h-[90svh] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-gray-200 focus:outline-none'
+              : 'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2 flex max-h-[88svh] w-[calc(100vw-2rem)] max-w-5xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl border border-gray-200 focus:outline-none'
           }
         >
-          {/* Sticky Header */}
-          <div className="shrink-0 border-b border-gray-100 bg-white px-4 py-3.5 sm:px-6">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <span className={`text-[11px] font-semibold uppercase tracking-wider ${meta.accentText}`}>
+          {/* Slim Sticky Header */}
+          <div className="shrink-0 border-b border-gray-100 bg-white px-3.5 py-2 sm:px-6 sm:py-3.5">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <span className={`block truncate text-[10px] font-semibold uppercase tracking-wider ${meta.accentText}`}>
                   {meta.badge}
                 </span>
-                <Dialog.Title className="mt-0.5 text-lg sm:text-xl font-medium lowercase tracking-tight text-[#1A1C1E] break-words">
+                <Dialog.Title className="truncate text-base sm:text-xl font-medium lowercase tracking-tight text-[#1A1C1E]">
                   {meta.title}
                 </Dialog.Title>
-                <Dialog.Description className="mt-0.5 text-xs text-[#53565A] break-words">
+                <Dialog.Description className="truncate text-[11px] sm:text-xs text-[#53565A]">
                   {meta.subtitle}
                 </Dialog.Description>
               </div>
@@ -1298,7 +1298,7 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                 <button
                   type="button"
                   aria-label="Close modal"
-                  className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B] hover:text-[#CB333B]"
+                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B] hover:text-[#CB333B]"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -1307,32 +1307,32 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
           </div>
 
           {/* Scrollable Body */}
-          <div className="flex-1 overflow-y-auto px-4 py-3.5 sm:px-6 space-y-4">
+          <div className="flex-1 min-h-0 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-3.5 py-2.5 sm:px-6 sm:py-4 space-y-2.5 sm:space-y-4">
             {/* ================= MODAL 1: SHARING THE LIGHT ================= */}
             {modalKey === 'pillar3_sharing_the_light' && (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
-                  <div className="rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-2.5">
-                    <p className="text-[10px] font-medium text-[#007a82]">Active Circles</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Circles</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {loveCircles.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5">
-                    <p className="text-[10px] font-medium text-[#8C6400]">Baby DJ Circles</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Baby DJ</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {loveCircles.filter((lc) => lc.isBabyDialogueJourney).length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[10px] font-medium text-[#53565A]">Total Couples</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Couples</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {loveCircles.reduce((sum, lc) => sum + (lc.memberCount || 0), 0)}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-white p-2.5">
-                    <p className="text-[10px] font-medium text-[#53565A]">Parish Clusters</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Parishes</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {new Set(loveCircles.map((lc) => lc.parishCluster)).size}
                     </p>
                   </div>
@@ -1345,59 +1345,85 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                 )}
 
                 {isPortrait && portraitCircle ? (
-                  <div className="rounded-2xl border border-[#00A3AD]/35 bg-[#F2FBFB]/60 p-3.5">
-                    <LoveCircleEditor
-                      key={portraitCircle.id}
-                      circle={portraitCircle}
-                      canEdit={canManagePillar3}
-                      onBack={() => setPortraitCircleId(null)}
-                      onSave={(patch) => {
-                        updateLoveCircle(portraitCircle.id, patch);
-                        notify(setM1Msg, `Updated Love Circle "${patch.name || portraitCircle.name}".`);
-                        setPortraitCircleId(null);
-                      }}
-                    />
+                  <div className="absolute inset-0 z-20 flex flex-col bg-[#FAF9F6]">
+                    <div className="shrink-0 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-3.5 py-2">
+                      <button
+                        type="button"
+                        onClick={() => setPortraitCircleId(null)}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#007a82]"
+                      >
+                        <ArrowLeft className="h-4 w-4 shrink-0" />
+                        <span>Back to Circles</span>
+                      </button>
+                      <span className="truncate text-xs font-medium text-[#53565A]">
+                        {portraitCircle.name}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                      <LoveCircleEditor
+                        key={portraitCircle.id}
+                        circle={portraitCircle}
+                        canEdit={canManagePillar3}
+                        onSave={(patch) => {
+                          updateLoveCircle(portraitCircle.id, patch);
+                          notify(setM1Msg, `Updated Love Circle "${patch.name || portraitCircle.name}".`);
+                          setPortraitCircleId(null);
+                        }}
+                      />
+                    </div>
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="relative min-w-[160px] flex-1">
+                    <div className="flex flex-nowrap items-center gap-1.5">
+                      <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
                           type="text"
                           value={lcSearch}
                           onChange={(e) => setLcSearch(e.target.value)}
-                          placeholder="Search circle, parish, or lead couple…"
-                          className="h-9 w-full rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
+                          placeholder="Search circle or parish..."
+                          className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                         />
                       </div>
-                      {(
-                        [
-                          ['all', 'All Circles'],
-                          ['baby_dj', 'Baby DJ'],
-                        ] as const
-                      ).map(([k, label]) => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => setLcFilter(k)}
-                          className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
-                            lcFilter === k
-                              ? 'bg-[#00A3AD] text-white'
-                              : 'border border-gray-200 bg-white text-[#53565A]'
-                          }`}
+                      {isPortrait ? (
+                        <select
+                          aria-label="Filter circles"
+                          value={lcFilter}
+                          onChange={(e) => setLcFilter(e.target.value as typeof lcFilter)}
+                          className="h-9 max-w-[100px] shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A]"
                         >
-                          {label}
-                        </button>
-                      ))}
+                          <option value="all">All</option>
+                          <option value="baby_dj">Baby DJ</option>
+                        </select>
+                      ) : (
+                        (
+                          [
+                            ['all', 'All Circles'],
+                            ['baby_dj', 'Baby DJ'],
+                          ] as const
+                        ).map(([k, label]) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => setLcFilter(k)}
+                            className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
+                              lcFilter === k
+                                ? 'bg-[#00A3AD] text-white'
+                                : 'border border-gray-200 bg-white text-[#53565A]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))
+                      )}
                       {canManagePillar3 && (
                         <button
                           type="button"
                           onClick={() => setShowNewCircle((v) => !v)}
-                          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#00A3AD] px-3 text-xs font-semibold text-white hover:bg-[#00868e]"
+                          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#00A3AD] px-2.5 sm:px-3 text-xs font-semibold text-white hover:bg-[#00868e]"
                         >
                           <Plus className="h-3.5 w-3.5" />
-                          New Circle
+                          <span>{isPortrait ? 'Add' : 'New Circle'}</span>
                         </button>
                       )}
                     </div>
@@ -1515,28 +1541,28 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
             {/* ================= MODAL 2: KINDLING THE FLAME ================= */}
             {modalKey === 'pillar3_kindling_the_flame' && (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
-                  <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-2.5">
-                    <p className="text-[10px] font-medium text-[#8C6400]">Bridging Cohort</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Cohort</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {postWeekendBridging.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[10px] font-medium text-[#53565A]">4th-Night Attended</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">4th Night</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {postWeekendBridging.filter((b) => b.reunionAttended).length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
-                    <p className="text-[10px] font-medium text-emerald-800">In Love Circle</p>
-                    <p className="text-base font-semibold text-emerald-900 tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-800">In Circle</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-emerald-900 tabular-nums">
                       {postWeekendBridging.filter((b) => Boolean(b.assignedLoveCircleId)).length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5">
-                    <p className="text-[10px] font-medium text-[#007a82]">Ready from Pillar 1</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">From P1</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {unbridgedCandidates.length}
                     </p>
                   </div>
@@ -1549,13 +1575,13 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                 )}
 
                 {canManagePillar3 && unbridgedCandidates.length > 0 && !portraitBr && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] px-3 py-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] px-3 py-2 text-xs">
                     <div className="min-w-0">
                       <p className="font-semibold text-[#007a82]">
-                        {unbridgedCandidates.length} Weekend couple(s) ready to receive from Pillar 1
+                        {unbridgedCandidates.length} Weekend couple(s) ready from Pillar 1
                       </p>
                       <p className="text-[11px] text-[#53565A]">
-                        Import them into 4th-Night Reunion &amp; Love Circle placement.
+                        Import into 4th-Night Reunion &amp; Love Circle placement.
                       </p>
                     </div>
                     <button
@@ -1564,62 +1590,89 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                       className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#00A3AD] px-3 text-xs font-semibold text-white hover:bg-[#00868e]"
                     >
                       <HeartHandshake className="h-3.5 w-3.5" />
-                      Receive Graduates
+                      Receive
                     </button>
                   </div>
                 )}
 
                 {isPortrait && portraitBr ? (
-                  <div className="rounded-2xl border border-[#F0B323]/45 bg-[#FFFDF4]/80 p-3.5">
-                    <BridgingEditor
-                      key={portraitBr.id}
-                      record={portraitBr}
-                      loveCircles={loveCircles}
-                      canEdit={canManagePillar3}
-                      onBack={() => setPortraitBrId(null)}
-                      onSave={(payload) => {
-                        upsertPostWeekendBridging(payload);
-                        notify(
-                          setM2Msg,
-                          `Saved bridging progress for ${formatCoupleName(payload.coupleDisplayName)}.`
-                        );
-                        setPortraitBrId(null);
-                      }}
-                    />
+                  <div className="absolute inset-0 z-20 flex flex-col bg-[#FAF9F6]">
+                    <div className="shrink-0 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-3.5 py-2">
+                      <button
+                        type="button"
+                        onClick={() => setPortraitBrId(null)}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#8C6400]"
+                      >
+                        <ArrowLeft className="h-4 w-4 shrink-0" />
+                        <span>Back to Bridging</span>
+                      </button>
+                      <span className="truncate text-xs font-medium text-[#53565A]">
+                        {formatCoupleName(portraitBr.coupleDisplayName)}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                      <BridgingEditor
+                        key={portraitBr.id}
+                        record={portraitBr}
+                        loveCircles={loveCircles}
+                        canEdit={canManagePillar3}
+                        onSave={(payload) => {
+                          upsertPostWeekendBridging(payload);
+                          notify(
+                            setM2Msg,
+                            `Saved bridging progress for ${formatCoupleName(payload.coupleDisplayName)}.`
+                          );
+                          setPortraitBrId(null);
+                        }}
+                      />
+                    </div>
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="relative min-w-[160px] flex-1">
+                    <div className="flex flex-nowrap items-center gap-1.5">
+                      <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
                           type="text"
                           value={brSearch}
                           onChange={(e) => setBrSearch(e.target.value)}
-                          placeholder="Search graduated couples…"
-                          className="h-9 w-full rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
+                          placeholder="Search graduated couples..."
+                          className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                         />
                       </div>
-                      {(
-                        [
-                          ['all', 'All Graduates'],
-                          ['pending_circle', 'Needs Circle'],
-                          ['fourth_night', '4th-Night Done'],
-                        ] as const
-                      ).map(([k, label]) => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => setBrFilter(k)}
-                          className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
-                            brFilter === k
-                              ? 'bg-[#F0B323] text-slate-900'
-                              : 'border border-gray-200 bg-white text-[#53565A]'
-                          }`}
+                      {isPortrait ? (
+                        <select
+                          aria-label="Filter bridging status"
+                          value={brFilter}
+                          onChange={(e) => setBrFilter(e.target.value as typeof brFilter)}
+                          className="h-9 max-w-[116px] shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A]"
                         >
-                          {label}
-                        </button>
-                      ))}
+                          <option value="all">All</option>
+                          <option value="pending_circle">Needs Circle</option>
+                          <option value="fourth_night">4th-Night</option>
+                        </select>
+                      ) : (
+                        (
+                          [
+                            ['all', 'All Graduates'],
+                            ['pending_circle', 'Needs Circle'],
+                            ['fourth_night', '4th-Night Done'],
+                          ] as const
+                        ).map(([k, label]) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => setBrFilter(k)}
+                            className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
+                              brFilter === k
+                                ? 'bg-[#F0B323] text-slate-900'
+                                : 'border border-gray-200 bg-white text-[#53565A]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))
+                      )}
                     </div>
 
                     <div className={isPortrait ? 'space-y-2' : 'grid grid-cols-12 gap-5 items-start'}>
@@ -1706,28 +1759,28 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
             {/* ================= MODAL 3: WARMTH OF COMMUNITY ================= */}
             {modalKey === 'pillar3_warmth_of_community' && (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
-                  <div className="rounded-xl border border-[#E06D5E]/40 bg-[#FFF5F3] p-2.5">
-                    <p className="text-[10px] font-medium text-[#B54638]">Active Care Alerts</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#E06D5E]/40 bg-[#FFF5F3] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#B54638]">Alerts</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {pastoralCareAlerts.filter((a) => !a.isResolved).length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[10px] font-medium text-[#53565A]">Upcoming Events</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Events</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {communityEvents.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
-                    <p className="text-[10px] font-medium text-emerald-800">Resolved Care</p>
-                    <p className="text-base font-semibold text-emerald-900 tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-800">Resolved</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-emerald-900 tabular-nums">
                       {pastoralCareAlerts.filter((a) => a.isResolved).length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5">
-                    <p className="text-[10px] font-medium text-[#007a82]">Privacy Guard</p>
-                    <p className="text-xs font-semibold text-[#1A1C1E]">RA 10173 Opt-In</p>
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Privacy</p>
+                    <p className="truncate text-xs sm:text-sm font-semibold text-[#1A1C1E]">RA 10173</p>
                   </div>
                 </div>
 
@@ -1738,94 +1791,121 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                 )}
 
                 {isPortrait && portraitCareItem ? (
-                  <div className="rounded-2xl border border-[#E06D5E]/35 bg-[#FFF5F3]/60 p-3.5">
-                    {portraitCareItem.kind === 'alert' &&
-                      (() => {
-                        const alert = pastoralCareAlerts.find((a) => a.id === portraitCareItem.id);
-                        if (!alert) return null;
-                        return (
-                          <PastoralAlertEditor
-                            key={alert.id}
-                            alert={alert}
-                            canEdit={canManagePillar3}
-                            onBack={() => setPortraitCareItem(null)}
-                            onSave={(patch) => {
-                              updatePastoralCareAlert(alert.id, patch);
-                              notify(setM3Msg, 'Saved Pastoral Care update & visit log.');
-                              setPortraitCareItem(null);
-                            }}
-                          />
-                        );
-                      })()}
-                    {portraitCareItem.kind === 'event' &&
-                      (() => {
-                        const ev = communityEvents.find((e) => e.id === portraitCareItem.id);
-                        if (!ev) return null;
-                        return (
-                          <CommunityEventEditor
-                            key={ev.id}
-                            event={ev}
-                            canEdit={canManagePillar3}
-                            onBack={() => setPortraitCareItem(null)}
-                            onSave={(patch) => {
-                              updateCommunityEvent(ev.id, patch);
-                              notify(setM3Msg, `Updated gathering "${patch.title || ev.title}".`);
-                              setPortraitCareItem(null);
-                            }}
-                            onDelete={() => {
-                              deleteCommunityEvent(ev.id);
-                              notify(setM3Msg, `Removed gathering "${ev.title}".`);
-                              setPortraitCareItem(null);
-                            }}
-                          />
-                        );
-                      })()}
+                  <div className="absolute inset-0 z-20 flex flex-col bg-[#FAF9F6]">
+                    <div className="shrink-0 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-3.5 py-2">
+                      <button
+                        type="button"
+                        onClick={() => setPortraitCareItem(null)}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#B54638]"
+                      >
+                        <ArrowLeft className="h-4 w-4 shrink-0" />
+                        <span>Back to Care</span>
+                      </button>
+                      <span className="truncate text-xs font-medium text-[#53565A]">
+                        {portraitCareItem.kind === 'alert' ? 'Pastoral Care' : 'Gathering'}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                      {portraitCareItem.kind === 'alert' &&
+                        (() => {
+                          const alert = pastoralCareAlerts.find((a) => a.id === portraitCareItem.id);
+                          if (!alert) return null;
+                          return (
+                            <PastoralAlertEditor
+                              key={alert.id}
+                              alert={alert}
+                              canEdit={canManagePillar3}
+                              onSave={(patch) => {
+                                updatePastoralCareAlert(alert.id, patch);
+                                notify(setM3Msg, 'Saved Pastoral Care update & visit log.');
+                                setPortraitCareItem(null);
+                              }}
+                            />
+                          );
+                        })()}
+                      {portraitCareItem.kind === 'event' &&
+                        (() => {
+                          const ev = communityEvents.find((e) => e.id === portraitCareItem.id);
+                          if (!ev) return null;
+                          return (
+                            <CommunityEventEditor
+                              key={ev.id}
+                              event={ev}
+                              canEdit={canManagePillar3}
+                              onSave={(patch) => {
+                                updateCommunityEvent(ev.id, patch);
+                                notify(setM3Msg, `Updated gathering "${patch.title || ev.title}".`);
+                                setPortraitCareItem(null);
+                              }}
+                              onDelete={() => {
+                                deleteCommunityEvent(ev.id);
+                                notify(setM3Msg, `Removed gathering "${ev.title}".`);
+                                setPortraitCareItem(null);
+                              }}
+                            />
+                          );
+                        })()}
+                    </div>
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="relative min-w-[150px] flex-1">
+                    <div className="flex flex-nowrap items-center gap-1.5">
+                      <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
                           type="text"
                           value={careSearch}
                           onChange={(e) => setCareSearch(e.target.value)}
-                          placeholder="Search care alerts or gatherings…"
-                          className="h-9 w-full rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
+                          placeholder="Search care or events..."
+                          className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                         />
                       </div>
-                      {(
-                        [
-                          ['all', 'All'],
-                          ['alerts', 'Pastoral Care'],
-                          ['events', 'Gatherings'],
-                        ] as const
-                      ).map(([k, label]) => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => setCareFilter(k)}
-                          className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
-                            careFilter === k
-                              ? 'bg-[#E06D5E] text-white'
-                              : 'border border-gray-200 bg-white text-[#53565A]'
-                          }`}
+                      {isPortrait ? (
+                        <select
+                          aria-label="Filter care and gatherings"
+                          value={careFilter}
+                          onChange={(e) => setCareFilter(e.target.value as typeof careFilter)}
+                          className="h-9 max-w-[96px] shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A]"
                         >
-                          {label}
-                        </button>
-                      ))}
+                          <option value="all">All</option>
+                          <option value="alerts">Care</option>
+                          <option value="events">Events</option>
+                        </select>
+                      ) : (
+                        (
+                          [
+                            ['all', 'All'],
+                            ['alerts', 'Pastoral Care'],
+                            ['events', 'Gatherings'],
+                          ] as const
+                        ).map(([k, label]) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => setCareFilter(k)}
+                            className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
+                              careFilter === k
+                                ? 'bg-[#E06D5E] text-white'
+                                : 'border border-gray-200 bg-white text-[#53565A]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))
+                      )}
                       {canManagePillar3 && (
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-1">
                           <button
                             type="button"
                             onClick={() => {
                               setShowPostAlert((v) => !v);
                               setShowAddEvent(false);
                             }}
-                            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#E06D5E] px-3 text-xs font-semibold text-white hover:bg-[#c85b4c]"
+                            title="Post Pastoral Care Alert"
+                            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#E06D5E] px-2 sm:px-3 text-xs font-semibold text-white hover:bg-[#c85b4c]"
                           >
                             <Heart className="h-3.5 w-3.5" />
-                            Post Care Alert
+                            <span>{isPortrait ? 'Care' : 'Post Care Alert'}</span>
                           </button>
                           <button
                             type="button"
@@ -1833,10 +1913,11 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                               setShowAddEvent((v) => !v);
                               setShowPostAlert(false);
                             }}
-                            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-[#E06D5E]/40 bg-white px-3 text-xs font-semibold text-[#B54638] hover:bg-[#FFF5F3]"
+                            title="Add Community Gathering"
+                            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-[#E06D5E]/40 bg-white px-2 sm:px-3 text-xs font-semibold text-[#B54638] hover:bg-[#FFF5F3]"
                           >
                             <Plus className="h-3.5 w-3.5" />
-                            Add Gathering
+                            <span className="hidden sm:inline">Add Gathering</span>
                           </button>
                         </div>
                       )}
@@ -2119,29 +2200,29 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
             {/* ================= MODAL 4: LIVING MEMORY ================= */}
             {modalKey === 'pillar3_living_memory' && (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
-                  <div className="rounded-xl border border-[#CB333B]/35 bg-[#FFF5F5] p-2.5">
-                    <p className="text-[10px] font-medium text-[#CB333B]">Couples Directory</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#CB333B]/35 bg-[#FFF5F5] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#CB333B]">Couples</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {couplesProfiles.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[10px] font-medium text-[#53565A]">Priests &amp; Religious</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Clergy</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {clergyProfiles.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5">
-                    <p className="text-[10px] font-medium text-[#007a82]">Photo Albums</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Albums</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {(eventPhotos ?? []).length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">
-                    <p className="text-[10px] font-medium text-amber-800">Contact Access</p>
-                    <p className="text-xs font-semibold text-amber-900">
-                      {canManagePillar3 ? 'Pillar 3 / ZET Full' : 'RA 10173 Masked'}
+                  <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50/70 p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-amber-800">Access</p>
+                    <p className="truncate text-xs sm:text-sm font-semibold text-amber-900">
+                      {canManagePillar3 ? 'Full' : 'Masked'}
                     </p>
                   </div>
                 </div>
@@ -2153,74 +2234,101 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                 )}
 
                 {isPortrait && portraitProfile ? (
-                  <div className="rounded-2xl border border-[#CB333B]/35 bg-[#FFF5F5]/60 p-3.5">
-                    <DirectoryProfileEditor
-                      key={portraitProfile.id}
-                      profile={portraitProfile}
-                      loveCircles={loveCircles}
-                      canEdit={canManagePillar3}
-                      onBack={() => setPortraitProfileId(null)}
-                      onSave={(patch) => {
-                        updateCommunityProfile(portraitProfile.id, patch);
-                        notify(
-                          setM4Msg,
-                          `Updated Master Directory record for ${formatCoupleName(patch.displayName || portraitProfile.displayName)}.`
-                        );
-                        setPortraitProfileId(null);
-                      }}
-                    />
+                  <div className="absolute inset-0 z-20 flex flex-col bg-[#FAF9F6]">
+                    <div className="shrink-0 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-3.5 py-2">
+                      <button
+                        type="button"
+                        onClick={() => setPortraitProfileId(null)}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#CB333B]"
+                      >
+                        <ArrowLeft className="h-4 w-4 shrink-0" />
+                        <span>Back to Directory</span>
+                      </button>
+                      <span className="truncate text-xs font-medium text-[#53565A]">
+                        {formatCoupleName(portraitProfile.displayName)}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                      <DirectoryProfileEditor
+                        key={portraitProfile.id}
+                        profile={portraitProfile}
+                        loveCircles={loveCircles}
+                        canEdit={canManagePillar3}
+                        onSave={(patch) => {
+                          updateCommunityProfile(portraitProfile.id, patch);
+                          notify(
+                            setM4Msg,
+                            `Updated Master Directory record for ${formatCoupleName(patch.displayName || portraitProfile.displayName)}.`
+                          );
+                          setPortraitProfileId(null);
+                        }}
+                      />
+                    </div>
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="relative min-w-[150px] flex-1">
+                    <div className="flex flex-nowrap items-center gap-1.5">
+                      <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
                           type="text"
                           value={dirSearch}
                           onChange={(e) => setDirSearch(e.target.value)}
-                          placeholder="Search couples, priests, or parishes…"
-                          className="h-9 w-full rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
+                          placeholder="Search directory..."
+                          className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                         />
                       </div>
-                      {(
-                        [
-                          ['couples', 'Couples'],
-                          ['clergy', 'Priests & Religious'],
-                          ['photos', 'Photo Albums'],
-                        ] as const
-                      ).map(([k, label]) => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => setDirTab(k)}
-                          className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
-                            dirTab === k
-                              ? 'bg-[#CB333B] text-white'
-                              : 'border border-gray-200 bg-white text-[#53565A]'
-                          }`}
+                      {isPortrait ? (
+                        <select
+                          aria-label="Filter directory section"
+                          value={dirTab}
+                          onChange={(e) => setDirTab(e.target.value as typeof dirTab)}
+                          className="h-9 max-w-[100px] shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A]"
                         >
-                          {label}
-                        </button>
-                      ))}
+                          <option value="couples">Couples</option>
+                          <option value="clergy">Clergy</option>
+                          <option value="photos">Albums</option>
+                        </select>
+                      ) : (
+                        (
+                          [
+                            ['couples', 'Couples'],
+                            ['clergy', 'Priests & Religious'],
+                            ['photos', 'Photo Albums'],
+                          ] as const
+                        ).map(([k, label]) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => setDirTab(k)}
+                            className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
+                              dirTab === k
+                                ? 'bg-[#CB333B] text-white'
+                                : 'border border-gray-200 bg-white text-[#53565A]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))
+                      )}
                       {canManagePillar3 && dirTab !== 'photos' && (
                         <button
                           type="button"
                           onClick={() => setShowAddProfile((v) => !v)}
-                          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#CB333B] px-3 text-xs font-semibold text-white hover:bg-[#B02A31]"
+                          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#CB333B] px-2.5 sm:px-3 text-xs font-semibold text-white hover:bg-[#B02A31]"
                         >
                           <Plus className="h-3.5 w-3.5" />
-                          Add Record
+                          <span>{isPortrait ? 'Add' : 'Add Record'}</span>
                         </button>
                       )}
                       {canManagePillar3 && dirTab === 'photos' && (
                         <button
                           type="button"
                           onClick={() => setShowAddAlbum((v) => !v)}
-                          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#CB333B] px-3 text-xs font-semibold text-white hover:bg-[#B02A31]"
+                          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#CB333B] px-2.5 sm:px-3 text-xs font-semibold text-white hover:bg-[#B02A31]"
                         >
                           <Camera className="h-3.5 w-3.5" />
-                          Add Album
+                          <span>{isPortrait ? 'Add' : 'Add Album'}</span>
                         </button>
                       )}
                     </div>
@@ -2434,34 +2542,34 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
             )}
           </div>
 
-          {/* Sticky Footer */}
-          <div className="shrink-0 border-t border-gray-100 bg-[#FAF9F6] px-4 py-2.5 sm:px-6 safe-pb">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Sticky Action Footer (Balanced Single Row + Safe Bottom Inset) */}
+          <div className="shrink-0 border-t border-gray-100 bg-[#FAF9F6] px-3.5 py-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-2.5">
+            <div className="grid grid-cols-2 gap-1.5 keep-cols sm:flex sm:items-center sm:justify-between sm:gap-2">
               <Link
                 href="/community"
                 onClick={onClose}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 text-xs font-semibold text-[#53565A] hover:border-[#00A3AD]"
+                className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-[#53565A] hover:border-[#00A3AD]"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#00A3AD]" />
-                Open Full Pillar 3 Hub
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
+                <span className="truncate">Pillar 3 Hub</span>
               </Link>
               {modalKey === 'pillar3_living_memory' && canManagePillar3 ? (
                 <button
                   type="button"
                   onClick={handleDirectorySheetsSync}
                   disabled={sheetsSyncing}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                  className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
                 >
-                  <FileSpreadsheet className="h-3.5 w-3.5" />
-                  <span>{sheetsSyncing ? 'Syncing…' : 'Sync Master Sheet'}</span>
+                  <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{sheetsSyncing ? 'Sync…' : 'Sync Sheet'}</span>
                 </button>
               ) : (
                 <Link
                   href="/profiles"
                   onClick={onClose}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#CB333B] px-4 text-xs font-semibold text-white hover:bg-[#B02A31]"
+                  className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#CB333B] px-2.5 sm:px-4 text-[11px] sm:text-xs font-semibold text-white hover:bg-[#B02A31]"
                 >
-                  Full Master Directory
+                  <span className="truncate">Master Directory</span>
                 </Link>
               )}
             </div>

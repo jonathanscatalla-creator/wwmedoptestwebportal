@@ -1202,21 +1202,21 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
           data-universal-modal="true"
           className={
             isPortrait
-              ? 'fixed inset-x-0 bottom-0 z-[61] flex max-h-[90svh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl border-t border-gray-200 focus:outline-none'
-              : 'fixed left-1/2 top-1/2 z-[61] flex max-h-[88svh] w-[calc(100vw-2rem)] max-w-5xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-3xl bg-white shadow-2xl border border-gray-200 focus:outline-none'
+              ? 'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2 flex w-[calc(100vw-1rem)] sm:w-[calc(100vw-1.5rem)] max-w-lg max-h-[90svh] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-gray-200 focus:outline-none'
+              : 'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2 flex max-h-[88svh] w-[calc(100vw-2rem)] max-w-5xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl border border-gray-200 focus:outline-none'
           }
         >
-          {/* Sticky Header */}
-          <div className="shrink-0 border-b border-gray-100 bg-white px-4 py-3.5 sm:px-6">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <span className={`text-[11px] font-semibold uppercase tracking-wider ${meta.accentText}`}>
+          {/* Slim Sticky Header */}
+          <div className="shrink-0 border-b border-gray-100 bg-white px-3.5 py-2 sm:px-6 sm:py-3.5">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <span className={`block truncate text-[10px] font-semibold uppercase tracking-wider ${meta.accentText}`}>
                   {meta.badge}
                 </span>
-                <Dialog.Title className="mt-0.5 text-lg sm:text-xl font-medium lowercase tracking-tight text-[#1A1C1E] break-words">
+                <Dialog.Title className="truncate text-base sm:text-xl font-medium lowercase tracking-tight text-[#1A1C1E]">
                   {meta.title}
                 </Dialog.Title>
-                <Dialog.Description className="mt-0.5 text-xs text-[#53565A] break-words">
+                <Dialog.Description className="truncate text-[11px] sm:text-xs text-[#53565A]">
                   {meta.subtitle}
                 </Dialog.Description>
               </div>
@@ -1224,7 +1224,7 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                 <button
                   type="button"
                   aria-label="Close modal"
-                  className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B] hover:text-[#CB333B]"
+                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B] hover:text-[#CB333B]"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -1233,32 +1233,32 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
           </div>
 
           {/* Scrollable Body */}
-          <div className="flex-1 overflow-y-auto px-4 py-3.5 sm:px-6 space-y-4">
+          <div className="flex-1 min-h-0 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-3.5 py-2.5 sm:px-6 sm:py-4 space-y-2.5 sm:space-y-4">
             {/* ================= MODAL 1: AWAKENING HEARTS ================= */}
             {modalKey === 'pillar2_awakening_hearts' && (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
-                  <div className="rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-2.5">
-                    <p className="text-[10px] font-medium text-[#007a82]">In Discernment</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Discerning</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {preTeamList.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[10px] font-medium text-[#53565A]">KO1 / KO2</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">KO1/KO2</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {preTeamList.filter((m) => m.status === 'deeper_scheduled').length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5">
-                    <p className="text-[10px] font-medium text-[#8C6400]">Deeper WE Done</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Deeper WE</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {preTeamList.filter((m) => m.status === 'deeper_completed').length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-white p-2.5">
-                    <p className="text-[10px] font-medium text-[#53565A]">Deeper Batches</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Batches</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {deeperWeekends.length}
                     </p>
                   </div>
@@ -1271,63 +1271,91 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                 )}
 
                 {isPortrait && portraitM1 ? (
-                  <div className="rounded-2xl border border-[#00A3AD]/35 bg-[#F2FBFB]/60 p-3.5">
-                    <AwakeningHeartsEditor
-                      key={portraitM1.id}
-                      item={portraitM1}
-                      canEdit={canManagePillar2}
-                      onBack={() => setPortraitM1Id(null)}
-                      onSave={(patch) => {
-                        updatePresentingTeamManifest(portraitM1.id, patch);
-                        notify(setM1Msg, `Saved discernment updates for ${formatCoupleName(patch.displayName || portraitM1.displayName)}.`);
-                        setPortraitM1Id(null);
-                      }}
-                    />
+                  <div className="absolute inset-0 z-20 flex flex-col bg-[#FAF9F6]">
+                    <div className="shrink-0 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-3.5 py-2">
+                      <button
+                        type="button"
+                        onClick={() => setPortraitM1Id(null)}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#007a82]"
+                      >
+                        <ArrowLeft className="h-4 w-4 shrink-0" />
+                        <span>Back to List</span>
+                      </button>
+                      <span className="truncate text-xs font-medium text-[#53565A]">
+                        {formatCoupleName(portraitM1.displayName)}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                      <AwakeningHeartsEditor
+                        key={portraitM1.id}
+                        item={portraitM1}
+                        canEdit={canManagePillar2}
+                        onSave={(patch) => {
+                          updatePresentingTeamManifest(portraitM1.id, patch);
+                          notify(setM1Msg, `Saved discernment updates for ${formatCoupleName(patch.displayName || portraitM1.displayName)}.`);
+                          setPortraitM1Id(null);
+                        }}
+                      />
+                    </div>
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="relative min-w-[160px] flex-1">
+                    <div className="flex flex-nowrap items-center gap-1.5">
+                      <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
                           type="text"
                           value={m1Search}
                           onChange={(e) => setM1Search(e.target.value)}
-                          placeholder="Search pre-team couples or priests…"
-                          className="h-9 w-full rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
+                          placeholder="Search pre-team..."
+                          className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                         />
                       </div>
-                      <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
-                        {(
-                          [
-                            ['all', 'All'],
-                            ['pre_ko1', 'Pre-KO1'],
-                            ['ko1_ko2', 'KO1 / KO2'],
-                            ['deeper', 'Deeper WE'],
-                          ] as const
-                        ).map(([k, label]) => (
-                          <button
-                            key={k}
-                            type="button"
-                            onClick={() => setM1Filter(k)}
-                            className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
-                              m1Filter === k
-                                ? 'bg-[#00A3AD] text-white'
-                                : 'border border-gray-200 bg-white text-[#53565A]'
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
+                      {isPortrait ? (
+                        <select
+                          aria-label="Filter pre-team stage"
+                          value={m1Filter}
+                          onChange={(e) => setM1Filter(e.target.value as typeof m1Filter)}
+                          className="h-9 max-w-[104px] shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A]"
+                        >
+                          <option value="all">All</option>
+                          <option value="pre_ko1">Pre-KO1</option>
+                          <option value="ko1_ko2">KO1/KO2</option>
+                          <option value="deeper">Deeper</option>
+                        </select>
+                      ) : (
+                        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+                          {(
+                            [
+                              ['all', 'All'],
+                              ['pre_ko1', 'Pre-KO1'],
+                              ['ko1_ko2', 'KO1 / KO2'],
+                              ['deeper', 'Deeper WE'],
+                            ] as const
+                          ).map(([k, label]) => (
+                            <button
+                              key={k}
+                              type="button"
+                              onClick={() => setM1Filter(k)}
+                              className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
+                                m1Filter === k
+                                  ? 'bg-[#00A3AD] text-white'
+                                  : 'border border-gray-200 bg-white text-[#53565A]'
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       {canManagePillar2 && (
                         <button
                           type="button"
                           onClick={() => setShowInviteForm((v) => !v)}
-                          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#00A3AD] px-3 text-xs font-semibold text-white hover:bg-[#00868e]"
+                          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#00A3AD] px-2.5 sm:px-3 text-xs font-semibold text-white hover:bg-[#00868e]"
                         >
                           <Plus className="h-3.5 w-3.5" />
-                          Invite
+                          <span>Invite</span>
                         </button>
                       )}
                     </div>
@@ -1446,22 +1474,22 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
             {/* ================= MODAL 2: SHAPING HEARTS ================= */}
             {modalKey === 'pillar2_shaping_hearts' && (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
-                  <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-2.5">
-                    <p className="text-[10px] font-medium text-[#8C6400]">Writing Queue</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Writing</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {workshoppingList.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[10px] font-medium text-[#53565A]">Set 1 Writers</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Set 1</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {workshoppingList.filter((m) => m.currentSetWriting === 'set_1').length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[10px] font-medium text-[#53565A]">Set 2 / 3 Writers</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Set 2/3</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {
                         workshoppingList.filter(
                           (m) => m.currentSetWriting === 'set_2' || m.currentSetWriting === 'set_3'
@@ -1469,9 +1497,9 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                       }
                     </p>
                   </div>
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
-                    <p className="text-[10px] font-medium text-emerald-800">Commissioned</p>
-                    <p className="text-base font-semibold text-emerald-900 tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-800">Active</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-emerald-900 tabular-nums">
                       {presentingTeamsManifest.filter((m) => m.status === 'active_presenter').length}
                     </p>
                   </div>
@@ -1484,61 +1512,89 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                 )}
 
                 {isPortrait && portraitM2 ? (
-                  <div className="rounded-2xl border border-[#F0B323]/45 bg-[#FFFDF4]/80 p-3.5">
-                    <ShapingHeartsEditor
-                      key={portraitM2.id}
-                      item={portraitM2}
-                      canEdit={canManagePillar2}
-                      presenterOptions={activeTeamProfiles}
-                      onBack={() => setPortraitM2Id(null)}
-                      onSave={(patch, commissionNow) => {
-                        updatePresentingTeamManifest(portraitM2.id, patch);
-                        notify(
-                          setM2Msg,
-                          commissionNow
-                            ? `Commissioned ${formatCoupleName(portraitM2.displayName)} as Active Presenter!`
-                            : `Saved workshopping progress for ${formatCoupleName(portraitM2.displayName)}.`
-                        );
-                        setPortraitM2Id(null);
-                      }}
-                    />
+                  <div className="absolute inset-0 z-20 flex flex-col bg-[#FAF9F6]">
+                    <div className="shrink-0 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-3.5 py-2">
+                      <button
+                        type="button"
+                        onClick={() => setPortraitM2Id(null)}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#8C6400]"
+                      >
+                        <ArrowLeft className="h-4 w-4 shrink-0" />
+                        <span>Back to Writers</span>
+                      </button>
+                      <span className="truncate text-xs font-medium text-[#53565A]">
+                        {formatCoupleName(portraitM2.displayName)}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                      <ShapingHeartsEditor
+                        key={portraitM2.id}
+                        item={portraitM2}
+                        canEdit={canManagePillar2}
+                        presenterOptions={activeTeamProfiles}
+                        onSave={(patch, commissionNow) => {
+                          updatePresentingTeamManifest(portraitM2.id, patch);
+                          notify(
+                            setM2Msg,
+                            commissionNow
+                              ? `Commissioned ${formatCoupleName(portraitM2.displayName)} as Active Presenter!`
+                              : `Saved workshopping progress for ${formatCoupleName(portraitM2.displayName)}.`
+                          );
+                          setPortraitM2Id(null);
+                        }}
+                      />
+                    </div>
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="relative min-w-[160px] flex-1">
+                    <div className="flex flex-nowrap items-center gap-1.5">
+                      <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
                           type="text"
                           value={m2Search}
                           onChange={(e) => setM2Search(e.target.value)}
-                          placeholder="Search writer or workshopper…"
-                          className="h-9 w-full rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
+                          placeholder="Search writer or workshopper..."
+                          className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                         />
                       </div>
-                      <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
-                        {(
-                          [
-                            ['all', 'All Sets'],
-                            ['set_1', 'Set 1'],
-                            ['set_2', 'Set 2'],
-                            ['set_3', 'Set 3'],
-                          ] as const
-                        ).map(([k, label]) => (
-                          <button
-                            key={k}
-                            type="button"
-                            onClick={() => setM2Filter(k)}
-                            className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
-                              m2Filter === k
-                                ? 'bg-[#F0B323] text-slate-900'
-                                : 'border border-gray-200 bg-white text-[#53565A]'
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
+                      {isPortrait ? (
+                        <select
+                          aria-label="Filter talk set"
+                          value={m2Filter}
+                          onChange={(e) => setM2Filter(e.target.value as typeof m2Filter)}
+                          className="h-9 max-w-[104px] shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A]"
+                        >
+                          <option value="all">All Sets</option>
+                          <option value="set_1">Set 1</option>
+                          <option value="set_2">Set 2</option>
+                          <option value="set_3">Set 3</option>
+                        </select>
+                      ) : (
+                        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+                          {(
+                            [
+                              ['all', 'All Sets'],
+                              ['set_1', 'Set 1'],
+                              ['set_2', 'Set 2'],
+                              ['set_3', 'Set 3'],
+                            ] as const
+                          ).map(([k, label]) => (
+                            <button
+                              key={k}
+                              type="button"
+                              onClick={() => setM2Filter(k)}
+                              className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
+                                m2Filter === k
+                                  ? 'bg-[#F0B323] text-slate-900'
+                                  : 'border border-gray-200 bg-white text-[#53565A]'
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                     <div className={isPortrait ? 'space-y-2' : 'grid grid-cols-12 gap-5 items-start'}>
@@ -1623,29 +1679,29 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
             {/* ================= MODAL 3: TEAM HEARTBEAT ================= */}
             {modalKey === 'pillar2_team_heartbeat' && (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
-                  <div className="rounded-xl border border-[#E06D5E]/40 bg-[#FFF5F3] p-2.5">
-                    <p className="text-[10px] font-medium text-[#B54638]">Active Teams</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#E06D5E]/40 bg-[#FFF5F3] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#B54638]">Active</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {activeTeamProfiles.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[10px] font-medium text-[#53565A]">Couples</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Couples</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {activeTeamProfiles.filter((p) => p.entityType === 'couple').length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5">
-                    <p className="text-[10px] font-medium text-[#007a82]">Priests</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Priests</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {activeTeamProfiles.filter((p) => p.entityType === 'clergy_religious').length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">
-                    <p className="text-[10px] font-medium text-amber-800">Sabbatical / Rookies</p>
-                    <p className="text-base font-semibold text-amber-900 tabular-nums">
-                      {sabbaticalCount} / {rookieWeekendRecords.length}
+                  <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50/70 p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-amber-800">Rest/Rookie</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-amber-900 tabular-nums">
+                      {sabbaticalCount}/{rookieWeekendRecords.length}
                     </p>
                   </div>
                 </div>
@@ -1657,95 +1713,123 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                 )}
 
                 {isPortrait && portraitM3 ? (
-                  <div className="rounded-2xl border border-[#E06D5E]/35 bg-[#FFF5F3]/60 p-3.5">
-                    <TeamHeartbeatEditor
-                      key={portraitM3.id}
-                      profile={portraitM3}
-                      canEdit={canManagePillar2}
-                      isSabbatical={
-                        Boolean(sabbaticalIds[portraitM3.id]) ||
-                        portraitM3.presentingTeamStatus === 'non_active'
-                      }
-                      upcomingWeekendLabel={upcomingWeekendLabel}
-                      onBack={() => setPortraitM3Id(null)}
-                      onSave={(patch, sabbatical) => {
-                        updateCommunityProfile(portraitM3.id, patch);
-                        setSabbaticalIds((prev) => ({ ...prev, [portraitM3.id]: sabbatical }));
-                        notify(
-                          setM3Msg,
-                          `Updated presenter record for ${formatCoupleName(patch.displayName || portraitM3.displayName)}.`
-                        );
-                        setPortraitM3Id(null);
-                      }}
-                      onFlagRookie={() => {
-                        if (!upcomingWeekend) return;
-                        addRookieWeekendRecord({
-                          presentingProfileId: portraitM3.id,
-                          presentingCoupleName: formatCoupleName(portraitM3.displayName),
-                          weekendId: upcomingWeekend.id,
-                          weekendLabel: upcomingWeekendLabel,
-                          venueName: upcomingWeekend.venueName || 'Villa Silvina',
-                          talkSet: portraitM3.qualifiedTalkSets?.[0] ?? 'set_1',
-                          presentationOrder: 1,
-                          observingAdminCouple:
-                            upcomingWeekend.adminCouple || 'Pillar 2 Coordinator',
-                          workshopperCouple: 'Pillar 2 Workshopping Team',
-                          evaluationStatus: 'assigned',
-                          affirmationNotes:
-                            'Flagged for Rookie Weekend accompaniment via Pillar 2 Team Heartbeat.',
-                          presentedAt: upcomingWeekend.startDate,
-                        });
-                        notify(
-                          setM3Msg,
-                          `Flagged ${formatCoupleName(portraitM3.displayName)} for Rookie Weekend milestone (${upcomingWeekendLabel}).`
-                        );
-                      }}
-                    />
+                  <div className="absolute inset-0 z-20 flex flex-col bg-[#FAF9F6]">
+                    <div className="shrink-0 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-3.5 py-2">
+                      <button
+                        type="button"
+                        onClick={() => setPortraitM3Id(null)}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#B54638]"
+                      >
+                        <ArrowLeft className="h-4 w-4 shrink-0" />
+                        <span>Back to Teams</span>
+                      </button>
+                      <span className="truncate text-xs font-medium text-[#53565A]">
+                        {formatCoupleName(portraitM3.displayName)}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                      <TeamHeartbeatEditor
+                        key={portraitM3.id}
+                        profile={portraitM3}
+                        canEdit={canManagePillar2}
+                        isSabbatical={
+                          Boolean(sabbaticalIds[portraitM3.id]) ||
+                          portraitM3.presentingTeamStatus === 'non_active'
+                        }
+                        upcomingWeekendLabel={upcomingWeekendLabel}
+                        onSave={(patch, sabbatical) => {
+                          updateCommunityProfile(portraitM3.id, patch);
+                          setSabbaticalIds((prev) => ({ ...prev, [portraitM3.id]: sabbatical }));
+                          notify(
+                            setM3Msg,
+                            `Updated presenter record for ${formatCoupleName(patch.displayName || portraitM3.displayName)}.`
+                          );
+                          setPortraitM3Id(null);
+                        }}
+                        onFlagRookie={() => {
+                          if (!upcomingWeekend) return;
+                          addRookieWeekendRecord({
+                            presentingProfileId: portraitM3.id,
+                            presentingCoupleName: formatCoupleName(portraitM3.displayName),
+                            weekendId: upcomingWeekend.id,
+                            weekendLabel: upcomingWeekendLabel,
+                            venueName: upcomingWeekend.venueName || 'Villa Silvina',
+                            talkSet: portraitM3.qualifiedTalkSets?.[0] ?? 'set_1',
+                            presentationOrder: 1,
+                            observingAdminCouple:
+                              upcomingWeekend.adminCouple || 'Pillar 2 Coordinator',
+                            workshopperCouple: 'Pillar 2 Workshopping Team',
+                            evaluationStatus: 'assigned',
+                            affirmationNotes:
+                              'Flagged for Rookie Weekend accompaniment via Pillar 2 Team Heartbeat.',
+                            presentedAt: upcomingWeekend.startDate,
+                          });
+                          notify(
+                            setM3Msg,
+                            `Flagged ${formatCoupleName(portraitM3.displayName)} for Rookie Weekend milestone (${upcomingWeekendLabel}).`
+                          );
+                        }}
+                      />
+                    </div>
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="relative min-w-[160px] flex-1">
+                    <div className="flex flex-nowrap items-center gap-1.5">
+                      <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
                           type="text"
                           value={m3Search}
                           onChange={(e) => setM3Search(e.target.value)}
-                          placeholder="Search active presenting couples or priests…"
-                          className="h-9 w-full rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
+                          placeholder="Search presenters..."
+                          className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                         />
                       </div>
-                      <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
-                        {(
-                          [
-                            ['all', 'All'],
-                            ['couples', 'Couples'],
-                            ['priests', 'Priests'],
-                            ['sabbatical', 'Sabbatical'],
-                          ] as const
-                        ).map(([k, label]) => (
-                          <button
-                            key={k}
-                            type="button"
-                            onClick={() => setM3Filter(k)}
-                            className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
-                              m3Filter === k
-                                ? 'bg-[#E06D5E] text-white'
-                                : 'border border-gray-200 bg-white text-[#53565A]'
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
+                      {isPortrait ? (
+                        <select
+                          aria-label="Filter presenters"
+                          value={m3Filter}
+                          onChange={(e) => setM3Filter(e.target.value as typeof m3Filter)}
+                          className="h-9 max-w-[100px] shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A]"
+                        >
+                          <option value="all">All</option>
+                          <option value="couples">Couples</option>
+                          <option value="priests">Priests</option>
+                          <option value="sabbatical">Rest</option>
+                        </select>
+                      ) : (
+                        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+                          {(
+                            [
+                              ['all', 'All'],
+                              ['couples', 'Couples'],
+                              ['priests', 'Priests'],
+                              ['sabbatical', 'Sabbatical'],
+                            ] as const
+                          ).map(([k, label]) => (
+                            <button
+                              key={k}
+                              type="button"
+                              onClick={() => setM3Filter(k)}
+                              className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
+                                m3Filter === k
+                                  ? 'bg-[#E06D5E] text-white'
+                                  : 'border border-gray-200 bg-white text-[#53565A]'
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       {canManagePillar2 && (
                         <button
                           type="button"
                           onClick={() => setShowAddPresenter((v) => !v)}
-                          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#E06D5E] px-3 text-xs font-semibold text-white hover:bg-[#c85b4c]"
+                          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#E06D5E] px-2.5 sm:px-3 text-xs font-semibold text-white hover:bg-[#c85b4c]"
                         >
                           <Plus className="h-3.5 w-3.5" />
-                          Add Presenter
+                          <span>{isPortrait ? 'Add' : 'Add Presenter'}</span>
                         </button>
                       )}
                     </div>
@@ -1907,16 +1991,16 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
             {/* ================= MODAL 4: HEART OF THE WEEKEND (LIBRARY) ================= */}
             {modalKey === 'pillar2_heart_of_the_weekend' && (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
-                  <div className="rounded-xl border border-[#CB333B]/35 bg-[#FFF5F5] p-2.5">
-                    <p className="text-[10px] font-medium text-[#CB333B]">AO 2019 Outlines</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#CB333B]/35 bg-[#FFF5F5] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#CB333B]">Outlines</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {libraryDocuments.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                    <p className="text-[10px] font-medium text-[#53565A]">Couple Sets 1–3</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Sets 1–3</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {
                         libraryDocuments.filter(
                           (d) =>
@@ -1927,15 +2011,15 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                       }
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5">
-                    <p className="text-[10px] font-medium text-[#007a82]">Clergy Outlines</p>
-                    <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Clergy</p>
+                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                       {libraryDocuments.filter((d) => d.targetSet === 'presenting_priest').length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5">
-                    <p className="text-[10px] font-medium text-[#8C6400]">Edition</p>
-                    <p className="text-xs font-semibold text-[#1A1C1E]">AO 2019 Official</p>
+                  <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-1.5 sm:p-2.5">
+                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Edition</p>
+                    <p className="truncate text-xs sm:text-sm font-semibold text-[#1A1C1E]">AO 2019</p>
                   </div>
                 </div>
 
@@ -1946,69 +2030,98 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                 )}
 
                 {isPortrait && portraitDoc ? (
-                  <div className="rounded-2xl border border-[#CB333B]/35 bg-[#FFF5F5]/60 p-3.5">
-                    <LibraryOutlineEditor
-                      key={portraitDoc.id}
-                      doc={portraitDoc}
-                      canEdit={canManagePillar2}
-                      onBack={() => setPortraitDocId(null)}
-                      onSave={(patch) => {
-                        updateLibraryDocument(portraitDoc.id, patch);
-                        notify(setM4Msg, `Saved changes to "${patch.title || portraitDoc.title}".`);
-                        setPortraitDocId(null);
-                      }}
-                      onDelete={() => {
-                        deleteLibraryDocument(portraitDoc.id);
-                        notify(setM4Msg, `Removed "${portraitDoc.title}" from library.`);
-                        setPortraitDocId(null);
-                      }}
-                    />
+                  <div className="absolute inset-0 z-20 flex flex-col bg-[#FAF9F6]">
+                    <div className="shrink-0 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-3.5 py-2">
+                      <button
+                        type="button"
+                        onClick={() => setPortraitDocId(null)}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#CB333B]"
+                      >
+                        <ArrowLeft className="h-4 w-4 shrink-0" />
+                        <span>Back to Library</span>
+                      </button>
+                      <span className="truncate text-xs font-medium text-[#53565A]">
+                        {portraitDoc.title}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                      <LibraryOutlineEditor
+                        key={portraitDoc.id}
+                        doc={portraitDoc}
+                        canEdit={canManagePillar2}
+                        onSave={(patch) => {
+                          updateLibraryDocument(portraitDoc.id, patch);
+                          notify(setM4Msg, `Saved changes to "${patch.title || portraitDoc.title}".`);
+                          setPortraitDocId(null);
+                        }}
+                        onDelete={() => {
+                          deleteLibraryDocument(portraitDoc.id);
+                          notify(setM4Msg, `Removed "${portraitDoc.title}" from library.`);
+                          setPortraitDocId(null);
+                        }}
+                      />
+                    </div>
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="relative min-w-[160px] flex-1">
+                    <div className="flex flex-nowrap items-center gap-1.5">
+                      <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
                           type="text"
                           value={m4Search}
                           onChange={(e) => setM4Search(e.target.value)}
-                          placeholder="Search AO 2019 talks & rubrics…"
-                          className="h-9 w-full rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
+                          placeholder="Search AO 2019 talks..."
+                          className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                         />
                       </div>
-                      <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
-                        {(
-                          [
-                            ['all', 'All'],
-                            ['set_1', 'Set 1'],
-                            ['set_2', 'Set 2'],
-                            ['set_3', 'Set 3'],
-                            ['presenting_priest', 'Clergy'],
-                          ] as const
-                        ).map(([k, label]) => (
-                          <button
-                            key={k}
-                            type="button"
-                            onClick={() => setM4Tab(k)}
-                            className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
-                              m4Tab === k
-                                ? 'bg-[#CB333B] text-white'
-                                : 'border border-gray-200 bg-white text-[#53565A]'
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
+                      {isPortrait ? (
+                        <select
+                          aria-label="Filter outline set"
+                          value={m4Tab}
+                          onChange={(e) => setM4Tab(e.target.value as typeof m4Tab)}
+                          className="h-9 max-w-[96px] shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A]"
+                        >
+                          <option value="all">All</option>
+                          <option value="set_1">Set 1</option>
+                          <option value="set_2">Set 2</option>
+                          <option value="set_3">Set 3</option>
+                          <option value="presenting_priest">Clergy</option>
+                        </select>
+                      ) : (
+                        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+                          {(
+                            [
+                              ['all', 'All'],
+                              ['set_1', 'Set 1'],
+                              ['set_2', 'Set 2'],
+                              ['set_3', 'Set 3'],
+                              ['presenting_priest', 'Clergy'],
+                            ] as const
+                          ).map(([k, label]) => (
+                            <button
+                              key={k}
+                              type="button"
+                              onClick={() => setM4Tab(k)}
+                              className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
+                                m4Tab === k
+                                  ? 'bg-[#CB333B] text-white'
+                                  : 'border border-gray-200 bg-white text-[#53565A]'
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       {canManagePillar2 && (
                         <button
                           type="button"
                           onClick={() => setShowAddDoc((v) => !v)}
-                          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#CB333B] px-3 text-xs font-semibold text-white hover:bg-[#B02A31]"
+                          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#CB333B] px-2.5 sm:px-3 text-xs font-semibold text-white hover:bg-[#B02A31]"
                         >
                           <Plus className="h-3.5 w-3.5" />
-                          Add Outline
+                          <span>{isPortrait ? 'Add' : 'Add Outline'}</span>
                         </button>
                       )}
                     </div>
@@ -2140,23 +2253,23 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
             )}
           </div>
 
-          {/* Sticky Footer */}
-          <div className="shrink-0 border-t border-gray-100 bg-[#FAF9F6] px-4 py-2.5 sm:px-6 safe-pb">
-            <div className="flex items-center justify-between gap-2">
+          {/* Sticky Action Footer (Balanced Single Row + Safe Bottom Inset) */}
+          <div className="shrink-0 border-t border-gray-100 bg-[#FAF9F6] px-3.5 py-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-2.5">
+            <div className="grid grid-cols-2 gap-1.5 keep-cols sm:flex sm:items-center sm:justify-between sm:gap-2">
               <Link
                 href="/teams"
                 onClick={onClose}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 text-xs font-semibold text-[#53565A] hover:border-[#00A3AD]"
+                className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-[#53565A] hover:border-[#00A3AD]"
               >
-                Open Full Pillar 2 Hub
+                <span className="truncate">Pillar 2 Hub</span>
               </Link>
               <Link
                 href="/library"
                 onClick={onClose}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#CB333B] px-4 text-xs font-semibold text-white hover:bg-[#B02A31]"
+                className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#CB333B] px-2.5 sm:px-4 text-[11px] sm:text-xs font-semibold text-white hover:bg-[#B02A31]"
               >
-                <BookOpen className="h-3.5 w-3.5" />
-                Full AO 2019 Library
+                <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">AO 2019 Library</span>
               </Link>
             </div>
           </div>

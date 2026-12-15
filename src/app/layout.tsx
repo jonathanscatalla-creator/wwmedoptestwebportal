@@ -42,7 +42,7 @@ export default function RootLayout({
     <html lang="en" className={montserrat.variable} suppressHydrationWarning>
       <body className="min-h-svh overflow-x-clip bg-[#FAF9F6] text-[#53565A] antialiased">
         <AppProviders>
-          <Suspense fallback={<div className="min-h-screen bg-[#FAF9F6]" />}>
+          <Suspense fallback={<div className="min-h-svh bg-[#FAF9F6]" />}>
             <AppShell>{children}</AppShell>
           </Suspense>
           <PrivacyNoticeModal />

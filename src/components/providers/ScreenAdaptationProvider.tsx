@@ -174,8 +174,8 @@ export function detectDeviceFormFactor(): {
     return { device: 'bar-phone-landscape', orientation };
   }
 
-  // Standard bar phone in portrait
-  if (effectiveW < 640) {
+  // Standard bar phone in portrait (all portrait handsets < 768px)
+  if (effectiveW < 640 || (effectiveW < 768 && orientation === 'portrait')) {
     return { device: 'bar-phone', orientation };
   }
 
@@ -227,8 +227,10 @@ export function detectDefaultViewportMode(): ViewportViewMode {
     return 'tablet';
   }
 
-  // Mouse/trackpad desktop or laptop window — adapt cleanly if resized narrow
-  if (w < 640) return 'phone';
+  // Mouse/trackpad desktop or laptop window — adapt cleanly if resized narrow or emulated in portrait
+  const viewportOrientation: 'portrait' | 'landscape' =
+    w >= window.innerHeight ? 'landscape' : 'portrait';
+  if (w < 640 || (w < 768 && viewportOrientation === 'portrait')) return 'phone';
   if (w < 1024) return 'tablet';
   return 'desktop';
 }

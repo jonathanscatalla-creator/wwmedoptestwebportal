@@ -5,7 +5,7 @@ import { ArrowRight, Lock } from 'lucide-react';
 
 export function WwmeSplashPage() {
   return (
-    <div id="top" className="min-h-screen bg-white text-[#53565A]">
+    <div id="top" className="min-h-svh overflow-x-clip bg-white text-[#53565A]">
       {/* Authentic www.wwme.ph Clean White Header */}
       <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 sm:h-20 max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-8">

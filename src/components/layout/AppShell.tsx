@@ -440,7 +440,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <div className={isSplashScreen ? 'w-full' : 'mx-auto max-w-7xl min-w-0'}>
             {(!hasHydrated || !effectivelyAuthenticated) && !isPublicAuthRoute ? (
-              <div className="flex min-h-[40vh] items-center justify-center text-xs text-[#53565A]/70">
+              <div className="flex min-h-[40svh] items-center justify-center text-xs text-[#53565A]/70">
                 Redirecting...
               </div>
             ) : (
@@ -816,9 +816,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* ===================================================================== */}
       <div className="app-workspace-canvas flex min-h-svh min-w-0 flex-1 flex-col bg-[#FAF9F6]">
         {isHubRoute ? (
-          /* Sticky Hub Top Header — h-14 px-3 on mobile, clean search/bell/avatar right cluster */
-          <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md">
-            <div className="mx-auto flex h-14 sm:h-[60px] max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
+          /* Sticky Hub Top Header — slim safe-area bar on mobile, clean search/bell/avatar right cluster */
+          <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md safe-pt">
+            <div className="mx-auto flex h-13 sm:h-[60px] max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
               {/* Left: Fixed 3-Line Menu Trigger + Official WWME Horizontal Logo */}
               <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
                 <button
@@ -894,8 +894,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           />
         )}
 
-        {/* Main Content Canvas (overflow-x-clip keeps sticky header intact) */}
-        <main className="flex-1 min-w-0 overflow-x-clip px-3.5 py-2.5 pb-8 sm:px-6 sm:py-6">
+        {/* Main Content Canvas (overflow-x-clip keeps sticky header intact; pb-24 clears bottom bars & floating switcher) */}
+        <main className="flex-1 min-w-0 overflow-x-clip px-3 py-2 pb-24 sm:px-6 sm:py-6 md:pb-8">
           <div
             key={isHubRoute ? 'hub' : pathname}
             className={cn(

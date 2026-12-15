@@ -46,7 +46,7 @@ export class FirebaseErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-[#FAFAF8] p-6">
+        <div className="flex min-h-svh items-center justify-center bg-[#FAFAF8] p-6">
           <div className="max-w-md rounded-2xl border border-red-200 bg-white p-6 text-center shadow-sm space-y-4">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-[#CB333B]">
               <AlertCircle className="h-6 w-6" />

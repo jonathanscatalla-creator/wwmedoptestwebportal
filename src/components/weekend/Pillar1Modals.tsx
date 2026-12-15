@@ -1088,13 +1088,6 @@ export function Pillar1Modals({
   const currentAdminCouple = activeWeekend?.adminCouple?.trim() || '';
   const currentAdminKey = normalizeCoupleKey(currentAdminCouple);
 
-  const adminMatchedSetLabel = currentAdminKey
-    ? (teamSlots.find(
-        (s) =>
-          s.kind === 'couple' && s.name.trim() && normalizeCoupleKey(s.name) === currentAdminKey
-      )?.setLabel ?? null)
-    : null;
-
   const handleAssignTeamSlot = (
     slotKey: 'presentingCouple1' | 'presentingCouple2' | 'presentingCouple3' | 'presentingPriest',
     value: string,
@@ -1154,8 +1147,6 @@ export function Pillar1Modals({
   });
 
   const matchedPairsCount = pairingRows.filter((r) => Boolean(r.matchedOffer)).length;
-  const matchPct =
-    wkCandidates.length > 0 ? Math.round((matchedPairsCount / wkCandidates.length) * 100) : 0;
   const lettersCollected = wkCandidates.filter((c) => c.palancaReceived).length;
   const welcomeDoneCount = pairingRows.filter((r) => r.welcomeDone).length;
 
@@ -1249,13 +1240,13 @@ export function Pillar1Modals({
             data-universal-modal="true"
             className={
               isPortrait
-                ? 'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2 flex w-[calc(100vw-1.5rem)] max-w-lg max-h-[90svh] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl'
-                : 'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2 flex w-[92vw] max-w-5xl max-h-[88svh] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl'
+                ? 'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2 flex w-[calc(100vw-1rem)] sm:w-[calc(100vw-1.5rem)] max-w-lg max-h-[90svh] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl'
+                : 'fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2 flex w-[92vw] max-w-5xl max-h-[88svh] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl'
             }
           >
             {/* Slim Sticky Header */}
-            <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white px-4 py-2.5 sm:px-6 sm:py-3.5">
-              <div className="flex items-start justify-between gap-2 min-w-0">
+            <div className="shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white px-3.5 py-2 sm:px-6 sm:py-3.5">
+              <div className="flex items-center justify-between gap-2 min-w-0">
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className={`text-[10px] font-semibold uppercase tracking-wider truncate ${meta.accentText}`}>
                     {meta.badge}
@@ -1263,7 +1254,7 @@ export function Pillar1Modals({
                   <Dialog.Title className="font-heading text-base sm:text-xl font-medium lowercase text-[#1A1C1E] leading-tight truncate">
                     {meta.title}
                   </Dialog.Title>
-                  <Dialog.Description className="text-xs text-[#53565A] truncate">
+                  <Dialog.Description className="text-[11px] sm:text-xs text-[#53565A] truncate">
                     {meta.subtitle} · {weekendTitle}
                   </Dialog.Description>
                 </div>
@@ -1271,7 +1262,7 @@ export function Pillar1Modals({
                   <button
                     type="button"
                     aria-label="Close modal"
-                    className="inline-flex min-h-[44px] min-w-[44px] -mr-2 -mt-1 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B]"
+                    className="inline-flex min-h-[44px] min-w-[44px] -mr-1.5 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B]"
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -1280,46 +1271,46 @@ export function Pillar1Modals({
             </div>
 
             {/* Scrollable Body */}
-            <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-4 py-3 sm:px-6 sm:py-4 space-y-3">
+            <div className="flex-1 min-h-0 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-3.5 py-2.5 sm:px-6 sm:py-4 space-y-2.5 sm:space-y-3">
               {/* ================= MODAL 1: ANSWERING THE CALL (CANDIDATES & ROSTER) ================= */}
               {modalKey === 'pillar1_candidates_roster' && (
                 <>
-                  {/* 4 Compact Stat Cards */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
-                    <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5">
-                      <p className="text-[10px] font-medium text-[#007a82]">Confirmed</p>
-                      <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
-                        {confirmedCount}{' '}
-                        <span className="text-[10px] font-normal text-[#53565A]">
-                          ({liveInCount} in/{liveOutCount} out)
+                  {/* 4 Compact Single-Row Stat Cards */}
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                    <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Confirmed</p>
+                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                        {confirmedCount}
+                        <span className="hidden sm:inline text-[10px] font-normal text-[#53565A]">
+                          {' '}({liveInCount} in/{liveOutCount} out)
                         </span>
                       </p>
                     </div>
-                    <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                      <p className="text-[10px] font-medium text-[#53565A]">Priest / Clergy</p>
-                      <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                    <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Clergy</p>
+                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                         {clergyCount}
                       </p>
                     </div>
                     {canSeeAssistanceFlag ? (
-                      <div className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5">
-                        <p className="text-[10px] font-medium text-[#8C6400]">Assisted</p>
-                        <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                      <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-1.5 sm:p-2.5">
+                        <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Assisted</p>
+                        <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                           {assistedCount}
                         </p>
                       </div>
                     ) : (
-                      <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                        <p className="text-[10px] font-medium text-[#53565A]">Checked In</p>
-                        <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                      <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                        <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Checked In</p>
+                        <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                           {wkCandidates.filter((c) => c.checkedIn).length}
                         </p>
                       </div>
                     )}
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
-                      <p className="text-[10px] font-medium text-emerald-800">Sheets Synced</p>
-                      <p className="text-sm sm:text-base font-semibold text-emerald-900 truncate">
-                        Form responses 1
+                    <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-800">Sheets</p>
+                      <p className="truncate text-xs sm:text-base font-semibold text-emerald-900">
+                        Synced
                       </p>
                     </div>
                   </div>
@@ -1330,27 +1321,47 @@ export function Pillar1Modals({
                     </div>
                   )}
 
-                  {/* Portrait Mode: In-Modal Couple Editor Drill-Down */}
+                  {/* Portrait Mode: Full-Height Overlay Sheet for Couple Editor */}
                   {isPortrait && activePortraitCand ? (
-                    <div className="rounded-xl border border-[#00A3AD]/35 bg-[#FAF9F6] p-3.5">
-                      <CandidateAdminEditor
-                        key={activePortraitCand.id}
-                        candidate={activePortraitCand}
-                        canEdit={canManagePillar1}
-                        canSeeAssistanceFlag={canSeeAssistanceFlag}
-                        canSeeFinancial={canSeeFinancial}
-                        matchedOffer={
-                          wkPrayerOffers.find((o) => o.matchedCandidateId === activePortraitCand.id) ??
-                          null
-                        }
-                        wkPrayerOffers={wkPrayerOffers}
-                        communityCouples={allCommunityCouples}
-                        onSave={(patch, prayerSelection) => {
-                          handleSaveCandidateAdminEdit(activePortraitCand, patch, prayerSelection);
-                        }}
-                        onTriggerFinanceHandoff={handleFinanceHandoff}
-                        onBack={() => setPortraitEditingCandId(null)}
-                      />
+                    <div className="absolute inset-0 z-20 flex flex-col bg-[#FAF9F6]">
+                      <div className="shrink-0 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-3.5 py-2">
+                        <button
+                          type="button"
+                          onClick={() => setPortraitEditingCandId(null)}
+                          className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#007a82]"
+                        >
+                          <ArrowLeft className="h-4 w-4 shrink-0" />
+                          <span>Back to Couples</span>
+                        </button>
+                        <span className="truncate text-xs font-medium text-[#53565A]">
+                          {activePortraitCand.applicantType === 'priest' ||
+                          activePortraitCand.applicantType === 'religious'
+                            ? activePortraitCand.husbandName
+                            : formatCoupleName(
+                                activePortraitCand.husbandName,
+                                activePortraitCand.wifeName
+                              )}
+                        </span>
+                      </div>
+                      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                        <CandidateAdminEditor
+                          key={activePortraitCand.id}
+                          candidate={activePortraitCand}
+                          canEdit={canManagePillar1}
+                          canSeeAssistanceFlag={canSeeAssistanceFlag}
+                          canSeeFinancial={canSeeFinancial}
+                          matchedOffer={
+                            wkPrayerOffers.find((o) => o.matchedCandidateId === activePortraitCand.id) ??
+                            null
+                          }
+                          wkPrayerOffers={wkPrayerOffers}
+                          communityCouples={allCommunityCouples}
+                          onSave={(patch, prayerSelection) => {
+                            handleSaveCandidateAdminEdit(activePortraitCand, patch, prayerSelection);
+                          }}
+                          onTriggerFinanceHandoff={handleFinanceHandoff}
+                        />
+                      </div>
                     </div>
                   ) : (
                     <>
@@ -1656,34 +1667,29 @@ export function Pillar1Modals({
               {/* ================= MODAL 2: GUIDING THE JOURNEY (PRESENTING TEAM) ================= */}
               {modalKey === 'pillar1_presenting_team' && (
                 <>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
-                    <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-2.5">
-                      <p className="text-[10px] font-medium text-[#8C6400]">Team Assigned</p>
-                      <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
-                        {assignedSlotsCount}/4 Slots
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                    <div className="min-w-0 rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Team</p>
+                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                        {assignedSlotsCount}/4
                       </p>
                     </div>
-                    <div className="rounded-xl border border-[#F0B323]/55 bg-[#FFF8E1] p-2.5">
-                      <p className="text-[10px] font-medium text-[#8C6400]">Admin Couple</p>
-                      <p className="truncate text-xs font-semibold text-[#1A1C1E]">
-                        {currentAdminCouple ? formatCoupleName(currentAdminCouple) : 'Unassigned'}
+                    <div className="min-w-0 rounded-xl border border-[#F0B323]/55 bg-[#FFF8E1] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Admin</p>
+                      <p className="truncate text-xs sm:text-sm font-semibold text-[#1A1C1E]">
+                        {currentAdminCouple ? formatCoupleName(currentAdminCouple) : 'Open'}
                       </p>
-                      {adminMatchedSetLabel && (
-                        <p className="text-[10px] font-medium text-[#8C6400]">
-                          Presenting {adminMatchedSetLabel}
-                        </p>
-                      )}
                     </div>
-                    <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5">
-                      <p className="text-[10px] font-medium text-[#007a82]">Talks Ready</p>
-                      <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                    <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Talks</p>
+                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                         {talkReadyIds.length}/{AO2019_TALK_CHECKLIST.length}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-2.5">
-                      <p className="text-[10px] font-medium text-[#CB333B]">Rookie Alert</p>
-                      <p className="truncate text-xs font-semibold text-[#1A1C1E]">
-                        {rookieNames.length > 0 ? rookieNames[0] : 'None flagged'}
+                    <div className="min-w-0 rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#CB333B]">Rookie</p>
+                      <p className="truncate text-xs sm:text-sm font-semibold text-[#1A1C1E]">
+                        {rookieNames.length > 0 ? rookieNames[0] : 'None'}
                       </p>
                     </div>
                   </div>
@@ -2119,28 +2125,28 @@ export function Pillar1Modals({
               {/* ================= MODAL 3: SURROUNDING IN LOVE (PRAYER COUPLES) ================= */}
               {modalKey === 'pillar1_prayer_couples' && (
                 <>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
-                    <div className="rounded-xl border border-[#E06D5E]/40 bg-[#FFF5F3] p-2.5">
-                      <p className="text-[10px] font-medium text-[#B54638]">Pairs Matched</p>
-                      <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
-                        {matchedPairsCount}/{wkCandidates.length} ({matchPct}%)
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                    <div className="min-w-0 rounded-xl border border-[#E06D5E]/40 bg-[#FFF5F3] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#B54638]">Matched</p>
+                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                        {matchedPairsCount}/{wkCandidates.length}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                      <p className="text-[10px] font-medium text-[#53565A]">Love Letters</p>
-                      <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                    <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Letters</p>
+                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                         {lettersCollected}/{wkCandidates.length}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5">
-                      <p className="text-[10px] font-medium text-[#007a82]">Vigil Hours</p>
-                      <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
-                        {coveredVigilHours}/24 hrs
+                    <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Vigil</p>
+                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                        {coveredVigilHours}/24h
                       </p>
                     </div>
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
-                      <p className="text-[10px] font-medium text-emerald-800">Welcome Calls</p>
-                      <p className="text-base font-semibold text-emerald-900 tabular-nums">
+                    <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-800">Calls</p>
+                      <p className="truncate text-xs sm:text-base font-semibold text-emerald-900 tabular-nums">
                         {welcomeDoneCount}/{wkCandidates.length}
                       </p>
                     </div>
@@ -2152,41 +2158,55 @@ export function Pillar1Modals({
                     </div>
                   )}
 
-                  {/* Inline Search + Filter Chips */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <div className="relative min-w-[160px] flex-1">
+                  {/* Single-Row Search + Compact Filter Toolbar */}
+                  <div className="flex flex-nowrap items-center gap-1.5">
+                    <div className="relative min-w-0 flex-1">
                       <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                       <input
                         type="text"
                         value={prayerSearch}
                         onChange={(e) => setPrayerSearch(e.target.value)}
                         placeholder="Search first names..."
-                        className="h-8 w-full rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
+                        className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                       />
                     </div>
-                    <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
-                      {(
-                        [
-                          ['all', 'All Pairs'],
-                          ['unmatched', 'Unmatched'],
-                          ['letters_pending', 'Letters Pending'],
-                          ['vigil', '24h Vigil'],
-                        ] as const
-                      ).map(([k, label]) => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => setPrayerFilter(k)}
-                          className={`h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
-                            prayerFilter === k
-                              ? 'bg-[#E06D5E] text-white'
-                              : 'border border-gray-200 bg-white text-[#53565A]'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
+                    {isPortrait ? (
+                      <select
+                        aria-label="Filter prayer pairings"
+                        value={prayerFilter}
+                        onChange={(e) => setPrayerFilter(e.target.value as typeof prayerFilter)}
+                        className="h-9 max-w-[120px] shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A]"
+                      >
+                        <option value="all">All Pairs</option>
+                        <option value="unmatched">Unmatched</option>
+                        <option value="letters_pending">Letters</option>
+                        <option value="vigil">24h Vigil</option>
+                      </select>
+                    ) : (
+                      <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+                        {(
+                          [
+                            ['all', 'All Pairs'],
+                            ['unmatched', 'Unmatched'],
+                            ['letters_pending', 'Letters Pending'],
+                            ['vigil', '24h Vigil'],
+                          ] as const
+                        ).map(([k, label]) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => setPrayerFilter(k)}
+                            className={`h-9 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
+                              prayerFilter === k
+                                ? 'bg-[#E06D5E] text-white'
+                                : 'border border-gray-200 bg-white text-[#53565A]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className={isPortrait ? 'space-y-2' : 'grid grid-cols-12 gap-5'}>
@@ -2494,28 +2514,28 @@ export function Pillar1Modals({
               {/* ================= MODAL 4: SENDING FORTH (WEEKEND STAGING) ================= */}
               {modalKey === 'pillar1_weekend_staging' && (
                 <>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
-                    <div className="rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-2.5">
-                      <p className="text-[10px] font-medium text-[#CB333B]">Countdown</p>
-                      <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
-                        {daysToGo} Days
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
+                    <div className="min-w-0 rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#CB333B]">Countdown</p>
+                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                        {daysToGo}d
                       </p>
                     </div>
-                    <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5">
-                      <p className="text-[10px] font-medium text-[#53565A]">Rooms Assigned</p>
-                      <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                    <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Rooms</p>
+                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
                         {roomsAssignedCount}/{wkCandidates.length}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5">
-                      <p className="text-[10px] font-medium text-[#007a82]">Salubong Team</p>
-                      <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
-                        {salubongCount} RSVPs
+                    <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Salubong</p>
+                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                        {salubongCount}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5">
-                      <p className="text-[10px] font-medium text-[#8C6400]">Admin Report</p>
-                      <p className="text-xs font-semibold capitalize text-[#1A1C1E]">
+                    <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-1.5 sm:p-2.5">
+                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Report</p>
+                      <p className="truncate text-xs sm:text-sm font-semibold capitalize text-[#1A1C1E]">
                         {adminReportStatus.replace(/_/g, ' ')}
                       </p>
                     </div>
@@ -2811,57 +2831,55 @@ export function Pillar1Modals({
               )}
             </div>
 
-            {/* Sticky Footer */}
-            <div className="shrink-0 border-t border-gray-100 bg-[#FAF9F6] px-4 py-2.5 sm:px-6 safe-pb">
+            {/* Sticky Action Footer (Balanced Single Row + Safe Bottom Inset) */}
+            <div className="shrink-0 border-t border-gray-100 bg-[#FAF9F6] px-3.5 py-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-2.5">
               {modalKey === 'pillar1_candidates_roster' && (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handleExportRosterCsv}
-                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-xs font-semibold text-[#53565A] hover:border-[#00A3AD]"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Export</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSheetsSync}
-                      disabled={sheetsSyncing}
-                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800"
-                    >
-                      <FileSpreadsheet className="h-3.5 w-3.5" />
-                      <span>{sheetsSyncing ? 'Syncing…' : 'Sheets Sync'}</span>
-                    </button>
-                  </div>
+                <div className={`grid gap-1.5 keep-cols ${canSeeAssistanceFlag ? 'grid-cols-3' : 'grid-cols-2'} sm:flex sm:items-center sm:justify-between sm:gap-2`}>
+                  <button
+                    type="button"
+                    onClick={handleExportRosterCsv}
+                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-gray-200 bg-white px-2 sm:px-3 text-[11px] sm:text-xs font-semibold text-[#53565A] hover:border-[#00A3AD]"
+                  >
+                    <Download className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">Export</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSheetsSync}
+                    disabled={sheetsSyncing}
+                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2 sm:px-3 text-[11px] sm:text-xs font-semibold text-emerald-800"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{sheetsSyncing ? 'Sync…' : 'Sync'}</span>
+                  </button>
                   {canSeeAssistanceFlag && (
                     <button
                       type="button"
                       onClick={handleFinanceHandoff}
-                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#00A3AD] px-3.5 text-xs font-semibold text-white hover:bg-[#00868e]"
+                      className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#00A3AD] px-2 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-white hover:bg-[#00868e]"
                     >
-                      <Wallet className="h-3.5 w-3.5" />
-                      <span>Finance Handoff</span>
+                      <Wallet className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">Handoff</span>
                     </button>
                   )}
                 </div>
               )}
 
               {modalKey === 'pillar1_presenting_team' && (
-                <div className="flex items-center justify-between gap-2">
+                <div className="grid grid-cols-2 gap-1.5 keep-cols sm:flex sm:items-center sm:justify-between sm:gap-2">
                   <Link
                     href="/teams"
                     onClick={onClose}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 text-xs font-semibold text-[#53565A]"
+                    className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-[#53565A]"
                   >
-                    Open Pillar 2 Roster
+                    <span className="truncate">Pillar 2 Roster</span>
                   </Link>
                   <Link
                     href="/library"
                     onClick={onClose}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#F0B323] px-4 text-xs font-semibold text-slate-900"
+                    className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#F0B323] px-2.5 sm:px-4 text-[11px] sm:text-xs font-semibold text-slate-900"
                   >
-                    AO 2019 Talk Outlines
+                    <span className="truncate">AO2019 Outlines</span>
                   </Link>
                 </div>
               )}
@@ -2873,29 +2891,29 @@ export function Pillar1Modals({
                     onClick={handleAutoMatchPrayerPairs}
                     className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#E06D5E] px-4 text-xs font-semibold text-white hover:bg-[#c85b4c]"
                   >
-                    <Sparkles className="h-4 w-4" />
-                    Auto-Match / Assign Prayer Pairs
+                    <Sparkles className="h-4 w-4 shrink-0" />
+                    <span className="truncate">Auto-Match Prayer Pairs</span>
                   </button>
                 </div>
               )}
 
               {modalKey === 'pillar1_weekend_staging' && (
-                <div className="flex flex-wrap items-center justify-end gap-2">
+                <div className="grid grid-cols-2 gap-1.5 keep-cols sm:flex sm:items-center sm:justify-end sm:gap-2">
                   <button
                     type="button"
                     onClick={() => setReportBuilderOpen(true)}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#CB333B] px-3.5 text-xs font-semibold text-white hover:bg-[#B02A31]"
+                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#CB333B] px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-white hover:bg-[#B02A31]"
                   >
-                    <FileText className="h-3.5 w-3.5" />
-                    <span>Admin Report</span>
+                    <FileText className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">Admin Report</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleGraduateAllToPillar3}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#00A3AD] bg-white px-3 text-xs font-semibold text-[#007a82]"
+                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#00A3AD] bg-white px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold text-[#007a82]"
                   >
-                    <HeartHandshake className="h-3.5 w-3.5" />
-                    <span>Handoff P3</span>
+                    <HeartHandshake className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">Handoff P3</span>
                   </button>
                 </div>
               )}
