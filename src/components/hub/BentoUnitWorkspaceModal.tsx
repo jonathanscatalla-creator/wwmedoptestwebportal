@@ -18,16 +18,18 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatCoupleName } from '@/lib/formatters';
 import { formatPHP, formatWeekendDateRange, formatWeekendName } from '@/lib/utils';
 import { canAccessConfidentialVault } from '@/lib/rbac';
+import { Pillar1Modals, type Pillar1ModalKey } from '@/components/weekend/Pillar1Modals';
 import type { WeekendBatch } from '@/types/communio';
 
 export type BentoWorkspaceModalKey =
+  | Pillar1ModalKey
   // ZET 2x2 Pillar Modals + Overview
   | 'zet_pillar_1'
   | 'zet_pillar_2'
   | 'zet_pillar_3'
   | 'zet_pillar_4'
   | 'zet_upcoming_weekend'
-  // Pillar 1 2x2 + Overview
+  // Pillar 1 2x2 + Overview (legacy aliases routed to Pillar1Modals)
   | 'p1_candidates'
   | 'p1_presenting_team'
   | 'p1_prayer_couples'
@@ -54,6 +56,31 @@ export type BentoWorkspaceModalKey =
   // Non-board read-only community overview (strictly ZERO financial data)
   | 'member_upcoming_weekend';
 
+function resolvePillar1ModalKey(key: BentoWorkspaceModalKey): Pillar1ModalKey | null {
+  if (
+    key === 'pillar1_candidates_roster' ||
+    key === 'p1_candidates' ||
+    key === 'zet_pillar_1'
+  ) {
+    return 'pillar1_candidates_roster';
+  }
+  if (key === 'pillar1_presenting_team' || key === 'p1_presenting_team') {
+    return 'pillar1_presenting_team';
+  }
+  if (key === 'pillar1_prayer_couples' || key === 'p1_prayer_couples') {
+    return 'pillar1_prayer_couples';
+  }
+  if (
+    key === 'pillar1_weekend_staging' ||
+    key === 'p1_calendar' ||
+    key === 'p1_staging' ||
+    key === 'zet_upcoming_weekend'
+  ) {
+    return 'pillar1_weekend_staging';
+  }
+  return null;
+}
+
 interface BentoUnitWorkspaceModalProps {
   modalKey: BentoWorkspaceModalKey | null;
   onClose: () => void;
@@ -63,7 +90,7 @@ interface BentoUnitWorkspaceModalProps {
 }
 
 const MODAL_META: Record<
-  BentoWorkspaceModalKey,
+  Exclude<BentoWorkspaceModalKey, Pillar1ModalKey>,
   {
     title: string;
     category: string;
@@ -326,7 +353,19 @@ export function BentoUnitWorkspaceModal({
   }, [ledgerEntries]);
 
   if (!modalKey) return null;
-  const meta = MODAL_META[modalKey];
+  const resolvedP1Key = resolvePillar1ModalKey(modalKey);
+  if (resolvedP1Key) {
+    return (
+      <Pillar1Modals
+        modalKey={resolvedP1Key}
+        onClose={onClose}
+        nextWeekend={nextWeekend}
+        onOpenCalendarModal={onOpenCalendarModal}
+        onOpenWeekendDetail={onOpenWeekendDetail}
+      />
+    );
+  }
+  const meta = MODAL_META[modalKey as Exclude<BentoWorkspaceModalKey, Pillar1ModalKey>];
 
   const handleQuickAddCandidate = (e: React.FormEvent) => {
     e.preventDefault();
