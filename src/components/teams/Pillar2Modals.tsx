@@ -29,7 +29,7 @@ import {
   resolveActiveViewportState,
   VIEWPORT_MODE_EVENT,
 } from '@/components/providers/ScreenAdaptationProvider';
-import type { PreTeamStatus, TalkSetWriting } from '@/types/communio';
+import type { PreTeamStatus, PresentingTeamManifest, TalkSetWriting } from '@/types/communio';
 
 export type Pillar2ModalKey =
   | 'pillar2_awakening_hearts'
@@ -178,7 +178,7 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
     [presentingTeamsManifest]
   );
 
-  const activeRoster = useMemo(() => {
+  const activeRoster = useMemo<PresentingTeamManifest[]>(() => {
     if (presentingTeamsManifest.length > 0) {
       return presentingTeamsManifest.filter(
         (m) => m.status === 'active_presenter' || m.status === 'on_leave'
@@ -195,7 +195,7 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
         status: 'active_presenter' as PreTeamStatus,
         currentSetWriting: 'set_1' as TalkSetWriting,
         talksCompletedCount: 5,
-        updatedAt: p.updatedAt,
+        updatedAt: p.updatedAt ?? new Date().toISOString().slice(0, 10),
       }));
   }, [presentingTeamsManifest, communityProfiles]);
 
