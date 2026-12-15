@@ -89,32 +89,43 @@ function getServerPortraitSnapshot(): boolean {
 
 const MODAL_HEADER_META: Record<
   Pillar1ModalKey,
-  { title: string; badge: string; accentBorder: string; accentText: string; accentBg: string }
+  {
+    title: string;
+    badge: string;
+    subtitle: string;
+    accentBorder: string;
+    accentText: string;
+    accentBg: string;
+  }
 > = {
   pillar1_candidates_roster: {
-    title: 'candidates & roster',
+    title: 'answering the call',
     badge: 'Pillar 1 · Calm Teal Intake',
+    subtitle: 'Candidates & Roster • Invitations, Intake & Care',
     accentBorder: 'border-[#00A3AD]/45',
     accentText: 'text-[#007a82]',
     accentBg: 'bg-[#00A3AD]',
   },
   pillar1_presenting_team: {
-    title: 'presenting team',
+    title: 'guiding the journey',
     badge: 'Pillar 1 · Joyful Gold Formation',
+    subtitle: 'Presenting Team • Couples, Priest & Talk Readiness',
     accentBorder: 'border-[#F0B323]/55',
     accentText: 'text-[#8C6400]',
     accentBg: 'bg-[#F0B323]',
   },
   pillar1_prayer_couples: {
-    title: 'prayer couples',
+    title: 'surrounding in love',
     badge: 'Pillar 1 · Coral-Rose Intercession',
+    subtitle: 'Prayer Couples • 1:1 Pairs, Love Letters & Vigil',
     accentBorder: 'border-[#E06D5E]/45',
     accentText: 'text-[#B54638]',
     accentBg: 'bg-[#E06D5E]',
   },
   pillar1_weekend_staging: {
-    title: 'weekend calendar & staging',
+    title: 'sending forth',
     badge: 'Pillar 1 · Passionate Red Operations',
+    subtitle: 'Weekend Staging • Salubong, Admin Report & Mission Handoff',
     accentBorder: 'border-[#CB333B]/45',
     accentText: 'text-[#CB333B]',
     accentBg: 'bg-[#CB333B]',
@@ -499,8 +510,8 @@ export function Pillar1Modals({
     notify(
       setHandoffStatusMsg,
       graduated > 0
-        ? `Handed off ${graduated} graduate couple(s) to Pillar 3 Love Circles.`
-        : 'All candidates are already handed off to Pillar 3.'
+        ? `Handed off ${graduated} graduate couple(s) to Pillar 3 Kindling the Flame (4th-Night & Bridging).`
+        : 'All candidates are already handed off to Pillar 3 Kindling the Flame.'
     );
   };
 
@@ -540,7 +551,7 @@ export function Pillar1Modals({
                     {meta.title}
                   </Dialog.Title>
                   <Dialog.Description className="text-xs text-[#53565A] truncate">
-                    {weekendTitle}
+                    {meta.subtitle} · {weekendTitle}
                   </Dialog.Description>
                 </div>
                 <Dialog.Close asChild>
@@ -1348,11 +1359,12 @@ export function Pillar1Modals({
                       {stagingTab === 'handoff' && isPortrait && (
                         <div className="rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5]/60 p-3.5 space-y-2.5 text-xs">
                           <p className="font-semibold text-[#CB333B]">
-                            Post-Weekend Admin Report &amp; Pillar 3 Handoff
+                            Post-Weekend Admin Report &amp; Kindling the Flame Handoff
                           </p>
                           <p className="text-[#53565A] leading-relaxed">
                             Compile the 4-step Weekend Admin Report with Presenting Team &amp; Priest
-                            inputs, then graduate couples to Pillar 3 Love Circles.
+                            inputs, then hand off graduates to Pillar 3&apos;s{' '}
+                            <strong>Kindling the Flame</strong> (4th-Night &amp; Bridging).
                           </p>
                         </div>
                       )}
@@ -1361,11 +1373,12 @@ export function Pillar1Modals({
                     {!isPortrait && (
                       <div className="col-span-5 rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5]/60 p-4 space-y-3">
                         <p className="text-xs font-semibold text-[#CB333B]">
-                          Post-Weekend Completion &amp; Handoff
+                          Post-Weekend Completion &amp; Mission Handoff
                         </p>
                         <p className="text-xs text-[#53565A] leading-relaxed">
                           Launch the 4-step Weekend Admin Report Builder or transfer graduated couples
-                          to Pillar 3 Love Circles &amp; 4th-Night Bridging.
+                          and priests to Pillar 3&apos;s <strong>Kindling the Flame</strong>{' '}
+                          (4th-Night &amp; Bridging).
                         </p>
                         <button
                           type="button"
@@ -1381,7 +1394,7 @@ export function Pillar1Modals({
                           className="inline-flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#00A3AD] bg-white px-3 text-xs font-semibold text-[#007a82] hover:bg-[#F2FBFB]"
                         >
                           <HeartHandshake className="h-4 w-4" />
-                          Hand Off Graduates to Pillar 3
+                          Hand Off to Kindling the Flame (Pillar 3)
                         </button>
                         {activeWeekend && (
                           <div className="flex items-center justify-between pt-1 text-[11px]">

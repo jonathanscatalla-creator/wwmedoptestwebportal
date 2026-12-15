@@ -488,9 +488,9 @@ export function BentoHubDashboard({
         {
           id: 'p1-1',
           slot: 'teal',
-          title: 'Candidates & Roster',
+          title: 'Answering the Call',
           metric: `${liveMetrics.wkCandidatesCount}/15`,
-          meta: 'Confirmed Couples',
+          meta: 'Candidates & Roster',
           statusPill: 'Open',
           icon: <Users className="h-4 w-4" />,
           modalKey: 'pillar1_candidates_roster',
@@ -498,9 +498,9 @@ export function BentoHubDashboard({
         {
           id: 'p1-2',
           slot: 'gold',
-          title: 'Presenting Team',
+          title: 'Guiding the Journey',
           metric: `${liveMetrics.assignedTeamSlots}/4 Slots`,
-          meta: 'Sets 1–3 & Priest',
+          meta: 'Presenting Team',
           statusPill: liveMetrics.assignedTeamSlots >= 4 ? 'Complete' : 'Filling',
           icon: <Flame className="h-4 w-4" />,
           modalKey: 'pillar1_presenting_team',
@@ -508,7 +508,7 @@ export function BentoHubDashboard({
         {
           id: 'p1-3',
           slot: 'coral',
-          title: 'Prayer Couples',
+          title: 'Surrounding in Love',
           metric: `${liveMetrics.wkPrayerOffersCount} Pairs`,
           meta: `${liveMetrics.coveredVigilHours}/24h Vigil`,
           statusPill: 'Praying',
@@ -518,9 +518,9 @@ export function BentoHubDashboard({
         {
           id: 'p1-4',
           slot: 'red',
-          title: 'Weekend Calendar',
+          title: 'Sending Forth',
           metric: `${liveMetrics.upcomingWeekendsCount} Batches`,
-          meta: nextWeekend ? formatWeekendName(nextWeekend.startDate) : 'Schedule',
+          meta: nextWeekend ? formatWeekendName(nextWeekend.startDate) : 'Staging',
           statusPill: 'Live',
           icon: <CalendarDays className="h-4 w-4" />,
           modalKey: 'pillar1_weekend_staging',
@@ -868,10 +868,10 @@ export function BentoHubDashboard({
     }
     if (workspaceKind === 'pillar_1') {
       return [
-        { id: 'qa-p1-1', label: 'Add Couple', icon: <Users className="h-3.5 w-3.5" />, modalKey: 'pillar1_candidates_roster' },
-        { id: 'qa-p1-2', label: 'Prayer Pairs', icon: <Heart className="h-3.5 w-3.5" />, modalKey: 'pillar1_prayer_couples' },
-        { id: 'qa-p1-3', label: 'Weekend Staging', icon: <CalendarHeart className="h-3.5 w-3.5" />, modalKey: 'pillar1_weekend_staging' },
-        { id: 'qa-p1-4', label: 'Batch Calendar', icon: <CalendarDays className="h-3.5 w-3.5" />, modalKey: 'pillar1_weekend_staging' },
+        { id: 'qa-p1-1', label: 'Answering Call', icon: <Users className="h-3.5 w-3.5" />, modalKey: 'pillar1_candidates_roster' },
+        { id: 'qa-p1-2', label: 'Surrounding Love', icon: <Heart className="h-3.5 w-3.5" />, modalKey: 'pillar1_prayer_couples' },
+        { id: 'qa-p1-3', label: 'Guiding Journey', icon: <CalendarHeart className="h-3.5 w-3.5" />, modalKey: 'pillar1_presenting_team' },
+        { id: 'qa-p1-4', label: 'Sending Forth', icon: <CalendarDays className="h-3.5 w-3.5" />, modalKey: 'pillar1_weekend_staging' },
       ];
     }
     if (workspaceKind === 'pillar_2') {

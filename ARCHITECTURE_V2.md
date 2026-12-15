@@ -38,3 +38,22 @@
   - Placed the **Dialect selector** inline in the top-right header next to `×` (`h-8 px-2.5 text-xs`), omitted the redundant multi-line WEDS subtitle on Phone Portrait, compressed the 3-mode switcher (`365-Day Feast`, `90-Day Journey`, `Random`) into a single `h-8` segmented row, and slimmed `< Prev | Date | Next >` into a single `h-8` horizontal bar.
   - Moved `Copy`, `10m Timer`, and `Guidelines` (expandable WEDS + abbreviations) into a compact chip row inside the quote card so the **Daily Liturgical Companion** question is immediately visible above the fold on phone screens, paired with a sticky `Start Dialogue Session` footer CTA.
 
+### 2026-12-15 — Unified Thematic Pillar Bento Cards & Adaptive Modals (Pillars 1–3)
+- **Pillar 1 — The Weekend (*Journey & Mission*, `src/components/weekend/Pillar1Modals.tsx`):**
+  1. `pillar1_candidates_roster` → **Answering the Call** (*Candidates & Roster • Invitations, Intake & Care* — `#00A3AD`)
+  2. `pillar1_presenting_team` → **Guiding the Journey** (*Presenting Team • Couples, Priest & Talk Readiness* — `#F0B323`)
+  3. `pillar1_prayer_couples` → **Surrounding in Love** (*Prayer Couples • 1:1 Pairs, Love Letters & Vigil* — `#E06D5E`)
+  4. `pillar1_weekend_staging` → **Sending Forth** (*Weekend Staging • Salubong, Admin Report & Mission Handoff* — `#CB333B`; hands off graduates to Pillar 3's **Kindling the Flame**)
+- **Pillar 2 — Teams & Formation (*Heart*, `src/components/teams/Pillar2Modals.tsx`):**
+  1. `pillar2_awakening_hearts` → **Awakening Hearts** (*Discernment & Pre-Teams* — `#00A3AD`)
+  2. `pillar2_shaping_hearts` → **Shaping Hearts** (*Talk Writing & Workshopping* — `#F0B323`)
+  3. `pillar2_team_heartbeat` → **Team Heartbeat** (*Active Roster, Health & Commissioning* — `#E06D5E`)
+  4. `pillar2_heart_of_the_weekend` → **Heart of the Weekend** (*AO 2019 Outlines & Library* — `#CB333B`)
+- **Pillar 3 — Community Life (*Light & Flame*, `src/components/community/Pillar3Modals.tsx`):**
+  1. `pillar3_sharing_the_light` → **Sharing the Light** (*Love Circles, Baby DJ & Monthly LCDJ* — `#00A3AD`)
+  2. `pillar3_kindling_the_flame` → **Kindling the Flame** (*Post-Weekend Bridging & 4th-Night Reunions* — `#F0B323`)
+  3. `pillar3_warmth_of_community` → **Warmth of Community** (*Pastoral Care, Prayer Alerts & Gatherings* — `#E06D5E`)
+  4. `pillar3_living_memory` → **Living Memory** (*Master Community Roster & Shared Photo Archives* — `#CB333B`)
+- All legacy `p1_*`, `p2_*`, `p3_*`, and `zet_pillar_1..3` keys alias cleanly inside `src/components/hub/BentoUnitWorkspaceModal.tsx`.
+
+
