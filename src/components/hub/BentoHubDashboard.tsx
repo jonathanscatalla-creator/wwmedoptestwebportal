@@ -533,22 +533,22 @@ export function BentoHubDashboard({
         {
           id: 'p2-1',
           slot: 'teal',
-          title: 'Pre-Teams',
-          metric: `${liveMetrics.preTeamsCount} Couples`,
+          title: 'Awakening Hearts',
+          metric: `${liveMetrics.preTeamsCount} Pre-Teams`,
           meta: 'KO1 · KO2 · Deeper',
-          statusPill: 'Pipeline',
+          statusPill: 'Discernment',
           icon: <Sparkles className="h-4 w-4" />,
-          modalKey: 'p2_pre_teams',
+          modalKey: 'pillar2_awakening_hearts',
         },
         {
           id: 'p2-2',
           slot: 'gold',
-          title: 'Workshopping',
+          title: 'Shaping Hearts',
           metric: `${liveMetrics.workshoppingCount} Writing`,
           meta: 'Talk Drafts & Mentors',
-          statusPill: 'Active',
+          statusPill: 'Workshopping',
           icon: <Compass className="h-4 w-4" />,
-          modalKey: 'p2_workshopping',
+          modalKey: 'pillar2_shaping_hearts',
         },
         {
           id: 'p2-3',
@@ -558,17 +558,17 @@ export function BentoHubDashboard({
           meta: `${liveMetrics.priestPresenters} Priests Commissioned`,
           statusPill: 'Healthy',
           icon: <HeartHandshake className="h-4 w-4" />,
-          modalKey: 'p2_heartbeat',
+          modalKey: 'pillar2_team_heartbeat',
         },
         {
           id: 'p2-4',
           slot: 'red',
-          title: 'Outlines & Library',
-          metric: `${libraryDocuments.length} Docs`,
+          title: 'Heart of the Weekend',
+          metric: `${libraryDocuments.length} Outlines`,
           meta: 'AO2019 Sets & Priest',
           statusPill: 'Updated',
           icon: <BookOpen className="h-4 w-4" />,
-          modalKey: 'p2_library',
+          modalKey: 'pillar2_heart_of_the_weekend',
         },
       ];
     }
@@ -876,10 +876,10 @@ export function BentoHubDashboard({
     }
     if (workspaceKind === 'pillar_2') {
       return [
-        { id: 'qa-p2-1', label: 'Add Pre-Team', icon: <Sparkles className="h-3.5 w-3.5" />, modalKey: 'p2_pre_teams' },
-        { id: 'qa-p2-2', label: 'Workshopping', icon: <Compass className="h-3.5 w-3.5" />, modalKey: 'p2_workshopping' },
-        { id: 'qa-p2-3', label: 'AO2019 Outlines', icon: <BookOpen className="h-3.5 w-3.5" />, href: '/library' },
-        { id: 'qa-p2-4', label: 'Teams Roster', icon: <Flame className="h-3.5 w-3.5" />, href: '/teams' },
+        { id: 'qa-p2-1', label: 'Awakening Hearts', icon: <Sparkles className="h-3.5 w-3.5" />, modalKey: 'pillar2_awakening_hearts' },
+        { id: 'qa-p2-2', label: 'Shaping Hearts', icon: <Compass className="h-3.5 w-3.5" />, modalKey: 'pillar2_shaping_hearts' },
+        { id: 'qa-p2-3', label: 'Heart of Weekend', icon: <BookOpen className="h-3.5 w-3.5" />, modalKey: 'pillar2_heart_of_the_weekend' },
+        { id: 'qa-p2-4', label: 'Team Heartbeat', icon: <Flame className="h-3.5 w-3.5" />, modalKey: 'pillar2_team_heartbeat' },
       ];
     }
     if (workspaceKind === 'pillar_3') {
