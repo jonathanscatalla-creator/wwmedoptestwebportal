@@ -88,7 +88,7 @@ export function PhoneInputWithCountryCode({
   };
 
   return (
-    <div className={`flex min-w-0 items-center gap-1.5 ${className}`}>
+    <div className={`flex min-w-0 items-center gap-2 ${className}`}>
       <select
         aria-label={`${ariaLabel} country code`}
         value={customMode ? '__other__' : selectedCode}
@@ -105,7 +105,7 @@ export function PhoneInputWithCountryCode({
             if (displayLocal) emitCombined(next, displayLocal);
           }
         }}
-        className="min-h-[42px] max-w-[116px] sm:max-w-none shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none"
+        className="min-h-[44px] max-w-[120px] md:max-w-none shrink-0 rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none"
       >
         {COUNTRY_CODES.map((c) => (
           <option key={c.code} value={c.code}>
@@ -126,7 +126,7 @@ export function PhoneInputWithCountryCode({
             if (displayLocal) emitCombined(cleaned, displayLocal);
           }}
           placeholder="+1"
-          className="min-h-[42px] w-16 shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none"
+          className="min-h-[44px] w-16 shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none"
         />
       )}
 
@@ -137,7 +137,7 @@ export function PhoneInputWithCountryCode({
         value={displayLocal}
         onChange={(e) => emitCombined(activeCode, e.target.value)}
         placeholder={placeholder}
-        className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-xs text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
+        className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none"
       />
     </div>
   );

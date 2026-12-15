@@ -985,7 +985,7 @@ export default function BookWeekendPublicPage() {
   }
 
   const inputClass =
-    'w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none disabled:bg-gray-50 disabled:text-gray-400';
+    'w-full min-w-0 min-h-[44px] rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none disabled:bg-gray-50 disabled:text-gray-400';
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:py-12 space-y-8">
@@ -1101,11 +1101,11 @@ export default function BookWeekendPublicPage() {
           </p>
 
           {/* Applicant Type Toggle */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl bg-[#FAFAF8] p-1 border border-gray-200/70">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 rounded-xl bg-[#FAFAF8] p-1 border border-gray-200/70">
             <button
               type="button"
               onClick={() => handleApplicantTypeChange('couple')}
-              className={`cursor-pointer rounded-lg py-2.5 text-xs font-semibold transition-all ${
+              className={`min-h-[44px] cursor-pointer rounded-lg py-2.5 px-3 text-xs font-semibold transition-all ${
                 isCouple
                   ? 'bg-white text-[#CB333B] shadow-2xs border border-gray-200/80'
                   : 'text-[#53565A]/70 hover:text-[#53565A]'
@@ -1116,7 +1116,7 @@ export default function BookWeekendPublicPage() {
             <button
               type="button"
               onClick={() => handleApplicantTypeChange('clergy_religious')}
-              className={`cursor-pointer rounded-lg py-2.5 text-xs font-semibold transition-all ${
+              className={`min-h-[44px] cursor-pointer rounded-lg py-2.5 px-3 text-xs font-semibold transition-all ${
                 !isCouple
                   ? 'bg-white text-[#CB333B] shadow-2xs border border-gray-200/80'
                   : 'text-[#53565A]/70 hover:text-[#53565A]'
@@ -1180,7 +1180,7 @@ export default function BookWeekendPublicPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {/* Status */}
             <div className="space-y-1">
               <label className="block text-xs text-[#53565A]/80">Status</label>
@@ -1220,7 +1220,7 @@ export default function BookWeekendPublicPage() {
             </div>
 
             {/* Discovery / Invited By */}
-            <div className="sm:col-span-2 space-y-2">
+            <div className="md:col-span-2 space-y-2">
               <label className="block text-xs text-[#53565A]/80">
                 How did you discover WWME / Who invited you?
               </label>
@@ -1267,8 +1267,8 @@ export default function BookWeekendPublicPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <div className="sm:col-span-2 space-y-1">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="md:col-span-2 space-y-1">
               <label className="block text-xs text-[#53565A]/80">
                 {isCouple
                   ? 'Full Name of Husband (Title, First Name, MI, Last Name) *'
@@ -1397,7 +1397,7 @@ export default function BookWeekendPublicPage() {
               />
             </div>
 
-            <div className="sm:col-span-2 space-y-2">
+            <div className="md:col-span-2 space-y-2">
               <label className="block text-xs text-[#53565A]/80">
                 Mobile Number{' '}
                 <span className="font-medium text-[#007a82]">
@@ -1447,8 +1447,8 @@ export default function BookWeekendPublicPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <div className="sm:col-span-2 space-y-1">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="md:col-span-2 space-y-1">
                 <label className="block text-xs text-[#53565A]/80">
                   Full Name of Wife (Title, First Name, MI, Last Name) *
                 </label>
@@ -1573,7 +1573,7 @@ export default function BookWeekendPublicPage() {
                 />
               </div>
 
-              <div className="sm:col-span-2 space-y-2">
+              <div className="md:col-span-2 space-y-2">
                 <label className="block text-xs text-[#53565A]/80">
                   Mobile Number{' '}
                   <span className="font-medium text-[#007a82]">
