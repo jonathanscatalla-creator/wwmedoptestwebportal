@@ -578,42 +578,42 @@ export function BentoHubDashboard({
         {
           id: 'p3-1',
           slot: 'teal',
-          title: 'Love Circles & Baby DJ',
+          title: 'Sharing the Light',
           metric: `${loveCircles.length} Circles`,
-          meta: 'Parish Gatherings',
+          meta: 'Love Circles & Baby DJ',
           statusPill: 'Active',
           icon: <Heart className="h-4 w-4" />,
-          modalKey: 'p3_love_circles',
+          modalKey: 'pillar3_sharing_the_light',
         },
         {
           id: 'p3-2',
           slot: 'gold',
-          title: 'Bridging & 4th-Night',
+          title: 'Kindling the Flame',
           metric: `${liveMetrics.bridgedGraduates}/${weekendGraduates.length}`,
           meta: `${liveMetrics.fourthNightAttended} Reunion Attended`,
-          statusPill: 'Welcoming',
+          statusPill: 'Bridging',
           icon: <Sparkles className="h-4 w-4" />,
-          modalKey: 'p3_bridging',
+          modalKey: 'pillar3_kindling_the_flame',
         },
         {
           id: 'p3-3',
           slot: 'coral',
-          title: 'Pastoral Care & Alerts',
+          title: 'Warmth of Community',
           metric: `${liveMetrics.unresolvedCareAlerts} Open`,
-          meta: 'Family Accompaniment',
+          meta: 'Pastoral Care & Events',
           statusPill: liveMetrics.unresolvedCareAlerts > 0 ? 'Care Due' : 'Peaceful',
           icon: <HeartHandshake className="h-4 w-4" />,
-          modalKey: 'p3_pastoral_care',
+          modalKey: 'pillar3_warmth_of_community',
         },
         {
           id: 'p3-4',
           slot: 'red',
-          title: 'Roster & Photos',
+          title: 'Living Memory',
           metric: `${communityProfiles.length} Records`,
           meta: `${eventPhotos.length} Shared Photos`,
           statusPill: 'RA 10173',
           icon: <Camera className="h-4 w-4" />,
-          modalKey: 'p3_roster_photos',
+          modalKey: 'pillar3_living_memory',
         },
       ];
     }
@@ -884,10 +884,10 @@ export function BentoHubDashboard({
     }
     if (workspaceKind === 'pillar_3') {
       return [
-        { id: 'qa-p3-1', label: 'Love Circles', icon: <Heart className="h-3.5 w-3.5" />, modalKey: 'p3_love_circles' },
-        { id: 'qa-p3-2', label: '4th-Night Bridging', icon: <Sparkles className="h-3.5 w-3.5" />, modalKey: 'p3_bridging' },
-        { id: 'qa-p3-3', label: 'Pastoral Care', icon: <HeartHandshake className="h-3.5 w-3.5" />, modalKey: 'p3_pastoral_care' },
-        { id: 'qa-p3-4', label: 'Photo Gallery', icon: <Camera className="h-3.5 w-3.5" />, href: '/photos' },
+        { id: 'qa-p3-1', label: 'Sharing Light', icon: <Heart className="h-3.5 w-3.5" />, modalKey: 'pillar3_sharing_the_light' },
+        { id: 'qa-p3-2', label: 'Kindling Flame', icon: <Sparkles className="h-3.5 w-3.5" />, modalKey: 'pillar3_kindling_the_flame' },
+        { id: 'qa-p3-3', label: 'Warmth & Care', icon: <HeartHandshake className="h-3.5 w-3.5" />, modalKey: 'pillar3_warmth_of_community' },
+        { id: 'qa-p3-4', label: 'Living Memory', icon: <Camera className="h-3.5 w-3.5" />, modalKey: 'pillar3_living_memory' },
       ];
     }
     if (workspaceKind === 'pillar_4') {
