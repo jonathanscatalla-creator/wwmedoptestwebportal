@@ -72,6 +72,29 @@ function toCanonicalFormsApplicantType(isCouple: boolean, relationshipStatus: st
 
 const PREFER_NOT = 'Prefer not to share at this time';
 
+const RELIGION_OPTIONS = ['Roman Catholic', 'Others, please specify'] as const;
+
+const DISCOVERY_OPTIONS = [
+  'WWME website',
+  'Facebook',
+  'Non-WWME website',
+  'Printed article',
+  'We were invited',
+] as const;
+
+const ORGANIZATION_OPTIONS = [
+  'Legion of Mary',
+  'BLD',
+  'CFM',
+  'Knights of Columbus',
+  'CFC',
+  'BCBP',
+  'Mason',
+  'Lions Club',
+  'Rotary Club',
+  'Others, please specify',
+] as const;
+
 const MODE_GUEST_EXPLANATIONS: Record<WeekendMode, string> = {
   live_in_3day:
     'A standard 3-day live-in residential retreat from Friday evening to Sunday afternoon with private rooms so you can step away from daily distractions and focus completely on each other.',
@@ -103,26 +126,6 @@ const CLERGY_STATUS_OPTIONS = [
   PREFER_NOT,
 ];
 
-function PreferNotToggle({
-  checked,
-  onChange,
-}: {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-[#53565A]/75 select-none">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="h-3.5 w-3.5 rounded border-gray-300 accent-[#00A3AD]"
-      />
-      <span>{PREFER_NOT}</span>
-    </label>
-  );
-}
-
 export default function BookWeekendPublicPage() {
   const openPrivacyModal = usePrivacyModal((s) => s.openPrivacyModal);
   const {
@@ -148,7 +151,7 @@ export default function BookWeekendPublicPage() {
   const [consentChecked, setConsentChecked] = useState(false);
   const [consentFillerName, setConsentFillerName] = useState('');
   const [discoveredHow, setDiscoveredHow] = useState('');
-  const [discoveredPreferNot, setDiscoveredPreferNot] = useState(false);
+  const [discoveredInvitedBy, setDiscoveredInvitedBy] = useState('');
 
   // 2. Schedule, Applicant Type & General Info
   const [selectedWeekendId, setSelectedWeekendId] = useState<string>(
@@ -157,22 +160,16 @@ export default function BookWeekendPublicPage() {
   const [applicantType, setApplicantType] = useState<'couple' | 'clergy_religious'>('couple');
   const [relationshipStatus, setRelationshipStatus] = useState(COUPLE_STATUS_OPTIONS[0]);
   const [anniversaryYear, setAnniversaryYear] = useState('');
-  const [anniversaryPreferNot, setAnniversaryPreferNot] = useState(false);
-  const [cityOfResidence, setCityOfResidence] = useState('');
-  const [cityPreferNot, setCityPreferNot] = useState(false);
-  const [needsCarpool, setNeedsCarpool] = useState(false);
-  const [carpoolPickupAddress, setCarpoolPickupAddress] = useState('');
   const [retainPhonePostWeekend, setRetainPhonePostWeekend] = useState(false);
 
   // 3. Husband / Priest / Deacon / Brother / Sister Details
   const [person1FullName, setPerson1FullName] = useState('');
   const [person1Nickname, setPerson1Nickname] = useState('');
   const [person1Religion, setPerson1Religion] = useState('Roman Catholic');
-  const [person1ReligionPreferNot, setPerson1ReligionPreferNot] = useState(false);
+  const [person1ReligionOther, setPerson1ReligionOther] = useState('');
   const [person1Birthyear, setPerson1Birthyear] = useState('');
-  const [person1BirthPreferNot, setPerson1BirthPreferNot] = useState(false);
   const [person1Org, setPerson1Org] = useState('');
-  const [person1OrgPreferNot, setPerson1OrgPreferNot] = useState(false);
+  const [person1OrgOther, setPerson1OrgOther] = useState('');
   const [person1Email, setPerson1Email] = useState('');
   const [person1Mobile, setPerson1Mobile] = useState('');
   const [person1WhatsApp, setPerson1WhatsApp] = useState(false);
@@ -183,11 +180,10 @@ export default function BookWeekendPublicPage() {
   const [wifeFullName, setWifeFullName] = useState('');
   const [wifeNickname, setWifeNickname] = useState('');
   const [wifeReligion, setWifeReligion] = useState('Roman Catholic');
-  const [wifeReligionPreferNot, setWifeReligionPreferNot] = useState(false);
+  const [wifeReligionOther, setWifeReligionOther] = useState('');
   const [wifeBirthyear, setWifeBirthyear] = useState('');
-  const [wifeBirthPreferNot, setWifeBirthPreferNot] = useState(false);
   const [wifeOrg, setWifeOrg] = useState('');
-  const [wifeOrgPreferNot, setWifeOrgPreferNot] = useState(false);
+  const [wifeOrgOther, setWifeOrgOther] = useState('');
   const [wifeEmail, setWifeEmail] = useState('');
   const [wifeMobile, setWifeMobile] = useState('');
   const [wifeWhatsApp, setWifeWhatsApp] = useState(false);
@@ -239,6 +235,14 @@ export default function BookWeekendPublicPage() {
       return;
     }
     if (!selectedWeekend) return;
+    if (!anniversaryYear.trim()) {
+      setErrorMsg(
+        isCouple
+          ? 'Please enter your Wedding Anniversary Date.'
+          : 'Please enter your Ordination / Vows Anniversary Date.'
+      );
+      return;
+    }
     if (!person1FullName.trim()) {
       setErrorMsg(
         isCouple
@@ -247,8 +251,38 @@ export default function BookWeekendPublicPage() {
       );
       return;
     }
+    if (!person1Religion.trim()) {
+      setErrorMsg(
+        isCouple ? "Please select the Husband's Religion." : 'Please select your Religion.'
+      );
+      return;
+    }
+    if (person1Religion === 'Others, please specify' && !person1ReligionOther.trim()) {
+      setErrorMsg(
+        isCouple ? "Please specify the Husband's Religion." : 'Please specify your Religion.'
+      );
+      return;
+    }
+    if (!person1Birthyear.trim()) {
+      setErrorMsg(
+        isCouple ? "Please enter the Husband's Birth Date." : 'Please enter your Birth Date.'
+      );
+      return;
+    }
     if (isCouple && !wifeFullName.trim()) {
       setErrorMsg("Please enter the Wife's full name.");
+      return;
+    }
+    if (isCouple && !wifeReligion.trim()) {
+      setErrorMsg("Please select the Wife's Religion.");
+      return;
+    }
+    if (isCouple && wifeReligion === 'Others, please specify' && !wifeReligionOther.trim()) {
+      setErrorMsg("Please specify the Wife's Religion.");
+      return;
+    }
+    if (isCouple && !wifeBirthyear.trim()) {
+      setErrorMsg("Please enter the Wife's Birth Date.");
       return;
     }
 
@@ -305,31 +339,47 @@ export default function BookWeekendPublicPage() {
       .filter(Boolean)
       .join(' • ');
 
-    const effectiveCity = cityPreferNot ? PREFER_NOT : cityOfResidence.trim() || 'Not specified';
-    const effectiveDiscovery = discoveredPreferNot
-      ? PREFER_NOT
-      : discoveredHow.trim() || 'Public Website Registration';
-    const effectiveAnniv = anniversaryPreferNot ? PREFER_NOT : anniversaryYear.trim();
+    const effectiveDiscovery =
+      discoveredHow === 'We were invited'
+        ? discoveredInvitedBy.trim()
+          ? `We were invited: ${discoveredInvitedBy.trim()}`
+          : 'We were invited'
+        : discoveredHow.trim() || 'Public Website Registration';
+    const effectiveAnniv = anniversaryYear.trim();
+    const effectivePerson1Religion =
+      person1Religion === 'Others, please specify'
+        ? person1ReligionOther.trim()
+        : person1Religion.trim();
+    const effectiveWifeReligion =
+      wifeReligion === 'Others, please specify'
+        ? wifeReligionOther.trim()
+        : wifeReligion.trim();
+    const effectiveP1Org =
+      person1Org === 'Others, please specify'
+        ? person1OrgOther.trim() || 'Others'
+        : person1Org.trim() || 'None';
+    const effectiveWifeOrg =
+      wifeOrg === 'Others, please specify'
+        ? wifeOrgOther.trim() || 'Others'
+        : wifeOrg.trim() || 'None';
 
     const metaNotes = [
       `Status: ${relationshipStatus}`,
-      `City: ${effectiveCity}`,
       `Consent by: ${consentFillerName.trim()}`,
-      `H/Clergy Religion: ${person1ReligionPreferNot ? PREFER_NOT : person1Religion.trim() || '—'}`,
-      `H/Clergy Birth: ${person1BirthPreferNot ? PREFER_NOT : person1Birthyear.trim() || '—'}`,
-      `H/Clergy Org: ${person1OrgPreferNot ? PREFER_NOT : person1Org.trim() || '—'}`,
+      `H/Clergy Religion: ${effectivePerson1Religion || '—'}`,
+      `H/Clergy Birth: ${person1Birthyear.trim() || '—'}`,
+      `H/Clergy Org: ${effectiveP1Org}`,
       ...(isCouple
         ? [
-            `Wife Religion: ${wifeReligionPreferNot ? PREFER_NOT : wifeReligion.trim() || '—'}`,
-            `Wife Birth: ${wifeBirthPreferNot ? PREFER_NOT : wifeBirthyear.trim() || '—'}`,
-            `Wife Org: ${wifeOrgPreferNot ? PREFER_NOT : wifeOrg.trim() || '—'}`,
+            `Wife Religion: ${effectiveWifeReligion || '—'}`,
+            `Wife Birth: ${wifeBirthyear.trim() || '—'}`,
+            `Wife Org: ${effectiveWifeOrg}`,
           ]
         : []),
       ...(gcashRefNote.trim() ? [`Reservation Fee Note: ${gcashRefNote.trim()}`] : []),
     ].join(' | ');
 
     const providedAnyPhone = Boolean(person1Mobile.trim() || wifeMobile.trim());
-    const providedCarpoolAddr = Boolean(needsCarpool && carpoolPickupAddress.trim());
 
     const registrationId = `apply-${Date.now()}`;
     const submittedAt = new Date().toISOString();
@@ -362,7 +412,7 @@ export default function BookWeekendPublicPage() {
           ? wifeNickname.trim() || wifeFullName.trim().split(/\s+/)[0] || undefined
           : undefined,
         anniversaryDate: effectiveAnniv || undefined,
-        homeParish: effectiveCity,
+        homeParish: '',
         cellphoneNumber: primaryPhone,
         email: primaryEmail,
         hasWhatsApp: person1WhatsApp || wifeWhatsApp,
@@ -392,7 +442,7 @@ export default function BookWeekendPublicPage() {
         ? wifeNickname.trim() || wifeFullName.trim().split(/\s+/)[0] || 'Wife'
         : 'Priest / Religious',
       contactNumber: contactSummary,
-      homeParish: effectiveCity,
+      homeParish: '',
       weddingAnniversary: effectiveAnniv,
       dietaryRestrictions: 'None',
       medicalMobilityNotes: metaNotes,
@@ -407,8 +457,7 @@ export default function BookWeekendPublicPage() {
       nametagIssued: false,
       roomKeyIssued: false,
       userProvidedPhone: providedAnyPhone,
-      userProvidedAddress: providedCarpoolAddr,
-      carpoolPickupAddress: providedCarpoolAddr ? carpoolPickupAddress.trim() : undefined,
+      userProvidedAddress: false,
       retainPhonePostWeekend: providedAnyPhone ? retainPhonePostWeekend : false,
     });
 
@@ -424,12 +473,12 @@ export default function BookWeekendPublicPage() {
           selectedModeMeta.label,
           relationshipStatus,
           effectiveAnniv,
-          effectiveCity,
+          '',
           person1FullName.trim(),
           person1Nickname.trim(),
-          person1ReligionPreferNot ? PREFER_NOT : person1Religion.trim(),
-          person1BirthPreferNot ? PREFER_NOT : person1Birthyear.trim(),
-          person1OrgPreferNot ? PREFER_NOT : person1Org.trim(),
+          effectivePerson1Religion,
+          person1Birthyear.trim(),
+          effectiveP1Org,
           person1Email.trim(),
           person1Mobile.trim(),
           person1WhatsApp ? 'Yes' : 'No',
@@ -437,9 +486,9 @@ export default function BookWeekendPublicPage() {
           person1Messenger.trim(),
           wifeFullName.trim(),
           wifeNickname.trim(),
-          wifeReligionPreferNot ? PREFER_NOT : wifeReligion.trim(),
-          wifeBirthPreferNot ? PREFER_NOT : wifeBirthyear.trim(),
-          wifeOrgPreferNot ? PREFER_NOT : wifeOrg.trim(),
+          effectiveWifeReligion,
+          wifeBirthyear.trim(),
+          effectiveWifeOrg,
           wifeEmail.trim(),
           wifeMobile.trim(),
           wifeWhatsApp ? 'Yes' : 'No',
@@ -458,12 +507,12 @@ export default function BookWeekendPublicPage() {
           selectedModeMeta.label,
           relationshipStatus,
           effectiveAnniv,
-          effectiveCity,
+          '',
           person1FullName.trim(),
           person1Nickname.trim(),
-          person1ReligionPreferNot ? PREFER_NOT : person1Religion.trim(),
-          person1BirthPreferNot ? PREFER_NOT : person1Birthyear.trim(),
-          person1OrgPreferNot ? PREFER_NOT : person1Org.trim(),
+          effectivePerson1Religion,
+          person1Birthyear.trim(),
+          effectiveP1Org,
           person1Email.trim(),
           person1Mobile.trim(),
           person1WhatsApp ? 'Yes' : 'No',
@@ -477,8 +526,6 @@ export default function BookWeekendPublicPage() {
       selectedWeekend.endDate,
       selectedWeekend.venueName
     );
-    const effectiveP1Org = person1OrgPreferNot ? PREFER_NOT : person1Org.trim() || 'N/A';
-    const effectiveWifeOrg = wifeOrgPreferNot ? PREFER_NOT : wifeOrg.trim() || 'N/A';
     const formsRowValues: string[] = [
       formatGoogleFormsTimestamp(submittedAt),
       'I/We give my/our consent',
@@ -489,16 +536,16 @@ export default function BookWeekendPublicPage() {
       effectiveAnniv,
       person1FullName.trim(),
       person1Nickname.trim(),
-      person1ReligionPreferNot ? PREFER_NOT : person1Religion.trim(),
-      person1BirthPreferNot ? PREFER_NOT : person1Birthyear.trim(),
+      effectivePerson1Religion,
+      person1Birthyear.trim(),
       person1Mobile.trim(),
       person1Messenger.trim(),
-      effectiveCity,
+      '',
       effectiveP1Org,
       isCouple ? wifeFullName.trim() : '',
       isCouple ? wifeNickname.trim() : '',
-      isCouple ? (wifeReligionPreferNot ? PREFER_NOT : wifeReligion.trim()) : '',
-      isCouple ? (wifeBirthPreferNot ? PREFER_NOT : wifeBirthyear.trim()) : '',
+      isCouple ? effectiveWifeReligion : '',
+      isCouple ? wifeBirthyear.trim() : '',
       isCouple ? wifeMobile.trim() : '',
       isCouple ? wifeMessenger.trim() : '',
       isCouple ? effectiveWifeOrg : '',
@@ -971,10 +1018,39 @@ export default function BookWeekendPublicPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
             1. Participant&apos;s Consent *
           </p>
-          <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-4 space-y-3">
+          <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-4 space-y-3.5">
+            <div className="rounded-lg border border-gray-200/70 bg-white p-3.5 text-xs text-[#53565A]/90 leading-relaxed space-y-2">
+              <p className="font-semibold uppercase tracking-wide text-[#53565A]">
+                DATA PRIVACY POLICY:
+              </p>
+              <p>
+                WWME Philippines recognizes its responsibilities under the R.A. No. 10173 (Data
+                Privacy Act of 2012) and its Implementing Rules &amp; Regulations (IRR), with
+                respect to the data it collects, records, organizes, updates, uses, consolidates or
+                destroys. Furthermore, the information collected and stored shall only be used for
+                reference information of participants in the WWME Philippines weekends. WWME
+                Philippines shall not disclose any personal information without their consent.
+              </p>
+              <p>
+                For inquiries regarding privacy policy, please email{' '}
+                <a
+                  href="mailto:wwmedop.snc@gmail.com"
+                  className="font-semibold text-[#007a82] underline underline-offset-2"
+                >
+                  wwmedop.snc@gmail.com
+                </a>
+                .
+              </p>
+              <p className="font-medium text-[#53565A]">
+                Note: As this form requests you to input sensitive private information as per R.A.
+                No. 10173 (Data Privacy Act), giving one&apos;s consent is necessary to proceed
+                using this form.
+              </p>
+            </div>
             <label className="flex items-start gap-3 cursor-pointer text-xs text-[#53565A]/90 leading-relaxed">
               <input
                 type="checkbox"
+                required
                 checked={consentChecked}
                 onChange={(e) => setConsentChecked(e.target.checked)}
                 className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-[#CB333B] shrink-0"
@@ -1120,110 +1196,57 @@ export default function BookWeekendPublicPage() {
               </select>
             </div>
 
-            {/* Wedding / Ordination / Vows Anniversary Year */}
+            {/* Wedding / Ordination / Vows Anniversary Date (Mandatory) */}
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                <label className="text-xs text-[#53565A]/80">
-                  {isCouple
-                    ? 'Wedding Anniversary (Year or Date)'
-                    : 'Ordination / Vows Anniversary (Year or Date)'}
-                </label>
-                <PreferNotToggle
-                  checked={anniversaryPreferNot}
-                  onChange={(v) => {
-                    setAnniversaryPreferNot(v);
-                    if (v) setAnniversaryYear('');
-                  }}
-                />
-              </div>
+              <label className="block text-xs text-[#53565A]/80">
+                {isCouple
+                  ? 'Wedding Anniversary Date *'
+                  : 'Ordination / Vows Anniversary Date *'}
+              </label>
               <input
-                type="text"
-                disabled={anniversaryPreferNot}
-                value={anniversaryPreferNot ? PREFER_NOT : anniversaryYear}
+                type="date"
+                required
+                value={anniversaryYear}
                 onChange={(e) => setAnniversaryYear(e.target.value)}
-                placeholder="e.g., 2012, June 2012, or June 14"
                 className={inputClass}
               />
-              {!anniversaryPreferNot && describeFuzzyDate(anniversaryYear).recognized && (
+              {describeFuzzyDate(anniversaryYear).recognized && (
                 <p className="text-[11px] font-medium text-[#007a82]">
                   ✓ {describeFuzzyDate(anniversaryYear).label}
                 </p>
               )}
             </div>
 
-            {/* Home Parish / City (No residential street address collected by default) */}
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                <label className="text-xs text-[#53565A]/80">Home Parish / City</label>
-                <PreferNotToggle
-                  checked={cityPreferNot}
-                  onChange={(v) => {
-                    setCityPreferNot(v);
-                    if (v) setCityOfResidence('');
-                  }}
-                />
-              </div>
-              <input
-                type="text"
-                disabled={cityPreferNot}
-                value={cityPreferNot ? PREFER_NOT : cityOfResidence}
-                onChange={(e) => setCityOfResidence(e.target.value)}
-                placeholder="e.g., St. Jude Parish, Parañaque / Las Piñas"
-                className={inputClass}
-              />
-            </div>
-
             {/* Discovery / Invited By */}
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                <label className="text-xs text-[#53565A]/80">
-                  How did you discover WWME? / Who invited you?
-                </label>
-                <PreferNotToggle
-                  checked={discoveredPreferNot}
-                  onChange={(v) => {
-                    setDiscoveredPreferNot(v);
-                    if (v) setDiscoveredHow('');
-                  }}
-                />
-              </div>
-              <input
-                type="text"
-                disabled={discoveredPreferNot}
-                value={discoveredPreferNot ? PREFER_NOT : discoveredHow}
-                onChange={(e) => setDiscoveredHow(e.target.value)}
-                placeholder="Name of inviting couple/priest, parish, or social media"
-                className={inputClass}
-              />
-            </div>
-          </div>
-
-          {/* Optional Carpool Assistance Pickup Address Opt-In (Unchecked by default) */}
-          <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-3.5 space-y-2.5">
-            <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#53565A]">
-              <input
-                type="checkbox"
-                checked={needsCarpool}
+            <div className="sm:col-span-2 space-y-2">
+              <label className="block text-xs text-[#53565A]/80">
+                How did you discover WWME / Who invited you?
+              </label>
+              <select
+                value={discoveredHow}
                 onChange={(e) => {
-                  setNeedsCarpool(e.target.checked);
-                  if (!e.target.checked) setCarpoolPickupAddress('');
+                  setDiscoveredHow(e.target.value);
+                  if (e.target.value !== 'We were invited') setDiscoveredInvitedBy('');
                 }}
-                className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-[#00A3AD] shrink-0"
-              />
-              <span>
-                I need carpool assistance and choose to share a pickup address{' '}
-                <span className="text-[#53565A]/65">(Optional — Opt-In Only)</span>
-              </span>
-            </label>
-            {needsCarpool && (
-              <input
-                type="text"
-                value={carpoolPickupAddress}
-                onChange={(e) => setCarpoolPickupAddress(e.target.value)}
-                placeholder="Landmark or pickup address (deleted after the Weekend)"
                 className={inputClass}
-              />
-            )}
+              >
+                <option value="">Select how you discovered WWME…</option>
+                {DISCOVERY_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+              {discoveredHow === 'We were invited' && (
+                <input
+                  type="text"
+                  value={discoveredInvitedBy}
+                  onChange={(e) => setDiscoveredInvitedBy(e.target.value)}
+                  placeholder="Please specify who invited you (couple, priest, or parish)"
+                  className={inputClass}
+                />
+              )}
+            </div>
           </div>
         </section>
 
@@ -1270,69 +1293,74 @@ export default function BookWeekendPublicPage() {
               />
             </div>
 
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                <label className="text-xs text-[#53565A]/80">Religion</label>
-                <PreferNotToggle
-                  checked={person1ReligionPreferNot}
-                  onChange={(v) => {
-                    setPerson1ReligionPreferNot(v);
-                    if (v) setPerson1Religion('');
-                  }}
-                />
-              </div>
-              <input
-                type="text"
-                disabled={person1ReligionPreferNot}
-                value={person1ReligionPreferNot ? PREFER_NOT : person1Religion}
-                onChange={(e) => setPerson1Religion(e.target.value)}
-                placeholder="e.g., Roman Catholic"
+            <div className="space-y-1.5">
+              <label className="block text-xs text-[#53565A]/80">Religion *</label>
+              <select
+                required
+                value={person1Religion}
+                onChange={(e) => {
+                  setPerson1Religion(e.target.value);
+                  if (e.target.value !== 'Others, please specify') setPerson1ReligionOther('');
+                }}
                 className={inputClass}
-              />
+              >
+                {RELIGION_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+              {person1Religion === 'Others, please specify' && (
+                <input
+                  type="text"
+                  required
+                  value={person1ReligionOther}
+                  onChange={(e) => setPerson1ReligionOther(e.target.value)}
+                  placeholder="Please specify your religion *"
+                  className={inputClass}
+                />
+              )}
             </div>
 
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                <label className="text-xs text-[#53565A]/80">Birthyear / Birthday</label>
-                <PreferNotToggle
-                  checked={person1BirthPreferNot}
-                  onChange={(v) => {
-                    setPerson1BirthPreferNot(v);
-                    if (v) setPerson1Birthyear('');
-                  }}
-                />
-              </div>
+              <label className="block text-xs text-[#53565A]/80">Birth Date *</label>
               <input
-                type="text"
-                disabled={person1BirthPreferNot}
-                value={person1BirthPreferNot ? PREFER_NOT : person1Birthyear}
+                type="date"
+                required
+                value={person1Birthyear}
                 onChange={(e) => setPerson1Birthyear(e.target.value)}
-                placeholder="e.g., 1982, March 1982, or March 15"
                 className={inputClass}
               />
             </div>
 
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                <label className="text-xs text-[#53565A]/80">
-                  Organization / Movement Affiliation
-                </label>
-                <PreferNotToggle
-                  checked={person1OrgPreferNot}
-                  onChange={(v) => {
-                    setPerson1OrgPreferNot(v);
-                    if (v) setPerson1Org('');
-                  }}
-                />
-              </div>
-              <input
-                type="text"
-                disabled={person1OrgPreferNot}
-                value={person1OrgPreferNot ? PREFER_NOT : person1Org}
-                onChange={(e) => setPerson1Org(e.target.value)}
-                placeholder="e.g., Parish Ministry, Congregation, None"
+            <div className="space-y-1.5">
+              <label className="block text-xs text-[#53565A]/80">
+                Organization / Movement Affiliation
+              </label>
+              <select
+                value={person1Org}
+                onChange={(e) => {
+                  setPerson1Org(e.target.value);
+                  if (e.target.value !== 'Others, please specify') setPerson1OrgOther('');
+                }}
                 className={inputClass}
-              />
+              >
+                <option value="">None / Not Applicable</option>
+                {ORGANIZATION_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+              {person1Org === 'Others, please specify' && (
+                <input
+                  type="text"
+                  value={person1OrgOther}
+                  onChange={(e) => setPerson1OrgOther(e.target.value)}
+                  placeholder="Please specify your organization / movement"
+                  className={inputClass}
+                />
+              )}
             </div>
 
             <div className="space-y-1">
@@ -1437,69 +1465,74 @@ export default function BookWeekendPublicPage() {
                 />
               </div>
 
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center justify-between gap-1">
-                  <label className="text-xs text-[#53565A]/80">Religion</label>
-                  <PreferNotToggle
-                    checked={wifeReligionPreferNot}
-                    onChange={(v) => {
-                      setWifeReligionPreferNot(v);
-                      if (v) setWifeReligion('');
-                    }}
-                  />
-                </div>
-                <input
-                  type="text"
-                  disabled={wifeReligionPreferNot}
-                  value={wifeReligionPreferNot ? PREFER_NOT : wifeReligion}
-                  onChange={(e) => setWifeReligion(e.target.value)}
-                  placeholder="e.g., Roman Catholic"
+              <div className="space-y-1.5">
+                <label className="block text-xs text-[#53565A]/80">Religion *</label>
+                <select
+                  required={isCouple}
+                  value={wifeReligion}
+                  onChange={(e) => {
+                    setWifeReligion(e.target.value);
+                    if (e.target.value !== 'Others, please specify') setWifeReligionOther('');
+                  }}
                   className={inputClass}
-                />
+                >
+                  {RELIGION_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+                {wifeReligion === 'Others, please specify' && (
+                  <input
+                    type="text"
+                    required={isCouple}
+                    value={wifeReligionOther}
+                    onChange={(e) => setWifeReligionOther(e.target.value)}
+                    placeholder="Please specify wife's religion *"
+                    className={inputClass}
+                  />
+                )}
               </div>
 
               <div className="space-y-1">
-                <div className="flex flex-wrap items-center justify-between gap-1">
-                  <label className="text-xs text-[#53565A]/80">Birthyear / Birthday</label>
-                  <PreferNotToggle
-                    checked={wifeBirthPreferNot}
-                    onChange={(v) => {
-                      setWifeBirthPreferNot(v);
-                      if (v) setWifeBirthyear('');
-                    }}
-                  />
-                </div>
+                <label className="block text-xs text-[#53565A]/80">Birth Date *</label>
                 <input
-                  type="text"
-                  disabled={wifeBirthPreferNot}
-                  value={wifeBirthPreferNot ? PREFER_NOT : wifeBirthyear}
+                  type="date"
+                  required={isCouple}
+                  value={wifeBirthyear}
                   onChange={(e) => setWifeBirthyear(e.target.value)}
-                  placeholder="e.g., 1984, Oct 1984, or Oct 8"
                   className={inputClass}
                 />
               </div>
 
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center justify-between gap-1">
-                  <label className="text-xs text-[#53565A]/80">
-                    Organization / Movement Affiliation
-                  </label>
-                  <PreferNotToggle
-                    checked={wifeOrgPreferNot}
-                    onChange={(v) => {
-                      setWifeOrgPreferNot(v);
-                      if (v) setWifeOrg('');
-                    }}
-                  />
-                </div>
-                <input
-                  type="text"
-                  disabled={wifeOrgPreferNot}
-                  value={wifeOrgPreferNot ? PREFER_NOT : wifeOrg}
-                  onChange={(e) => setWifeOrg(e.target.value)}
-                  placeholder="e.g., Parish Ministry, None"
+              <div className="space-y-1.5">
+                <label className="block text-xs text-[#53565A]/80">
+                  Organization / Movement Affiliation
+                </label>
+                <select
+                  value={wifeOrg}
+                  onChange={(e) => {
+                    setWifeOrg(e.target.value);
+                    if (e.target.value !== 'Others, please specify') setWifeOrgOther('');
+                  }}
                   className={inputClass}
-                />
+                >
+                  <option value="">None / Not Applicable</option>
+                  {ORGANIZATION_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+                {wifeOrg === 'Others, please specify' && (
+                  <input
+                    type="text"
+                    value={wifeOrgOther}
+                    onChange={(e) => setWifeOrgOther(e.target.value)}
+                    placeholder="Please specify wife's organization / movement"
+                    className={inputClass}
+                  />
+                )}
               </div>
 
               <div className="space-y-1">
@@ -1620,11 +1653,29 @@ export default function BookWeekendPublicPage() {
           const hasRequiredNames = isCouple
             ? Boolean(person1FullName.trim() && wifeFullName.trim())
             : Boolean(person1FullName.trim());
+          const hasP1Religion = Boolean(
+            person1Religion.trim() &&
+              (person1Religion !== 'Others, please specify' || person1ReligionOther.trim())
+          );
+          const hasWifeReligion = Boolean(
+            wifeReligion.trim() &&
+              (wifeReligion !== 'Others, please specify' || wifeReligionOther.trim())
+          );
+          const hasRequiredDatesAndReligion = isCouple
+            ? Boolean(
+                anniversaryYear.trim() &&
+                  hasP1Religion &&
+                  person1Birthyear.trim() &&
+                  hasWifeReligion &&
+                  wifeBirthyear.trim()
+              )
+            : Boolean(anniversaryYear.trim() && hasP1Religion && person1Birthyear.trim());
           const canSubmit = Boolean(
             consentChecked &&
               consentFillerName.trim() &&
               selectedWeekend &&
               hasRequiredNames &&
+              hasRequiredDatesAndReligion &&
               hasRequiredContact
           );
 
@@ -1632,11 +1683,11 @@ export default function BookWeekendPublicPage() {
             <div className="space-y-2">
               <button
                 type="submit"
-                disabled={!canSubmit || submitting}
+                disabled={submitting}
                 className={
                   canSubmit && !submitting
                     ? 'w-full cursor-pointer rounded-full bg-[#CB333B] py-3 text-sm font-medium text-white shadow-xs hover:bg-[#B02A31] transition-colors'
-                    : 'w-full cursor-not-allowed rounded-full bg-gray-200 py-3 text-sm font-medium text-gray-500 transition-colors'
+                    : 'w-full cursor-pointer rounded-full bg-[#CB333B]/75 py-3 text-sm font-medium text-white shadow-xs hover:bg-[#CB333B] transition-colors disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500'
                 }
               >
                 {submitting ? 'Saving Your Registration…' : 'Submit Weekend Registration'}
@@ -1644,8 +1695,8 @@ export default function BookWeekendPublicPage() {
               {!canSubmit && (
                 <p className="text-center text-[11px] text-[#53565A]/65">
                   {isCouple
-                    ? 'Please complete consent, full names for both spouses, and an Email Address for at least one spouse to submit.'
-                    : 'Please complete consent, your full name with title, and your Email Address to submit.'}
+                    ? 'Please complete consent, Wedding Anniversary Date, full names, Religion, Birth Dates for both spouses, and an Email Address for at least one spouse.'
+                    : 'Please complete consent, Anniversary Date, your full name with title, Religion, Birth Date, and your Email Address.'}
                 </p>
               )}
             </div>
