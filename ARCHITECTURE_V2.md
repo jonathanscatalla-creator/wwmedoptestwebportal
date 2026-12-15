@@ -29,3 +29,12 @@
     - `weekendAdminReports/{weekendId}`: `status` (`'draft' | 'submitted_by_admin_couple' | 'archived'`), `adminCoupleId`, `teamInputs`, narrative fields, `updatedAt`, `updatedBy` (auto-saved via `onBlur` + debounced `setDoc` with `onSnapshot` live sync and localStorage fallback).
     - `pastWeekends/{weekendId}`: auto-populated summary when Pillar 1 / ZET clicks **Verify & Archive**.
     - `auditLogs/{id}`: immutable SHA-256 hash-chained archival entry (`buildAuditHashPayload` + `sha256Hex`).
+
+### 2026-12-15 — Phone-Portrait Above-the-Fold Modal Compaction Standard
+- **Standardized Slim Modal Chrome (`UniversalCardModal`, `MobileQuickGlanceModal`, `AdaptiveWidgetCard`, `StatCard`):**
+  - Tightened Phone Portrait (`< 640px`) headers (`px-4 py-2.5`, `leading-tight`, `line-clamp-1` subtitles), body padding (`px-4 py-3`), and footers (`px-4 py-2.5`), while preserving `>= 44×44px` touch targets on close (`×`) and primary footer CTAs, `max-h-[90svh]`, and `z-[60]`/`z-[61]` layering above navigation bars.
+  - Added `headerRight` and `hideSubtitleOnPhone` props to `UniversalCardModal` (`src/components/ui/UniversalCardModal.tsx`).
+- **Daily 10/10 Dialogue (Sacred Space) Modal (`src/components/portal/DialogueGeneratorModal.tsx`):**
+  - Placed the **Dialect selector** inline in the top-right header next to `×` (`h-8 px-2.5 text-xs`), omitted the redundant multi-line WEDS subtitle on Phone Portrait, compressed the 3-mode switcher (`365-Day Feast`, `90-Day Journey`, `Random`) into a single `h-8` segmented row, and slimmed `< Prev | Date | Next >` into a single `h-8` horizontal bar.
+  - Moved `Copy`, `10m Timer`, and `Guidelines` (expandable WEDS + abbreviations) into a compact chip row inside the quote card so the **Daily Liturgical Companion** question is immediately visible above the fold on phone screens, paired with a sticky `Start Dialogue Session` footer CTA.
+

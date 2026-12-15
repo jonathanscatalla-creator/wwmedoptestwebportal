@@ -370,17 +370,17 @@ export function StatCard({
                 STRIP_COLORS[stripMap[accent]]
               )}
             >
-              <div className="relative flex items-start justify-between gap-3 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white pl-5 pr-16 py-4 sm:pl-6 sm:pr-16 sm:py-5">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', iconBg[accent])}>
+              <div className="relative flex items-start justify-between gap-3 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white pl-4 pr-14 py-2.5 sm:pl-6 sm:pr-16 sm:py-4">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <div className={cn('flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl', iconBg[accent])}>
                     {icon}
                   </div>
                   <div className="min-w-0">
-                    <Dialog.Title className="font-heading text-lg sm:text-xl font-montserrat-medium lowercase text-[#1A1C1E]">
+                    <Dialog.Title className="font-heading text-base sm:text-xl font-montserrat-medium lowercase text-[#1A1C1E] leading-tight">
                       {label}
                     </Dialog.Title>
                     {subtext && (
-                      <Dialog.Description className="mt-0.5 text-xs sm:text-sm text-[#53565A]">
+                      <Dialog.Description className="mt-0.5 text-xs sm:text-sm text-[#53565A] line-clamp-1 sm:line-clamp-none">
                         {subtext}
                       </Dialog.Description>
                     )}
@@ -390,14 +390,14 @@ export function StatCard({
                   <button
                     type="button"
                     aria-label="Close modal"
-                    className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
+                    className="absolute right-2.5 top-2 sm:right-4 sm:top-4 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
                   >
-                    <X className="h-6 w-6" />
+                    <X className="h-5 w-5 sm:h-6 sm:w-6" />
                   </button>
                 </Dialog.Close>
               </div>
 
-              <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 space-y-4 safe-pb">
+              <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-4 py-3 sm:px-6 sm:py-5 space-y-3.5 sm:space-y-4 safe-pb">
                 <InsideCardModalContext.Provider value={true}>
                   <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
                     <p className="text-xs uppercase tracking-wider text-[#53565A]">{label}</p>

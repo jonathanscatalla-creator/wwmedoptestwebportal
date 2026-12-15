@@ -696,4 +696,14 @@ html[data-view-mode="desktop"] .bento-v2-grid {
   }
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+
 

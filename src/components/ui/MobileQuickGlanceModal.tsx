@@ -158,23 +158,23 @@ export function MobileQuickGlanceModal({
           className="fixed left-1/2 top-1/2 z-[61] flex max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl"
         >
           {/* Standardized Sticky Header with Fixed Top-Right ✕ Button */}
-          <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white py-4 pl-4 pr-14 sm:py-5 sm:pl-6 sm:pr-16">
+          <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white py-2.5 pl-4 pr-14 sm:py-4 sm:pl-6 sm:pr-16">
             <Dialog.Close asChild>
               <button
                 type="button"
                 aria-label="Close quick glance"
-                className="absolute right-3 top-3 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B] sm:right-4 sm:top-4"
+                className="absolute right-2.5 top-2 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B] sm:right-4 sm:top-4"
               >
-                <X className="h-6 w-6" />
+                <X className="h-5 w-5 sm:h-6 sm:w-6" />
               </button>
             </Dialog.Close>
 
-            <div className="flex min-w-0 items-start gap-3">
+            <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
               {icon && (
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                    'mt-0.5 inline-flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl',
                     iconContainerClass
                   )}
                 >
@@ -183,15 +183,15 @@ export function MobileQuickGlanceModal({
               )}
               <div className="min-w-0 flex-1 space-y-0.5">
                 {category && (
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                  <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#CB333B] leading-tight truncate">
                     {category}
                   </p>
                 )}
-                <Dialog.Title className="font-heading text-lg font-medium lowercase leading-snug text-[#1A1C1E] break-words">
+                <Dialog.Title className="font-heading text-base sm:text-lg font-medium lowercase leading-tight text-[#1A1C1E] break-words">
                   {title}
                 </Dialog.Title>
                 {subtitle && (
-                  <Dialog.Description className="text-xs font-normal leading-relaxed text-[#53565A] break-words">
+                  <Dialog.Description className="text-xs font-normal leading-snug text-[#53565A] break-words line-clamp-1 sm:line-clamp-none">
                     {subtitle}
                   </Dialog.Description>
                 )}
@@ -200,13 +200,13 @@ export function MobileQuickGlanceModal({
           </div>
 
           {/* Scrollable Body (Full Features matching Desktop Card) */}
-          <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-4 py-4 font-normal text-[#1A1C1E] sm:px-6 sm:py-5">
+          <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-4 py-3 font-normal text-[#1A1C1E] sm:px-6 sm:py-5">
             {children}
           </div>
 
           {/* Optional Sticky Footer with Full-Width Primary Workspace CTA */}
           {(primaryHref || secondaryHref) && (
-            <div className="shrink-0 space-y-2 border-t border-gray-100 bg-[#FAF9F6] px-4 py-3.5 sm:px-6 safe-pb">
+            <div className="shrink-0 space-y-2 border-t border-gray-100 bg-[#FAF9F6] px-4 py-2.5 sm:px-6 sm:py-3.5 safe-pb">
               {primaryHref && primaryCtaLabel && (
                 <Link
                   href={primaryHref}

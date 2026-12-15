@@ -84,6 +84,10 @@ export interface UniversalCardModalProps {
   editLabel?: string;
   /** Optional extra badges or actions rendered in the header */
   headerBadges?: ReactNode;
+  /** Optional compact control rendered inline in the top-right header next to Close (✕) */
+  headerRight?: ReactNode;
+  /** Hide subtitle on Phone Portrait (< sm) so primary content sits above the fold */
+  hideSubtitleOnPhone?: boolean;
   /** Optional sticky footer pinned to the bottom of the modal */
   footer?: ReactNode;
   maxWidthClass?: string;
@@ -92,7 +96,7 @@ export interface UniversalCardModalProps {
 
 /**
  * Standardized Pop-Up-First Modal built on Radix UI Dialog.
- * - Fixed accessible top-right close (✕) button (`top-4 right-4` / `sm:top-5 sm:right-5`, 24px icon)
+ * - Fixed accessible top-right close (✕) button (`min-h-[44px] min-w-[44px]`)
  * - Keyboard Esc + backdrop-click dismissal
  * - Deep-linkable URL query synchronization (`?modal=<type>&id=<id>`)
  * - Dynamic Read-Only vs. Role-Authorized `[ ✏️ Edit ]` header toggle
@@ -110,6 +114,8 @@ export function UniversalCardModal({
   onStartEdit,
   editLabel = 'Edit Details',
   headerBadges,
+  headerRight,
+  hideSubtitleOnPhone = false,
   footer,
   maxWidthClass = 'max-w-2xl',
   children,
@@ -145,30 +151,25 @@ export function UniversalCardModal({
             maxWidthClass
           )}
         >
-          {/* Standardized Sticky Header with Fixed Top-Right Close (✕) Button */}
-          <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white pl-4 pr-14 py-4 sm:pl-6 sm:pr-16 sm:py-5">
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                aria-label="Close modal"
-                className="absolute right-3 top-3 sm:right-5 sm:top-5 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </Dialog.Close>
-
-            <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
-              <div className="min-w-0 flex-1 space-y-1">
+          {/* Standardized Sticky Header with Compact Phone Portrait Chrome */}
+          <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white px-4 py-2.5 sm:px-6 sm:py-4">
+            <div className="flex items-start justify-between gap-2 min-w-0">
+              <div className="min-w-0 flex-1 space-y-0.5">
                 {entityCategory && (
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                  <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#CB333B] leading-tight truncate">
                     {entityCategory}
                   </p>
                 )}
-                <Dialog.Title className="font-heading text-lg sm:text-2xl font-montserrat-medium lowercase text-[#1A1C1E] leading-snug break-words">
+                <Dialog.Title className="font-heading text-base sm:text-2xl font-montserrat-medium lowercase text-[#1A1C1E] leading-tight break-words">
                   {title}
                 </Dialog.Title>
                 {subtitle && (
-                  <Dialog.Description className="text-xs sm:text-sm font-normal text-[#53565A] break-words">
+                  <Dialog.Description
+                    className={cn(
+                      'text-xs sm:text-sm font-normal text-[#53565A] break-words leading-snug line-clamp-1 sm:line-clamp-none',
+                      hideSubtitleOnPhone && 'hidden sm:block'
+                    )}
+                  >
                     {subtitle}
                   </Dialog.Description>
                 )}
@@ -177,26 +178,39 @@ export function UniversalCardModal({
                 )}
               </div>
 
-              {canEdit && !isEditing && onStartEdit && (
-                <button
-                  type="button"
-                  onClick={onStartEdit}
-                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-100 px-3.5 py-2 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/40 hover:bg-[#CB333B]/10 hover:text-[#CB333B]"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  {editLabel}
-                </button>
-              )}
+              <div className="flex shrink-0 items-center gap-1.5">
+                {headerRight}
+                {canEdit && !isEditing && onStartEdit && (
+                  <button
+                    type="button"
+                    onClick={onStartEdit}
+                    className="inline-flex min-h-[38px] sm:min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-100 px-3 py-1.5 text-xs font-semibold text-[#53565A] transition-colors hover:border-[#CB333B]/40 hover:bg-[#CB333B]/10 hover:text-[#CB333B]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{editLabel}</span>
+                    <span className="sm:hidden">Edit</span>
+                  </button>
+                )}
+                <Dialog.Close asChild>
+                  <button
+                    type="button"
+                    aria-label="Close modal"
+                    className="inline-flex min-h-[44px] min-w-[44px] -mr-2 -mt-1 sm:-mr-2 sm:-mt-1 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B]"
+                  >
+                    <X className="h-5 w-5 sm:h-6 sm:w-6" />
+                  </button>
+                </Dialog.Close>
+              </div>
             </div>
           </div>
 
           {/* Scrollable Body */}
-          <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5 safe-pb">
+          <div className="flex-1 min-w-0 overflow-x-clip overflow-y-auto overscroll-contain px-4 py-3 sm:px-6 sm:py-5 safe-pb">
             {children}
           </div>
 
           {footer && (
-            <div className="shrink-0 border-t border-gray-100 bg-[#FAF9F6] px-4 py-3 sm:px-6 safe-pb">
+            <div className="shrink-0 border-t border-gray-100 bg-[#FAF9F6] px-4 py-2.5 sm:px-6 sm:py-3 safe-pb">
               {footer}
             </div>
           )}

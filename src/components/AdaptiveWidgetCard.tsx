@@ -255,43 +255,43 @@ export function AdaptiveWidgetCard({
               )}
             >
               {/* Sticky Modal Header: Optional "← Back to List" on left + Standardized Top-Right ✕ */}
-              <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white py-3.5 pl-4 pr-14 sm:py-4 sm:pl-6 sm:pr-16">
+              <div className="relative shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white py-2.5 pl-4 pr-14 sm:py-4 sm:pl-6 sm:pr-16">
                 <Dialog.Close asChild>
                   <button
                     type="button"
                     aria-label="Close modal"
-                    className="absolute right-3 top-3 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B] sm:right-4 sm:top-3.5"
+                    className="absolute right-2.5 top-2 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#CB333B] focus:outline-none focus:ring-2 focus:ring-[#CB333B] sm:right-4 sm:top-3.5"
                   >
-                    <X className="h-6 w-6" />
+                    <X className="h-5 w-5 sm:h-6 sm:w-6" />
                   </button>
                 </Dialog.Close>
 
                 {isDrilledDown && onBackToList ? (
-                  <div className="space-y-1.5 min-w-0">
+                  <div className="space-y-1 min-w-0">
                     <button
                       type="button"
                       onClick={onBackToList}
-                      className="inline-flex min-h-[44px] -ml-2 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#CB333B] transition-colors hover:bg-[#FFF5F5]"
+                      className="inline-flex min-h-[40px] -ml-2 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-semibold text-[#CB333B] transition-colors hover:bg-[#FFF5F5]"
                     >
                       <ArrowLeft className="h-4 w-4 shrink-0" />
                       <span>{backLabel}</span>
                     </button>
-                    <Dialog.Title className="font-heading text-base font-medium leading-snug text-[#1A1C1E] break-words sm:text-lg">
+                    <Dialog.Title className="font-heading text-base font-medium leading-tight text-[#1A1C1E] break-words sm:text-lg">
                       {detailTitle ?? title}
                     </Dialog.Title>
                     {detailSubtitle && (
-                      <Dialog.Description className="text-xs font-normal text-[#53565A] break-words">
+                      <Dialog.Description className="text-xs font-normal text-[#53565A] break-words line-clamp-1 sm:line-clamp-none">
                         {detailSubtitle}
                       </Dialog.Description>
                     )}
                   </div>
                 ) : (
-                  <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
                     {icon && (
                       <span
                         aria-hidden="true"
                         className={cn(
-                          'mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                          'mt-0.5 inline-flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl',
                           iconContainerClass
                         )}
                       >
@@ -300,15 +300,15 @@ export function AdaptiveWidgetCard({
                     )}
                     <div className="min-w-0 flex-1 space-y-0.5">
                       {category && (
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
+                        <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#CB333B] leading-tight truncate">
                           {category}
                         </p>
                       )}
-                      <Dialog.Title className="font-heading text-base font-medium lowercase leading-snug text-[#1A1C1E] break-words sm:text-lg">
+                      <Dialog.Title className="font-heading text-base font-medium lowercase leading-tight text-[#1A1C1E] break-words sm:text-lg">
                         {title}
                       </Dialog.Title>
                       {subtitle && (
-                        <Dialog.Description className="text-xs font-normal text-[#53565A] break-words">
+                        <Dialog.Description className="text-xs font-normal text-[#53565A] break-words line-clamp-1 sm:line-clamp-none">
                           {subtitle}
                         </Dialog.Description>
                       )}
