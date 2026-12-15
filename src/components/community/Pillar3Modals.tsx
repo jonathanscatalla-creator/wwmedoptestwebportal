@@ -830,7 +830,9 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                             <p className="truncate text-[11px] text-[#53565A]">
                               {p.homeParish || 'Diocese of Parañaque'}
                               {p.batchNumber ? ` · Batch #${p.batchNumber}` : ''}
-                              {isCommunityOrZet && p.coupleEmail ? ` · ${p.coupleEmail}` : ''}
+                              {isCommunityOrZet && (p.husbandEmail || p.wifeEmail || p.clergyEmail)
+                                ? ` · ${p.husbandEmail || p.wifeEmail || p.clergyEmail}`
+                                : ''}
                             </p>
                           </div>
                           <span className="shrink-0 rounded-full border border-gray-200 bg-[#FAF9F6] px-2 py-0.5 text-[10px] font-medium text-[#53565A]">
@@ -923,13 +925,13 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                   onClick={() => {
                     addCommunityEvent({
                       title: 'Diocesan Community Recollection',
-                      eventType: 'community_recollection',
+                      eventType: 'enrichment_session',
                       startDatetime: new Date(Date.now() + 7 * 86400_000).toISOString(),
                       endDatetime: new Date(Date.now() + 7 * 86400_000 + 7200_000).toISOString(),
                       isAllDay: false,
                       recurrence: 'none',
                       venueName: 'Diocese of Parañaque Pastoral Center',
-                      targetAudience: 'all_community',
+                      targetAudience: 'community_wide',
                     });
                     notify(setM3Msg, 'Community gathering added to Diocesan Calendar.');
                   }}
