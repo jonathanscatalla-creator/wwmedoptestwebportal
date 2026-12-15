@@ -1204,10 +1204,11 @@ export default function BookWeekendPublicPage() {
                   : 'Ordination / Vows Anniversary Date *'}
               </label>
               <input
-                type="date"
+                type="text"
                 required
                 value={anniversaryYear}
                 onChange={(e) => setAnniversaryYear(e.target.value)}
+                placeholder="e.g., 2012, June 2012, or June 14, 2012"
                 className={inputClass}
               />
               {describeFuzzyDate(anniversaryYear).recognized && (
@@ -1325,12 +1326,18 @@ export default function BookWeekendPublicPage() {
             <div className="space-y-1">
               <label className="block text-xs text-[#53565A]/80">Birth Date *</label>
               <input
-                type="date"
+                type="text"
                 required
                 value={person1Birthyear}
                 onChange={(e) => setPerson1Birthyear(e.target.value)}
+                placeholder="e.g., 1982, March 1982, or March 15, 1982"
                 className={inputClass}
               />
+              {describeFuzzyDate(person1Birthyear).recognized && (
+                <p className="text-[11px] font-medium text-[#007a82]">
+                  ✓ {describeFuzzyDate(person1Birthyear).label}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -1497,12 +1504,18 @@ export default function BookWeekendPublicPage() {
               <div className="space-y-1">
                 <label className="block text-xs text-[#53565A]/80">Birth Date *</label>
                 <input
-                  type="date"
+                  type="text"
                   required={isCouple}
                   value={wifeBirthyear}
                   onChange={(e) => setWifeBirthyear(e.target.value)}
+                  placeholder="e.g., 1984, Oct 1984, or Oct 8, 1984"
                   className={inputClass}
                 />
+                {describeFuzzyDate(wifeBirthyear).recognized && (
+                  <p className="text-[11px] font-medium text-[#007a82]">
+                    ✓ {describeFuzzyDate(wifeBirthyear).label}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
