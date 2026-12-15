@@ -160,7 +160,7 @@ export default function BookWeekendPublicPage() {
   const [applicantType, setApplicantType] = useState<'couple' | 'clergy_religious'>('couple');
   const [relationshipStatus, setRelationshipStatus] = useState(COUPLE_STATUS_OPTIONS[0]);
   const [anniversaryYear, setAnniversaryYear] = useState('');
-  const [retainPhonePostWeekend, setRetainPhonePostWeekend] = useState(false);
+  const [gcashScreenshotName, setGcashScreenshotName] = useState('');
 
   // 3. Husband / Priest / Deacon / Brother / Sister Details
   const [person1FullName, setPerson1FullName] = useState('');
@@ -377,6 +377,7 @@ export default function BookWeekendPublicPage() {
           ]
         : []),
       ...(gcashRefNote.trim() ? [`Reservation Fee Note: ${gcashRefNote.trim()}`] : []),
+      ...(gcashScreenshotName.trim() ? [`Transfer Screenshot: ${gcashScreenshotName.trim()}`] : []),
     ].join(' | ');
 
     const providedAnyPhone = Boolean(person1Mobile.trim() || wifeMobile.trim());
@@ -418,7 +419,7 @@ export default function BookWeekendPublicPage() {
         hasWhatsApp: person1WhatsApp || wifeWhatsApp,
         hasViber: person1Viber || wifeViber,
         messengerName: person1Messenger.trim() || wifeMessenger.trim(),
-        retainPhonePostWeekend: providedAnyPhone ? retainPhonePostWeekend : false,
+        retainPhonePostWeekend: false,
         remarks: `${effectiveDiscovery} · ${metaNotes}`,
         registeredBy: consentFillerName.trim() || person1FullName.trim(),
         submittedByUid: firebaseUser?.uid || undefined,
@@ -447,7 +448,7 @@ export default function BookWeekendPublicPage() {
       dietaryRestrictions: 'None',
       medicalMobilityNotes: metaNotes,
       roomNumber: selectedModeMeta.requiresLodging ? 'TBD' : 'N/A',
-      regFeeStatus: gcashRefNote.trim() ? 'partial' : 'pending',
+      regFeeStatus: gcashRefNote.trim() || gcashScreenshotName.trim() ? 'partial' : 'pending',
       amountPaid: 0,
       palancaReceived: false,
       pipelineStage: 'inquired',
@@ -458,7 +459,7 @@ export default function BookWeekendPublicPage() {
       roomKeyIssued: false,
       userProvidedPhone: providedAnyPhone,
       userProvidedAddress: false,
-      retainPhonePostWeekend: providedAnyPhone ? retainPhonePostWeekend : false,
+      retainPhonePostWeekend: false,
     });
 
     const rowValues: string[] = isCouple
@@ -1610,50 +1611,74 @@ export default function BookWeekendPublicPage() {
           </section>
         )}
 
-        {/* Purpose-Bound Phone Retention Consent (Unchecked by Default) */}
-        <section className="rounded-xl border border-[#00A3AD]/30 bg-[#00A3AD]/[0.04] p-4 space-y-1.5">
-          <label className="flex items-start gap-3 cursor-pointer text-xs text-[#53565A] leading-relaxed">
-            <input
-              type="checkbox"
-              checked={retainPhonePostWeekend}
-              onChange={(e) => setRetainPhonePostWeekend(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-[#00A3AD] shrink-0"
-            />
-            <span>
-              <strong>Optional Post-Weekend Mobile Retention:</strong> Keep my mobile number in my
-              post-Weekend profile for Love Circle updates (if unchecked, my number will be
-              automatically deleted once the Weekend concludes).
-            </span>
-          </label>
-        </section>
-
         {/* 5. Reservation Fee Instructions (Official WWME DOP Form) */}
         <section className="space-y-3 border-t border-gray-100 pt-6">
-          <div className="rounded-xl border border-[#F0B323]/45 bg-[#F0B323]/[0.08] p-4 text-xs text-amber-950 space-y-2 leading-relaxed">
-            <p className="font-semibold flex items-center gap-1.5">
+          <div className="rounded-xl border border-[#F0B323]/45 bg-[#F0B323]/[0.08] p-4 sm:p-5 text-xs text-amber-950 space-y-3 leading-relaxed">
+            <p className="font-semibold flex items-center gap-1.5 text-sm">
               <ShieldCheck className="h-4 w-4 text-amber-700 shrink-0" />
               Reservation Fee (₱1,000.00 per person)
             </p>
-            <p className="text-[11px] text-amber-900/90">
-              We ask for a reservation fee of <strong>₱1,000.00 per person</strong> to book your
-              slot for the weekend venue. Payments may be made via{' '}
-              <strong>GCash 0915-931-2941 (Socorro H.)</strong>. Please send a screenshot of your
-              transfer to{' '}
-              <a
-                href="mailto:wwmedop.snc@gmail.com"
-                className="font-semibold underline underline-offset-2"
-              >
-                wwmedop.snc@gmail.com
-              </a>
-              . <em>(No couple is ever turned away for financial reasons — feel free to coordinate with us.)</em>
-            </p>
-            <input
-              type="text"
-              value={gcashRefNote}
-              onChange={(e) => setGcashRefNote(e.target.value)}
-              placeholder="Optional: GCash reference # or note (e.g., 'Will send upon confirmation')"
-              className={inputClass}
-            />
+            <div className="space-y-2 text-xs text-amber-950/90">
+              <p>
+                WWME weekends are open to couples, priests and religious. Retreat fee usually costs
+                6,000 to 8,000 per couple for the accommodations, meals and snacks, as well as the
+                retreat materials.
+              </p>
+              <p>
+                No one is denied to experience the weekend. If you are anxious about finances, send
+                us a message so we can assist you on the steps to be able to attend the retreat.
+              </p>
+            </div>
+            <div className="space-y-2 border-t border-amber-900/15 pt-3 text-xs text-amber-950/90">
+              <p>
+                We are asking for a reservation fee of{' '}
+                <strong>one thousand pesos (P1000.00) per person</strong> to book your slot for the
+                weekend venue. We accept payment made to{' '}
+                <strong>GCASH 09690361341 (Clarissa A)</strong>. You can also scan the QR code for
+                faster transaction. Please upload screenshot of transfer here or send to{' '}
+                <a
+                  href="mailto:wwmedop.snc@gmail.com"
+                  className="font-semibold underline underline-offset-2"
+                >
+                  wwmedop.snc@gmail.com
+                </a>
+                .
+              </p>
+              <p className="font-semibold">Thank you so much!</p>
+            </div>
+            <div className="flex flex-col items-center justify-center rounded-xl border border-amber-200/80 bg-white p-3">
+              <img
+                src="/images/gcash-qr-andrade.jpg"
+                alt="WWME DOP GCash QR Code — Clarissa A. (09690361341)"
+                className="w-full max-w-[260px] h-auto rounded-lg object-contain"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-amber-400 bg-white/80 px-3.5 py-2.5 text-xs font-medium text-amber-950 hover:bg-white transition-colors">
+                <Upload className="h-4 w-4 text-amber-700 shrink-0" />
+                <span>
+                  {gcashScreenshotName
+                    ? `Selected screenshot: ${gcashScreenshotName}`
+                    : 'Upload screenshot of GCash transfer (Optional)'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    setGcashScreenshotName(file ? file.name : '');
+                  }}
+                />
+              </label>
+              <input
+                type="text"
+                value={gcashRefNote}
+                onChange={(e) => setGcashRefNote(e.target.value)}
+                placeholder="Optional: GCash reference # or note (e.g., 'Will send upon confirmation')"
+                className={inputClass}
+              />
+            </div>
           </div>
         </section>
 
