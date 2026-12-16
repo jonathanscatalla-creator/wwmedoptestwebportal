@@ -280,19 +280,19 @@ function CandidateAdminEditor({
 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#007a82]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#007a82]">
             {canEdit ? 'Pillar 1 Admin · Couple Editor' : 'Attendee Inspector (Read-Only)'}
           </p>
           <p className="mt-0.5 text-sm font-semibold text-[#1A1C1E] break-words">
             {isClergy ? husbandName : formatCoupleName(husbandName, wifeName)}
           </p>
           {matchedOffer && (
-            <p className="mt-0.5 text-[11px] font-medium text-[#B54638] break-words">
+            <p className="mt-0.5 text-xs font-medium text-[#B54638] break-words">
               Prayer Couple: {formatCoupleName(matchedOffer.prayerCoupleName)}
             </p>
           )}
         </div>
-        <span className="shrink-0 rounded-full border border-[#00A3AD]/35 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#007a82]">
+        <span className="shrink-0 rounded-full border border-[#00A3AD]/35 bg-white px-2.5 py-1 text-xs font-semibold text-[#007a82]">
           {pipelineStage.replace(/_/g, ' ')}
         </span>
       </div>
@@ -300,7 +300,7 @@ function CandidateAdminEditor({
       {/* Status & Applicant Type */}
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Status / Stage</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Status / Stage</label>
           <select
             disabled={!canEdit}
             value={pipelineStage}
@@ -318,7 +318,7 @@ function CandidateAdminEditor({
           </select>
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Participant Type</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Participant Type</label>
           <select
             disabled={!canEdit}
             value={applicantType}
@@ -337,7 +337,7 @@ function CandidateAdminEditor({
       {/* Names & Nicknames */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             {isClergy ? 'Priest / Religious Name' : 'Husband Full Name'}
           </label>
           <input
@@ -350,7 +350,7 @@ function CandidateAdminEditor({
         </div>
         {!isClergy && (
           <div className="space-y-1">
-            <label className="block text-[11px] font-semibold text-[#53565A]">
+            <label className="block text-xs font-semibold text-[#53565A]">
               Wife Full Name
             </label>
             <input
@@ -366,7 +366,7 @@ function CandidateAdminEditor({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             {isClergy ? 'Preferred First Name' : 'Husband First / Nickname'}
           </label>
           <input
@@ -379,7 +379,7 @@ function CandidateAdminEditor({
         </div>
         {!isClergy && (
           <div className="space-y-1">
-            <label className="block text-[11px] font-semibold text-[#53565A]">
+            <label className="block text-xs font-semibold text-[#53565A]">
               Wife First / Nickname
             </label>
             <input
@@ -395,7 +395,7 @@ function CandidateAdminEditor({
 
       {/* Prayer Couple Assignment (Synced with Surrounding in Love) */}
       <div className="space-y-1.5 rounded-xl border border-[#E06D5E]/30 bg-[#FFF5F3]/60 p-2.5">
-        <label className="block text-[11px] font-semibold text-[#B54638]">
+        <label className="block text-xs font-semibold text-[#B54638]">
           Assigned Prayer Couple (1:1 Sync with Surrounding in Love)
         </label>
         <select
@@ -454,7 +454,7 @@ function CandidateAdminEditor({
       {/* Attendance Mode (Live-In / Live-Out), Room & Payment Verification */}
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             Attendance Mode
           </label>
           <div className="grid grid-cols-2 gap-1 rounded-lg border border-gray-200 bg-white p-0.5">
@@ -464,7 +464,7 @@ function CandidateAdminEditor({
               onClick={() => {
                 if (roomNumber.trim().toUpperCase() === 'N/A') setRoomNumber('TBD');
               }}
-              className={`h-8 cursor-pointer rounded-md text-[11px] font-semibold transition-colors disabled:cursor-default ${
+              className={`h-8 cursor-pointer rounded-md text-xs font-semibold transition-colors disabled:cursor-default ${
                 !isLiveOut
                   ? 'bg-[#00A3AD] text-white'
                   : 'text-[#53565A] hover:bg-gray-50'
@@ -476,7 +476,7 @@ function CandidateAdminEditor({
               type="button"
               disabled={!canEdit}
               onClick={() => setRoomNumber('N/A')}
-              className={`h-8 cursor-pointer rounded-md text-[11px] font-semibold transition-colors disabled:cursor-default ${
+              className={`h-8 cursor-pointer rounded-md text-xs font-semibold transition-colors disabled:cursor-default ${
                 isLiveOut
                   ? 'bg-[#53565A] text-white'
                   : 'text-[#53565A] hover:bg-gray-50'
@@ -487,7 +487,7 @@ function CandidateAdminEditor({
           </div>
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             Registration Fee Status
           </label>
           <select
@@ -507,7 +507,7 @@ function CandidateAdminEditor({
       {/* Room & Contact */}
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             Room Assignment
           </label>
           <input
@@ -520,7 +520,7 @@ function CandidateAdminEditor({
           />
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Contact Number</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Contact Number</label>
           <input
             type="text"
             disabled={!canEdit}
@@ -534,7 +534,7 @@ function CandidateAdminEditor({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Home Parish</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Home Parish</label>
           <input
             type="text"
             disabled={!canEdit}
@@ -544,7 +544,7 @@ function CandidateAdminEditor({
           />
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             Sponsor / Inviting Couple
           </label>
           <input
@@ -560,7 +560,7 @@ function CandidateAdminEditor({
 
       {!isClergy && (
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             Wedding Anniversary
           </label>
           <input
@@ -576,7 +576,7 @@ function CandidateAdminEditor({
 
       {/* Dietary Restrictions + Quick Chips */}
       <div className="space-y-1.5">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Dietary Restrictions &amp; Allergies
         </label>
         <input
@@ -594,7 +594,7 @@ function CandidateAdminEditor({
                 key={chip}
                 type="button"
                 onClick={() => setDietaryRestrictions(chip)}
-                className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                   dietaryRestrictions.toLowerCase() === chip.toLowerCase()
                     ? 'border-[#00A3AD] bg-[#F2FBFB] text-[#007a82]'
                     : 'border-gray-200 bg-white text-[#53565A] hover:border-[#00A3AD]/50'
@@ -609,7 +609,7 @@ function CandidateAdminEditor({
 
       {/* Medical / Mobility Notes */}
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Medical / Mobility &amp; Pastoral Care Notes
         </label>
         <textarea
@@ -1248,13 +1248,13 @@ export function Pillar1Modals({
             <div className="shrink-0 border-b border-gray-100 bg-gradient-to-r from-[#FFFDF7] to-white px-3.5 py-2 sm:px-6 sm:py-3.5">
               <div className="flex items-center justify-between gap-2 min-w-0">
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className={`text-[10px] font-semibold uppercase tracking-wider truncate ${meta.accentText}`}>
+                  <p className={`text-xs font-semibold uppercase tracking-wider truncate ${meta.accentText}`}>
                     {meta.badge}
                   </p>
                   <Dialog.Title className="font-heading text-base sm:text-xl font-medium lowercase text-[#1A1C1E] leading-tight truncate">
                     {meta.title}
                   </Dialog.Title>
-                  <Dialog.Description className="text-[11px] sm:text-xs text-[#53565A] truncate">
+                  <Dialog.Description className="text-xs sm:text-sm text-[#53565A] truncate">
                     {meta.subtitle} · {weekendTitle}
                   </Dialog.Description>
                 </div>
@@ -1276,40 +1276,40 @@ export function Pillar1Modals({
               {modalKey === 'pillar1_candidates_roster' && (
                 <>
                   {/* 4 Compact Single-Row Stat Cards */}
-                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
-                    <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Confirmed</p>
-                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
+                    <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#007a82]">Confirmed</p>
+                      <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                         {confirmedCount}
-                        <span className="hidden sm:inline text-[10px] font-normal text-[#53565A]">
+                        <span className="hidden sm:inline text-xs font-normal text-[#53565A]">
                           {' '}({liveInCount} in/{liveOutCount} out)
                         </span>
                       </p>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Clergy</p>
-                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                    <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#53565A]">Clergy</p>
+                      <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                         {clergyCount}
                       </p>
                     </div>
                     {canSeeAssistanceFlag ? (
-                      <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-1.5 sm:p-2.5">
-                        <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Assisted</p>
-                        <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                      <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5 sm:p-3">
+                        <p className="truncate text-xs font-medium text-[#8C6400]">Assisted</p>
+                        <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                           {assistedCount}
                         </p>
                       </div>
                     ) : (
-                      <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                        <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Checked In</p>
-                        <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                      <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                        <p className="truncate text-xs font-medium text-[#53565A]">Checked In</p>
+                        <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                           {wkCandidates.filter((c) => c.checkedIn).length}
                         </p>
                       </div>
                     )}
-                    <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-800">Sheets</p>
-                      <p className="truncate text-xs sm:text-base font-semibold text-emerald-900">
+                    <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-emerald-800">Sheets</p>
+                      <p className="truncate text-base sm:text-lg font-semibold text-emerald-900">
                         Synced
                       </p>
                     </div>
@@ -1441,7 +1441,7 @@ export function Pillar1Modals({
                       {isPortrait ? (
                         <div className="space-y-2">
                           {canManagePillar1 && filteredCandidates.length > 0 && (
-                            <p className="text-[11px] text-[#53565A]">
+                            <p className="text-xs text-[#53565A]">
                               Tap any couple card below to edit status, prayer couple, dietary
                               restrictions, rooming, and notes.
                             </p>
@@ -1484,11 +1484,11 @@ export function Pillar1Modals({
                                         ? c.husbandName
                                         : formatCoupleName(c.husbandName, c.wifeName)}
                                     </p>
-                                    <span className="shrink-0 rounded-full border border-[#00A3AD]/35 bg-[#F2FBFB] px-2 py-0.5 text-[10px] font-semibold text-[#007a82]">
+                                    <span className="shrink-0 rounded-full border border-[#00A3AD]/35 bg-[#F2FBFB] px-2.5 py-1 text-xs font-semibold text-[#007a82]">
                                       {c.pipelineStage.replace(/_/g, ' ')}
                                     </span>
                                   </div>
-                                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#53565A]">
+                                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#53565A]">
                                     <span>{c.homeParish || 'Diocese of Parañaque'}</span>
                                     <span>· Room: {c.roomNumber || 'TBD'}</span>
                                     {matchedOffer && (
@@ -1499,26 +1499,26 @@ export function Pillar1Modals({
                                   </div>
                                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                                     {isClergy && (
-                                      <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-800">
+                                      <span className="rounded-full bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-800">
                                         Clergy
                                       </span>
                                     )}
                                     {hasDietNote && (
-                                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                      <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
                                         Diet: {c.dietaryRestrictions}
                                       </span>
                                     )}
                                     {canSeeFinancial && c.regFeeStatus === 'paid' && (
-                                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
                                         Paid
                                       </span>
                                     )}
                                     {canSeeAssistanceFlag && c.needsFinancialAssistance && (
-                                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                      <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
                                         Assisted
                                       </span>
                                     )}
-                                    <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-[#007a82]">
+                                    <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-[#007a82]">
                                       <Edit3 className="h-3 w-3" />
                                       {canManagePillar1 ? 'Edit' : 'View'}
                                     </span>
@@ -1529,7 +1529,7 @@ export function Pillar1Modals({
                                           e.stopPropagation();
                                           updateCandidatePipelineStage(c.id, 'confirmed');
                                         }}
-                                        className="inline-flex h-8 cursor-pointer items-center rounded-lg bg-[#00A3AD] px-2.5 text-[11px] font-semibold text-white"
+                                        className="inline-flex h-8 cursor-pointer items-center rounded-lg bg-[#00A3AD] px-2.5 text-xs font-semibold text-white"
                                       >
                                         Confirm
                                       </button>
@@ -1543,7 +1543,7 @@ export function Pillar1Modals({
                       ) : (
                         <div className="grid grid-cols-12 gap-5 items-start">
                           <div className="col-span-7 overflow-hidden rounded-xl border border-gray-200 bg-white">
-                            <div className="border-b border-gray-100 bg-[#FAF9F6] px-3.5 py-2 text-[11px] font-medium text-[#53565A] flex items-center justify-between">
+                            <div className="border-b border-gray-100 bg-[#FAF9F6] px-3.5 py-2 text-xs font-medium text-[#53565A] flex items-center justify-between">
                               <span>
                                 {filteredCandidates.length} Candidate
                                 {filteredCandidates.length === 1 ? '' : 's'}
@@ -1587,11 +1587,11 @@ export function Pillar1Modals({
                                             ? c.husbandName
                                             : formatCoupleName(c.husbandName, c.wifeName)}
                                         </p>
-                                        <p className="truncate text-[11px] text-[#53565A]">
+                                        <p className="truncate text-xs text-[#53565A]">
                                           {c.homeParish || 'Diocese of Parañaque'} · Room{' '}
                                           {c.roomNumber || 'TBD'}
                                         </p>
-                                        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
                                           {matchedOffer && (
                                             <span className="font-medium text-[#B54638]">
                                               Prayer: {formatCoupleName(matchedOffer.prayerCoupleName)}
@@ -1606,16 +1606,16 @@ export function Pillar1Modals({
                                       </div>
                                       <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
                                         {canSeeAssistanceFlag && c.needsFinancialAssistance && (
-                                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                          <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
                                             Assisted
                                           </span>
                                         )}
                                         {canSeeFinancial && c.regFeeStatus === 'paid' && (
-                                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                                          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
                                             Paid
                                           </span>
                                         )}
-                                        <span className="rounded-full border border-[#00A3AD]/35 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#007a82]">
+                                        <span className="rounded-full border border-[#00A3AD]/35 bg-white px-2.5 py-1 text-xs font-semibold text-[#007a82]">
                                           {c.pipelineStage.replace(/_/g, ' ')}
                                         </span>
                                       </div>
@@ -1667,27 +1667,27 @@ export function Pillar1Modals({
               {/* ================= MODAL 2: GUIDING THE JOURNEY (PRESENTING TEAM) ================= */}
               {modalKey === 'pillar1_presenting_team' && (
                 <>
-                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
-                    <div className="min-w-0 rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Team</p>
-                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
+                    <div className="min-w-0 rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#8C6400]">Team</p>
+                      <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                         {assignedSlotsCount}/4
                       </p>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-[#F0B323]/55 bg-[#FFF8E1] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Admin</p>
+                    <div className="min-w-0 rounded-xl border border-[#F0B323]/55 bg-[#FFF8E1] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#8C6400]">Admin</p>
                       <p className="truncate text-xs sm:text-sm font-semibold text-[#1A1C1E]">
                         {currentAdminCouple ? formatCoupleName(currentAdminCouple) : 'Open'}
                       </p>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Talks</p>
-                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                    <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#007a82]">Talks</p>
+                      <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                         {talkReadyIds.length}/{AO2019_TALK_CHECKLIST.length}
                       </p>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#CB333B]">Rookie</p>
+                    <div className="min-w-0 rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#CB333B]">Rookie</p>
                       <p className="truncate text-xs sm:text-sm font-semibold text-[#1A1C1E]">
                         {rookieNames.length > 0 ? rookieNames[0] : 'None'}
                       </p>
@@ -1713,7 +1713,7 @@ export function Pillar1Modals({
                                 (independent of Talk Set)
                               </span>
                             </p>
-                            <p className="text-[11px] text-[#53565A]">
+                            <p className="text-xs text-[#53565A]">
                               Usually the most experienced couple presenting Set 3, though they may
                               also present Set 1 or Set 2.
                             </p>
@@ -1723,7 +1723,7 @@ export function Pillar1Modals({
                           <button
                             type="button"
                             onClick={() => handleAssignAdminCouple('')}
-                            className="shrink-0 cursor-pointer rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#53565A] hover:border-[#CB333B] hover:text-[#CB333B]"
+                            className="shrink-0 cursor-pointer rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-[#53565A] hover:border-[#CB333B] hover:text-[#CB333B]"
                           >
                             Clear Admin
                           </button>
@@ -1906,19 +1906,19 @@ export function Pillar1Modals({
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0">
-                                    <p className="text-[11px] font-semibold text-[#8C6400]">
+                                    <p className="text-xs font-semibold text-[#8C6400]">
                                       {slot.roleLabel}
                                     </p>
-                                    <p className="text-[10px] text-[#53565A]">{slot.subLabel}</p>
+                                    <p className="text-xs text-[#53565A]">{slot.subLabel}</p>
                                   </div>
                                   <div className="flex shrink-0 items-center gap-1.5">
                                     {isThisSlotAdmin && (
-                                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F0B323] px-2 py-0.5 text-[10px] font-semibold text-slate-900">
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F0B323] px-2.5 py-1 text-xs font-semibold text-slate-900">
                                         <Crown className="h-3 w-3" />
                                         Admin
                                       </span>
                                     )}
-                                    <span className="rounded-full bg-[#FFFDF4] border border-[#F0B323]/40 px-2 py-0.5 text-[10px] font-medium text-[#8C6400]">
+                                    <span className="rounded-full bg-[#FFFDF4] border border-[#F0B323]/40 px-2.5 py-1 text-xs font-medium text-[#8C6400]">
                                       {slot.talks.length} Talks
                                     </span>
                                   </div>
@@ -1936,7 +1936,7 @@ export function Pillar1Modals({
                                     <button
                                       type="button"
                                       onClick={() => handleAssignAdminCouple(slot.name)}
-                                      className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[#F0B323]/60 bg-[#FFF8E1] px-2 text-[10px] font-semibold text-[#8C6400] hover:bg-[#F0B323]/30"
+                                      className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[#F0B323]/60 bg-[#FFF8E1] px-2 text-xs font-semibold text-[#8C6400] hover:bg-[#F0B323]/30"
                                     >
                                       <Crown className="h-3 w-3" />
                                       Set as Admin
@@ -2015,7 +2015,7 @@ export function Pillar1Modals({
                                           setCustomSlotValue(slot.name);
                                         }}
                                         title={`Type custom ${isCoupleSlot ? 'couple' : 'priest'} name`}
-                                        className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-lg border border-gray-200 bg-white px-2 text-[11px] font-medium text-[#53565A] hover:border-[#F0B323] hover:text-[#8C6400]"
+                                        className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-lg border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A] hover:border-[#F0B323] hover:text-[#8C6400]"
                                       >
                                         <Edit3 className="h-3.5 w-3.5" />
                                       </button>
@@ -2027,7 +2027,7 @@ export function Pillar1Modals({
                                             handleAssignTeamSlot(slot.key, '', slot.roleLabel)
                                           }
                                           title={`Clear ${slot.roleLabel}`}
-                                          className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-lg border border-gray-200 bg-white px-2 text-[11px] font-medium text-[#53565A] hover:border-[#CB333B] hover:text-[#CB333B]"
+                                          className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-lg border border-gray-200 bg-white px-2 text-xs font-medium text-[#53565A] hover:border-[#CB333B] hover:text-[#CB333B]"
                                         >
                                           <X className="h-3.5 w-3.5" />
                                         </button>
@@ -2078,7 +2078,7 @@ export function Pillar1Modals({
                           <p className="text-xs font-semibold text-[#1A1C1E]">
                             AO 2019 Talk Readiness Checklist
                           </p>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#53565A]">
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#53565A]">
                             <UserCheck className="h-3 w-3 text-[#00A3AD]" />
                             Tap to toggle ready
                           </span>
@@ -2101,10 +2101,10 @@ export function Pillar1Modals({
                               >
                                 <div className="min-w-0">
                                   <p className="font-medium text-[#1A1C1E] truncate">{t.title}</p>
-                                  <p className="text-[10px] text-[#53565A]">{t.slot}</p>
+                                  <p className="text-xs text-[#53565A]">{t.slot}</p>
                                 </div>
                                 <span
-                                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                     ready
                                       ? 'bg-emerald-50 text-emerald-800'
                                       : 'bg-amber-50 text-amber-800'
@@ -2125,28 +2125,28 @@ export function Pillar1Modals({
               {/* ================= MODAL 3: SURROUNDING IN LOVE (PRAYER COUPLES) ================= */}
               {modalKey === 'pillar1_prayer_couples' && (
                 <>
-                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
-                    <div className="min-w-0 rounded-xl border border-[#E06D5E]/40 bg-[#FFF5F3] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#B54638]">Matched</p>
-                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
+                    <div className="min-w-0 rounded-xl border border-[#E06D5E]/40 bg-[#FFF5F3] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#B54638]">Matched</p>
+                      <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                         {matchedPairsCount}/{wkCandidates.length}
                       </p>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Letters</p>
-                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                    <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#53565A]">Letters</p>
+                      <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                         {lettersCollected}/{wkCandidates.length}
                       </p>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Vigil</p>
-                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                    <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#007a82]">Vigil</p>
+                      <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                         {coveredVigilHours}/24h
                       </p>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-800">Calls</p>
-                      <p className="truncate text-xs sm:text-base font-semibold text-emerald-900 tabular-nums">
+                    <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-emerald-800">Calls</p>
+                      <p className="truncate text-base sm:text-lg font-semibold text-emerald-900 tabular-nums">
                         {welcomeDoneCount}/{wkCandidates.length}
                       </p>
                     </div>
@@ -2159,7 +2159,7 @@ export function Pillar1Modals({
                   )}
 
                   {/* Single-Row Search + Compact Filter Toolbar */}
-                  <div className="flex flex-nowrap items-center gap-1.5">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                     <div className="relative min-w-0 flex-1">
                       <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                       <input
@@ -2224,7 +2224,7 @@ export function Pillar1Modals({
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <p className="font-semibold text-[#1A1C1E]">{firstLabel}</p>
-                                <span className="text-[11px] font-medium text-[#B54638]">
+                                <span className="text-xs font-medium text-[#B54638]">
                                   {matchedOffer
                                     ? `Prayer: ${formatCoupleName(matchedOffer.prayerCoupleName)}`
                                     : 'Unmatched'}
@@ -2318,7 +2318,7 @@ export function Pillar1Modals({
                                   type="button"
                                   disabled={!canManagePillar1}
                                   onClick={() => toggleCandidatePalanca(cand.id)}
-                                  className={`h-8 cursor-pointer rounded-lg px-2.5 text-[11px] font-medium disabled:cursor-default ${
+                                  className={`h-8 cursor-pointer rounded-lg px-2.5 text-xs font-medium disabled:cursor-default ${
                                     cand.palancaReceived
                                       ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                                       : 'border border-gray-200 bg-white text-[#53565A]'
@@ -2332,7 +2332,7 @@ export function Pillar1Modals({
                                   onClick={() =>
                                     setWelcomeCallsDone((p) => ({ ...p, [cand.id]: !p[cand.id] }))
                                   }
-                                  className={`h-8 cursor-pointer rounded-lg px-2.5 text-[11px] font-medium disabled:cursor-default ${
+                                  className={`h-8 cursor-pointer rounded-lg px-2.5 text-xs font-medium disabled:cursor-default ${
                                     welcomeDone
                                       ? 'bg-[#F2FBFB] text-[#007a82] border border-[#00A3AD]/35'
                                       : 'border border-gray-200 bg-white text-[#53565A]'
@@ -2354,7 +2354,7 @@ export function Pillar1Modals({
                             <p className="text-xs font-semibold text-[#B54638]">
                               24-Hour Weekend Prayer Vigil &amp; Privacy Guard
                             </p>
-                            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#B54638]">
+                            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#B54638]">
                               {coveredVigilHours}/24 hrs
                             </span>
                           </div>
@@ -2375,7 +2375,7 @@ export function Pillar1Modals({
 
                           {/* 24-Hour Vigil Slot Admin Controls */}
                           <div className="space-y-1.5 pt-1 border-t border-[#E06D5E]/20">
-                            <p className="text-[11px] font-semibold text-[#1A1C1E]">
+                            <p className="text-xs font-semibold text-[#1A1C1E]">
                               Prayer Vigil Time Slots
                             </p>
                             <div className="max-h-44 overflow-y-auto space-y-1.5 pr-0.5">
@@ -2385,14 +2385,14 @@ export function Pillar1Modals({
                                 .map((slot) => (
                                   <div
                                     key={slot.id}
-                                    className="rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-[11px] space-y-1"
+                                    className="rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs space-y-1"
                                   >
                                     <div className="flex items-center justify-between gap-2">
                                       <span className="font-semibold text-[#1A1C1E]">
                                         {slot.dayLabel} · {slot.timeSlot}
                                       </span>
                                       <span
-                                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                                           slot.confirmed
                                             ? 'bg-emerald-50 text-emerald-800'
                                             : 'bg-amber-50 text-amber-800'
@@ -2423,7 +2423,7 @@ export function Pillar1Modals({
                                               notify(setPrayerStatusMsg, `Confirmed vigil slot ${slot.timeSlot}.`);
                                             }
                                           }}
-                                          className="shrink-0 cursor-pointer rounded-md border border-gray-200 bg-[#FAF9F6] px-2 py-0.5 text-[10px] font-semibold text-[#B54638] hover:border-[#E06D5E]"
+                                          className="shrink-0 cursor-pointer rounded-md border border-gray-200 bg-[#FAF9F6] px-2.5 py-1 text-xs font-semibold text-[#B54638] hover:border-[#E06D5E]"
                                         >
                                           {slot.confirmed ? 'Clear' : 'Confirm'}
                                         </button>
@@ -2453,7 +2453,7 @@ export function Pillar1Modals({
                                 }}
                                 className="space-y-1.5 rounded-lg border border-[#E06D5E]/25 bg-white p-2.5"
                               >
-                                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B54638]">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-[#B54638]">
                                   + Add Vigil Intercessor Slot
                                 </p>
                                 <div className="grid grid-cols-2 gap-1.5">
@@ -2464,7 +2464,7 @@ export function Pillar1Modals({
                                         e.target.value as 'Friday Night' | 'Saturday' | 'Sunday'
                                       )
                                     }
-                                    className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-[11px]"
+                                    className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-xs"
                                   >
                                     <option value="Friday Night">Friday Night</option>
                                     <option value="Saturday">Saturday</option>
@@ -2475,7 +2475,7 @@ export function Pillar1Modals({
                                     value={newVigilTime}
                                     onChange={(e) => setNewVigilTime(e.target.value)}
                                     placeholder="e.g. 2:00 PM - 3:00 PM"
-                                    className="h-8 rounded-lg border border-gray-200 px-2 text-[11px]"
+                                    className="h-8 rounded-lg border border-gray-200 px-2 text-xs"
                                   />
                                 </div>
                                 <div className="grid grid-cols-2 gap-1.5">
@@ -2484,19 +2484,19 @@ export function Pillar1Modals({
                                     value={newVigilCouple}
                                     onChange={(e) => setNewVigilCouple(e.target.value)}
                                     placeholder="Couple (e.g. Ben & Luz)"
-                                    className="h-8 rounded-lg border border-gray-200 px-2 text-[11px]"
+                                    className="h-8 rounded-lg border border-gray-200 px-2 text-xs"
                                   />
                                   <input
                                     type="text"
                                     value={newVigilParish}
                                     onChange={(e) => setNewVigilParish(e.target.value)}
                                     placeholder="Parish / Love Circle"
-                                    className="h-8 rounded-lg border border-gray-200 px-2 text-[11px]"
+                                    className="h-8 rounded-lg border border-gray-200 px-2 text-xs"
                                   />
                                 </div>
                                 <button
                                   type="submit"
-                                  className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#E06D5E] text-[11px] font-semibold text-white hover:bg-[#c85b4c]"
+                                  className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#E06D5E] text-xs font-semibold text-white hover:bg-[#c85b4c]"
                                 >
                                   <Plus className="h-3.5 w-3.5" />
                                   Add Confirmed Vigil Slot
@@ -2514,27 +2514,27 @@ export function Pillar1Modals({
               {/* ================= MODAL 4: SENDING FORTH (WEEKEND STAGING) ================= */}
               {modalKey === 'pillar1_weekend_staging' && (
                 <>
-                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
-                    <div className="min-w-0 rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#CB333B]">Countdown</p>
-                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
+                    <div className="min-w-0 rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#CB333B]">Countdown</p>
+                      <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                         {daysToGo}d
                       </p>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Rooms</p>
-                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                    <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#53565A]">Rooms</p>
+                      <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                         {roomsAssignedCount}/{wkCandidates.length}
                       </p>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Salubong</p>
-                      <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                    <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#007a82]">Salubong</p>
+                      <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                         {salubongCount}
                       </p>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-1.5 sm:p-2.5">
-                      <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Report</p>
+                    <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5 sm:p-3">
+                      <p className="truncate text-xs font-medium text-[#8C6400]">Report</p>
                       <p className="truncate text-xs sm:text-sm font-semibold capitalize text-[#1A1C1E]">
                         {adminReportStatus.replace(/_/g, ' ')}
                       </p>
@@ -2583,14 +2583,14 @@ export function Pillar1Modals({
                                 className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
                               >
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <span className="shrink-0 rounded-md bg-[#FFF5F5] px-2 py-0.5 text-[10px] font-semibold text-[#CB333B]">
+                                  <span className="shrink-0 rounded-md bg-[#FFF5F5] px-2.5 py-1 text-xs font-semibold text-[#CB333B]">
                                     {row.day}
                                   </span>
                                   <span className="truncate font-medium text-[#1A1C1E]">
                                     {row.item}
                                   </span>
                                 </div>
-                                <span className="shrink-0 text-[11px] text-[#53565A] tabular-nums">
+                                <span className="shrink-0 text-xs text-[#53565A] tabular-nums">
                                   {row.time}
                                 </span>
                               </div>
@@ -2599,7 +2599,7 @@ export function Pillar1Modals({
 
                           {/* Villa Silvina Staging & Sacristy Checklist */}
                           <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
-                            <p className="text-[11px] font-semibold text-[#1A1C1E]">
+                            <p className="text-xs font-semibold text-[#1A1C1E]">
                               Villa Silvina Staging &amp; Liturgy Checklist
                             </p>
                             <div className="space-y-1.5">
@@ -2619,7 +2619,7 @@ export function Pillar1Modals({
                                       {item.item}
                                     </span>
                                     <span
-                                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                         item.ready
                                           ? 'bg-emerald-50 text-emerald-800'
                                           : 'bg-amber-50 text-amber-800'
@@ -2646,7 +2646,7 @@ export function Pillar1Modals({
                                   <p className="truncate font-semibold text-[#1A1C1E]">
                                     {formatCoupleName(c.husbandName, c.wifeName)}
                                   </p>
-                                  <p className="truncate text-[10px] text-[#53565A]">
+                                  <p className="truncate text-xs text-[#53565A]">
                                     Dietary: {c.dietaryRestrictions || 'None'}
                                   </p>
                                 </div>
@@ -2670,7 +2670,7 @@ export function Pillar1Modals({
                             (t) => !activeWeekend || t.weekendId === activeWeekend.id
                           ).length > 0 && (
                             <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB]/60 p-3 space-y-1.5">
-                              <p className="text-[11px] font-semibold text-[#007a82]">
+                              <p className="text-xs font-semibold text-[#007a82]">
                                 Sunday Salubong Coordination Tasks
                               </p>
                               {salubongTasks
@@ -2686,12 +2686,12 @@ export function Pillar1Modals({
                                   >
                                     <div className="min-w-0">
                                       <p className="font-medium text-[#1A1C1E] truncate">{t.task}</p>
-                                      <p className="text-[10px] text-[#53565A]">
+                                      <p className="text-xs text-[#53565A]">
                                         {t.area} · {formatCoupleName(t.assignedTo)}
                                       </p>
                                     </div>
                                     <span
-                                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                         t.completed
                                           ? 'bg-emerald-50 text-emerald-800'
                                           : 'bg-amber-50 text-amber-800'
@@ -2726,7 +2726,7 @@ export function Pillar1Modals({
                                       'confirmedAttendingSalubong'
                                     )
                                   }
-                                  className={`h-8 cursor-pointer rounded-lg px-2.5 text-[11px] font-semibold disabled:cursor-default ${
+                                  className={`h-8 cursor-pointer rounded-lg px-2.5 text-xs font-semibold disabled:cursor-default ${
                                     c.graduatedToDirectory
                                       ? 'bg-emerald-50 text-emerald-800'
                                       : 'border border-gray-200 text-[#53565A]'
@@ -2801,7 +2801,7 @@ export function Pillar1Modals({
                           Hand Off to Kindling the Flame (Pillar 3)
                         </button>
                         {activeWeekend && (
-                          <div className="flex items-center justify-between pt-1 text-[11px]">
+                          <div className="flex items-center justify-between pt-1 text-xs">
                             <button
                               type="button"
                               onClick={() => {
@@ -2838,7 +2838,7 @@ export function Pillar1Modals({
                   <button
                     type="button"
                     onClick={handleExportRosterCsv}
-                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-gray-200 bg-white px-2 sm:px-3 text-[11px] sm:text-xs font-semibold text-[#53565A] hover:border-[#00A3AD]"
+                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-gray-200 bg-white px-2 sm:px-3 text-xs sm:text-sm font-semibold text-[#53565A] hover:border-[#00A3AD]"
                   >
                     <Download className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">Export</span>
@@ -2847,7 +2847,7 @@ export function Pillar1Modals({
                     type="button"
                     onClick={handleSheetsSync}
                     disabled={sheetsSyncing}
-                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2 sm:px-3 text-[11px] sm:text-xs font-semibold text-emerald-800"
+                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2 sm:px-3 text-xs sm:text-sm font-semibold text-emerald-800"
                   >
                     <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{sheetsSyncing ? 'Sync…' : 'Sync'}</span>
@@ -2856,7 +2856,7 @@ export function Pillar1Modals({
                     <button
                       type="button"
                       onClick={handleFinanceHandoff}
-                      className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#00A3AD] px-2 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-white hover:bg-[#00868e]"
+                      className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#00A3AD] px-2 sm:px-3.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#00868e]"
                     >
                       <Wallet className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">Handoff</span>
@@ -2870,14 +2870,14 @@ export function Pillar1Modals({
                   <Link
                     href="/teams"
                     onClick={onClose}
-                    className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-[#53565A]"
+                    className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3.5 text-xs sm:text-sm font-semibold text-[#53565A]"
                   >
                     <span className="truncate">Pillar 2 Roster</span>
                   </Link>
                   <Link
                     href="/library"
                     onClick={onClose}
-                    className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#F0B323] px-2.5 sm:px-4 text-[11px] sm:text-xs font-semibold text-slate-900"
+                    className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#F0B323] px-2.5 sm:px-4 text-xs sm:text-sm font-semibold text-slate-900"
                   >
                     <span className="truncate">AO2019 Outlines</span>
                   </Link>
@@ -2902,7 +2902,7 @@ export function Pillar1Modals({
                   <button
                     type="button"
                     onClick={() => setReportBuilderOpen(true)}
-                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#CB333B] px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-white hover:bg-[#B02A31]"
+                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#CB333B] px-2.5 sm:px-3.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#B02A31]"
                   >
                     <FileText className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">Admin Report</span>
@@ -2910,7 +2910,7 @@ export function Pillar1Modals({
                   <button
                     type="button"
                     onClick={handleGraduateAllToPillar3}
-                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#00A3AD] bg-white px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold text-[#007a82]"
+                    className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#00A3AD] bg-white px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-[#007a82]"
                   >
                     <HeartHandshake className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">Handoff P3</span>

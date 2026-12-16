@@ -232,7 +232,7 @@ export function PrayerVigilModal({
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#53565A]/80">
+                <div className="flex flex-wrap items-center gap-3 text-xs text-[#53565A]/80">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-xs border border-[#D49A14] bg-[#F0B323]" />
                     Open hour (tap to reserve)
@@ -258,7 +258,7 @@ export function PrayerVigilModal({
                       <h3 className="font-heading text-sm font-semibold text-[#53565A]">
                         {dayLabel}
                       </h3>
-                      <p className="text-[11px] text-[#53565A]/70 tabular-nums">
+                      <p className="text-xs text-[#53565A]/70 tabular-nums">
                         {hoursForDay.length - openInDay} / {hoursForDay.length} covered
                         {openInDay > 0 ? ` · ${openInDay} open` : ' · fully covered'}
                       </p>
@@ -286,7 +286,7 @@ export function PrayerVigilModal({
                                 {hour.spec.timeSlot}
                               </span>
                               <span
-                                className={`text-[11px] font-semibold whitespace-nowrap ${
+                                className={`text-xs font-semibold whitespace-nowrap ${
                                   hour.isMine
                                     ? 'text-[#CB333B]'
                                     : !hour.isCovered
@@ -302,11 +302,11 @@ export function PrayerVigilModal({
                               </span>
                             </div>
 
-                            <p className="mt-1 text-[11px] leading-snug text-[#53565A]/75">
+                            <p className="mt-1 text-xs leading-snug text-[#53565A]/75">
                               {hour.spec.weekendFlowHint}
                             </p>
 
-                            <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-black/5 pt-2 text-[11px]">
+                            <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-black/5 pt-2 text-xs">
                               {hour.isCovered ? (
                                 <span className="flex items-center gap-1 truncate font-medium text-[#53565A]">
                                   <Users className="h-3 w-3 shrink-0 text-[#00A3AD]" />
@@ -463,7 +463,7 @@ export function PrayerVigilModal({
 
         {/* Footer */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 bg-[#FAFAF8] px-5 py-3 sm:px-6">
-          <p className="text-[11px] text-[#53565A]/75">
+          <p className="text-xs text-[#53565A]/75">
             Praying as <strong className="text-[#53565A]">{displayName}</strong> · Synced live with
             Pillar 1 &amp; Pillar 3
           </p>

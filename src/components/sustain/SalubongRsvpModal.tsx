@@ -137,7 +137,7 @@ export function SalubongRsvpModal({
                 )}
               </p>
               {isPrayerCouple && (
-                <span className="text-[11px] font-semibold text-[#CB333B]">
+                <span className="text-xs font-semibold text-[#CB333B]">
                   1:1 Prayer Couple · Pillar 1 Cross-Check Ready
                 </span>
               )}
@@ -148,7 +148,7 @@ export function SalubongRsvpModal({
                 <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
                 <div>
                   <p className="font-semibold">Sunday, {weekend.endDate}</p>
-                  <p className="text-[11px] opacity-80">
+                  <p className="text-xs opacity-80">
                     1:30 PM Pre-Salubong Enrichment · 3:30 PM Grand Salubong
                   </p>
                 </div>
@@ -157,7 +157,7 @@ export function SalubongRsvpModal({
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
                 <div>
                   <p className="font-semibold">{weekend.venueName}</p>
-                  <p className="text-[11px] opacity-80">
+                  <p className="text-xs opacity-80">
                     {weekend.venueAddress || 'Diocese of Parañaque Retreat Venue'}
                   </p>
                 </div>
@@ -188,7 +188,7 @@ export function SalubongRsvpModal({
                 </div>
               </div>
 
-              <span className="text-[11px] opacity-75 tabular-nums">
+              <span className="text-xs opacity-75 tabular-nums">
                 {totalAttendingFamilies}{' '}
                 {totalAttendingFamilies === 1 ? 'family' : 'families'} welcoming so far
               </span>
@@ -205,13 +205,13 @@ export function SalubongRsvpModal({
               {SALUBONG_TRADITIONS.map((item) => (
                 <div key={item.title} className="px-4 py-3 space-y-0.5">
                   <p className="font-semibold text-[#53565A]">{item.title}</p>
-                  <p className="text-[11px] leading-relaxed text-[#53565A]/80">{item.detail}</p>
+                  <p className="text-xs leading-relaxed text-[#53565A]/80">{item.detail}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <p className="text-[11px] text-[#53565A]/70">
+          <p className="text-xs text-[#53565A]/70">
             Your RSVP updates Pillar 1&apos;s Salubong headcount and Prayer-Couple Cross-Check Flag,
             plus Pillar 3&apos;s Community Salubong board automatically.
           </p>

@@ -352,7 +352,7 @@ export function PassOnTheLightModal({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <p className="text-[11px] text-[#53565A]/75">
+                  <p className="text-xs text-[#53565A]/75">
                     Flags <strong>Pillar 1 (Weekend)</strong> &amp; <strong>Pillar 3 (Community)</strong>{' '}
                     for warm accompaniment.
                   </p>
@@ -380,7 +380,7 @@ export function PassOnTheLightModal({
                           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 bg-white px-3 py-2 text-xs text-[#53565A]"
                         >
                           <span className="font-medium">{label}</span>
-                          <span className="text-[11px] font-medium text-[#007a82]">
+                          <span className="text-xs font-medium text-[#007a82]">
                             {ref.status === 'registered'
                               ? 'Registered ✓'
                               : ref.status === 'contacted'
@@ -442,7 +442,7 @@ export function PassOnTheLightModal({
                     <Sparkles className="h-3.5 w-3.5 text-[#D49A14]" />
                     Personal Invite Link (credits your gentle invitation)
                   </p>
-                  <p className="mt-1 break-all font-mono text-[11px] text-[#007a82]">{shareUrl}</p>
+                  <p className="mt-1 break-all font-mono text-xs text-[#007a82]">{shareUrl}</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">

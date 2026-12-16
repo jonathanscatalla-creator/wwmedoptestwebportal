@@ -437,7 +437,7 @@ export function KeepTheDreamAliveModal({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <p className="flex items-center gap-1.5 text-[11px] text-[#53565A]/75">
+                <p className="flex items-center gap-1.5 text-xs text-[#53565A]/75">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#007a82]" />
                   {isAnonymous
                     ? 'Routes strictly to ZET only (zero Pillar 1/3/4 identity or proof visibility)'
@@ -468,7 +468,7 @@ export function KeepTheDreamAliveModal({
                     >
                       <div className="space-y-0.5 min-w-0">
                         <p className="font-semibold text-[#53565A]">{gift.amountOrScope}</p>
-                        <p className="text-[11px] text-[#53565A]/80">
+                        <p className="text-xs text-[#53565A]/80">
                           {gift.isAnonymous ? (
                             <span className="font-semibold text-[#A6780D]">
                               Anonymous (ZET-Only)
@@ -501,7 +501,7 @@ export function KeepTheDreamAliveModal({
                           <button
                             type="button"
                             onClick={() => onDeleteGift(gift.id)}
-                            className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
+                            className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
                           >
                             <Trash2 className="h-3 w-3" />
                             Withdraw

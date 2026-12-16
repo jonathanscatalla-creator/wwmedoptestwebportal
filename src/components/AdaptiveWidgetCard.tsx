@@ -180,17 +180,17 @@ export function AdaptiveWidgetCard({
             {icon}
           </span>
         )}
-        <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="min-w-0 flex-1 space-y-1">
           {category && (
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#53565A]/65 truncate">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]/75 break-words">
               {category}
             </p>
           )}
-          <h3 className="font-heading text-sm sm:text-[15px] font-medium leading-snug text-[#53565A] break-words group-hover:text-[#CB333B] transition-colors">
+          <h3 className="font-heading text-base sm:text-lg font-medium leading-snug text-[#1A1C1E] break-words group-hover:text-[#CB333B] transition-colors">
             {title}
           </h3>
           {subtitle && (
-            <p className="text-xs font-montserrat-light leading-snug text-[#53565A]/75 break-words line-clamp-2">
+            <p className="text-sm font-montserrat-light leading-snug text-[#53565A]/85 break-words line-clamp-2">
               {subtitle}
             </p>
           )}
@@ -198,12 +198,12 @@ export function AdaptiveWidgetCard({
       </div>
 
       {metrics && metrics.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
           {metrics.slice(0, 3).map((m) => (
             <span
               key={m.label}
               className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums',
+                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums',
                 METRIC_TONE_CLASS[m.tone ?? 'default']
               )}
             >
@@ -300,15 +300,15 @@ export function AdaptiveWidgetCard({
                     )}
                     <div className="min-w-0 flex-1 space-y-0.5">
                       {category && (
-                        <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#CB333B] leading-tight truncate">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#CB333B] leading-tight break-words">
                           {category}
                         </p>
                       )}
-                      <Dialog.Title className="font-heading text-base font-medium lowercase leading-tight text-[#1A1C1E] break-words sm:text-lg">
+                      <Dialog.Title className="font-heading text-base sm:text-lg font-medium lowercase leading-tight text-[#1A1C1E] break-words">
                         {title}
                       </Dialog.Title>
                       {subtitle && (
-                        <Dialog.Description className="text-xs font-normal text-[#53565A] break-words line-clamp-1 sm:line-clamp-none">
+                        <Dialog.Description className="text-sm font-normal text-[#53565A] break-words line-clamp-2 sm:line-clamp-none">
                           {subtitle}
                         </Dialog.Description>
                       )}

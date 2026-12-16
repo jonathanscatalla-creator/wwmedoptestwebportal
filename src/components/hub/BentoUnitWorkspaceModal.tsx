@@ -515,22 +515,22 @@ export function BentoUnitWorkspaceModal({
       return (
         <div className="space-y-4">
           {nextWeekend && (
-            <div className="grid grid-cols-3 gap-2 keep-cols">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-3">
-                <p className="text-[11px] font-medium text-[#007a82]">Candidates</p>
-                <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
+                <p className="text-xs font-medium text-[#007a82]">Candidates</p>
+                <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
                   {nextWeekendCandidates.length} / 15
                 </p>
               </div>
               <div className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-3">
-                <p className="text-[11px] font-medium text-[#8C6400]">Vigil Hours</p>
-                <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
+                <p className="text-xs font-medium text-[#8C6400]">Vigil Hours</p>
+                <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
                   {coveredVigilCount} / 24
                 </p>
               </div>
               <div className="rounded-xl border border-[#CB333B]/25 bg-[#FFF5F5] p-3">
-                <p className="text-[11px] font-medium text-[#CB333B]">Prayer Pairs</p>
-                <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
+                <p className="text-xs font-medium text-[#CB333B]">Prayer Pairs</p>
+                <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
                   {nextWeekendPrayerOffers.length}
                 </p>
               </div>
@@ -572,17 +572,17 @@ export function BentoUnitWorkspaceModal({
                   className="min-h-[44px] rounded-xl border border-gray-200 bg-white px-3 text-xs text-[#1A1C1E]"
                 />
               </div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 {quickSavedMsg ? (
                   <p className="text-xs font-semibold text-emerald-700">{quickSavedMsg}</p>
                 ) : (
-                  <span className="text-[11px] text-[#53565A]">
+                  <span className="text-xs text-[#53565A]">
                     Adds directly to Weekend staging roster.
                   </span>
                 )}
                 <button
                   type="submit"
-                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#00A3AD] px-3.5 text-xs font-semibold text-white hover:bg-[#00868e]"
+                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#00A3AD] px-3.5 text-sm font-semibold text-white hover:bg-[#00868e]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Couple
@@ -593,29 +593,29 @@ export function BentoUnitWorkspaceModal({
 
           {/* Live Candidates List */}
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-[#1A1C1E]">
+            <p className="text-sm font-semibold text-[#1A1C1E]">
               Registered Candidates ({nextWeekendCandidates.length})
             </p>
             <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
               {nextWeekendCandidates.length === 0 ? (
-                <p className="p-3.5 text-xs text-[#53565A]">
+                <p className="p-3.5 text-sm text-[#53565A]">
                   No candidate couples registered yet for this batch.
                 </p>
               ) : (
                 nextWeekendCandidates.slice(0, 8).map((c) => (
                   <div
                     key={c.id}
-                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-[#1A1C1E]">
                         {formatCoupleName(c.husbandName, c.wifeName)}
                       </p>
-                      <p className="truncate text-[11px] text-[#53565A]">
+                      <p className="truncate text-xs text-[#53565A]">
                         {c.homeParish || 'Diocese of Parañaque'} · {c.pipelineStage}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                    <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
                       {c.checkedIn ? 'Checked In' : 'Confirmed'}
                     </span>
                   </div>
@@ -651,7 +651,7 @@ export function BentoUnitWorkspaceModal({
                 key={slot.label}
                 className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-3.5 space-y-1"
               >
-                <p className="text-[11px] font-semibold text-[#007a82]">{slot.label}</p>
+                <p className="text-xs font-semibold text-[#007a82]">{slot.label}</p>
                 <p className="text-sm font-semibold text-[#1A1C1E] break-words">
                   {slot.name ? formatCoupleName(slot.name) : 'Open Slot · Awaiting Assignment'}
                 </p>
@@ -667,13 +667,13 @@ export function BentoUnitWorkspaceModal({
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2.5 keep-cols">
             <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-3">
-              <p className="text-[11px] font-medium text-[#8C6400]">1:1 Prayer Offers</p>
+              <p className="text-xs font-medium text-[#8C6400]">1:1 Prayer Offers</p>
               <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
                 {nextWeekendPrayerOffers.length}
               </p>
             </div>
             <div className="rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-3">
-              <p className="text-[11px] font-medium text-[#007a82]">24h Vigil Covered</p>
+              <p className="text-xs font-medium text-[#007a82]">24h Vigil Covered</p>
               <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
                 {coveredVigilCount} / 24 hrs
               </p>
@@ -681,26 +681,26 @@ export function BentoUnitWorkspaceModal({
           </div>
           <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
             {nextWeekendPrayerOffers.length === 0 ? (
-              <p className="p-3.5 text-xs text-[#53565A]">
+              <p className="p-3.5 text-sm text-[#53565A]">
                 No Prayer Couple offers logged yet for this Weekend.
               </p>
             ) : (
               nextWeekendPrayerOffers.slice(0, 8).map((o) => (
                 <div
                   key={o.id}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-[#1A1C1E]">
                       {formatCoupleName(o.prayerCoupleName)}
                     </p>
-                    <p className="truncate text-[11px] text-[#53565A]">
+                    <p className="truncate text-xs text-[#53565A]">
                       {o.matchedCandidateFirstNames
                         ? `Paired with ${formatCoupleName(o.matchedCandidateFirstNames)}`
                         : 'Ready for candidate pairing'}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
                     {o.canAttendSalubong ? 'Salubong ✓' : 'Praying'}
                   </span>
                 </div>
@@ -722,7 +722,7 @@ export function BentoUnitWorkspaceModal({
                 onClose();
                 onOpenCalendarModal();
               }}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#00A3AD] px-3.5 text-xs font-semibold text-white hover:bg-[#00868e]"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#00A3AD] px-3.5 text-sm font-semibold text-white hover:bg-[#00868e]"
             >
               <CalendarDays className="h-4 w-4" />
               Open Full Month Calendar
@@ -737,17 +737,17 @@ export function BentoUnitWorkspaceModal({
                   onClose();
                   onOpenWeekendDetail(w.id);
                 }}
-                className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs hover:bg-[#FAF9F6]"
+                className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm hover:bg-[#FAF9F6]"
               >
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-[#1A1C1E]">
                     {formatWeekendName(w.startDate)} Weekend
                   </p>
-                  <p className="truncate text-[11px] text-[#53565A]">
+                  <p className="truncate text-xs text-[#53565A]">
                     {formatWeekendDateRange(w.startDate, w.endDate)} · {w.venueName || 'Venue TBA'}
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full border border-gray-200 bg-[#FAF9F6] px-2 py-0.5 text-[10px] font-semibold capitalize text-[#53565A]">
+                <span className="shrink-0 rounded-full border border-gray-200 bg-[#FAF9F6] px-2.5 py-1 text-xs font-semibold capitalize text-[#53565A]">
                   {w.status.replace('_', ' ')}
                 </span>
               </button>
@@ -781,22 +781,22 @@ export function BentoUnitWorkspaceModal({
 
       return (
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-2 keep-cols">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-3">
-              <p className="text-[11px] font-medium text-[#8C6400]">Active Teams</p>
-              <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
+              <p className="text-xs font-medium text-[#8C6400]">Active Teams</p>
+              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
                 {activePresenters.length}
               </p>
             </div>
             <div className="rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-3">
-              <p className="text-[11px] font-medium text-[#007a82]">Pre-Teams</p>
-              <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
+              <p className="text-xs font-medium text-[#007a82]">Pre-Teams</p>
+              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
                 {inFormation.length}
               </p>
             </div>
             <div className="rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-3">
-              <p className="text-[11px] font-medium text-[#CB333B]">Priests</p>
-              <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
+              <p className="text-xs font-medium text-[#CB333B]">Priests</p>
+              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
                 {priestsInRoster.length}
               </p>
             </div>
@@ -804,27 +804,27 @@ export function BentoUnitWorkspaceModal({
 
           <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
             {listToShow.length === 0 ? (
-              <p className="p-3.5 text-xs text-[#53565A]">
+              <p className="p-3.5 text-sm text-[#53565A]">
                 No presenting team records in this stage yet.
               </p>
             ) : (
               listToShow.slice(0, 8).map((m) => (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-[#1A1C1E]">
                       {formatCoupleName(m.displayName)}
                     </p>
-                    <p className="truncate text-[11px] text-[#53565A]">
+                    <p className="truncate text-xs text-[#53565A]">
                       {m.homeParish}
                       {m.assignedWorkshopperCouple
                         ? ` · Workshopper: ${formatCoupleName(m.assignedWorkshopperCouple)}`
                         : ''}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2 py-0.5 text-[10px] font-semibold capitalize text-[#8C6400]">
+                  <span className="shrink-0 rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2.5 py-1 text-xs font-semibold capitalize text-[#8C6400]">
                     {m.status.replace(/_/g, ' ')}
                   </span>
                 </div>
@@ -838,7 +838,7 @@ export function BentoUnitWorkspaceModal({
     if (modalKey === 'p2_library') {
       return (
         <div className="space-y-3">
-          <p className="text-xs text-[#53565A]">
+          <p className="text-sm text-[#53565A]">
             Official WWME Philippines AO2019 Talk Outlines &amp; Formation Documents (
             {libraryDocuments.length} items).
           </p>
@@ -846,11 +846,11 @@ export function BentoUnitWorkspaceModal({
             {libraryDocuments.slice(0, 8).map((doc) => (
               <div
                 key={doc.id}
-                className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
               >
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-[#1A1C1E]">{doc.title}</p>
-                  <p className="truncate text-[11px] text-[#53565A]">
+                  <p className="truncate text-xs text-[#53565A]">
                     {doc.category} · {doc.versionLabel || 'AO2019'}
                   </p>
                 </div>
@@ -876,22 +876,22 @@ export function BentoUnitWorkspaceModal({
 
       return (
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-2 keep-cols">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <div className="rounded-xl border border-[#E06D5E]/35 bg-[#FFF6F4] p-3">
-              <p className="text-[11px] font-medium text-[#B84A39]">Love Circles</p>
-              <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
+              <p className="text-xs font-medium text-[#B84A39]">Love Circles</p>
+              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
                 {loveCircles.length}
               </p>
             </div>
             <div className="rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-3">
-              <p className="text-[11px] font-medium text-[#007a82]">Bridged Grads</p>
-              <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
+              <p className="text-xs font-medium text-[#007a82]">Bridged Grads</p>
+              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
                 {bridgedCount} / {weekendGraduates.length}
               </p>
             </div>
             <div className="rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-3">
-              <p className="text-[11px] font-medium text-[#CB333B]">Care Alerts</p>
-              <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
+              <p className="text-xs font-medium text-[#CB333B]">Care Alerts</p>
+              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
                 {unresolvedAlerts.length}
               </p>
             </div>
@@ -900,16 +900,16 @@ export function BentoUnitWorkspaceModal({
           {modalKey === 'p3_pastoral_care' ? (
             <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
               {unresolvedAlerts.length === 0 ? (
-                <p className="p-3.5 text-xs text-[#53565A]">
+                <p className="p-3.5 text-sm text-[#53565A]">
                   All pastoral care follow-ups are currently cared for.
                 </p>
               ) : (
                 unresolvedAlerts.slice(0, 6).map((a) => (
-                  <div key={a.id} className="px-3.5 py-2.5 text-xs space-y-0.5">
+                  <div key={a.id} className="px-3.5 py-2.5 text-sm space-y-0.5">
                     <p className="font-semibold text-[#1A1C1E]">
                       {formatCoupleName(a.coupleDisplayName)}
                     </p>
-                    <p className="text-[11px] text-[#53565A]">{a.message}</p>
+                    <p className="text-xs text-[#53565A]">{a.message}</p>
                   </div>
                 ))
               )}
@@ -919,24 +919,24 @@ export function BentoUnitWorkspaceModal({
               {weekendGraduates.slice(0, 8).map((g) => (
                 <div
                   key={g.id}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-[#1A1C1E]">
                       {formatCoupleName(g.coupleDisplayName)}
                     </p>
-                    <p className="truncate text-[11px] text-[#53565A]">
+                    <p className="truncate text-xs text-[#53565A]">
                       {g.weekendLabel} · {g.homeParish}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
                     {g.reunionAttended ? '4th Night ✓' : 'Welcoming'}
                   </span>
                 </div>
               ))}
             </div>
           ) : modalKey === 'p3_roster_photos' ? (
-            <div className="grid grid-cols-2 gap-2.5 keep-cols">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <Link
                 href="/roster"
                 onClick={onClose}
@@ -944,10 +944,10 @@ export function BentoUnitWorkspaceModal({
               >
                 <Users className="h-5 w-5 text-[#CB333B]" />
                 <div className="mt-2">
-                  <p className="text-sm font-semibold text-[#1A1C1E] tabular-nums">
+                  <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
                     {communityProfiles.length} Profiles
                   </p>
-                  <p className="text-[11px] text-[#53565A]">Community Directory →</p>
+                  <p className="text-xs text-[#53565A]">Community Directory →</p>
                 </div>
               </Link>
               <Link
@@ -957,10 +957,10 @@ export function BentoUnitWorkspaceModal({
               >
                 <Camera className="h-5 w-5 text-[#00A3AD]" />
                 <div className="mt-2">
-                  <p className="text-sm font-semibold text-[#1A1C1E] tabular-nums">
+                  <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
                     {eventPhotos.length} Photos
                   </p>
-                  <p className="text-[11px] text-[#53565A]">Shared Memories Gallery →</p>
+                  <p className="text-xs text-[#53565A]">Shared Memories Gallery →</p>
                 </div>
               </Link>
             </div>
@@ -969,15 +969,15 @@ export function BentoUnitWorkspaceModal({
               {loveCircles.slice(0, 6).map((lc) => (
                 <div
                   key={lc.id}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-[#1A1C1E]">{lc.name}</p>
-                    <p className="truncate text-[11px] text-[#53565A]">
+                    <p className="truncate text-xs text-[#53565A]">
                       Host: {formatCoupleName(lc.leaderCouple)} · {lc.parishCluster}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-[#FFF6F4] px-2 py-0.5 text-[10px] font-semibold text-[#B84A39]">
+                  <span className="shrink-0 rounded-full bg-[#FFF6F4] px-2.5 py-1 text-xs font-semibold text-[#B84A39]">
                     {lc.meetingCadence}
                   </span>
                 </div>
@@ -996,38 +996,38 @@ export function BentoUnitWorkspaceModal({
         {nextWeekend ? (
           <>
             <div className="rounded-2xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-4 space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#007a82]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#007a82]">
                 Next Diocesan Original Weekend
               </p>
               <h3 className="font-heading text-lg font-medium text-[#1A1C1E]">
                 {formatWeekendName(nextWeekend.startDate)} Weekend
               </h3>
-              <p className="text-xs text-[#53565A]">
+              <p className="text-sm text-[#53565A]">
                 {formatWeekendDateRange(nextWeekend.startDate, nextWeekend.endDate)} ·{' '}
                 {nextWeekend.venueName || 'Diocese of Parañaque'}
               </p>
               {nextWeekend.theme && (
-                <p className="text-xs italic text-[#53565A]">&ldquo;{nextWeekend.theme}&rdquo;</p>
+                <p className="text-sm italic text-[#53565A]">&ldquo;{nextWeekend.theme}&rdquo;</p>
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 keep-cols">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-3">
-                <p className="text-[11px] font-medium text-[#53565A]">24-Hour Vigil</p>
-                <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <p className="text-xs font-medium text-[#53565A]">24-Hour Vigil</p>
+                <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
                   {coveredVigilCount} / 24 hours covered
                 </p>
               </div>
               <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-3">
-                <p className="text-[11px] font-medium text-[#53565A]">Prayer Pairs</p>
-                <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <p className="text-xs font-medium text-[#53565A]">Prayer Pairs</p>
+                <p className="text-lg font-semibold text-[#1A1C1E] tabular-nums">
                   {nextWeekendPrayerOffers.length} couples praying
                 </p>
               </div>
             </div>
           </>
         ) : (
-          <p className="text-xs text-[#53565A]">
+          <p className="text-sm text-[#53565A]">
             Check the Diocesan Calendar for the next scheduled Original Marriage Encounter Weekend.
           </p>
         )}

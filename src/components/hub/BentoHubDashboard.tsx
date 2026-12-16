@@ -941,14 +941,14 @@ export function BentoHubDashboard({
           {/* Left Greeting + Subtitle + Pills */}
           <div className="relative z-10 min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-[#F0B323] px-2.5 py-0.5 text-[11px] font-semibold text-[#1A1C1E]">
+              <span className="inline-flex items-center rounded-full bg-[#F0B323] px-2.5 py-1 text-xs font-semibold text-[#1A1C1E]">
                 {tierPillLabel}
               </span>
-              <span className="inline-flex items-center rounded-full border border-white/25 bg-white/12 px-2.5 py-0.5 text-[11px] font-medium text-white/95">
+              <span className="inline-flex items-center rounded-full border border-white/25 bg-white/12 px-2.5 py-1 text-xs font-medium text-white/95">
                 Diocese of Parañaque
               </span>
               {activePreset?.originalWeekendLabel && (
-                <span className="hidden xl:inline-flex items-center rounded-full border border-white/20 bg-black/25 px-2.5 py-0.5 text-[11px] text-white/90">
+                <span className="hidden xl:inline-flex items-center rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-xs text-white/90">
                   {activePreset.originalWeekendLabel}
                 </span>
               )}
@@ -961,7 +961,7 @@ export function BentoHubDashboard({
               {greeting}, {displayPersonaName}!
             </h1>
 
-            <p className="truncate text-xs font-normal text-white/85 sm:text-sm">
+            <p className="truncate text-sm font-normal text-white/85">
               {bannerSubtitle}
             </p>
           </div>
@@ -973,7 +973,7 @@ export function BentoHubDashboard({
           >
             <div className="hidden xl:flex items-center gap-2.5">
               <div className="rounded-xl border border-white/20 bg-black/30 px-3 py-2 text-right backdrop-blur-xs">
-                <p className="text-[10px] font-medium text-white/75">Next Weekend</p>
+                <p className="text-xs font-medium text-white/80">Next Weekend</p>
                 <p className="text-sm font-semibold text-[#F0B323] tabular-nums">
                   {liveMetrics.daysUntil === 0
                     ? 'This Weekend'
@@ -985,7 +985,7 @@ export function BentoHubDashboard({
                 </p>
               </div>
               <div className="rounded-xl border border-white/20 bg-black/30 px-3 py-2 text-right backdrop-blur-xs">
-                <p className="text-[10px] font-medium text-white/75">24h Prayer Vigil</p>
+                <p className="text-xs font-medium text-white/80">24h Prayer Vigil</p>
                 <p className="text-sm font-semibold text-white tabular-nums">
                   {liveMetrics.coveredVigilHours}/24 hrs
                 </p>
@@ -994,9 +994,9 @@ export function BentoHubDashboard({
 
             <Link
               href="/my-profile"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/30 bg-white/95 px-3.5 text-xs font-semibold text-[#1A1C1E] transition-colors hover:bg-white hover:text-[#CB333B]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/30 bg-white/95 px-3.5 text-sm font-semibold text-[#1A1C1E] transition-colors hover:bg-white hover:text-[#CB333B]"
             >
-              <Pencil className="h-3.5 w-3.5 text-[#CB333B]" />
+              <Pencil className="h-4 w-4 text-[#CB333B]" />
               <span>Edit Profile</span>
             </Link>
           </div>
@@ -1041,20 +1041,20 @@ export function BentoHubDashboard({
                       </div>
 
                       <div className="min-w-0 space-y-1">
-                        <p className="line-clamp-2 font-heading text-xs font-medium leading-snug opacity-95">
+                        <p className="line-clamp-2 font-heading text-sm font-medium leading-snug opacity-95">
                           {card.title}
                         </p>
-                        <p className="truncate text-lg font-semibold leading-tight tabular-nums">
+                        <p className="truncate text-xl font-semibold leading-tight tabular-nums">
                           {card.metric}
                         </p>
                       </div>
 
                       <div className="flex items-center justify-between gap-1.5 pt-1">
-                        <span className={`truncate text-[11px] ${palette.subtext}`}>
+                        <span className={`truncate text-xs ${palette.subtext}`}>
                           {card.meta}
                         </span>
                         <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${palette.pillBg} ${palette.pillText}`}
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${palette.pillBg} ${palette.pillText}`}
                         >
                           {card.statusPill}
                         </span>
@@ -1085,16 +1085,16 @@ export function BentoHubDashboard({
               <div className="flex shrink-0 items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <h2 className="truncate font-heading text-sm font-medium lowercase text-[#1A1C1E]">
+                    <h2 className="truncate font-heading text-base font-medium lowercase text-[#1A1C1E]">
                       {overviewPanel.title}
                     </h2>
-                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#CB333B] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[#CB333B] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </div>
-                  <p className="truncate text-[11px] font-normal text-[#53565A]">
+                  <p className="truncate text-xs font-normal text-[#53565A]">
                     {overviewPanel.subtitle}
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] px-2.5 py-0.5 text-[10px] font-semibold text-[#CB333B]">
+                <span className="shrink-0 rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] px-2.5 py-1 text-xs font-semibold text-[#CB333B]">
                   {overviewPanel.badge}
                 </span>
               </div>
@@ -1105,14 +1105,14 @@ export function BentoHubDashboard({
                     key={st.label}
                     className="flex min-w-0 flex-col justify-between rounded-xl border border-gray-200/80 bg-[#FAF9F6] p-2.5"
                   >
-                    <p className="truncate text-[10.5px] font-medium text-[#53565A]">
+                    <p className="truncate text-xs font-medium text-[#53565A]">
                       {st.label}
                     </p>
                     <div className="min-w-0">
-                      <p className="truncate text-base font-semibold leading-tight text-[#1A1C1E] tabular-nums">
+                      <p className="truncate text-lg font-semibold leading-tight text-[#1A1C1E] tabular-nums">
                         {st.value}
                       </p>
-                      <p className="truncate text-[10px] font-normal text-[#53565A]">
+                      <p className="truncate text-xs font-normal text-[#53565A]">
                         {st.sub}
                       </p>
                     </div>
@@ -1130,11 +1130,11 @@ export function BentoHubDashboard({
       </div>
 
       {/* ================================================================= */}
-      {/* MODE B: PHONE PORTRAIT & TABLET PORTRAIT — COMPACT ZET-STANDARD   */}
+      {/* MODE B: PHONE PORTRAIT (1-COL READABLE STACK) & TABLET PORTRAIT   */}
       {/* ================================================================= */}
       <div className="bento-v2-portrait-only block lg:hidden">
-        <div className="mx-auto w-full max-w-3xl space-y-2 sm:space-y-2.5 md:space-y-4 md:px-2">
-          {/* 1. Compact Merged Top Banner (slim above-the-fold strip on Phone Portrait) */}
+        <div className="mx-auto w-full max-w-3xl space-y-3.5 sm:space-y-4 md:px-2">
+          {/* 1. Compact Merged Top Banner (high legibility on narrow & standard phones) */}
           <section
             role="button"
             tabIndex={0}
@@ -1146,7 +1146,7 @@ export function BentoHubDashboard({
               }
             }}
             aria-label="Open Original Weekend Memories"
-            className="relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-2xl border border-gray-200/80 bg-[#1A1C1E] p-2.5 sm:p-3.5 md:p-5 text-left text-white shadow-sm"
+            className="relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-2xl border border-gray-200/80 bg-[#1A1C1E] p-4 sm:p-5 text-left text-white shadow-sm"
           >
             <img
               src={bannerPhotoSrc}
@@ -1156,25 +1156,25 @@ export function BentoHubDashboard({
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1A1C1E]/90 via-[#5A2D0C]/72 to-[#1A1C1E]/80"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1A1C1E]/92 via-[#5A2D0C]/76 to-[#1A1C1E]/82"
             />
 
-            <div className="relative z-10 min-w-0 flex-1 space-y-0.5 sm:space-y-1">
-              <div className="flex flex-wrap items-center gap-1">
-                <span className="inline-flex items-center rounded-full bg-[#F0B323] px-2 py-0.5 text-[10px] font-semibold leading-tight text-[#1A1C1E]">
+            <div className="relative z-10 min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center rounded-full bg-[#F0B323] px-2.5 py-1 text-xs font-semibold leading-none text-[#1A1C1E]">
                   {tierPillLabel}
                 </span>
-                <span className="inline-flex items-center rounded-full border border-white/25 bg-white/12 px-1.5 py-0.5 text-[10px] font-medium leading-tight text-white/95">
-                  DOP
+                <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-xs font-medium leading-none text-white/95">
+                  Diocese of Parañaque
                 </span>
               </div>
               <h1
-                className="truncate font-heading text-[15px] sm:text-base md:text-xl font-medium leading-tight text-white"
+                className="font-heading text-lg sm:text-xl font-medium leading-snug text-white break-words"
                 style={{ textTransform: 'none' }}
               >
                 {greeting}, {displayPersonaName}!
               </h1>
-              <p className="truncate text-[11px] md:text-xs font-normal text-white/85">
+              <p className="text-sm font-normal leading-snug text-white/90 break-words">
                 {bannerSubtitle}
               </p>
             </div>
@@ -1189,11 +1189,11 @@ export function BentoHubDashboard({
             </Link>
           </section>
 
-          {/* 1b. Compact Horizontal Pillar Switcher Bar (Single-Row, Non-Wrapping on Phone Portrait) */}
+          {/* 1b. Horizontally Scrollable Pillar Switcher Pill Bar (min-h-[40px], text-sm, whitespace-nowrap) */}
           {workspaceKind !== 'non_board' && (
             <nav
               aria-label="Pillar Workspaces"
-              className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
+              className="flex min-w-0 items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap py-1"
             >
               {(
                 [
@@ -1234,7 +1234,7 @@ export function BentoHubDashboard({
                   <Link
                     key={tab.key}
                     href={tab.href}
-                    className={`inline-flex min-h-[34px] shrink-0 items-center justify-center rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                    className={`inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
                       isActive
                         ? `${tab.activeClass} shadow-2xs`
                         : 'border-gray-200/90 bg-white text-[#53565A] hover:border-[#CB333B]/45 hover:text-[#1A1C1E]'
@@ -1247,7 +1247,7 @@ export function BentoHubDashboard({
             </nav>
           )}
 
-          {/* 2. Compact 2×2 Rectangular Matrix (ZET & Pillars 1–4) OR Non-Board Encouragement Card */}
+          {/* 2. Readable Pillar Cards: Full-Width 1-Column Stack on Phone Portrait (< 640px), 2-Col on Tablet Portrait (sm+) */}
           {workspaceKind === 'non_board' ? (
             <div className="min-w-0">
               <MemberEncouragementWidget context={memberContext} profile={myProfile} />
@@ -1255,7 +1255,7 @@ export function BentoHubDashboard({
           ) : (
             <section
               aria-label="Workspace Matrix"
-              className="grid min-w-0 grid-cols-2 gap-2 sm:gap-2.5 md:gap-4 keep-cols"
+              className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 md:gap-4"
             >
               {matrixCards.map((card) => {
                 const palette = SLOT_STYLE_MAP[card.slot];
@@ -1264,33 +1264,35 @@ export function BentoHubDashboard({
                     key={card.id}
                     type="button"
                     onClick={() => setActiveModalKey(card.modalKey)}
-                    className={`group relative flex min-h-[86px] sm:min-h-[94px] md:min-h-[112px] min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-2.5 sm:p-3 md:p-4 text-left shadow-xs transition-all active:scale-[0.98] ${palette.bg} ${palette.text}`}
+                    className={`group relative flex min-h-[120px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2.5 overflow-hidden rounded-2xl p-4 text-left shadow-xs transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1C1E] ${palette.bg} ${palette.text}`}
                   >
-                    {/* Row 1: Single-Line Quadrant Title + ↗ (zero mid-word breaks down to 344px) */}
-                    <div className="flex min-w-0 items-center justify-between gap-1">
-                      <span className="flex min-w-0 items-center gap-1">
-                        <span className={`hidden min-[400px]:inline-flex shrink-0 ${palette.iconText}`}>
+                    {/* Row 1: Full Unclipped Card Title + Icon + Expand Arrow */}
+                    <div className="flex min-w-0 items-start justify-between gap-2.5">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <span
+                          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${palette.iconBg}`}
+                        >
                           {card.icon}
                         </span>
-                        <span className="truncate font-heading text-[11px] min-[375px]:text-[11.5px] sm:text-xs font-medium leading-tight tracking-[-0.015em]">
+                        <span className="font-heading text-base sm:text-lg font-medium leading-snug text-[#1A1C1E] break-words">
                           {card.title}
                         </span>
-                      </span>
-                      <ArrowUpRight className={`h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 ${palette.iconText}`} />
+                      </div>
+                      <ArrowUpRight className={`mt-1 h-4 w-4 shrink-0 ${palette.iconText}`} />
                     </div>
 
-                    {/* Row 2: Key Metric */}
-                    <p className="truncate text-[17px] sm:text-lg md:text-xl font-semibold leading-tight tabular-nums">
+                    {/* Row 2: Prominent Primary KPI */}
+                    <p className="text-2xl sm:text-3xl font-semibold leading-tight text-[#1A1C1E] tabular-nums break-words">
                       {card.metric}
                     </p>
 
-                    {/* Row 3: Short Metadata + Compact Status Pill */}
-                    <div className="flex min-w-0 items-center justify-between gap-1">
-                      <span className={`min-w-0 truncate text-[10.5px] sm:text-[11px] leading-tight ${palette.subtext}`}>
+                    {/* Row 3: Readable 2-Line Description + Generous Status Pill */}
+                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 pt-0.5">
+                      <span className={`min-w-0 flex-1 text-sm leading-snug break-words line-clamp-2 ${palette.subtext}`}>
                         {card.meta}
                       </span>
                       <span
-                        className={`max-w-[54%] shrink-0 truncate rounded-full px-1.5 py-0.5 text-[9.5px] sm:text-[10px] font-semibold leading-none ${palette.pillBg} ${palette.pillText}`}
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold leading-none ${palette.pillBg} ${palette.pillText}`}
                       >
                         {card.statusPill}
                       </span>
@@ -1301,88 +1303,90 @@ export function BentoHubDashboard({
             </section>
           )}
 
-          {/* 3. Above-the-Fold Daily 10/10 Dialogue Question Widget */}
+          {/* 3. Daily 10/10 Dialogue Question Widget */}
           <DailyDialogueGeneratorCard myProfile={myProfile} compactOnPhone />
 
           {!hidePortraitBelowFold && (
             <>
-              {/* 4. Below the Fold: Pillar Quick Action Strip */}
-              <section aria-label="Quick Actions" className="space-y-1.5 pt-1">
-                <p className="px-0.5 text-[11px] font-medium lowercase text-[#53565A]">
+              {/* 4. Quick Actions: Full-Width 1-Column Stack on Phone Portrait (< 640px), 2-Col on Tablet Portrait (sm+) */}
+              <section aria-label="Quick Actions" className="space-y-2 pt-1">
+                <p className="px-0.5 text-sm font-medium lowercase text-[#53565A]">
                   quick actions
                 </p>
-                <div className="grid min-w-0 grid-cols-2 gap-2 keep-cols">
+                <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {quickActionStrip.map((action) =>
                     action.href ? (
                       <Link
                         key={action.id}
                         href={action.href}
-                        className="inline-flex min-h-[44px] min-w-0 items-center justify-between gap-1.5 rounded-xl border border-gray-200/90 bg-white px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#1A1C1E] shadow-2xs transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
+                        className="inline-flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2.5 rounded-xl border border-gray-200/90 bg-white px-4 py-3 text-sm font-semibold text-[#1A1C1E] shadow-2xs transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
                       >
-                        <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="flex min-w-0 items-center gap-2.5">
                           <span className="shrink-0 text-[#CB333B]">{action.icon}</span>
-                          <span className="truncate">{action.label}</span>
+                          <span className="break-words">{action.label}</span>
                         </span>
-                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#53565A]/60" />
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#53565A]/70" />
                       </Link>
                     ) : (
                       <button
                         key={action.id}
                         type="button"
                         onClick={() => action.modalKey && setActiveModalKey(action.modalKey)}
-                        className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-xl border border-gray-200/90 bg-white px-2.5 sm:px-3 py-2 text-left text-xs font-semibold text-[#1A1C1E] shadow-2xs transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
+                        className="inline-flex min-h-[48px] w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-gray-200/90 bg-white px-4 py-3 text-left text-sm font-semibold text-[#1A1C1E] shadow-2xs transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
                       >
-                        <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="flex min-w-0 items-center gap-2.5">
                           <span className="shrink-0 text-[#CB333B]">{action.icon}</span>
-                          <span className="truncate">{action.label}</span>
+                          <span className="break-words">{action.label}</span>
                         </span>
-                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#53565A]/60" />
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#53565A]/70" />
                       </button>
                     )
                   )}
                 </div>
               </section>
 
-              {/* 5. Below the Fold: Role Overview / Upcoming Weekend Summary Card */}
+              {/* 5. Role Overview / Upcoming Weekend Summary Card */}
               <button
                 type="button"
                 onClick={() => setActiveModalKey(overviewPanel.modalKey)}
-                className="flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border border-gray-200/90 bg-white p-3 sm:p-3.5 md:p-5 text-left shadow-2xs transition-all hover:border-[#CB333B]/50"
+                className="flex w-full min-w-0 cursor-pointer flex-col gap-3 rounded-2xl border border-gray-200/90 bg-white p-4 sm:p-5 text-left shadow-2xs transition-all hover:border-[#CB333B]/50"
               >
-                <div className="flex min-w-0 items-start justify-between gap-2">
-                  <div className="min-w-0">
+                <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-1.5">
-                      <h2 className="truncate font-heading text-sm md:text-base font-medium lowercase text-[#1A1C1E]">
+                      <h2 className="font-heading text-base sm:text-lg font-medium lowercase text-[#1A1C1E] break-words">
                         {overviewPanel.title}
                       </h2>
-                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                      <ArrowUpRight className="h-4 w-4 shrink-0 text-[#CB333B]" />
                     </div>
-                    <p className="truncate text-[11px] font-normal text-[#53565A]">
+                    <p className="text-sm font-normal text-[#53565A] break-words">
                       {overviewPanel.subtitle}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] px-2 py-0.5 text-[10px] font-semibold text-[#CB333B]">
+                  <span className="shrink-0 rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] px-2.5 py-1 text-xs font-semibold text-[#CB333B]">
                     {overviewPanel.badge}
                   </span>
                 </div>
 
-                <div className="grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2 keep-cols">
+                <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-3">
                   {overviewPanel.stats.map((st) => (
                     <div
                       key={st.label}
-                      className="min-w-0 rounded-xl border border-gray-200/80 bg-[#FAF9F6] p-2 sm:p-2.5"
+                      className="min-w-0 rounded-xl border border-gray-200/80 bg-[#FAF9F6] p-3"
                     >
-                      <p className="truncate text-[10px] font-medium text-[#53565A]">{st.label}</p>
-                      <p className="mt-0.5 truncate text-sm md:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                      <p className="text-xs font-medium text-[#53565A] break-words">{st.label}</p>
+                      <p className="mt-1 text-2xl font-semibold text-[#1A1C1E] tabular-nums break-words">
                         {st.value}
                       </p>
-                      <p className="truncate text-[10px] font-normal text-[#53565A]">{st.sub}</p>
+                      <p className="mt-0.5 text-sm font-normal text-[#53565A] break-words">
+                        {st.sub}
+                      </p>
                     </div>
                   ))}
                 </div>
               </button>
 
-              {/* 6. Below the Fold: Sustain the Next Weekend Tiles */}
+              {/* 6. Sustain the Next Weekend Tiles */}
               <SustainWeekendCard profile={myProfile} />
             </>
           )}

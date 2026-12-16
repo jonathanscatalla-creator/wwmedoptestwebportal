@@ -432,7 +432,7 @@ export function DialogueGeneratorModal({
                   <button
                     type="button"
                     onClick={onResetFeastToToday}
-                    className="inline-flex h-6 shrink-0 cursor-pointer items-center rounded-md border border-[#F0B323]/70 bg-[#FFF7E0] px-2 text-[11px] font-semibold text-[#7A5800] hover:bg-[#F0B323]/30"
+                    className="inline-flex h-6 shrink-0 cursor-pointer items-center rounded-md border border-[#F0B323]/70 bg-[#FFF7E0] px-2 text-xs font-semibold text-[#7A5800] hover:bg-[#F0B323]/30"
                   >
                     Today
                   </button>
@@ -463,14 +463,14 @@ export function DialogueGeneratorModal({
                 className="flex items-center justify-between gap-2 min-w-0"
               >
                 <span
-                  className={`inline-flex min-w-0 items-center gap-1 truncate rounded-full border px-2 py-0.5 text-[11px] font-semibold ${feastCategoryMeta.badgeClass}`}
+                  className={`inline-flex min-w-0 items-center gap-1 truncate rounded-full border px-2 py-0.5 text-xs font-semibold ${feastCategoryMeta.badgeClass}`}
                 >
                   <span aria-hidden="true" className="shrink-0">
                     {feastCategoryMeta.emoji}
                   </span>
                   <span className="truncate">{feastCategoryMeta.badgeLabel}</span>
                 </span>
-                <span className="shrink-0 text-[11px] font-medium text-[#53565A]/80 tabular-nums whitespace-nowrap">
+                <span className="shrink-0 text-xs font-medium text-[#53565A]/80 tabular-nums whitespace-nowrap">
                   {resolvedFeast.isToday ? 'Today · ' : ''}
                   {isPortrait ? resolvedFeast.shortDate : resolvedFeast.formattedDate}
                 </span>
@@ -485,7 +485,7 @@ export function DialogueGeneratorModal({
                   {resolvedFeast.entry.title}
                 </h3>
                 {!isPortrait && resolvedFeast.precedenceNotice && (
-                  <p className="inline-flex items-start gap-1.5 rounded-lg border border-amber-300/70 bg-amber-50/90 px-2 py-1 text-[11px] font-medium text-amber-950">
+                  <p className="inline-flex items-start gap-1.5 rounded-lg border border-amber-300/70 bg-amber-50/90 px-2 py-1 text-xs font-medium text-amber-950">
                     <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
                     <span>{resolvedFeast.precedenceNotice}</span>
                   </p>
@@ -503,7 +503,7 @@ export function DialogueGeneratorModal({
               {renderCardActionChips()}
 
               {isPortrait && resolvedFeast.precedenceNotice && (
-                <p className="inline-flex items-start gap-1.5 rounded-lg border border-amber-300/70 bg-amber-50/90 px-2 py-1 text-[11px] font-medium text-amber-950">
+                <p className="inline-flex items-start gap-1.5 rounded-lg border border-amber-300/70 bg-amber-50/90 px-2 py-1 text-xs font-medium text-amber-950">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
                   <span>{resolvedFeast.precedenceNotice}</span>
                 </p>
@@ -557,7 +557,7 @@ export function DialogueGeneratorModal({
                   onClick={handleRandomJourneyDay}
                   aria-label="Random 90-day question"
                   title="Random day"
-                  className={`inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md bg-[#CB333B] text-[11px] font-semibold text-white hover:bg-[#B02A31] ${
+                  className={`inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md bg-[#CB333B] text-xs font-semibold text-white hover:bg-[#B02A31] ${
                     isPortrait ? 'w-7 px-0' : 'px-2'
                   }`}
                 >
@@ -649,10 +649,10 @@ export function DialogueGeneratorModal({
                       onClick={() => onChangeJourneyDay(day)}
                       className="cursor-pointer rounded-xl border border-slate-200 bg-white p-2.5 text-left transition-all hover:border-[#CB333B]/45 hover:shadow-xs"
                     >
-                      <p className="text-[11px] font-bold text-[#CB333B] tabular-nums">
+                      <p className="text-xs font-bold text-[#CB333B] tabular-nums">
                         Day {item.day} of 90
                       </p>
-                      <p className="mt-1 text-[11px] text-[#53565A]/85 line-clamp-2">
+                      <p className="mt-1 text-xs text-[#53565A]/85 line-clamp-2">
                         &ldquo;{item.question}&rdquo;
                       </p>
                     </button>
@@ -771,7 +771,7 @@ export function DialogueGeneratorModal({
                 >
                   {currentAspectLabel}
                 </EntityTagButton>
-                <span className="shrink-0 text-[11px] text-[#53565A]/75 tabular-nums whitespace-nowrap">
+                <span className="shrink-0 text-xs text-[#53565A]/75 tabular-nums whitespace-nowrap">
                   {randomPoolCount} {randomPoolCount === 1 ? 'prompt' : 'prompts'}
                 </span>
               </div>
@@ -866,7 +866,7 @@ export function DialogueGeneratorModal({
           </div>
         </div>
 
-        <p className="text-center text-[11px] font-montserrat-light text-[#53565A]/70">
+        <p className="text-center text-xs font-montserrat-light text-[#53565A]/70">
           {dqPrivacyNote}
         </p>
       </div>

@@ -370,7 +370,7 @@ export function MemberEncouragementWidget({
     const coupleDetailView = selectedCouple ? (
       <div className="space-y-4">
         <div className="rounded-2xl border border-gray-200 bg-[#FAFAF8] p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00A3AD]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#00A3AD]">
             Participating Couple · Hospitality &amp; Rooming
           </p>
           <h3 className="mt-1 font-heading text-lg font-medium text-[#1A1C1E] break-words">
@@ -556,7 +556,7 @@ export function MemberEncouragementWidget({
                     ? 'AO2019 Priest Talks Ready · Keep Them Fresh'
                     : 'Begin Your Presenting Priest Talk Outlines'}
                 </p>
-                <p className="text-[11px] font-normal text-[#53565A]">
+                <p className="text-xs sm:text-sm font-normal text-[#53565A]">
                   {pt.hasWrittenTalks
                     ? 'Review your talks before booking your next Diocese of Parañaque Weekend.'
                     : 'All Priests are Presenting Team members. Open AO2019 outlines to draft your first talks.'}
@@ -743,7 +743,7 @@ export function MemberEncouragementWidget({
 
                 {myRecentAvailabilities.length > 0 && (
                   <div className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3 space-y-1.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/70">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]/70">
                       Your Recent Availability Notes
                     </p>
                     {myRecentAvailabilities.map((a) => (
@@ -762,13 +762,13 @@ export function MemberEncouragementWidget({
           <div className="space-y-4">
             {/* Formation Badges (Sets 1-3, AO 2019, Workshopper) */}
             <div className="rounded-xl border border-gray-200/85 bg-[#FAFAF8] p-3 space-y-2">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/75">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#53565A]/75">
                 <Award className="h-3.5 w-3.5 text-[#F0B323]" />
                 Formation &amp; Commissioning Badges
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {context.isClergy ? (
-                  <span className="rounded-full border border-[#00A3AD]/35 bg-[#00A3AD]/10 px-2.5 py-1 text-[11px] font-semibold text-[#007a82]">
+                  <span className="rounded-full border border-[#00A3AD]/35 bg-[#00A3AD]/10 px-2.5 py-1 text-xs font-semibold text-[#007a82]">
                     Presenting Priest
                   </span>
                 ) : (
@@ -777,10 +777,10 @@ export function MemberEncouragementWidget({
                     return (
                       <span
                         key={setKey}
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                        className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
                           hasSet
                             ? 'border-[#CB333B]/30 bg-[#FFF5F5] text-[#CB333B]'
-                            : 'border-gray-200 bg-white text-[#53565A]/55'
+                            : 'border-gray-200 bg-white text-[#53565A]/65'
                         }`}
                       >
                         Set {i + 1} {hasSet ? '✓' : '· In Progress'}
@@ -789,16 +789,16 @@ export function MemberEncouragementWidget({
                   })
                 )}
                 <span
-                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                  className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
                     pt.ao2019UpdatedSets.length > 0
                       ? 'border-[#F0B323]/60 bg-[#FFFDF2] text-[#8C6400]'
-                      : 'border-gray-200 bg-white text-[#53565A]/65'
+                      : 'border-gray-200 bg-white text-[#53565A]/70'
                   }`}
                 >
                   AO 2019 {pt.ao2019UpdatedSets.length > 0 ? 'Updated' : 'Outlines'}
                 </span>
                 {pt.isWorkshopper && (
-                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
                     Workshopper
                   </span>
                 )}
@@ -811,7 +811,7 @@ export function MemberEncouragementWidget({
                 <div className="rounded-xl border border-gray-200 bg-white p-3.5 space-y-2.5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00A3AD]">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#00A3AD]">
                         Assigned Weekend
                       </p>
                       <h3 className="font-heading text-base font-medium text-[#53565A] break-words">
@@ -999,10 +999,10 @@ export function MemberEncouragementWidget({
                             className="flex min-h-[52px] w-full min-w-0 cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#FAFAF8]"
                           >
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs font-semibold text-[#1A1C1E]">
+                              <p className="truncate text-sm font-semibold text-[#1A1C1E]">
                                 {nicknamePair || fullPair}
                               </p>
-                              <p className="truncate text-[11px] font-montserrat-light text-[#53565A]/75">
+                              <p className="truncate text-xs font-montserrat-light text-[#53565A]/80">
                                 {c.roomNumber ? `Room ${c.roomNumber}` : 'Room TBA'}
                                 {c.dietaryRestrictions
                                   ? ` · ${c.dietaryRestrictions}`
@@ -1135,7 +1135,7 @@ export function MemberEncouragementWidget({
                 </span>
               </div>
               {m.detail && (
-                <p className="mt-1 text-[11px] font-montserrat-light leading-snug text-[#53565A]/80 break-words">
+                <p className="mt-1 text-xs font-montserrat-light leading-snug text-[#53565A]/80 break-words">
                   {m.detail}
                 </p>
               )}
@@ -1146,7 +1146,7 @@ export function MemberEncouragementWidget({
         {/* Assigned Workshopper & Talk-Writing Readiness */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3.5 space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/70">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]/70">
               Assigned Workshopper
             </p>
             <p className="text-sm font-semibold text-[#53565A] break-words">
@@ -1158,7 +1158,7 @@ export function MemberEncouragementWidget({
           </div>
 
           <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3.5 space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/70">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]/70">
               Talk-Writing Readiness
             </p>
             <p className="text-sm font-semibold text-[#53565A] break-words">
@@ -1251,7 +1251,7 @@ export function MemberEncouragementWidget({
       {activeCircle ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3.5 space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/70">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]/70">
               Your Love Circle
             </p>
             <p className="text-sm font-semibold text-[#53565A] break-words">
@@ -1270,7 +1270,7 @@ export function MemberEncouragementWidget({
           </div>
 
           <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3.5 space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/70">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]/70">
               Current LCDJ Topic &amp; Next Gathering
             </p>
             <p className="text-sm font-semibold text-[#53565A] break-words">
@@ -1285,7 +1285,7 @@ export function MemberEncouragementWidget({
         </div>
       ) : (
         <div className="space-y-2.5 rounded-xl border border-gray-200 bg-[#FAFAF8] p-3.5">
-          <p className="text-xs font-semibold text-[#53565A]">
+          <p className="text-sm font-semibold text-[#53565A]">
             Join a Love Circle Near Your Parish
           </p>
           <div className="space-y-2">
@@ -1295,8 +1295,8 @@ export function MemberEncouragementWidget({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-[#53565A]">{lc.name}</p>
-                  <p className="truncate text-[11px] font-montserrat-light text-[#53565A]/75">
+                  <p className="truncate text-sm font-semibold text-[#53565A]">{lc.name}</p>
+                  <p className="truncate text-xs font-montserrat-light text-[#53565A]/80">
                     {lc.parishCluster} · {lc.meetingCadence}
                   </p>
                 </div>

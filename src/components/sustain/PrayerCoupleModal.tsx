@@ -194,7 +194,7 @@ export function PrayerCoupleModal({
                       <HeartHandshake className="h-4 w-4 text-[#CB333B]" />
                       Offer Received — Waiting for Pillar 1 Matching
                     </p>
-                    <span className="text-[11px] font-semibold text-[#8A6100]">
+                    <span className="text-xs font-semibold text-[#8A6100]">
                       Synced to Pillar 1
                     </span>
                   </div>
@@ -205,7 +205,7 @@ export function PrayerCoupleModal({
                     box will appear right here.
                   </p>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F0B323]/25 pt-2.5">
-                    <span className="text-[11px] text-[#53565A]/75">
+                    <span className="text-xs text-[#53565A]/75">
                       Sunday Salubong:{' '}
                       <strong>
                         {existingOffer.canAttendSalubong
@@ -216,7 +216,7 @@ export function PrayerCoupleModal({
                     <button
                       type="button"
                       onClick={() => void onWithdrawOffer(existingOffer.id)}
-                      className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#53565A]/70 hover:text-[#CB333B]"
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#53565A]/70 hover:text-[#CB333B]"
                     >
                       <Trash2 className="h-3 w-3" />
                       Withdraw offer
@@ -247,7 +247,7 @@ export function PrayerCoupleModal({
                       <span className="block font-semibold text-[#53565A]">
                         We can also attend Sunday Salubong ({weekend.endDate} · 3:30 PM)
                       </span>
-                      <span className="block text-[11px] leading-relaxed text-[#53565A]/75">
+                      <span className="block text-xs leading-relaxed text-[#53565A]/75">
                         Recommended by the Weekend General Guidelines so you can pass the lighted
                         vigil candle and personally welcome your matched couple or priest home.
                         Checking this also records your Salubong RSVP automatically.
@@ -280,7 +280,7 @@ export function PrayerCoupleModal({
                       </span>
                       <div className="space-y-0.5">
                         <p className="font-semibold text-[#53565A]">{g.title}</p>
-                        <p className="text-[11px] leading-relaxed text-[#53565A]/75">{g.detail}</p>
+                        <p className="text-xs leading-relaxed text-[#53565A]/75">{g.detail}</p>
                       </div>
                     </li>
                   ))}
@@ -295,10 +295,10 @@ export function PrayerCoupleModal({
               {/* Matched Companion Card (First Names / Nicknames Only) */}
               <div className="rounded-xl border border-[#CB333B]/30 bg-gradient-to-br from-[#FFFDF7] to-[#FFF6F6] p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[11px] font-semibold text-[#CB333B]">
+                  <p className="text-xs font-semibold text-[#CB333B]">
                     Your Matched Weekend Companions
                   </p>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#007a82]">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#007a82]">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     RA 10173 First Names Only
                   </span>
@@ -306,7 +306,7 @@ export function PrayerCoupleModal({
                 <p className="font-heading text-2xl font-semibold text-[#53565A]">
                   {existingOffer?.matchedCandidateFirstNames}
                 </p>
-                <p className="text-[11px] leading-relaxed text-[#53565A]/75">
+                <p className="text-xs leading-relaxed text-[#53565A]/75">
                   To protect their privacy under RA 10173, only their first names or nicknames are
                   shown here—phone numbers, emails, and residential addresses are never shared
                   until you meet in joyful fellowship at Sunday Salubong.
@@ -326,7 +326,7 @@ export function PrayerCoupleModal({
                       </span>
                       <div className="space-y-0.5">
                         <p className="font-semibold text-[#53565A]">{g.title}</p>
-                        <p className="text-[11px] leading-relaxed text-[#53565A]/75">{g.detail}</p>
+                        <p className="text-xs leading-relaxed text-[#53565A]/75">{g.detail}</p>
                       </div>
                     </li>
                   ))}
@@ -344,7 +344,7 @@ export function PrayerCoupleModal({
                     Sunday Love Letter (Due by Friday Night)
                   </h3>
                   {existingOffer && existingOffer.loveLetterMode !== 'none' && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {existingOffer.loveLetterMode === 'in_app'
                         ? 'Submitted In-App'
@@ -391,7 +391,7 @@ export function PrayerCoupleModal({
                       placeholder={`Dearest ${existingOffer?.matchedCandidateFirstNames ?? 'friends'}, we have been praying for you by name all week...`}
                       className="w-full rounded-xl border border-gray-200 bg-white p-3.5 text-xs leading-relaxed text-[#53565A] focus:border-[#CB333B] focus:outline-none"
                     />
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#53565A]/70">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#53565A]/70">
                       <span>
                         Readable only by you, Pillar 1, the Weekend Team, and ZET for printing.
                       </span>
@@ -429,7 +429,7 @@ export function PrayerCoupleModal({
                       <PhoneCall className="h-4 w-4 text-[#00A3AD]" />
                       Post-Weekend Welcome Call Reminder
                     </p>
-                    <p className="text-[11px] leading-relaxed text-[#53565A]/75">
+                    <p className="text-xs leading-relaxed text-[#53565A]/75">
                       {weekendEndDatePassed
                         ? 'Now that Closing Mass has concluded, reach out to warmly welcome them and invite them to the Weekend Reunion and their nearest Love Circle.'
                         : 'After Sunday Closing Mass, give your matched couple or priest a gentle welcome call to invite them to the Weekend Reunion and a parish Love Circle.'}
@@ -449,7 +449,7 @@ export function PrayerCoupleModal({
                       : "I've Called to Welcome Them"}
                   </Button>
                 </div>
-                <p className="text-[11px] text-[#53565A]/65">
+                <p className="text-xs text-[#53565A]/65">
                   Checking this lets Pillar 3 (Community) know you have personally welcomed them.
                 </p>
               </div>
@@ -459,7 +459,7 @@ export function PrayerCoupleModal({
 
         {/* Footer */}
         <div className="flex items-center justify-between border-t border-gray-100 bg-[#FAFAF8] px-5 py-3 sm:px-6">
-          <p className="text-[11px] text-[#53565A]/75">
+          <p className="text-xs text-[#53565A]/75">
             Companioning as <strong className="text-[#53565A]">{displayName}</strong>
           </p>
           <Button type="button" size="sm" variant="outline" onClick={onClose}>

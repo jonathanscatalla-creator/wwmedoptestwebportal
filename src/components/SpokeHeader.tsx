@@ -13,6 +13,7 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { ROLE_METADATA } from '@/lib/rbac';
 import { resolveActiveVocation } from '@/lib/testing-roles';
 import { cn } from '@/lib/utils';
+import { TextSizeHeaderPopover } from '@/components/layout/TextSizeControl';
 import type { BoardNotificationRoleKey } from '@/types/communio';
 import type {
   TextScalePreference,
@@ -28,6 +29,7 @@ interface SpokeHeaderProps {
   /** Optional text scale controls passed from AppShell. */
   textScale?: TextScalePreference;
   onCycleTextScale?: () => void;
+  onSelectTextScale?: (scale: TextScalePreference) => void;
   /** Trigger opening or toggling the collapsible navigation pane. */
   onOpenMobileMenu?: () => void;
   /** User preference ('auto' by default, or explicit Desktop / Tablet / Phone override). */
@@ -124,10 +126,8 @@ export function SpokeHeader({
   stewardshipLabel,
   textScale,
   onCycleTextScale,
+  onSelectTextScale,
   onOpenMobileMenu,
-  viewPreference = 'auto',
-  viewMode = 'desktop',
-  onChangeViewMode,
 }: SpokeHeaderProps) {
   const pathname = usePathname();
 
@@ -186,7 +186,7 @@ export function SpokeHeader({
             <span className="truncate font-heading text-sm font-medium lowercase text-[#53565A] sm:text-base">
               {spokeTitle}
             </span>
-            <span className="hidden truncate text-[11px] font-montserrat-light text-[#53565A]/70 lg:block">
+            <span className="hidden truncate text-xs font-montserrat-light text-[#53565A]/70 lg:block">
               {stewardshipText}
               <span aria-hidden="true"> · </span>
               <span className="font-medium text-[#CB333B]/90">{roleMeta.shortLabel}</span>
@@ -194,17 +194,21 @@ export function SpokeHeader({
           </div>
         </div>
 
-        {/* Zone 2: Quick-Access Spoke Icons (10/10 Dialogue, Notifications, Profile) */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-
-          {onCycleTextScale && textScale && (
+        {/* Zone 2: Quick-Access Spoke Icons (Text Size, 10/10 Dialogue, Notifications, Profile) */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          {textScale && onSelectTextScale ? (
+            <TextSizeHeaderPopover
+              textScale={textScale}
+              onSelectTextScale={onSelectTextScale}
+            />
+          ) : onCycleTextScale && textScale ? (
             <button
               type="button"
               onClick={onCycleTextScale}
               title="Adjust text size"
               aria-label={`Text size: ${textScale}. Tap to change.`}
               className={cn(
-                'hidden sm:inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl border px-2 text-xs font-semibold transition-colors',
+                'inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl border px-2 text-sm font-semibold transition-colors',
                 textScale === 'normal'
                   ? 'border-gray-200 bg-[#FAF9F6] text-[#53565A] hover:border-[#CB333B]/45 hover:bg-white'
                   : 'border-[#CB333B]/40 bg-[#FFF5F5] text-[#CB333B]'
@@ -212,7 +216,7 @@ export function SpokeHeader({
             >
               {textScale === 'normal' ? 'A' : textScale === 'lg' ? 'A+' : 'A++'}
             </button>
-          )}
+          ) : null}
 
           <Link
             href="/dialogue"
@@ -238,7 +242,7 @@ export function SpokeHeader({
           >
             <Bell className="h-[18px] w-[18px]" />
             {unreadCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[10px] font-bold text-white tabular-nums">
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-xs font-bold text-white tabular-nums">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}

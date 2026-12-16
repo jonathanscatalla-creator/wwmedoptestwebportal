@@ -164,7 +164,7 @@ export function ClearTheWayModal({
               <h3 className="font-heading text-xs font-semibold uppercase tracking-wide text-[#53565A]">
                 Open Ride Needs Flagged by Pillar 1 ({openRideNeeds.length})
               </h3>
-              <span className="text-[11px] text-[#53565A]/75">
+              <span className="text-xs text-[#53565A]/75">
                 Tap an area to pre-fill your ride offer
               </span>
             </div>
@@ -192,11 +192,11 @@ export function ClearTheWayModal({
                       <MapPin className="h-3.5 w-3.5 text-[#CB333B]" />
                       {need.generalArea}
                     </p>
-                    <p className="mt-1 text-[11px] text-[#53565A]/80">
+                    <p className="mt-1 text-xs text-[#53565A]/80">
                       {OFFER_TYPE_LABELS[need.direction]} · {need.seatsNeeded} seats needed
                     </p>
                     {need.note && (
-                      <p className="mt-1 text-[11px] text-[#53565A]/70">{need.note}</p>
+                      <p className="mt-1 text-xs text-[#53565A]/70">{need.note}</p>
                     )}
                   </button>
                 ))}
@@ -261,7 +261,7 @@ export function ClearTheWayModal({
                     key={area}
                     type="button"
                     onClick={() => setGeneralArea(area)}
-                    className="cursor-pointer rounded-md border border-gray-200 bg-white px-2.5 py-1 text-[11px] text-[#53565A] transition-colors hover:border-[#CB333B]/40 hover:text-[#CB333B]"
+                    className="cursor-pointer rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs text-[#53565A] transition-colors hover:border-[#CB333B]/40 hover:text-[#CB333B]"
                   >
                     {area}
                   </button>
@@ -331,7 +331,7 @@ export function ClearTheWayModal({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <p className="text-[11px] text-[#53565A]/75">
+              <p className="text-xs text-[#53565A]/75">
                 Flags <strong>Pillar 1 (Weekend)</strong> &amp; <strong>Pillar 3 (Community)</strong>.
               </p>
               <Button type="submit" disabled={!canSubmit} className="gap-2">
@@ -361,7 +361,7 @@ export function ClearTheWayModal({
                       <p className="font-semibold text-[#53565A]">
                         {OFFER_TYPE_LABELS[offer.offerType]} · {offer.generalArea}
                       </p>
-                      <p className="text-[11px] text-[#53565A]/80">
+                      <p className="text-xs text-[#53565A]/80">
                         {offer.offerType !== 'childcare_homecare' && (
                           <span className="inline-flex items-center gap-1 mr-2">
                             <Users className="h-3 w-3 text-[#007a82]" />
@@ -373,13 +373,13 @@ export function ClearTheWayModal({
                           : 'Active · Flagged to Pillar 1 & Pillar 3'}
                       </p>
                       {offer.notes && (
-                        <p className="text-[11px] text-[#53565A]/70">{offer.notes}</p>
+                        <p className="text-xs text-[#53565A]/70">{offer.notes}</p>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => void onDeleteOffer(offer.id)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
                     >
                       <Trash2 className="h-3 w-3" />
                       Withdraw

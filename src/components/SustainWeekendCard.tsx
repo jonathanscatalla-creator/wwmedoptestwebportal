@@ -727,13 +727,13 @@ export function SustainWeekendCard({
         }`}
       >
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+          <p className="flex items-center gap-1.5 font-heading text-sm font-semibold text-[#53565A] sm:text-base">
             <span aria-hidden="true" className="shrink-0">🕯️</span>
-            <span className="truncate">Pass on the Light</span>
+            <span className="break-words">Pass on the Light</span>
           </p>
           <p
-            className={`mt-0.5 text-[11px] truncate ${
-              myReferrals.length > 0 ? 'font-semibold text-emerald-700' : 'text-[#53565A]/80'
+            className={`mt-0.5 text-xs sm:text-sm leading-snug line-clamp-2 ${
+              myReferrals.length > 0 ? 'font-semibold text-emerald-700' : 'text-[#53565A]/85'
             }`}
           >
             {myReferrals.length > 0
@@ -764,13 +764,13 @@ export function SustainWeekendCard({
         }`}
       >
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+          <p className="flex items-center gap-1.5 font-heading text-sm font-semibold text-[#53565A] sm:text-base">
             <span aria-hidden="true" className="shrink-0">🙏</span>
-            <span className="truncate">Pray for the Weekend</span>
+            <span className="break-words">Pray for the Weekend</span>
           </p>
           <p
-            className={`mt-0.5 text-[11px] tabular-nums truncate ${
-              myVigilHoursCount > 0 ? 'font-semibold text-emerald-700' : 'text-[#53565A]/80'
+            className={`mt-0.5 text-xs sm:text-sm leading-snug tabular-nums line-clamp-2 ${
+              myVigilHoursCount > 0 ? 'font-semibold text-emerald-700' : 'text-[#53565A]/85'
             }`}
           >
             {myVigilHoursCount > 0
@@ -807,17 +807,17 @@ export function SustainWeekendCard({
         }`}
       >
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+          <p className="flex items-center gap-1.5 font-heading text-sm font-semibold text-[#53565A] sm:text-base">
             <span aria-hidden="true" className="shrink-0">💌</span>
-            <span className="truncate">Pray for a Couple</span>
+            <span className="break-words">Pray for a Couple</span>
           </p>
           <p
-            className={`mt-0.5 text-[11px] truncate ${
+            className={`mt-0.5 text-xs sm:text-sm leading-snug line-clamp-2 ${
               myOffer?.loveLetterMode && myOffer.loveLetterMode !== 'none'
                 ? 'font-semibold text-emerald-700'
                 : myOffer?.matchedCandidateFirstNames?.trim()
                   ? 'font-semibold text-[#CB333B]'
-                  : 'text-[#53565A]/80'
+                  : 'text-[#53565A]/85'
             }`}
           >
             {myOffer?.matchedCandidateFirstNames?.trim()
@@ -844,13 +844,13 @@ export function SustainWeekendCard({
         }`}
       >
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+          <p className="flex items-center gap-1.5 font-heading text-sm font-semibold text-[#53565A] sm:text-base">
             <span aria-hidden="true" className="shrink-0">🚗</span>
-            <span className="truncate">Clear the Way</span>
+            <span className="break-words">Clear the Way</span>
           </p>
           <p
-            className={`mt-0.5 text-[11px] truncate ${
-              myLogisticsOffers.length > 0 ? 'font-semibold text-emerald-700' : 'text-[#53565A]/80'
+            className={`mt-0.5 text-xs sm:text-sm leading-snug line-clamp-2 ${
+              myLogisticsOffers.length > 0 ? 'font-semibold text-emerald-700' : 'text-[#53565A]/85'
             }`}
           >
             {myLogisticsOffers.length > 0
@@ -881,13 +881,13 @@ export function SustainWeekendCard({
         }`}
       >
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+          <p className="flex items-center gap-1.5 font-heading text-sm font-semibold text-[#53565A] sm:text-base">
             <span aria-hidden="true" className="shrink-0">💛</span>
-            <span className="truncate">Keep the Dream Alive</span>
+            <span className="break-words">Keep the Dream Alive</span>
           </p>
           <p
-            className={`mt-0.5 text-[11px] truncate ${
-              myGiftsForWeekend.length > 0 ? 'font-semibold text-emerald-700' : 'text-[#53565A]/80'
+            className={`mt-0.5 text-xs sm:text-sm leading-snug line-clamp-2 ${
+              myGiftsForWeekend.length > 0 ? 'font-semibold text-emerald-700' : 'text-[#53565A]/85'
             }`}
           >
             {myGiftsForWeekend.length > 0
@@ -916,13 +916,13 @@ export function SustainWeekendCard({
         }`}
       >
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 font-heading text-xs font-semibold text-[#53565A] sm:text-sm truncate">
+          <p className="flex items-center gap-1.5 font-heading text-sm font-semibold text-[#53565A] sm:text-base">
             <span aria-hidden="true" className="shrink-0">🕊️</span>
-            <span className="truncate">Join the Salubong</span>
+            <span className="break-words">Join the Salubong</span>
           </p>
           <p
-            className={`mt-0.5 text-[11px] truncate ${
-              isSalubongGoing ? 'font-semibold text-emerald-700' : 'text-[#53565A]/80'
+            className={`mt-0.5 text-xs sm:text-sm leading-snug line-clamp-2 ${
+              isSalubongGoing ? 'font-semibold text-emerald-700' : 'text-[#53565A]/85'
             }`}
           >
             {isSalubongGoing
@@ -1077,11 +1077,11 @@ export function SustainWeekendCard({
               <h2 className="truncate font-heading text-sm font-medium lowercase text-[#1A1C1E]">
                 sustain the next weekend
               </h2>
-              <p className="truncate text-[11px] font-normal text-[#53565A]">
+              <p className="truncate text-xs font-normal text-[#53565A]">
                 {weekendName} · {daysUntil === 0 ? 'This Weekend' : daysUntil > 0 ? `${daysUntil}d away` : formattedDates}
               </p>
             </div>
-            <span className="inline-flex shrink-0 items-center rounded-full border border-[#F0B323]/60 bg-[#FFFDF4] px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
+            <span className="inline-flex shrink-0 items-center rounded-full border border-[#F0B323]/60 bg-[#FFFDF4] px-2.5 py-1 text-xs font-semibold text-[#8C6400]">
               6 Ways
             </span>
           </div>
@@ -1162,11 +1162,11 @@ export function SustainWeekendCard({
                   {item.done && <Check className="h-3 w-3 shrink-0 text-emerald-600" />}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-[11px] font-semibold leading-tight text-[#1A1C1E]">
+                  <p className="truncate text-xs font-semibold leading-tight text-[#1A1C1E]">
                     {item.label}
                   </p>
                   <p
-                    className={`truncate text-[10px] leading-tight ${
+                    className={`truncate text-xs leading-tight ${
                       item.done ? 'font-semibold text-emerald-700' : 'text-[#53565A]'
                     }`}
                   >
@@ -1289,7 +1289,7 @@ export function SustainWeekendCard({
                 </div>
                 <Link
                   href="/notifications"
-                  className="shrink-0 text-[11px] font-semibold text-[#007a82] hover:underline whitespace-nowrap"
+                  className="shrink-0 text-xs font-semibold text-[#007a82] hover:underline whitespace-nowrap"
                 >
                   Reminder settings →
                 </Link>

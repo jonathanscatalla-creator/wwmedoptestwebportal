@@ -30,7 +30,7 @@ export const CLICKABLE_CARD_CLASS =
 
 export function CardViewDetailsCue({ label = 'View details' }: { label?: string }) {
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#53565A]/65 transition-colors group-hover:text-[#CB333B]">
+    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#53565A]/70 transition-colors group-hover:text-[#CB333B]">
       {label}
       <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
     </span>
@@ -194,12 +194,7 @@ export function UniversalCardModal({
             <div className="flex items-center justify-between gap-2 min-w-0">
               <div className="min-w-0 flex-1 space-y-0.5">
                 {entityCategory && (
-                  <p
-                    className={cn(
-                      'font-semibold uppercase tracking-wider text-[#CB333B] leading-tight truncate',
-                      useCompactChrome ? 'text-[10px]' : 'text-[10px] sm:text-[11px]'
-                    )}
-                  >
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#CB333B] leading-tight truncate">
                     {entityCategory}
                   </p>
                 )}
@@ -207,8 +202,8 @@ export function UniversalCardModal({
                   className={cn(
                     'font-heading font-montserrat-medium lowercase text-[#1A1C1E] leading-tight',
                     useCompactChrome
-                      ? 'text-[15px] truncate'
-                      : 'text-base sm:text-2xl break-words'
+                      ? 'text-base truncate'
+                      : 'text-lg sm:text-2xl break-words'
                   )}
                 >
                   {title}
@@ -216,7 +211,7 @@ export function UniversalCardModal({
                 {subtitle && !shouldHideSubtitle && (
                   <Dialog.Description
                     className={cn(
-                      'text-xs sm:text-sm font-normal text-[#53565A] break-words leading-snug line-clamp-1 sm:line-clamp-none',
+                      'text-sm font-normal text-[#53565A] break-words leading-snug line-clamp-2 sm:line-clamp-none',
                       hideSubtitleOnPhone && 'hidden sm:block'
                     )}
                   >

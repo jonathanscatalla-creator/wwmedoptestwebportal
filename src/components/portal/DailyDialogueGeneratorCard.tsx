@@ -322,13 +322,13 @@ export function DailyDialogueGeneratorCard({
           </span>
 
           {/* Title + Active Mode Pill + Subtle Vocation Metadata */}
-          <div className="space-y-0.5 pr-9">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="space-y-1 pr-9">
+            <div className="flex flex-wrap items-center gap-2">
               <MessageCircleHeart className="h-4 w-4 shrink-0 text-[#CB333B]" />
-              <span className="font-heading text-sm sm:text-base font-medium lowercase text-[#53565A]">
+              <span className="font-heading text-base sm:text-lg font-medium lowercase text-[#1A1C1E]">
                 {dialectCopy.dqHeading}
               </span>
-              <span className="inline-flex items-center rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
+              <span className="inline-flex items-center rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2.5 py-1 text-xs font-semibold text-[#8C6400]">
                 {dqMode === 'feast_365'
                   ? '365-Day Feast'
                   : dqMode === 'journey_90'
@@ -336,17 +336,17 @@ export function DailyDialogueGeneratorCard({
                     : 'Random'}
               </span>
             </div>
-            <p className="text-[11px] font-montserrat-light text-[#53565A]/70">
+            <p className="text-sm font-montserrat-light text-[#53565A]/80">
               Sacred Space · {vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}
             </p>
           </div>
 
           {/* Expanded Immediate Dialogue Question Display (reclaimed space) */}
           <div className="rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/65 px-3.5 py-3 sm:p-4 space-y-2">
-            <blockquote className="font-heading text-[13.5px] sm:text-[15px] font-medium leading-relaxed text-[#53565A] break-words line-clamp-5 sm:line-clamp-none">
+            <blockquote className="font-heading text-base font-medium leading-relaxed text-[#1A1C1E] break-words line-clamp-5 sm:line-clamp-none">
               &ldquo;{activePromptText}&rdquo;
             </blockquote>
-            <p className="text-[11px] font-medium text-[#CB333B]">
+            <p className="text-sm font-medium text-[#CB333B]">
               Tap for 3 modes, dialect &amp; 10/10 timer →
             </p>
           </div>
@@ -383,7 +383,7 @@ export function DailyDialogueGeneratorCard({
                 <span className="truncate">{dialectCopy.dqHeading}</span>
               </CardTitle>
               {!compactInlineControls && (
-                <p className="text-[11px] font-montserrat-light text-[#53565A]/70">
+                <p className="text-xs font-montserrat-light text-[#53565A]/80">
                   Sacred Space · {vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}
                 </p>
               )}
@@ -438,7 +438,7 @@ export function DailyDialogueGeneratorCard({
               role="tab"
               aria-selected={dqMode === 'feast_365'}
               onClick={() => handleModeChange('feast_365')}
-              className={`inline-flex flex-1 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex flex-1 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 compactInlineControls ? 'h-8 py-1' : 'min-h-[44px] sm:min-h-[40px] py-1.5'
               } ${
                 dqMode === 'feast_365'
@@ -446,7 +446,7 @@ export function DailyDialogueGeneratorCard({
                   : 'text-[#53565A] hover:text-[#CB333B]'
               }`}
             >
-              {!compactInlineControls && <CalendarDays className="h-3 w-3 shrink-0" />}
+              {!compactInlineControls && <CalendarDays className="h-3.5 w-3.5 shrink-0" />}
               <span className="truncate">
                 {compactInlineControls ? '365 Feast' : '365-Day Feast'}
               </span>
@@ -456,7 +456,7 @@ export function DailyDialogueGeneratorCard({
               role="tab"
               aria-selected={dqMode === 'journey_90'}
               onClick={() => handleModeChange('journey_90')}
-              className={`inline-flex flex-1 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex flex-1 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 compactInlineControls ? 'h-8 py-1' : 'min-h-[44px] sm:min-h-[40px] py-1.5'
               } ${
                 dqMode === 'journey_90'
@@ -464,7 +464,7 @@ export function DailyDialogueGeneratorCard({
                   : 'text-[#53565A] hover:text-[#CB333B]'
               }`}
             >
-              {!compactInlineControls && <Sparkles className="h-3 w-3 shrink-0" />}
+              {!compactInlineControls && <Sparkles className="h-3.5 w-3.5 shrink-0" />}
               <span className="truncate">
                 {compactInlineControls ? '90-Day' : '90-Day Journey'}
               </span>
@@ -474,7 +474,7 @@ export function DailyDialogueGeneratorCard({
               role="tab"
               aria-selected={dqMode === 'random'}
               onClick={() => handleModeChange('random')}
-              className={`inline-flex flex-1 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex flex-1 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 compactInlineControls ? 'h-8 py-1' : 'min-h-[44px] sm:min-h-[40px] py-1.5'
               } ${
                 dqMode === 'random'
@@ -482,7 +482,7 @@ export function DailyDialogueGeneratorCard({
                   : 'text-[#53565A] hover:text-[#007a82]'
               }`}
             >
-              {!compactInlineControls && <Shuffle className="h-3 w-3 shrink-0" />}
+              {!compactInlineControls && <Shuffle className="h-3.5 w-3.5 shrink-0" />}
               <span className="truncate">Random</span>
             </button>
           </div>
@@ -517,7 +517,7 @@ export function DailyDialogueGeneratorCard({
                     <button
                       type="button"
                       onClick={handleResetFeastToToday}
-                      className="inline-flex h-6 shrink-0 cursor-pointer items-center rounded-md border border-[#F0B323]/70 bg-[#FFF7E0] px-2 text-[11px] font-semibold text-[#7A5800]"
+                      className="inline-flex h-6 shrink-0 cursor-pointer items-center rounded-md border border-[#F0B323]/70 bg-[#FFF7E0] px-2 text-xs font-semibold text-[#7A5800]"
                     >
                       Today
                     </button>
@@ -756,7 +756,7 @@ export function DailyDialogueGeneratorCard({
               <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span
-                    className={`text-[11px] font-semibold ${
+                    className={`text-xs font-semibold ${
                       vocation === 'religious' ? 'text-[#007a82]' : 'text-[#53565A]/75'
                     }`}
                   >
@@ -806,7 +806,7 @@ export function DailyDialogueGeneratorCard({
                       setSelectedAspect('all');
                       setQuestionIndex(0);
                     }}
-                    className={`inline-flex min-h-[44px] sm:min-h-[32px] shrink-0 cursor-pointer items-center rounded-md px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                    className={`inline-flex min-h-[44px] sm:min-h-[32px] shrink-0 cursor-pointer items-center rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                       effectiveSelectedAspect === 'all'
                         ? 'bg-[#53565A] text-white'
                         : 'border border-gray-200 bg-white text-[#53565A] hover:border-[#CB333B]/40'
@@ -822,7 +822,7 @@ export function DailyDialogueGeneratorCard({
                         setSelectedAspect(key);
                         setQuestionIndex(0);
                       }}
-                      className={`inline-flex min-h-[44px] sm:min-h-[32px] shrink-0 cursor-pointer items-center rounded-md px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                      className={`inline-flex min-h-[44px] sm:min-h-[32px] shrink-0 cursor-pointer items-center rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                         effectiveSelectedAspect === key
                           ? vocation === 'couple'
                             ? 'bg-[#CB333B] text-white'
@@ -844,12 +844,12 @@ export function DailyDialogueGeneratorCard({
                 {/* Feast Category Pill + Date */}
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${feastCategoryMeta.badgeClass}`}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${feastCategoryMeta.badgeClass}`}
                   >
                     <span aria-hidden="true">{feastCategoryMeta.emoji}</span>
                     <span>{feastCategoryMeta.badgeLabel}</span>
                   </span>
-                  <span className="text-[11px] font-medium text-[#53565A]/75 tabular-nums">
+                  <span className="text-xs font-medium text-[#53565A]/80 tabular-nums">
                     {resolvedFeast.isToday ? 'Today · ' : ''}
                     {resolvedFeast.shortDate}
                   </span>
@@ -857,23 +857,23 @@ export function DailyDialogueGeneratorCard({
 
                 {/* Feast Title & Precedence / Liturgical Note */}
                 <div className="space-y-1">
-                  <p className="font-heading text-xs font-semibold text-[#53565A] leading-snug break-words">
+                  <p className="font-heading text-sm font-semibold text-[#1A1C1E] leading-snug break-words">
                     {resolvedFeast.entry.title}
                   </p>
                   {resolvedFeast.precedenceNotice && (
-                    <p className="inline-flex items-start gap-1 rounded-md border border-amber-300/70 bg-amber-50/90 px-2 py-0.5 text-[11px] font-medium text-amber-950 leading-snug">
-                      <Info className="mt-0.5 h-3 w-3 shrink-0 text-amber-700" />
+                    <p className="inline-flex items-start gap-1 rounded-md border border-amber-300/70 bg-amber-50/90 px-2.5 py-1 text-xs font-medium text-amber-950 leading-snug">
+                      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
                       <span>{resolvedFeast.precedenceNotice}</span>
                     </p>
                   )}
                   {!resolvedFeast.precedenceNotice && resolvedFeast.liturgicalNote && (
-                    <p className="text-[11px] font-montserrat-light text-[#53565A]/75 leading-snug">
+                    <p className="text-xs font-montserrat-light text-[#53565A]/80 leading-snug">
                       {resolvedFeast.liturgicalNote}
                     </p>
                   )}
                 </div>
 
-                <blockquote className="font-heading text-sm font-medium leading-relaxed text-[#53565A] break-words sm:text-[15px]">
+                <blockquote className="font-heading text-base font-medium leading-relaxed text-[#1A1C1E] break-words">
                   &ldquo;{feastQuestionText}&rdquo;
                 </blockquote>
               </>
@@ -901,7 +901,7 @@ export function DailyDialogueGeneratorCard({
                   ) : (
                     <EntityTagButton
                       variant={vocation === 'couple' ? 'red' : 'teal'}
-                      icon={<Sparkles className="h-3 w-3" />}
+                      icon={<Sparkles className="h-3.5 w-3.5" />}
                       showChevron
                       target={{
                         kind: 'info',
@@ -919,12 +919,12 @@ export function DailyDialogueGeneratorCard({
                     </EntityTagButton>
                   )}
 
-                  <span className="text-[11px] font-medium text-[#53565A]/75">
+                  <span className="text-xs font-medium text-[#53565A]/80">
                     WEDS · Write · Exchange · Dialogue · Share
                   </span>
                 </div>
 
-                <blockquote className="font-heading text-sm font-medium leading-relaxed text-[#53565A] break-words sm:text-[15px]">
+                <blockquote className="font-heading text-base font-medium leading-relaxed text-[#1A1C1E] break-words">
                   {dqMode === 'journey_90' ? (
                     <>
                       <span className="font-bold text-[#CB333B] tabular-nums">
@@ -940,7 +940,7 @@ export function DailyDialogueGeneratorCard({
             )}
 
             {/* Warm Pastoral Prompt Disclaimer (Montserrat Light, Soft Slate #53565A) */}
-            <p className="border-t border-[#F0B323]/30 pt-2 text-[11.5px] italic font-montserrat-light leading-relaxed text-[#53565A]/85">
+            <p className="border-t border-[#F0B323]/30 pt-2 text-sm italic font-montserrat-light leading-relaxed text-[#53565A]/85">
               {pastoralDisclaimer}
             </p>
 
@@ -999,7 +999,7 @@ export function DailyDialogueGeneratorCard({
             </div>
 
             {/* Sacred Conjugal / Pastoral Boundary Note */}
-            <p className="flex items-start gap-1.5 border-t border-[#F0B323]/25 pt-2 text-[11px] leading-snug text-[#53565A]/75">
+            <p className="flex items-start gap-1.5 border-t border-[#F0B323]/25 pt-2 text-xs leading-snug text-[#53565A]/80">
               <Lock className="mt-0.5 h-3 w-3 shrink-0 text-[#53565A]/60" aria-hidden="true" />
               <span>
                 <strong className="font-semibold text-[#53565A]">

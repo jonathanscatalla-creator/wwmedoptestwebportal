@@ -151,20 +151,20 @@ function LoveCircleEditor({ circle, canEdit, onSave, onBack }: LoveCircleEditorP
 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#007a82]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#007a82]">
             {canEdit ? 'Pillar 3 Admin · Love Circle Editor' : 'Love Circle Details (Read-Only)'}
           </p>
           <p className="mt-0.5 text-sm font-semibold text-[#1A1C1E] break-words">{name}</p>
         </div>
         {isBabyDj && (
-          <span className="shrink-0 rounded-full bg-[#FFFDF4] border border-[#F0B323]/45 px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
+          <span className="shrink-0 rounded-full bg-[#FFFDF4] border border-[#F0B323]/45 px-2.5 py-1 text-xs font-semibold text-[#8C6400]">
             Baby DJ
           </span>
         )}
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">Love Circle Name</label>
+        <label className="block text-xs font-semibold text-[#53565A]">Love Circle Name</label>
         <input
           type="text"
           disabled={!canEdit}
@@ -176,7 +176,7 @@ function LoveCircleEditor({ circle, canEdit, onSave, onBack }: LoveCircleEditorP
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Lead Couple</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Lead Couple</label>
           <input
             type="text"
             disabled={!canEdit}
@@ -187,7 +187,7 @@ function LoveCircleEditor({ circle, canEdit, onSave, onBack }: LoveCircleEditorP
           />
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Parish Cluster</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Parish Cluster</label>
           <input
             type="text"
             disabled={!canEdit}
@@ -200,7 +200,7 @@ function LoveCircleEditor({ circle, canEdit, onSave, onBack }: LoveCircleEditorP
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Meeting Cadence</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Meeting Cadence</label>
           <input
             type="text"
             disabled={!canEdit}
@@ -211,7 +211,7 @@ function LoveCircleEditor({ circle, canEdit, onSave, onBack }: LoveCircleEditorP
           />
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Next Gathering</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Next Gathering</label>
           <input
             type="date"
             disabled={!canEdit}
@@ -223,7 +223,7 @@ function LoveCircleEditor({ circle, canEdit, onSave, onBack }: LoveCircleEditorP
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Monthly LCDJ / Enrichment Theme
         </label>
         <input
@@ -249,7 +249,7 @@ function LoveCircleEditor({ circle, canEdit, onSave, onBack }: LoveCircleEditorP
           />
         </label>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             Companion Couple (Mentoring Pair)
           </label>
           <input
@@ -333,24 +333,24 @@ function BridgingEditor({ record, loveCircles, canEdit, onSave, onBack }: Bridgi
 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8C6400]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#8C6400]">
             {canEdit ? 'Pillar 3 Admin · Bridging Accompaniment' : 'Graduate Bridging Status'}
           </p>
           <p className="mt-0.5 text-sm font-semibold text-[#1A1C1E] break-words">
             {formatCoupleName(record.coupleDisplayName)}
           </p>
-          <p className="text-[11px] text-[#53565A]">
+          <p className="text-xs text-[#53565A]">
             {record.weekendLabel} · {record.homeParish}
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-[#F0B323]/45 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
+        <span className="shrink-0 rounded-full border border-[#F0B323]/45 bg-white px-2.5 py-1 text-xs font-semibold text-[#8C6400]">
           {BRIDGING_STAGE_LABELS[currentStage]}
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Bridging Stage</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Bridging Stage</label>
           <select
             disabled={!canEdit}
             value={currentStage}
@@ -364,7 +364,7 @@ function BridgingEditor({ record, loveCircles, canEdit, onSave, onBack }: Bridgi
           </select>
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             4th-Night Reunion Date
           </label>
           <input
@@ -378,7 +378,7 @@ function BridgingEditor({ record, loveCircles, canEdit, onSave, onBack }: Bridgi
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Assigned Parish Love Circle
         </label>
         <select
@@ -402,7 +402,7 @@ function BridgingEditor({ record, loveCircles, canEdit, onSave, onBack }: Bridgi
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Companion / Buddy Couple
         </label>
         <input
@@ -444,7 +444,7 @@ function BridgingEditor({ record, loveCircles, canEdit, onSave, onBack }: Bridgi
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Accompaniment &amp; Follow-Up Notes
         </label>
         <textarea
@@ -510,7 +510,7 @@ function PastoralAlertEditor({ alert, canEdit, onSave, onBack }: PastoralAlertEd
 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B54638]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#B54638]">
             {canEdit ? 'Pillar 3 Admin · Pastoral Care & Visit Log' : 'Pastoral Care Alert'}
           </p>
           <p className="mt-0.5 text-sm font-semibold text-[#1A1C1E] break-words">
@@ -518,7 +518,7 @@ function PastoralAlertEditor({ alert, canEdit, onSave, onBack }: PastoralAlertEd
           </p>
         </div>
         <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
             isResolved ? 'bg-emerald-50 text-emerald-800' : 'bg-[#FFF5F3] text-[#B54638]'
           }`}
         >
@@ -527,7 +527,7 @@ function PastoralAlertEditor({ alert, canEdit, onSave, onBack }: PastoralAlertEd
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">Care Category</label>
+        <label className="block text-xs font-semibold text-[#53565A]">Care Category</label>
         <select
           disabled={!canEdit}
           value={alertType}
@@ -541,7 +541,7 @@ function PastoralAlertEditor({ alert, canEdit, onSave, onBack }: PastoralAlertEd
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Prayer &amp; Care Notice (RA 10173 Consent Verified)
         </label>
         <textarea
@@ -554,7 +554,7 @@ function PastoralAlertEditor({ alert, canEdit, onSave, onBack }: PastoralAlertEd
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Hospital / Home Visit &amp; Meal Train Log
         </label>
         <textarea
@@ -640,12 +640,12 @@ function CommunityEventEditor({
         </button>
       )}
 
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B54638]">
+      <p className="text-xs font-semibold uppercase tracking-wider text-[#B54638]">
         {canEdit ? 'Pillar 3 Admin · Edit Community Gathering' : 'Community Gathering Details'}
       </p>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">Event Title</label>
+        <label className="block text-xs font-semibold text-[#53565A]">Event Title</label>
         <input
           type="text"
           disabled={!canEdit}
@@ -657,7 +657,7 @@ function CommunityEventEditor({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Category</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Category</label>
           <select
             disabled={!canEdit}
             value={eventType}
@@ -673,7 +673,7 @@ function CommunityEventEditor({
           </select>
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Date</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Date</label>
           <input
             type="date"
             disabled={!canEdit}
@@ -685,7 +685,7 @@ function CommunityEventEditor({
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">Venue / Parish</label>
+        <label className="block text-xs font-semibold text-[#53565A]">Venue / Parish</label>
         <input
           type="text"
           disabled={!canEdit}
@@ -696,7 +696,7 @@ function CommunityEventEditor({
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">Details &amp; Notes</label>
+        <label className="block text-xs font-semibold text-[#53565A]">Details &amp; Notes</label>
         <textarea
           rows={2}
           disabled={!canEdit}
@@ -786,20 +786,20 @@ function DirectoryProfileEditor({
 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#CB333B]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#CB333B]">
             {canEdit ? 'Pillar 3 Admin · Directory Editor' : 'Directory Record (RA 10173 Protected)'}
           </p>
           <p className="mt-0.5 text-sm font-semibold text-[#1A1C1E] break-words">
             {isClergy ? displayName : formatCoupleName(displayName)}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-white border border-gray-200 px-2 py-0.5 text-[10px] font-semibold capitalize text-[#53565A]">
+        <span className="shrink-0 rounded-full bg-white border border-gray-200 px-2.5 py-1 text-xs font-semibold capitalize text-[#53565A]">
           {memberStatus}
         </span>
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           {isClergy ? 'Priest / Religious Name' : 'Couple Display Name'}
         </label>
         <input
@@ -813,7 +813,7 @@ function DirectoryProfileEditor({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Home Parish</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Home Parish</label>
           <input
             type="text"
             disabled={!canEdit}
@@ -823,7 +823,7 @@ function DirectoryProfileEditor({
           />
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Member Status</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Member Status</label>
           <select
             disabled={!canEdit}
             value={memberStatus}
@@ -839,7 +839,7 @@ function DirectoryProfileEditor({
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">Parish Love Circle</label>
+        <label className="block text-xs font-semibold text-[#53565A]">Parish Love Circle</label>
         <select
           disabled={!canEdit}
           value={loveCircleId}
@@ -858,7 +858,7 @@ function DirectoryProfileEditor({
       {canEdit ? (
         <div className="grid grid-cols-2 gap-2 rounded-xl border border-gray-200 bg-white p-2.5">
           <div className="space-y-1">
-            <label className="block text-[10px] font-semibold text-[#53565A]">
+            <label className="block text-xs font-semibold text-[#53565A]">
               Contact Phone (Admin Only)
             </label>
             <input
@@ -870,7 +870,7 @@ function DirectoryProfileEditor({
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-[10px] font-semibold text-[#53565A]">
+            <label className="block text-xs font-semibold text-[#53565A]">
               Email (Admin Only)
             </label>
             <input
@@ -883,7 +883,7 @@ function DirectoryProfileEditor({
           </div>
         </div>
       ) : (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900">
+        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
           <Lock className="h-3.5 w-3.5 shrink-0" />
           <span>Phone &amp; email details are masked under R.A. 10173 for non-admin views.</span>
         </div>
@@ -1284,13 +1284,13 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
           <div className="shrink-0 border-b border-gray-100 bg-white px-3.5 py-2 sm:px-6 sm:py-3.5">
             <div className="flex items-center justify-between gap-2 min-w-0">
               <div className="min-w-0 flex-1 space-y-0.5">
-                <span className={`block truncate text-[10px] font-semibold uppercase tracking-wider ${meta.accentText}`}>
+                <span className={`block truncate text-xs font-semibold uppercase tracking-wider ${meta.accentText}`}>
                   {meta.badge}
                 </span>
                 <Dialog.Title className="truncate text-base sm:text-xl font-medium lowercase tracking-tight text-[#1A1C1E]">
                   {meta.title}
                 </Dialog.Title>
-                <Dialog.Description className="truncate text-[11px] sm:text-xs text-[#53565A]">
+                <Dialog.Description className="truncate text-xs sm:text-sm text-[#53565A]">
                   {meta.subtitle}
                 </Dialog.Description>
               </div>
@@ -1311,28 +1311,28 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
             {/* ================= MODAL 1: SHARING THE LIGHT ================= */}
             {modalKey === 'pillar3_sharing_the_light' && (
               <>
-                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
-                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Circles</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#007a82]">Circles</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {loveCircles.length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Baby DJ</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#8C6400]">Baby DJ</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {loveCircles.filter((lc) => lc.isBabyDialogueJourney).length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Couples</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#53565A]">Couples</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {loveCircles.reduce((sum, lc) => sum + (lc.memberCount || 0), 0)}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Parishes</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#53565A]">Parishes</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {new Set(loveCircles.map((lc) => lc.parishCluster)).size}
                     </p>
                   </div>
@@ -1374,7 +1374,7 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-nowrap items-center gap-1.5">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                       <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
@@ -1492,14 +1492,14 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                                     <p className="text-sm font-semibold text-[#1A1C1E] break-words">
                                       {lc.name}
                                     </p>
-                                    <p className="text-[11px] text-[#53565A] truncate">
+                                    <p className="text-xs text-[#53565A] truncate">
                                       Lead: {formatCoupleName(lc.leaderCouple)} · {lc.parishCluster}
                                     </p>
-                                    <p className="text-[10px] text-[#007a82] truncate">
+                                    <p className="text-xs text-[#007a82] truncate">
                                       LCDJ: {lc.currentLcdjTopic}
                                     </p>
                                   </div>
-                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#00A3AD]/30 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#007a82]">
+                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#00A3AD]/30 bg-white px-2.5 py-1 text-xs font-semibold text-[#007a82]">
                                     {canManagePillar3 && <Edit3 className="h-2.5 w-2.5" />}
                                     {lc.isBabyDialogueJourney ? 'Baby DJ' : `${lc.memberCount} cpls`}
                                   </span>
@@ -1541,28 +1541,28 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
             {/* ================= MODAL 2: KINDLING THE FLAME ================= */}
             {modalKey === 'pillar3_kindling_the_flame' && (
               <>
-                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
-                  <div className="min-w-0 rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Cohort</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#8C6400]">Cohort</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {postWeekendBridging.length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">4th Night</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#53565A]">4th Night</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {postWeekendBridging.filter((b) => b.reunionAttended).length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-800">In Circle</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-emerald-900 tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-emerald-800">In Circle</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-emerald-900 tabular-nums">
                       {postWeekendBridging.filter((b) => Boolean(b.assignedLoveCircleId)).length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">From P1</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#007a82]">From P1</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {unbridgedCandidates.length}
                     </p>
                   </div>
@@ -1580,7 +1580,7 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                       <p className="font-semibold text-[#007a82]">
                         {unbridgedCandidates.length} Weekend couple(s) ready from Pillar 1
                       </p>
-                      <p className="text-[11px] text-[#53565A]">
+                      <p className="text-xs text-[#53565A]">
                         Import into 4th-Night Reunion &amp; Love Circle placement.
                       </p>
                     </div>
@@ -1629,7 +1629,7 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-nowrap items-center gap-1.5">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                       <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
@@ -1706,17 +1706,17 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                                     <p className="text-sm font-semibold text-[#1A1C1E] break-words">
                                       {formatCoupleName(rec.coupleDisplayName)}
                                     </p>
-                                    <p className="text-[11px] text-[#53565A] truncate">
+                                    <p className="text-xs text-[#53565A] truncate">
                                       {rec.weekendLabel} ·{' '}
                                       {circle ? `Circle: ${circle.name}` : 'Unassigned Circle'}
                                     </p>
                                     {rec.dialogueJourneyBatch && (
-                                      <p className="text-[10px] text-[#8C6400] truncate">
+                                      <p className="text-xs text-[#8C6400] truncate">
                                         Buddy: {formatCoupleName(rec.dialogueJourneyBatch)}
                                       </p>
                                     )}
                                   </div>
-                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFFDF4] border border-[#F0B323]/45 px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
+                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFFDF4] border border-[#F0B323]/45 px-2.5 py-1 text-xs font-semibold text-[#8C6400]">
                                     {canManagePillar3 && <Edit3 className="h-2.5 w-2.5" />}
                                     {BRIDGING_STAGE_LABELS[rec.currentStage]}
                                   </span>
@@ -1759,27 +1759,27 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
             {/* ================= MODAL 3: WARMTH OF COMMUNITY ================= */}
             {modalKey === 'pillar3_warmth_of_community' && (
               <>
-                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
-                  <div className="min-w-0 rounded-xl border border-[#E06D5E]/40 bg-[#FFF5F3] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#B54638]">Alerts</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#E06D5E]/40 bg-[#FFF5F3] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#B54638]">Alerts</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {pastoralCareAlerts.filter((a) => !a.isResolved).length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Events</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#53565A]">Events</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {communityEvents.length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-800">Resolved</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-emerald-900 tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-emerald-800">Resolved</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-emerald-900 tabular-nums">
                       {pastoralCareAlerts.filter((a) => a.isResolved).length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Privacy</p>
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#007a82]">Privacy</p>
                     <p className="truncate text-xs sm:text-sm font-semibold text-[#1A1C1E]">RA 10173</p>
                   </div>
                 </div>
@@ -1849,7 +1849,7 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-nowrap items-center gap-1.5">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                       <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
@@ -1965,7 +1965,7 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                           className="w-full rounded-lg border border-gray-200 bg-white p-2 text-xs"
                         />
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <label className="flex cursor-pointer items-center gap-2 text-[11px] font-medium text-[#1A1C1E]">
+                          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#1A1C1E]">
                             <input
                               type="checkbox"
                               checked={alertConsent}
@@ -2037,7 +2037,7 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                       <div className={isPortrait ? 'space-y-2' : 'col-span-7 space-y-2'}>
                         {careFilter !== 'events' && activeAlerts.length > 0 && (
                           <div className="space-y-1.5">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#B54638]">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-[#B54638]">
                               Pastoral Care &amp; Prayer Alerts
                             </p>
                             {activeAlerts.map((a) => {
@@ -2065,12 +2065,12 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                                       <p className="text-sm font-semibold text-[#1A1C1E] break-words">
                                         {formatCoupleName(a.coupleDisplayName)}
                                       </p>
-                                      <p className="text-[11px] text-[#53565A] line-clamp-2">
+                                      <p className="text-xs text-[#53565A] line-clamp-2">
                                         {a.message}
                                       </p>
                                     </div>
                                     <span
-                                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                         a.isResolved
                                           ? 'bg-emerald-50 text-emerald-800'
                                           : 'bg-[#FFF5F3] text-[#B54638]'
@@ -2088,7 +2088,7 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
 
                         {careFilter !== 'alerts' && (
                           <div className="space-y-1.5">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
                               Community Gatherings &amp; Celebrations
                             </p>
                             {filteredEvents.length === 0 ? (
@@ -2121,11 +2121,11 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                                         <p className="text-sm font-semibold text-[#1A1C1E] break-words">
                                           {ev.title}
                                         </p>
-                                        <p className="text-[11px] text-[#53565A] truncate">
+                                        <p className="text-xs text-[#53565A] truncate">
                                           {(ev.startDatetime || '').slice(0, 10)} · {ev.venueName}
                                         </p>
                                       </div>
-                                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gray-200 bg-[#FAF9F6] px-2 py-0.5 text-[10px] font-semibold text-[#53565A]">
+                                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gray-200 bg-[#FAF9F6] px-2.5 py-1 text-xs font-semibold text-[#53565A]">
                                         <Calendar className="h-2.5 w-2.5" />
                                         {ev.eventType.replace(/_/g, ' ')}
                                       </span>
@@ -2200,27 +2200,27 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
             {/* ================= MODAL 4: LIVING MEMORY ================= */}
             {modalKey === 'pillar3_living_memory' && (
               <>
-                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
-                  <div className="min-w-0 rounded-xl border border-[#CB333B]/35 bg-[#FFF5F5] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#CB333B]">Couples</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#CB333B]/35 bg-[#FFF5F5] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#CB333B]">Couples</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {couplesProfiles.length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Clergy</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#53565A]">Clergy</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {clergyProfiles.length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Albums</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#007a82]">Albums</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {(eventPhotos ?? []).length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50/70 p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-amber-800">Access</p>
+                  <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-amber-800">Access</p>
                     <p className="truncate text-xs sm:text-sm font-semibold text-amber-900">
                       {canManagePillar3 ? 'Full' : 'Masked'}
                     </p>
@@ -2267,7 +2267,7 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-nowrap items-center gap-1.5">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                       <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
@@ -2437,11 +2437,11 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                                   <p className="font-semibold text-[#1A1C1E] break-words">
                                     {ph.eventLabel}
                                   </p>
-                                  <p className="text-[11px] text-[#53565A]">
+                                  <p className="text-xs text-[#53565A]">
                                     {ph.category.replace(/_/g, ' ')} · {ph.eventDate || ph.uploadedAt.slice(0, 10)}
                                   </p>
                                   {ph.caption && (
-                                    <p className="mt-1 text-[11px] text-[#53565A]">{ph.caption}</p>
+                                    <p className="mt-1 text-xs text-[#53565A]">{ph.caption}</p>
                                   )}
                                 </div>
                                 {canManagePillar3 && (
@@ -2493,14 +2493,14 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                                           ? p.displayName
                                           : formatCoupleName(p.displayName)}
                                       </p>
-                                      <p className="text-[11px] text-[#53565A] truncate">
+                                      <p className="text-xs text-[#53565A] truncate">
                                         {p.homeParish}
                                         {canManagePillar3 && (p.husbandPhone || p.clergyPhone)
                                           ? ` · ${p.husbandPhone || p.clergyPhone}`
                                           : ''}
                                       </p>
                                     </div>
-                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gray-200 bg-[#FAF9F6] px-2 py-0.5 text-[10px] font-semibold capitalize text-[#53565A]">
+                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gray-200 bg-[#FAF9F6] px-2.5 py-1 text-xs font-semibold capitalize text-[#53565A]">
                                       {canManagePillar3 && <Edit3 className="h-2.5 w-2.5" />}
                                       {p.memberStatus}
                                     </span>
@@ -2548,7 +2548,7 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
               <Link
                 href="/community"
                 onClick={onClose}
-                className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-[#53565A] hover:border-[#00A3AD]"
+                className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3.5 text-xs sm:text-sm font-semibold text-[#53565A] hover:border-[#00A3AD]"
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#00A3AD]" />
                 <span className="truncate">Pillar 3 Hub</span>
@@ -2558,7 +2558,7 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                   type="button"
                   onClick={handleDirectorySheetsSync}
                   disabled={sheetsSyncing}
-                  className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                  className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 sm:px-3.5 text-xs sm:text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{sheetsSyncing ? 'Sync…' : 'Sync Sheet'}</span>
@@ -2567,7 +2567,7 @@ export function Pillar3Modals({ modalKey, onClose }: Pillar3ModalsProps) {
                 <Link
                   href="/profiles"
                   onClick={onClose}
-                  className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#CB333B] px-2.5 sm:px-4 text-[11px] sm:text-xs font-semibold text-white hover:bg-[#B02A31]"
+                  className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#CB333B] px-2.5 sm:px-4 text-xs sm:text-sm font-semibold text-white hover:bg-[#B02A31]"
                 >
                   <span className="truncate">Master Directory</span>
                 </Link>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Bell,
   BookOpen,
@@ -49,12 +49,18 @@ import {
 } from '@/lib/sidebar-nav';
 import { SpokeHeader } from '@/components/SpokeHeader';
 import { TestRoleSwitcher } from '@/components/layout/TestRoleSwitcher';
+import {
+  TextSizeHeaderPopover,
+  TextSizeSegmentedControl,
+} from '@/components/layout/TextSizeControl';
 import { BoardInvitationModal } from '@/components/zet/BoardInvitationModal';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { SUPPORTED_DIALECTS } from '@/lib/i18n/dialects';
 import {
+  applyTextScalePreference,
+  readSavedTextScale,
   resolveActiveViewportState,
-  TEXT_SCALE_STORAGE_KEY,
+  TEXT_SCALE_EVENT,
   VIEWPORT_MODE_EVENT,
   type TextScalePreference,
   type ViewportModeChangeDetail,
@@ -115,11 +121,31 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [hasHydrated, setHasHydrated] = useState(false);
   const [serverSessionChecked, setServerSessionChecked] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [textScale, setTextScale] = useState<TextScalePreference>('normal');
 
   const [viewMode, setViewMode] = useState<ViewportViewMode>('desktop');
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setProfileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [profileMenuOpen]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -141,14 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
     };
     const syncInitialClientPrefs = () => {
-      try {
-        const savedScale = window.localStorage.getItem(TEXT_SCALE_STORAGE_KEY);
-        if (savedScale === 'lg' || savedScale === 'xl') {
-          setTextScale(savedScale);
-        }
-      } catch {
-        // Ignore storage access errors
-      }
+      setTextScale(readSavedTextScale());
       applyLayout(resolveActiveViewportState());
     };
     queueMicrotask(syncInitialClientPrefs);
@@ -158,9 +177,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         applyLayout(custom.detail);
       }
     };
+    const onTextScaleChange = (event: Event) => {
+      const custom = event as CustomEvent<{ scale: TextScalePreference }>;
+      if (custom.detail?.scale) {
+        setTextScale(custom.detail.scale);
+      }
+    };
     window.addEventListener(VIEWPORT_MODE_EVENT, onModeChange);
+    window.addEventListener(TEXT_SCALE_EVENT, onTextScaleChange);
     return () => {
       window.removeEventListener(VIEWPORT_MODE_EVENT, onModeChange);
+      window.removeEventListener(TEXT_SCALE_EVENT, onTextScaleChange);
     };
   }, []);
 
@@ -193,20 +220,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   };
 
+  const handleSelectTextScale = (next: TextScalePreference) => {
+    setTextScale(next);
+    applyTextScalePreference(next, true);
+  };
+
   const cycleTextScale = () => {
     const next: TextScalePreference =
       textScale === 'normal' ? 'lg' : textScale === 'lg' ? 'xl' : 'normal';
-    setTextScale(next);
-    if (next === 'normal') {
-      delete document.documentElement.dataset.textScale;
-    } else {
-      document.documentElement.dataset.textScale = next;
-    }
-    try {
-      window.localStorage.setItem(TEXT_SCALE_STORAGE_KEY, next);
-    } catch {
-      // Ignore storage access errors
-    }
+    handleSelectTextScale(next);
   };
 
   const activeRole = useCommunioStore((s) => s.activeRole);
@@ -459,7 +481,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 height={24}
                 className="h-5 w-auto opacity-70 object-contain"
               />
-              <p className="text-[11px] sm:text-xs">
+              <p className="text-xs">
                 © 2026 WWME Philippines – Diocese of Parañaque. All rights reserved.
               </p>
             </div>
@@ -547,7 +569,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {navGroups.map((group) => (
             <div key={group.id} className="space-y-1">
               {!sidebarCollapsed && (
-                <p className="px-2.5 pb-1 text-[11px] font-medium lowercase text-[#53565A]/60">
+                <p className="px-2.5 pb-1 text-xs font-medium lowercase text-[#53565A]/65">
                   {group.label}
                 </p>
               )}
@@ -580,11 +602,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
                         {showBadge &&
                           (sidebarCollapsed ? (
-                            <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[9px] font-bold text-white tabular-nums">
+                            <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-xs font-bold text-white tabular-nums">
                               {unreadCount > 9 ? '9+' : unreadCount}
                             </span>
                           ) : (
-                            <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#CB333B] px-1.5 text-[10px] font-bold text-white tabular-nums">
+                            <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#CB333B] px-1.5 text-xs font-bold text-white tabular-nums">
                               {unreadCount > 99 ? '99+' : unreadCount}
                             </span>
                           ))}
@@ -600,15 +622,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Sidebar Footer: Role Context, Dialect, Text Size, Sign Out */}
         <div className="shrink-0 border-t border-gray-200/75 p-2.5 space-y-2">
           {!sidebarCollapsed && (
-            <div className="px-2 py-1 text-[11px] text-[#53565A]/80">
+            <div className="px-2 py-1 text-xs text-[#53565A]/80">
               <p className="truncate font-semibold text-[#1A1C1E]">{roleMeta.shortLabel}</p>
               <p className="truncate font-normal text-[#53565A]">{displayPersonaName}</p>
             </div>
           )}
 
           {!sidebarCollapsed && (
-            <div className="flex items-center gap-1.5">
-              <label className="inline-flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-gray-200 bg-[#FAF9F6] px-2.5 text-xs font-montserrat-light text-[#53565A]">
+            <div className="space-y-2">
+              <label className="inline-flex h-10 w-full min-w-0 items-center gap-1.5 rounded-xl border border-gray-200 bg-[#FAF9F6] px-2.5 text-xs font-montserrat-light text-[#53565A]">
                 <Globe className="h-3.5 w-3.5 text-[#00A3AD] shrink-0" />
                 <select
                   aria-label="Select portal dialect"
@@ -624,20 +646,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </select>
               </label>
 
-              <button
-                type="button"
-                onClick={cycleTextScale}
-                title="Adjust text size"
-                aria-label={`Text size: ${textScale}. Tap to change.`}
-                className={cn(
-                  'inline-flex h-9 min-w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-xl border px-2 text-xs font-semibold transition-colors',
-                  textScale === 'normal'
-                    ? 'border-gray-200 bg-[#FAF9F6] text-[#53565A] hover:border-[#CB333B]/45 hover:bg-white'
-                    : 'border-[#CB333B]/40 bg-[#FFF5F5] text-[#CB333B]'
-                )}
-              >
-                {textScale === 'normal' ? 'A' : textScale === 'lg' ? 'A+' : 'A++'}
-              </button>
+              <div className="space-y-1">
+                <p className="px-1 text-xs font-medium text-[#53565A]">Text Size</p>
+                <TextSizeSegmentedControl
+                  textScale={textScale}
+                  onSelectTextScale={handleSelectTextScale}
+                  compact
+                />
+              </div>
             </div>
           )}
 
@@ -706,7 +722,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               {navGroups.map((group) => (
                 <div key={group.id} className="space-y-1">
-                  <p className="px-3 pb-1 text-[11px] font-medium lowercase text-[#53565A]/60">
+                  <p className="px-3 pb-1 text-xs font-medium lowercase text-[#53565A]/65">
                     {group.label}
                   </p>
                   <ul className="space-y-1">
@@ -733,7 +749,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                               <span className="truncate">{item.label}</span>
                             </span>
                             {showBadge && (
-                              <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#CB333B] px-1.5 text-[10px] font-bold text-white tabular-nums">
+                              <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#CB333B] px-1.5 text-xs font-bold text-white tabular-nums">
                                 {unreadCount > 99 ? '99+' : unreadCount}
                               </span>
                             )}
@@ -749,40 +765,32 @@ export function AppShell({ children }: { children: ReactNode }) {
             {/* Drawer Footer: Active Persona, Dialect, Text Size, Privacy & Sign Out */}
             <div className="shrink-0 border-t border-gray-200/80 bg-[#FAF9F6]/70 p-3.5 space-y-2.5 safe-pb">
               <div className="rounded-xl border border-gray-200/80 bg-white px-3 py-2">
-                <p className="truncate text-xs font-semibold text-[#1A1C1E]">{displayPersonaName}</p>
-                <p className="truncate text-[11px] font-normal text-[#53565A]">{roleMeta.shortLabel}</p>
+                <p className="truncate text-sm font-semibold text-[#1A1C1E]">{displayPersonaName}</p>
+                <p className="truncate text-xs font-normal text-[#53565A]">{roleMeta.shortLabel}</p>
               </div>
 
-              <div className="flex items-center gap-2">
-                <label className="inline-flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 text-xs text-[#53565A]">
-                  <Globe className="h-3.5 w-3.5 text-[#00A3AD] shrink-0" />
-                  <select
-                    aria-label="Select portal dialect"
-                    value={activeDialect}
-                    onChange={(e) => setActiveDialect(e.target.value as SupportedDialect)}
-                    className="min-w-0 flex-1 bg-transparent text-xs text-[#53565A] focus:outline-none"
-                  >
-                    {SUPPORTED_DIALECTS.map((d) => (
-                      <option key={d.code} value={d.code}>
-                        {d.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <button
-                  type="button"
-                  onClick={cycleTextScale}
-                  aria-label={`Text size: ${textScale}. Tap to change.`}
-                  className={cn(
-                    'inline-flex h-10 min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border px-2.5 text-xs font-semibold',
-                    textScale === 'normal'
-                      ? 'border-gray-200 bg-white text-[#53565A]'
-                      : 'border-[#CB333B]/40 bg-[#FFF5F5] text-[#CB333B]'
-                  )}
+              <label className="inline-flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 text-sm text-[#53565A]">
+                <Globe className="h-4 w-4 text-[#00A3AD] shrink-0" />
+                <select
+                  aria-label="Select portal dialect"
+                  value={activeDialect}
+                  onChange={(e) => setActiveDialect(e.target.value as SupportedDialect)}
+                  className="min-w-0 flex-1 bg-transparent text-sm text-[#53565A] focus:outline-none"
                 >
-                  {textScale === 'normal' ? 'A' : textScale === 'lg' ? 'A+' : 'A++'}
-                </button>
+                  {SUPPORTED_DIALECTS.map((d) => (
+                    <option key={d.code} value={d.code}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="space-y-1">
+                <p className="px-1 text-xs font-semibold text-[#53565A]">Text Size</p>
+                <TextSizeSegmentedControl
+                  textScale={textScale}
+                  onSelectTextScale={handleSelectTextScale}
+                />
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-0.5">
@@ -792,7 +800,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     setMobileDrawerOpen(false);
                     openPrivacyModal();
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[#53565A]/80 hover:text-[#CB333B]"
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#53565A]/85 hover:text-[#CB333B]"
                 >
                   <ShieldCheck className="h-3.5 w-3.5 text-[#CB333B]" />
                   RA 10173 Privacy
@@ -834,20 +842,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   href="/member-portal"
                   aria-label="WWME Philippines Community Hub"
-                  className="inline-flex min-w-0 shrink items-center px-1 py-1 sm:px-2"
+                  className="inline-flex min-w-0 shrink items-center py-1 sm:px-2"
                 >
                   <img
                     src="/logos/WWME_Horizontal_Logo_RGB_1.png"
                     alt="Worldwide Marriage Encounter"
                     width={176}
                     height={46}
-                    className="h-7 w-auto max-w-[148px] object-contain sm:h-8 sm:max-w-[172px]"
+                    className="h-6 w-auto max-w-[92px] object-contain min-[380px]:h-7 min-[380px]:max-w-[128px] sm:h-8 sm:max-w-[172px]"
                   />
                 </Link>
               </div>
 
-              {/* Right: Search, Notification Bell, Profile Avatar */}
-              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {/* Right: Text Size (A/A+/A++), Search, Notification Bell, User Profile Menu */}
+              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                <TextSizeHeaderPopover
+                  textScale={textScale}
+                  onSelectTextScale={handleSelectTextScale}
+                />
+
                 <Link
                   href="/roster"
                   title="Search Community Roster"
@@ -867,20 +880,88 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <Bell className="h-[18px] w-[18px]" />
                   {unreadCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-[10px] font-bold text-white tabular-nums">
+                    <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#CB333B] px-1 text-xs font-bold text-white tabular-nums">
                       {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
                   )}
                 </Link>
 
-                <Link
-                  href="/my-profile"
-                  title={`${displayPersonaName} · ${isClergyReligious ? 'My Profile' : 'Our Profile'}`}
-                  aria-label={isClergyReligious ? 'My Profile' : 'Our Profile'}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] text-xs font-semibold text-[#CB333B] transition-colors hover:border-[#CB333B] hover:bg-[#CB333B] hover:text-white"
-                >
-                  {avatarInitials}
-                </Link>
+                <div ref={profileMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setProfileMenuOpen((prev) => !prev)}
+                    aria-haspopup="menu"
+                    aria-expanded={profileMenuOpen}
+                    title={`${displayPersonaName} · ${isClergyReligious ? 'My Profile & Settings' : 'Our Profile & Settings'}`}
+                    aria-label={isClergyReligious ? 'Open My Profile menu' : 'Open Our Profile menu'}
+                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[#CB333B]/30 bg-[#FFF5F5] text-sm font-semibold text-[#CB333B] transition-colors hover:border-[#CB333B] hover:bg-[#CB333B] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]"
+                  >
+                    {avatarInitials}
+                  </button>
+
+                  {profileMenuOpen && (
+                    <div
+                      role="menu"
+                      aria-label="User Profile Menu"
+                      className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-gray-200/90 bg-white p-3 shadow-xl space-y-3"
+                    >
+                      <div className="border-b border-gray-100 pb-2.5">
+                        <p className="text-sm font-semibold text-[#1A1C1E] break-words">
+                          {displayPersonaName}
+                        </p>
+                        <p className="text-xs font-normal text-[#53565A] break-words">
+                          {roleMeta.shortLabel}
+                        </p>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-semibold text-[#53565A]">
+                          Text Size (Accessibility)
+                        </p>
+                        <TextSizeSegmentedControl
+                          textScale={textScale}
+                          onSelectTextScale={handleSelectTextScale}
+                        />
+                      </div>
+
+                      <div className="space-y-1 border-t border-gray-100 pt-2">
+                        <Link
+                          href="/my-profile"
+                          role="menuitem"
+                          onClick={() => setProfileMenuOpen(false)}
+                          className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium text-[#1A1C1E] transition-colors hover:bg-[#FAF9F6] hover:text-[#CB333B]"
+                        >
+                          <UserCog className="h-4 w-4 shrink-0 text-[#CB333B]" />
+                          <span>{isClergyReligious ? 'My Profile' : 'Our Profile'}</span>
+                        </Link>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            openPrivacyModal();
+                          }}
+                          className="flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium text-[#1A1C1E] transition-colors hover:bg-[#FAF9F6] hover:text-[#CB333B]"
+                        >
+                          <ShieldCheck className="h-4 w-4 shrink-0 text-[#00A3AD]" />
+                          <span>Data Privacy Notice</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            void handleLogout();
+                          }}
+                          className="flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-semibold text-[#CB333B] transition-colors hover:bg-[#FFF5F5]"
+                        >
+                          <LogOut className="h-4 w-4 shrink-0" />
+                          <span>Sign Out</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </header>
@@ -889,6 +970,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SpokeHeader
             textScale={textScale}
             onCycleTextScale={cycleTextScale}
+            onSelectTextScale={handleSelectTextScale}
             onOpenMobileMenu={handleNavigationMenuTrigger}
             viewMode={viewMode}
           />
@@ -918,7 +1000,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 height={24}
                 className="h-5 w-auto opacity-70 object-contain"
               />
-              <p className="text-[11px] sm:text-xs">
+              <p className="text-xs">
                 © 2026 WWME Philippines – Diocese of Parañaque. All rights reserved.
               </p>
             </div>

@@ -87,14 +87,14 @@ export function OriginalWeekendBanner({
 
         {/* Minimalist Title & Key Metadata */}
         <div className="relative z-10 min-w-0 flex-1 space-y-0.5">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-wider leading-tight text-[#F0B323]">
+          <p className="text-xs font-semibold uppercase tracking-wider leading-tight text-[#F0B323]">
             {isSoloOrClergy ? 'My Original Weekend' : 'Our Original Weekend'}
           </p>
-          <p className="truncate font-heading text-sm font-medium leading-tight text-white">
+          <p className="font-heading text-base font-medium leading-snug text-white break-words">
             {weekendTitle} Weekend
           </p>
           {detailSegments.length > 0 && (
-            <p className="truncate text-[11px] font-montserrat-light leading-tight text-white/85 tabular-nums">
+            <p className="text-sm font-montserrat-light leading-snug text-white/90 tabular-nums break-words">
               {detailSegments.join(' · ')}
             </p>
           )}

@@ -315,7 +315,7 @@ export function PillarFlaggedEffortsStrip({
       {/* Compact Header + Expand Toggle */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
-          <p className="text-[11px] font-semibold lowercase text-[#CB333B]">
+          <p className="text-xs font-semibold lowercase text-[#CB333B]">
             {meta.eyebrow} · {weekendLabel.toLowerCase()}
           </p>
           <h2 className="font-heading text-base font-medium lowercase text-[#53565A]">
@@ -428,7 +428,7 @@ export function PillarFlaggedEffortsStrip({
                   <EyeOff className="h-4 w-4 text-[#D49A14]" />
                   Strictly ZET-Only Anonymous Gifts Inbox ({scopedData.anonymousGiftsForZet.length})
                 </p>
-                <span className="text-[11px] font-medium text-[#53565A]/80">
+                <span className="text-xs font-medium text-[#53565A]/80">
                   Hidden from Pillar 1, Pillar 3, &amp; Pillar 4 Finance
                 </span>
               </div>
@@ -449,12 +449,12 @@ export function PillarFlaggedEffortsStrip({
                           {gift.amountOrScope}
                           {gift.estimatedAmountPhp ? ` · ${formatPHP(gift.estimatedAmountPhp)}` : ''}
                         </p>
-                        <p className="text-[11px] text-[#53565A]/85">
+                        <p className="text-xs text-[#53565A]/85">
                           <span className="font-semibold text-[#A6780D]">Confidential Donor (ZET Only):</span>{' '}
                           {gift.donorDisplayName}
                         </p>
                         {gift.notes && (
-                          <p className="text-[11px] text-[#53565A]/70">{gift.notes}</p>
+                          <p className="text-xs text-[#53565A]/70">{gift.notes}</p>
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -467,7 +467,7 @@ export function PillarFlaggedEffortsStrip({
                           />
                         )}
                         {gift.status === 'confirmed' ? (
-                          <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Confirmed · Unattributed Line Published
                           </span>
@@ -476,7 +476,7 @@ export function PillarFlaggedEffortsStrip({
                             type="button"
                             size="sm"
                             onClick={() => void handleConfirmGift(gift.id, true)}
-                            className="min-h-[38px] text-[11px]"
+                            className="min-h-[38px] text-xs"
                           >
                             Confirm &amp; Publish Unattributed Line Item
                           </Button>
@@ -511,7 +511,7 @@ export function PillarFlaggedEffortsStrip({
                       >
                         <div className="min-w-0 space-y-0.5">
                           <p className="font-semibold text-[#53565A]">{gift.donorDisplayName}</p>
-                          <p className="text-[11px] text-[#53565A]/80">
+                          <p className="text-xs text-[#53565A]/80">
                             {gift.amountOrScope}
                             {gift.estimatedAmountPhp ? ` · ${formatPHP(gift.estimatedAmountPhp)}` : ''}
                           </p>
@@ -527,19 +527,19 @@ export function PillarFlaggedEffortsStrip({
                               />
                             )}
                           {gift.status === 'confirmed' ? (
-                            <span className="text-[11px] font-semibold text-emerald-700">
+                            <span className="text-xs font-semibold text-emerald-700">
                               Confirmed ✓
                             </span>
                           ) : pillar === 'pillar_structure_finance' || pillar === 'zet' ? (
                             <button
                               type="button"
                               onClick={() => void handleConfirmGift(gift.id, false)}
-                              className="min-h-[38px] cursor-pointer rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                              className="min-h-[38px] cursor-pointer rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
                             >
                               Confirm Receipt
                             </button>
                           ) : (
-                            <span className="text-[11px] text-[#53565A]/70">Pledged</span>
+                            <span className="text-xs text-[#53565A]/70">Pledged</span>
                           )}
                         </div>
                       </div>
@@ -567,7 +567,7 @@ export function PillarFlaggedEffortsStrip({
                       >
                         <div className="min-w-0">
                           <p className="font-semibold text-[#53565A]">{summary.summaryLabel}</p>
-                          <p className="text-[11px] text-[#53565A]/70">
+                          <p className="text-xs text-[#53565A]/70">
                             Confirmed by ZET · Donor identity strictly private
                           </p>
                         </div>
@@ -606,7 +606,7 @@ export function PillarFlaggedEffortsStrip({
                           <p className="font-semibold text-[#53565A]">
                             {offer.displayName} · {offer.generalArea}
                           </p>
-                          <p className="text-[11px] text-[#53565A]/80">
+                          <p className="text-xs text-[#53565A]/80">
                             {LOGISTICS_LABELS[offer.offerType]}
                             {offer.offerType !== 'childcare_homecare' && offer.seats > 0
                               ? ` · ${offer.seats} seats`
@@ -614,19 +614,19 @@ export function PillarFlaggedEffortsStrip({
                           </p>
                         </div>
                         {offer.matchedCandidateId ? (
-                          <span className="text-[11px] font-semibold text-emerald-700">
+                          <span className="text-xs font-semibold text-emerald-700">
                             Coordinated ✓
                           </span>
                         ) : pillar === 'pillar_weekend' ? (
                           <button
                             type="button"
                             onClick={() => handleQuickMatchLogistics(offer.id)}
-                            className="cursor-pointer rounded-lg border border-[#007a82]/35 bg-[#F4FAFA] px-2.5 py-1 text-[11px] font-semibold text-[#007a82] hover:bg-[#E5F4F5]"
+                            className="cursor-pointer rounded-lg border border-[#007a82]/35 bg-[#F4FAFA] px-2.5 py-1 text-xs font-semibold text-[#007a82] hover:bg-[#E5F4F5]"
                           >
                             Mark Matched
                           </button>
                         ) : (
-                          <span className="text-[11px] text-[#53565A]/70">Available</span>
+                          <span className="text-xs text-[#53565A]/70">Available</span>
                         )}
                       </div>
                     ))}
@@ -656,11 +656,11 @@ export function PillarFlaggedEffortsStrip({
                         >
                           <div className="min-w-0">
                             <p className="font-semibold text-[#53565A]">{prospectLabel}</p>
-                            <p className="text-[11px] text-[#53565A]/75">
+                            <p className="text-xs text-[#53565A]/75">
                               Invited by {ref.referringName}
                             </p>
                           </div>
-                          <span className="text-[11px] font-medium text-[#007a82]">
+                          <span className="text-xs font-medium text-[#007a82]">
                             {ref.status === 'registered'
                               ? 'Registered ✓'
                               : ref.status === 'contacted'

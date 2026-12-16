@@ -12,6 +12,48 @@ export type DeviceFormFactor =
 
 export type TextScalePreference = 'normal' | 'lg' | 'xl';
 export const TEXT_SCALE_STORAGE_KEY = 'wwme_text_scale';
+export const TEXT_SCALE_EVENT = 'wwme-text-scale-change';
+
+export function isValidTextScale(value: unknown): value is TextScalePreference {
+  return value === 'normal' || value === 'lg' || value === 'xl';
+}
+
+export function readSavedTextScale(): TextScalePreference {
+  if (typeof window === 'undefined') return 'normal';
+  try {
+    const saved = window.localStorage.getItem(TEXT_SCALE_STORAGE_KEY);
+    if (isValidTextScale(saved)) return saved;
+  } catch {
+    // Ignore storage access errors in restricted iframes
+  }
+  return 'normal';
+}
+
+export function applyTextScalePreference(
+  scale: TextScalePreference,
+  persist = true
+): TextScalePreference {
+  if (typeof window === 'undefined') return scale;
+  const root = document.documentElement;
+  if (scale === 'normal') {
+    delete root.dataset.textScale;
+  } else {
+    root.dataset.textScale = scale;
+  }
+  if (persist) {
+    try {
+      window.localStorage.setItem(TEXT_SCALE_STORAGE_KEY, scale);
+    } catch {
+      // Ignore storage access errors in restricted iframes
+    }
+  }
+  window.dispatchEvent(
+    new CustomEvent<{ scale: TextScalePreference }>(TEXT_SCALE_EVENT, {
+      detail: { scale },
+    })
+  );
+  return scale;
+}
 
 export type ViewportViewMode = 'desktop' | 'tablet' | 'phone';
 export type ViewportViewPreference = 'auto' | ViewportViewMode;
@@ -326,16 +368,7 @@ export function ScreenAdaptationProvider() {
       }, 150);
     };
 
-    try {
-      const savedScale = window.localStorage.getItem(TEXT_SCALE_STORAGE_KEY);
-      if (savedScale === 'lg' || savedScale === 'xl') {
-        document.documentElement.dataset.textScale = savedScale;
-      } else {
-        delete document.documentElement.dataset.textScale;
-      }
-    } catch {
-      // Ignore storage access errors in restricted browsers
-    }
+    applyTextScalePreference(readSavedTextScale(), false);
 
     // Clear legacy v1 key once so previously-defaulted sessions automatically switch to Auto
     try {

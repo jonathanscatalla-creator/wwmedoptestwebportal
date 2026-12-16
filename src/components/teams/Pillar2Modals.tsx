@@ -157,21 +157,21 @@ function AwakeningHeartsEditor({ item, canEdit, onSave, onBack }: AwakeningHeart
 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#007a82]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#007a82]">
             {canEdit ? 'Pillar 2 Admin · Pre-Team Editor' : 'Pre-Team Inspector (Read-Only)'}
           </p>
           <p className="mt-0.5 text-sm font-semibold text-[#1A1C1E] break-words">
             {entityType === 'priest' ? displayName : formatCoupleName(displayName)}
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-[#00A3AD]/35 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#007a82]">
+        <span className="shrink-0 rounded-full border border-[#00A3AD]/35 bg-white px-2.5 py-1 text-xs font-semibold text-[#007a82]">
           {PRE_TEAM_MILESTONE_LABELS[status]}
         </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Couple / Priest Name</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Couple / Priest Name</label>
           <input
             type="text"
             disabled={!canEdit}
@@ -181,7 +181,7 @@ function AwakeningHeartsEditor({ item, canEdit, onSave, onBack }: AwakeningHeart
           />
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Vocation</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Vocation</label>
           <select
             disabled={!canEdit}
             value={entityType}
@@ -196,7 +196,7 @@ function AwakeningHeartsEditor({ item, canEdit, onSave, onBack }: AwakeningHeart
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             Discernment Milestone
           </label>
           <select
@@ -215,7 +215,7 @@ function AwakeningHeartsEditor({ item, canEdit, onSave, onBack }: AwakeningHeart
           </select>
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Home Parish</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Home Parish</label>
           <input
             type="text"
             disabled={!canEdit}
@@ -228,7 +228,7 @@ function AwakeningHeartsEditor({ item, canEdit, onSave, onBack }: AwakeningHeart
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             Kick-Off / Deeper Date
           </label>
           <input
@@ -240,7 +240,7 @@ function AwakeningHeartsEditor({ item, canEdit, onSave, onBack }: AwakeningHeart
           />
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             Kick-Off / Deeper Venue
           </label>
           <input
@@ -255,7 +255,7 @@ function AwakeningHeartsEditor({ item, canEdit, onSave, onBack }: AwakeningHeart
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Discernment &amp; Kick-Off Notes (KO1 / KO2)
         </label>
         <textarea
@@ -366,21 +366,21 @@ function ShapingHeartsEditor({
 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8C6400]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#8C6400]">
             {canEdit ? 'Pillar 2 Admin · Workshopping Editor' : 'Workshopping Inspector (Read-Only)'}
           </p>
           <p className="mt-0.5 text-sm font-semibold text-[#1A1C1E] break-words">
             {item.entityType === 'priest' ? item.displayName : formatCoupleName(item.displayName)}
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-[#F0B323]/45 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
+        <span className="shrink-0 rounded-full border border-[#F0B323]/45 bg-white px-2.5 py-1 text-xs font-semibold text-[#8C6400]">
           {checkedCount}/8 drafts
         </span>
       </div>
 
       {/* Assigned Workshopper Couple */}
       <div className="space-y-1.5">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Assigned Workshopper Couple / Priest
         </label>
         <select
@@ -433,7 +433,7 @@ function ShapingHeartsEditor({
 
       {/* Talk Set */}
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           AO 2019 Talk Set Writing
         </label>
         <select
@@ -451,7 +451,7 @@ function ShapingHeartsEditor({
 
       {/* AO 2019 Draft Checklist */}
       <div className="space-y-1">
-        <p className="text-[11px] font-semibold text-[#53565A]">
+        <p className="text-xs font-semibold text-[#53565A]">
           AO 2019 Talk Drafts &amp; Dry-Runs ({checkedIds.length}/{AO2019_DRAFTS.length})
         </p>
         <div className="max-h-40 overflow-y-auto divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
@@ -463,11 +463,11 @@ function ShapingHeartsEditor({
                 type="button"
                 disabled={!canEdit}
                 onClick={() => toggleDraft(d.id)}
-                className="flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-2 text-left text-[11px] hover:bg-[#FAF9F6] disabled:cursor-default"
+                className="flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-2 text-left text-xs hover:bg-[#FAF9F6] disabled:cursor-default"
               >
                 <span className="truncate font-medium text-[#1A1C1E]">{d.label}</span>
                 <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
                     done ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'
                   }`}
                 >
@@ -481,7 +481,7 @@ function ShapingHeartsEditor({
 
       {/* Review Feedback */}
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Workshopping Review Feedback
         </label>
         <textarea
@@ -594,7 +594,7 @@ function TeamHeartbeatEditor({
 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B54638]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#B54638]">
             {canEdit ? 'Pillar 2 Admin · Presenter Care Editor' : 'Presenter Profile (Read-Only)'}
           </p>
           <p className="mt-0.5 text-sm font-semibold text-[#1A1C1E] break-words">
@@ -604,7 +604,7 @@ function TeamHeartbeatEditor({
           </p>
         </div>
         <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
             availability === 'non_active'
               ? 'bg-amber-50 text-amber-800'
               : 'bg-emerald-50 text-emerald-800'
@@ -616,7 +616,7 @@ function TeamHeartbeatEditor({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Display Name</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Display Name</label>
           <input
             type="text"
             disabled={!canEdit}
@@ -626,7 +626,7 @@ function TeamHeartbeatEditor({
           />
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Home Parish</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Home Parish</label>
           <input
             type="text"
             disabled={!canEdit}
@@ -639,7 +639,7 @@ function TeamHeartbeatEditor({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             Availability Status
           </label>
           <select
@@ -656,7 +656,7 @@ function TeamHeartbeatEditor({
           </select>
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             Lifetime Weekends / Sets
           </label>
           <input
@@ -672,7 +672,7 @@ function TeamHeartbeatEditor({
 
       {profile.entityType === 'couple' && (
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">
+          <label className="block text-xs font-semibold text-[#53565A]">
             Qualified AO 2019 Talk Sets
           </label>
           <div className="flex flex-wrap gap-1.5">
@@ -690,7 +690,7 @@ function TeamHeartbeatEditor({
                   type="button"
                   disabled={!canEdit}
                   onClick={() => toggleSet(k)}
-                  className={`h-8 cursor-pointer rounded-lg border px-2.5 text-[11px] font-semibold transition-colors disabled:cursor-default ${
+                  className={`h-8 cursor-pointer rounded-lg border px-2.5 text-xs font-semibold transition-colors disabled:cursor-default ${
                     active
                       ? 'border-[#E06D5E] bg-[#E06D5E] text-white'
                       : 'border-gray-200 bg-white text-[#53565A]'
@@ -705,7 +705,7 @@ function TeamHeartbeatEditor({
       )}
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Renewal &amp; Pastoral Care Check-In Notes
         </label>
         <textarea
@@ -790,18 +790,18 @@ function LibraryOutlineEditor({
 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#CB333B]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#CB333B]">
             {canEdit ? 'Pillar 2 Admin · Outline Editor' : 'Official AO 2019 Outline'}
           </p>
           <p className="mt-0.5 text-sm font-semibold text-[#1A1C1E] break-words">{title}</p>
         </div>
-        <span className="shrink-0 rounded-full border border-[#CB333B]/30 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase text-[#CB333B]">
+        <span className="shrink-0 rounded-full border border-[#CB333B]/30 bg-white px-2.5 py-1 text-xs font-semibold uppercase text-[#CB333B]">
           {targetSet.replace(/_/g, ' ')}
         </span>
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">Outline Title</label>
+        <label className="block text-xs font-semibold text-[#53565A]">Outline Title</label>
         <input
           type="text"
           disabled={!canEdit}
@@ -813,7 +813,7 @@ function LibraryOutlineEditor({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Target Set</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Target Set</label>
           <select
             disabled={!canEdit}
             value={targetSet}
@@ -828,7 +828,7 @@ function LibraryOutlineEditor({
           </select>
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-[#53565A]">Version Label</label>
+          <label className="block text-xs font-semibold text-[#53565A]">Version Label</label>
           <input
             type="text"
             disabled={!canEdit}
@@ -841,7 +841,7 @@ function LibraryOutlineEditor({
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Official Google Doc / PDF Link
         </label>
         <input
@@ -855,7 +855,7 @@ function LibraryOutlineEditor({
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-semibold text-[#53565A]">
+        <label className="block text-xs font-semibold text-[#53565A]">
           Timing, Dialogue &amp; AO 2019 Fidelity Notes
         </label>
         <textarea
@@ -1210,13 +1210,13 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
           <div className="shrink-0 border-b border-gray-100 bg-white px-3.5 py-2 sm:px-6 sm:py-3.5">
             <div className="flex items-center justify-between gap-2 min-w-0">
               <div className="min-w-0 flex-1 space-y-0.5">
-                <span className={`block truncate text-[10px] font-semibold uppercase tracking-wider ${meta.accentText}`}>
+                <span className={`block truncate text-xs font-semibold uppercase tracking-wider ${meta.accentText}`}>
                   {meta.badge}
                 </span>
                 <Dialog.Title className="truncate text-base sm:text-xl font-medium lowercase tracking-tight text-[#1A1C1E]">
                   {meta.title}
                 </Dialog.Title>
-                <Dialog.Description className="truncate text-[11px] sm:text-xs text-[#53565A]">
+                <Dialog.Description className="truncate text-xs sm:text-sm text-[#53565A]">
                   {meta.subtitle}
                 </Dialog.Description>
               </div>
@@ -1237,28 +1237,28 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
             {/* ================= MODAL 1: AWAKENING HEARTS ================= */}
             {modalKey === 'pillar2_awakening_hearts' && (
               <>
-                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
-                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Discerning</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#007a82]">Discerning</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {preTeamList.length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">KO1/KO2</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#53565A]">KO1/KO2</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {preTeamList.filter((m) => m.status === 'deeper_scheduled').length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Deeper WE</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#8C6400]">Deeper WE</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {preTeamList.filter((m) => m.status === 'deeper_completed').length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Batches</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#53565A]">Batches</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {deeperWeekends.length}
                     </p>
                   </div>
@@ -1300,7 +1300,7 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-nowrap items-center gap-1.5">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                       <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
@@ -1427,12 +1427,12 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                                         ? m.displayName
                                         : formatCoupleName(m.displayName)}
                                     </p>
-                                    <p className="text-[11px] text-[#53565A] truncate">
+                                    <p className="text-xs text-[#53565A] truncate">
                                       {m.homeParish}
                                       {m.deeperWeekendDate ? ` · Target ${m.deeperWeekendDate}` : ''}
                                     </p>
                                   </div>
-                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#00A3AD]/35 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#007a82]">
+                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#00A3AD]/35 bg-white px-2.5 py-1 text-xs font-semibold text-[#007a82]">
                                     {canManagePillar2 && <Edit3 className="h-2.5 w-2.5" />}
                                     {PRE_TEAM_MILESTONE_LABELS[m.status]}
                                   </span>
@@ -1474,22 +1474,22 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
             {/* ================= MODAL 2: SHAPING HEARTS ================= */}
             {modalKey === 'pillar2_shaping_hearts' && (
               <>
-                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
-                  <div className="min-w-0 rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Writing</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#8C6400]">Writing</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {workshoppingList.length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Set 1</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#53565A]">Set 1</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {workshoppingList.filter((m) => m.currentSetWriting === 'set_1').length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Set 2/3</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#53565A]">Set 2/3</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {
                         workshoppingList.filter(
                           (m) => m.currentSetWriting === 'set_2' || m.currentSetWriting === 'set_3'
@@ -1497,9 +1497,9 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                       }
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-emerald-800">Active</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-emerald-900 tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-emerald-800">Active</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-emerald-900 tabular-nums">
                       {presentingTeamsManifest.filter((m) => m.status === 'active_presenter').length}
                     </p>
                   </div>
@@ -1547,7 +1547,7 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-nowrap items-center gap-1.5">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                       <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
@@ -1627,14 +1627,14 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                                         ? m.displayName
                                         : formatCoupleName(m.displayName)}
                                     </p>
-                                    <p className="text-[11px] text-[#53565A] truncate">
+                                    <p className="text-xs text-[#53565A] truncate">
                                       Workshopper:{' '}
                                       {m.assignedWorkshopperCouple
                                         ? formatCoupleName(m.assignedWorkshopperCouple)
                                         : 'Unassigned'}
                                     </p>
                                   </div>
-                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFFDF4] border border-[#F0B323]/45 px-2 py-0.5 text-[10px] font-semibold text-[#8C6400]">
+                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFFDF4] border border-[#F0B323]/45 px-2.5 py-1 text-xs font-semibold text-[#8C6400]">
                                     {canManagePillar2 && <Edit3 className="h-2.5 w-2.5" />}
                                     {m.currentSetWriting.replace(/_/g, ' ')} · {m.talksCompletedCount}/8
                                   </span>
@@ -1679,28 +1679,28 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
             {/* ================= MODAL 3: TEAM HEARTBEAT ================= */}
             {modalKey === 'pillar2_team_heartbeat' && (
               <>
-                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
-                  <div className="min-w-0 rounded-xl border border-[#E06D5E]/40 bg-[#FFF5F3] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#B54638]">Active</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#E06D5E]/40 bg-[#FFF5F3] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#B54638]">Active</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {activeTeamProfiles.length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Couples</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#53565A]">Couples</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {activeTeamProfiles.filter((p) => p.entityType === 'couple').length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Priests</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#007a82]">Priests</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {activeTeamProfiles.filter((p) => p.entityType === 'clergy_religious').length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50/70 p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-amber-800">Rest/Rookie</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-amber-900 tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-amber-800">Rest/Rookie</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-amber-900 tabular-nums">
                       {sabbaticalCount}/{rookieWeekendRecords.length}
                     </p>
                   </div>
@@ -1774,7 +1774,7 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-nowrap items-center gap-1.5">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                       <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
@@ -1906,13 +1906,13 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                                         ? p.displayName
                                         : formatCoupleName(p.displayName)}
                                     </p>
-                                    <p className="text-[11px] text-[#53565A] truncate">
+                                    <p className="text-xs text-[#53565A] truncate">
                                       {p.homeParish}
                                       {p.presentingSetCounts ? ` · ${p.presentingSetCounts}` : ''}
                                     </p>
                                   </div>
                                   <span
-                                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                       isSab
                                         ? 'bg-amber-50 text-amber-800'
                                         : 'bg-emerald-50 text-emerald-800'
@@ -1991,16 +1991,16 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
             {/* ================= MODAL 4: HEART OF THE WEEKEND (LIBRARY) ================= */}
             {modalKey === 'pillar2_heart_of_the_weekend' && (
               <>
-                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 keep-cols">
-                  <div className="min-w-0 rounded-xl border border-[#CB333B]/35 bg-[#FFF5F5] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#CB333B]">Outlines</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
+                  <div className="min-w-0 rounded-xl border border-[#CB333B]/35 bg-[#FFF5F5] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#CB333B]">Outlines</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {libraryDocuments.length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#53565A]">Sets 1–3</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-gray-200 bg-[#FAF9F6] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#53565A]">Sets 1–3</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {
                         libraryDocuments.filter(
                           (d) =>
@@ -2011,14 +2011,14 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                       }
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#007a82]">Clergy</p>
-                    <p className="truncate text-xs sm:text-base font-semibold text-[#1A1C1E] tabular-nums">
+                  <div className="min-w-0 rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#007a82]">Clergy</p>
+                    <p className="truncate text-base sm:text-lg font-semibold text-[#1A1C1E] tabular-nums">
                       {libraryDocuments.filter((d) => d.targetSet === 'presenting_priest').length}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-1.5 sm:p-2.5">
-                    <p className="truncate text-[9.5px] sm:text-[10px] font-medium text-[#8C6400]">Edition</p>
+                  <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5 sm:p-3">
+                    <p className="truncate text-xs font-medium text-[#8C6400]">Edition</p>
                     <p className="truncate text-xs sm:text-sm font-semibold text-[#1A1C1E]">AO 2019</p>
                   </div>
                 </div>
@@ -2064,7 +2064,7 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-nowrap items-center gap-1.5">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                       <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <input
@@ -2205,11 +2205,11 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                                     <p className="text-sm font-semibold text-[#1A1C1E] break-words">
                                       {d.title}
                                     </p>
-                                    <p className="text-[11px] text-[#53565A] line-clamp-2">
+                                    <p className="text-xs text-[#53565A] line-clamp-2">
                                       {d.description}
                                     </p>
                                   </div>
-                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#CB333B]/30 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase text-[#CB333B]">
+                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#CB333B]/30 bg-white px-2.5 py-1 text-xs font-semibold uppercase text-[#CB333B]">
                                     {canManagePillar2 && <Edit3 className="h-2.5 w-2.5" />}
                                     {d.targetSet.replace(/_/g, ' ')}
                                   </span>
@@ -2259,14 +2259,14 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
               <Link
                 href="/teams"
                 onClick={onClose}
-                className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold text-[#53565A] hover:border-[#00A3AD]"
+                className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3.5 text-xs sm:text-sm font-semibold text-[#53565A] hover:border-[#00A3AD]"
               >
                 <span className="truncate">Pillar 2 Hub</span>
               </Link>
               <Link
                 href="/library"
                 onClick={onClose}
-                className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#CB333B] px-2.5 sm:px-4 text-[11px] sm:text-xs font-semibold text-white hover:bg-[#B02A31]"
+                className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#CB333B] px-2.5 sm:px-4 text-xs sm:text-sm font-semibold text-white hover:bg-[#B02A31]"
               >
                 <BookOpen className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">AO 2019 Library</span>

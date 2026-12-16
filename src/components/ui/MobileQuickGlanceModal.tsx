@@ -84,7 +84,7 @@ export function MobileLauncherCard({
             <span
               key={m.label}
               className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums',
                 LAUNCHER_METRIC_TONE[m.tone ?? 'default']
               )}
             >
@@ -183,7 +183,7 @@ export function MobileQuickGlanceModal({
               )}
               <div className="min-w-0 flex-1 space-y-0.5">
                 {category && (
-                  <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#CB333B] leading-tight truncate">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#CB333B] leading-tight truncate">
                     {category}
                   </p>
                 )}

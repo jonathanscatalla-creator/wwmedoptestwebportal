@@ -241,8 +241,8 @@ export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewP
             </span>
 
             <div className="space-y-1 pr-10">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#007a82]">
-                <CalendarDays className="h-3.5 w-3.5 shrink-0" />
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#007a82]">
+                <CalendarDays className="h-4 w-4 shrink-0" />
                 <span>Minimalist Calendar</span>
               </p>
               <h2 className="font-heading text-base font-medium lowercase text-[#53565A] sm:text-lg">
@@ -251,7 +251,7 @@ export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewP
             </div>
 
             {previewCalendarEvents.length === 0 ? (
-              <p className="text-xs font-montserrat-light text-[#53565A]/75">
+              <p className="text-sm font-montserrat-light text-[#53565A]/80">
                 Tap to explore Weekends, Pre-Salubong Enrichments, and Deeper Weekends.
               </p>
             ) : (
@@ -263,13 +263,13 @@ export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewP
                       e.stopPropagation();
                       handleOpenCalendar(ev.id);
                     }}
-                    className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-gray-100 bg-[#FAFAF8] px-3 py-2 transition-colors hover:border-[#00A3AD]/45 hover:bg-white"
+                    className="flex min-h-[48px] items-center justify-between gap-2 rounded-xl border border-gray-100 bg-[#FAFAF8] px-3.5 py-2.5 transition-colors hover:border-[#00A3AD]/45 hover:bg-white"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-[#53565A]">
+                      <p className="text-sm font-semibold text-[#53565A] break-words">
                         {ev.title}
                       </p>
-                      <p className="truncate text-[11px] font-montserrat-light text-[#53565A]/75 tabular-nums">
+                      <p className="text-xs font-montserrat-light text-[#53565A]/80 tabular-nums break-words">
                         {formatReadableDate(ev.dateStr)} · {ev.venueName}
                       </p>
                     </div>
@@ -279,14 +279,14 @@ export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewP
               </ul>
             )}
 
-            <div className="flex items-center justify-between border-t border-gray-100 pt-2.5 text-xs">
-              <span className="font-montserrat-light text-[#53565A]/75 tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2.5 text-sm">
+              <span className="font-montserrat-light text-[#53565A]/80 tabular-nums">
                 {upcomingCalendarEvents.length} upcoming{' '}
                 {upcomingCalendarEvents.length === 1 ? 'event' : 'events'}
               </span>
               <span className="inline-flex items-center gap-1 font-semibold text-[#007a82]">
                 <span>Open month calendar</span>
-                <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </span>
             </div>
           </div>
@@ -335,41 +335,41 @@ export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewP
             </span>
 
             <div className="space-y-1 pr-10">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/75">
-                <Users className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#53565A]/80">
+                <Users className="h-4 w-4 shrink-0 text-[#CB333B]" />
                 <span>Diocesan Directory</span>
               </p>
               <h2 className="font-heading text-base font-medium lowercase text-[#53565A] sm:text-lg">
                 community roster
               </h2>
-              <p className="text-xs font-montserrat-light leading-relaxed text-[#53565A]/80">
+              <p className="text-sm font-montserrat-light leading-relaxed text-[#53565A]/85">
                 Connect with encountered couples, priests, and religious across the Diocese of
                 Parañaque.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] px-3 py-2">
-                <p className="text-lg font-bold leading-tight text-[#53565A] tabular-nums">
+              <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] px-3.5 py-2.5">
+                <p className="text-2xl font-bold leading-tight text-[#53565A] tabular-nums">
                   {rosterMetrics.totalMembers}
                 </p>
-                <p className="text-[11px] text-[#53565A]/75">Community Records</p>
+                <p className="text-xs text-[#53565A]/80">Community Records</p>
               </div>
-              <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] px-3 py-2">
-                <p className="text-lg font-bold leading-tight text-[#007a82] tabular-nums">
+              <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] px-3.5 py-2.5">
+                <p className="text-2xl font-bold leading-tight text-[#007a82] tabular-nums">
                   {rosterMetrics.parishCount}
                 </p>
-                <p className="text-[11px] text-[#53565A]/75">Parishes Reached</p>
+                <p className="text-xs text-[#53565A]/80">Parishes Reached</p>
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-gray-100 pt-2.5 text-xs">
-              <span className="font-montserrat-light text-[#53565A]/75">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2.5 text-sm">
+              <span className="font-montserrat-light text-[#53565A]/80">
                 RA 10173 privacy-protected directory
               </span>
               <span className="inline-flex items-center gap-1 font-semibold text-[#CB333B]">
                 <span>Open Roster</span>
-                <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </span>
             </div>
           </Link>
