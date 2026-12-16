@@ -74,8 +74,14 @@ interface MatrixUnitCard {
   id: string;
   slot: CardColorSlot;
   title: string;
+  /** Compact 1x1 Phone Portrait title (avoids truncation in 2x2 Bento cells). */
+  shortTitle?: string;
   metric: string;
+  /** Compact 1x1 Phone Portrait KPI value. */
+  shortMetric?: string;
   meta: string;
+  /** Compact 1x1 Phone Portrait sub-metric line. */
+  shortMeta?: string;
   statusPill: string;
   icon: React.ReactNode;
   modalKey: BentoWorkspaceModalKey;
@@ -444,8 +450,11 @@ export function BentoHubDashboard({
           id: 'zet-p1',
           slot: 'teal',
           title: 'Pillar 1 — Weekend Experience',
+          shortTitle: 'Pillar 1 • Weekend',
           metric: `${liveMetrics.wkCandidatesCount}/15 Couples`,
+          shortMetric: `${liveMetrics.wkCandidatesCount}/15`,
           meta: `Team ${liveMetrics.assignedTeamSlots}/4 · Vigil ${liveMetrics.coveredVigilHours}/24h`,
+          shortMeta: `Team ${liveMetrics.assignedTeamSlots}/4 • ${liveMetrics.coveredVigilHours}/24h`,
           statusPill: 'Staging',
           icon: <CalendarHeart className="h-4 w-4" />,
           modalKey: 'zet_pillar_1',
@@ -454,8 +463,11 @@ export function BentoHubDashboard({
           id: 'zet-p2',
           slot: 'gold',
           title: 'Pillar 2 — Teams & Formation',
+          shortTitle: 'Pillar 2 • Teams',
           metric: `${liveMetrics.activePresenters} Active`,
+          shortMetric: `${liveMetrics.activePresenters} Active`,
           meta: `${liveMetrics.preTeamsCount} Pre-Teams · ${liveMetrics.priestPresenters} Priests`,
+          shortMeta: `${liveMetrics.preTeamsCount} Pre-T • ${liveMetrics.priestPresenters} Priests`,
           statusPill: 'Forming',
           icon: <Flame className="h-4 w-4" />,
           modalKey: 'zet_pillar_2',
@@ -464,8 +476,11 @@ export function BentoHubDashboard({
           id: 'zet-p3',
           slot: 'coral',
           title: 'Pillar 3 — Community Life',
+          shortTitle: 'Pillar 3 • Community',
           metric: `${loveCircles.length} Circles`,
+          shortMetric: `${loveCircles.length} Circles`,
           meta: `${liveMetrics.bridgedGraduates} Bridged · ${liveMetrics.unresolvedCareAlerts} Care`,
+          shortMeta: `${liveMetrics.bridgedGraduates} Bridged • ${liveMetrics.unresolvedCareAlerts} Care`,
           statusPill: 'Active',
           icon: <HeartHandshake className="h-4 w-4" />,
           modalKey: 'zet_pillar_3',
@@ -474,8 +489,11 @@ export function BentoHubDashboard({
           id: 'zet-p4',
           slot: 'red',
           title: 'Pillar 4 — Structure & Finance',
+          shortTitle: 'Pillar 4 • Structure',
           metric: canSeeFinance ? formatPHP(liveMetrics.treasuryBalance) : `${liveMetrics.pendingClaims} Claims`,
+          shortMetric: canSeeFinance ? formatPHP(liveMetrics.treasuryBalance) : `${liveMetrics.pendingClaims} Claims`,
           meta: `${liveMetrics.pendingClaims} Claims · ${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding} Safe`,
+          shortMeta: `${liveMetrics.pendingClaims} Claims • ${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding} Safe`,
           statusPill: 'Stewarded',
           icon: <Landmark className="h-4 w-4" />,
           modalKey: 'zet_pillar_4',
@@ -1130,215 +1148,224 @@ export function BentoHubDashboard({
       </div>
 
       {/* ================================================================= */}
-      {/* MODE B: PHONE PORTRAIT (1-COL READABLE STACK) & TABLET PORTRAIT   */}
+      {/* MODE B: PHONE PORTRAIT (2×5 ABOVE-THE-FOLD BENTO) & TABLET        */}
       {/* ================================================================= */}
       <div className="bento-v2-portrait-only block lg:hidden">
-        <div className="mx-auto w-full max-w-3xl space-y-3.5 sm:space-y-4 md:px-2">
-          {/* 1. Compact Merged Top Banner (high legibility on narrow & standard phones) */}
-          <section
-            role="button"
-            tabIndex={0}
-            onClick={() => setDetailWeekendId(myOriginalWeekend.id)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setDetailWeekendId(myOriginalWeekend.id);
-              }
-            }}
-            aria-label="Open Original Weekend Memories"
-            className="relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-2xl border border-gray-200/80 bg-[#1A1C1E] p-4 sm:p-5 text-left text-white shadow-sm"
+        <div className="mx-auto w-full max-w-3xl md:px-2">
+          {/* FIRST SCREEN (100svh Above-the-Fold 2×5 Bento Canvas):
+              Row 1 (2×1): Greeting Banner + Pillar Switcher Pills
+              Rows 2–3 (2×2): Four 1×1 Pillar Bento Cards
+              Rows 4–5 (2×2): Daily 10/10 Dialogue Question Widget */}
+          <div
+            data-phone-bento-fold="true"
+            className={`flex min-h-[calc(100svh-4.75rem)] flex-col justify-start sm:min-h-0 ${
+              hidePortraitBelowFold ? 'mb-6 sm:mb-4' : ''
+            }`}
           >
-            <img
-              src={bannerPhotoSrc}
-              alt="WWME Diocese of Parañaque Community"
-              referrerPolicy="no-referrer"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1A1C1E]/92 via-[#5A2D0C]/76 to-[#1A1C1E]/82"
-            />
+            <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3.5 keep-cols content-start">
+              {/* 1. TOP SLOT (2×1 — col-span-2): Compact Greeting Banner + Pillar Switcher */}
+              <div className="col-span-2 min-w-0 space-y-2">
+                <section
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setDetailWeekendId(myOriginalWeekend.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setDetailWeekendId(myOriginalWeekend.id);
+                    }
+                  }}
+                  aria-label="Open Original Weekend Memories"
+                  className="relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 overflow-hidden rounded-2xl border border-gray-200/80 bg-[#1A1C1E] p-3 sm:p-4 text-left text-white shadow-sm"
+                >
+                  <img
+                    src={bannerPhotoSrc}
+                    alt="WWME Diocese of Parañaque Community"
+                    referrerPolicy="no-referrer"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1A1C1E]/92 via-[#5A2D0C]/76 to-[#1A1C1E]/82"
+                  />
 
-            <div className="relative z-10 min-w-0 flex-1 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center rounded-full bg-[#F0B323] px-2.5 py-1 text-xs font-semibold leading-none text-[#1A1C1E]">
-                  {tierPillLabel}
-                </span>
-                <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-xs font-medium leading-none text-white/95">
-                  Diocese of Parañaque
-                </span>
-              </div>
-              <h1
-                className="font-heading text-lg sm:text-xl font-medium leading-snug text-white break-words"
-                style={{ textTransform: 'none' }}
-              >
-                {greeting}, {displayPersonaName}!
-              </h1>
-              <p className="text-sm font-normal leading-snug text-white/90 break-words">
-                {bannerSubtitle}
-              </p>
-            </div>
+                  <div className="relative z-10 min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center rounded-full bg-[#F0B323] px-2 py-0.5 text-xs font-semibold leading-tight text-[#1A1C1E]">
+                        {tierPillLabel}
+                      </span>
+                      <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-2 py-0.5 text-xs font-medium leading-tight text-white/95">
+                        Diocese of Parañaque
+                      </span>
+                    </div>
+                    <h1
+                      className="font-heading text-base sm:text-xl font-medium leading-snug text-white break-words"
+                      style={{ textTransform: 'none' }}
+                    >
+                      {greeting}, {displayPersonaName}!
+                    </h1>
+                    <p className="text-xs sm:text-sm font-normal leading-snug text-white/90 line-clamp-1">
+                      {bannerSubtitle}
+                    </p>
+                  </div>
 
-            <Link
-              href="/my-profile"
-              onClick={(e) => e.stopPropagation()}
-              aria-label="Edit Profile"
-              className="relative z-10 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/95 text-[#CB333B] shadow-xs"
-            >
-              <Pencil className="h-4 w-4" />
-            </Link>
-          </section>
-
-          {/* 1b. Horizontally Scrollable Pillar Switcher Pill Bar (min-h-[40px], text-sm, whitespace-nowrap) */}
-          {workspaceKind !== 'non_board' && (
-            <nav
-              aria-label="Pillar Workspaces"
-              className="flex min-w-0 items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap py-1"
-            >
-              {(
-                [
-                  {
-                    key: 'zet' as const,
-                    label: 'Hub',
-                    href: '/member-portal',
-                    activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
-                  },
-                  {
-                    key: 'pillar_1' as const,
-                    label: 'P1 Weekend',
-                    href: '/weekend',
-                    activeClass: 'border-[#00A3AD] bg-[#00A3AD] text-white',
-                  },
-                  {
-                    key: 'pillar_2' as const,
-                    label: 'P2 Teams',
-                    href: '/teams',
-                    activeClass: 'border-[#F0B323] bg-[#F0B323] text-[#1A1C1E]',
-                  },
-                  {
-                    key: 'pillar_3' as const,
-                    label: 'P3 Community',
-                    href: '/community',
-                    activeClass: 'border-[#E06D5E] bg-[#E06D5E] text-white',
-                  },
-                  {
-                    key: 'pillar_4' as const,
-                    label: 'P4 Structure',
-                    href: '/structure',
-                    activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
-                  },
-                ]
-              ).map((tab) => {
-                const isActive = workspaceKind === tab.key;
-                return (
                   <Link
-                    key={tab.key}
-                    href={tab.href}
-                    className={`inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
-                      isActive
-                        ? `${tab.activeClass} shadow-2xs`
-                        : 'border-gray-200/90 bg-white text-[#53565A] hover:border-[#CB333B]/45 hover:text-[#1A1C1E]'
-                    }`}
+                    href="/my-profile"
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label="Edit Profile"
+                    className="relative z-10 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/95 text-[#CB333B] shadow-xs"
                   >
-                    {tab.label}
+                    <Pencil className="h-4 w-4" />
                   </Link>
-                );
-              })}
-            </nav>
-          )}
+                </section>
 
-          {/* 2. Readable Pillar Cards: Full-Width 1-Column Stack on Phone Portrait (< 640px), 2-Col on Tablet Portrait (sm+) */}
-          {workspaceKind === 'non_board' ? (
-            <div className="min-w-0">
-              <MemberEncouragementWidget context={memberContext} profile={myProfile} />
-            </div>
-          ) : (
-            <section
-              aria-label="Workspace Matrix"
-              className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 md:gap-4"
-            >
-              {matrixCards.map((card) => {
-                const palette = SLOT_STYLE_MAP[card.slot];
-                return (
-                  <button
-                    key={card.id}
-                    type="button"
-                    onClick={() => setActiveModalKey(card.modalKey)}
-                    className={`group relative flex min-h-[120px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2.5 overflow-hidden rounded-2xl p-4 text-left shadow-xs transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1C1E] ${palette.bg} ${palette.text}`}
+                {/* Single-Row Horizontally Scrollable Pillar Switcher Pills */}
+                {workspaceKind !== 'non_board' && (
+                  <nav
+                    aria-label="Pillar Workspaces"
+                    className="flex min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar whitespace-nowrap py-0.5"
                   >
-                    {/* Row 1: Full Unclipped Card Title + Icon + Expand Arrow */}
-                    <div className="flex min-w-0 items-start justify-between gap-2.5">
-                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                        <span
-                          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${palette.iconBg}`}
+                    {(
+                      [
+                        {
+                          key: 'zet' as const,
+                          label: 'Hub',
+                          href: '/member-portal',
+                          activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
+                        },
+                        {
+                          key: 'pillar_1' as const,
+                          label: 'P1 Weekend',
+                          href: '/weekend',
+                          activeClass: 'border-[#00A3AD] bg-[#00A3AD] text-white',
+                        },
+                        {
+                          key: 'pillar_2' as const,
+                          label: 'P2 Teams',
+                          href: '/teams',
+                          activeClass: 'border-[#F0B323] bg-[#F0B323] text-[#1A1C1E]',
+                        },
+                        {
+                          key: 'pillar_3' as const,
+                          label: 'P3 Community',
+                          href: '/community',
+                          activeClass: 'border-[#E06D5E] bg-[#E06D5E] text-white',
+                        },
+                        {
+                          key: 'pillar_4' as const,
+                          label: 'P4 Structure',
+                          href: '/structure',
+                          activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
+                        },
+                      ]
+                    ).map((tab) => {
+                      const isActive = workspaceKind === tab.key;
+                      return (
+                        <Link
+                          key={tab.key}
+                          href={tab.href}
+                          className={`inline-flex min-h-[38px] sm:min-h-[40px] shrink-0 items-center justify-center rounded-full border px-3 py-1 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
+                            isActive
+                              ? `${tab.activeClass} shadow-2xs`
+                              : 'border-gray-200/90 bg-white text-[#53565A] hover:border-[#CB333B]/45 hover:text-[#1A1C1E]'
+                          }`}
                         >
-                          {card.icon}
+                          {tab.label}
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                )}
+              </div>
+
+              {/* 2. MIDDLE SECTION (2×2 — four 1×1 Bento cards in grid-cols-2) */}
+              {workspaceKind === 'non_board' ? (
+                <div className="col-span-2 min-w-0">
+                  <MemberEncouragementWidget context={memberContext} profile={myProfile} />
+                </div>
+              ) : (
+                matrixCards.map((card) => {
+                  const palette = SLOT_STYLE_MAP[card.slot];
+                  const phoneTitle = card.shortTitle ?? card.title;
+                  const phoneMetric = card.shortMetric ?? card.metric;
+                  const phoneMeta = card.shortMeta ?? card.meta;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() => setActiveModalKey(card.modalKey)}
+                      className={`group relative flex min-h-[122px] sm:min-h-[144px] w-full min-w-0 cursor-pointer flex-col justify-between gap-1.5 overflow-hidden rounded-2xl p-3 sm:p-4 text-left shadow-xs transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1C1E] ${palette.bg} ${palette.text}`}
+                    >
+                      {/* Row 1: Crisp Unclipped Title + Expand Arrow */}
+                      <div className="flex min-w-0 items-start justify-between gap-1">
+                        <span className="min-w-0 font-heading text-xs sm:text-base font-semibold leading-tight text-[#1A1C1E] break-words">
+                          {phoneTitle}
                         </span>
-                        <span className="font-heading text-base sm:text-lg font-medium leading-snug text-[#1A1C1E] break-words">
-                          {card.title}
+                        <ArrowUpRight className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${palette.iconText}`} />
+                      </div>
+
+                      {/* Row 2: Bold Primary KPI */}
+                      <p className="text-lg sm:text-2xl font-semibold leading-tight text-[#1A1C1E] tabular-nums break-words">
+                        {phoneMetric}
+                      </p>
+
+                      {/* Row 3: Compact Sub-Metric + Neat Status Pill */}
+                      <div className="min-w-0 space-y-1">
+                        <p className={`text-xs leading-tight break-words line-clamp-1 ${palette.subtext}`}>
+                          {phoneMeta}
+                        </p>
+                        <span
+                          className={`inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-xs font-semibold leading-none ${palette.pillBg} ${palette.pillText}`}
+                        >
+                          <span className="truncate">{card.statusPill}</span>
                         </span>
                       </div>
-                      <ArrowUpRight className={`mt-1 h-4 w-4 shrink-0 ${palette.iconText}`} />
-                    </div>
+                    </button>
+                  );
+                })
+              )}
 
-                    {/* Row 2: Prominent Primary KPI */}
-                    <p className="text-2xl sm:text-3xl font-semibold leading-tight text-[#1A1C1E] tabular-nums break-words">
-                      {card.metric}
-                    </p>
+              {/* 3. BOTTOM SLOT (2×2 — col-span-2): Daily 10/10 Dialogue Question Widget */}
+              <div className="col-span-2 min-w-0">
+                <DailyDialogueGeneratorCard myProfile={myProfile} compactOnPhone />
+              </div>
+            </div>
+          </div>
 
-                    {/* Row 3: Readable 2-Line Description + Generous Status Pill */}
-                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 pt-0.5">
-                      <span className={`min-w-0 flex-1 text-sm leading-snug break-words line-clamp-2 ${palette.subtext}`}>
-                        {card.meta}
-                      </span>
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold leading-none ${palette.pillBg} ${palette.pillText}`}
-                      >
-                        {card.statusPill}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </section>
-          )}
-
-          {/* 3. Daily 10/10 Dialogue Question Widget */}
-          <DailyDialogueGeneratorCard myProfile={myProfile} compactOnPhone />
-
+          {/* SECOND SCROLL BATCH (Strictly Below the First Viewport — mt-6) */}
           {!hidePortraitBelowFold && (
-            <>
-              {/* 4. Quick Actions: Full-Width 1-Column Stack on Phone Portrait (< 640px), 2-Col on Tablet Portrait (sm+) */}
-              <section aria-label="Quick Actions" className="space-y-2 pt-1">
+            <div className="mt-6 space-y-4">
+              {/* 4. Quick Actions */}
+              <section aria-label="Quick Actions" className="space-y-2">
                 <p className="px-0.5 text-sm font-medium lowercase text-[#53565A]">
                   quick actions
                 </p>
-                <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="grid min-w-0 grid-cols-2 gap-2.5 keep-cols">
                   {quickActionStrip.map((action) =>
                     action.href ? (
                       <Link
                         key={action.id}
                         href={action.href}
-                        className="inline-flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2.5 rounded-xl border border-gray-200/90 bg-white px-4 py-3 text-sm font-semibold text-[#1A1C1E] shadow-2xs transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
+                        className="inline-flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-gray-200/90 bg-white px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#1A1C1E] shadow-2xs transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
                       >
-                        <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex min-w-0 items-center gap-2">
                           <span className="shrink-0 text-[#CB333B]">{action.icon}</span>
-                          <span className="break-words">{action.label}</span>
+                          <span className="break-words leading-snug">{action.label}</span>
                         </span>
-                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#53565A]/70" />
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#53565A]/70" />
                       </Link>
                     ) : (
                       <button
                         key={action.id}
                         type="button"
                         onClick={() => action.modalKey && setActiveModalKey(action.modalKey)}
-                        className="inline-flex min-h-[48px] w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-gray-200/90 bg-white px-4 py-3 text-left text-sm font-semibold text-[#1A1C1E] shadow-2xs transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
+                        className="inline-flex min-h-[48px] w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border border-gray-200/90 bg-white px-3 py-2.5 text-left text-xs sm:text-sm font-semibold text-[#1A1C1E] shadow-2xs transition-colors hover:border-[#CB333B]/45 hover:text-[#CB333B]"
                       >
-                        <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex min-w-0 items-center gap-2">
                           <span className="shrink-0 text-[#CB333B]">{action.icon}</span>
-                          <span className="break-words">{action.label}</span>
+                          <span className="break-words leading-snug">{action.label}</span>
                         </span>
-                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#53565A]/70" />
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#53565A]/70" />
                       </button>
                     )
                   )}
@@ -1388,7 +1415,7 @@ export function BentoHubDashboard({
 
               {/* 6. Sustain the Next Weekend Tiles */}
               <SustainWeekendCard profile={myProfile} />
-            </>
+            </div>
           )}
         </div>
       </div>

@@ -311,7 +311,7 @@ export function DailyDialogueGeneratorCard({
             }
           }}
           aria-label="Open full 10/10 Dialogue Question Generator"
-          className="app-adaptive-widget-trigger group relative flex lg:hidden w-full min-w-0 cursor-pointer flex-col gap-2.5 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-3.5 sm:p-4 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]"
+          className="app-adaptive-widget-trigger group relative flex lg:hidden w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-3 sm:p-4 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]"
         >
           {/* Top-right expand cue icon (⤢) */}
           <span
@@ -322,13 +322,13 @@ export function DailyDialogueGeneratorCard({
           </span>
 
           {/* Title + Active Mode Pill + Subtle Vocation Metadata */}
-          <div className="space-y-1 pr-9">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="space-y-0.5 pr-8">
+            <div className="flex flex-wrap items-center gap-1.5">
               <MessageCircleHeart className="h-4 w-4 shrink-0 text-[#CB333B]" />
-              <span className="font-heading text-base sm:text-lg font-medium lowercase text-[#1A1C1E]">
+              <span className="font-heading text-sm sm:text-base font-medium lowercase leading-tight text-[#1A1C1E]">
                 {dialectCopy.dqHeading}
               </span>
-              <span className="inline-flex items-center rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2.5 py-1 text-xs font-semibold text-[#8C6400]">
+              <span className="inline-flex items-center rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2 py-0.5 text-xs font-semibold leading-none text-[#8C6400]">
                 {dqMode === 'feast_365'
                   ? '365-Day Feast'
                   : dqMode === 'journey_90'
@@ -336,17 +336,17 @@ export function DailyDialogueGeneratorCard({
                     : 'Random'}
               </span>
             </div>
-            <p className="text-sm font-montserrat-light text-[#53565A]/80">
+            <p className="text-xs font-montserrat-light text-[#53565A]/80">
               Sacred Space · {vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}
             </p>
           </div>
 
-          {/* Expanded Immediate Dialogue Question Display (reclaimed space) */}
-          <div className="rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/65 px-3.5 py-3 sm:p-4 space-y-2">
-            <blockquote className="font-heading text-base font-medium leading-relaxed text-[#1A1C1E] break-words line-clamp-5 sm:line-clamp-none">
+          {/* Immediate Dialogue Question Display (clamped to 3 lines on Phone Portrait) */}
+          <div className="rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/65 px-3 py-2.5 sm:p-3.5 space-y-1.5">
+            <blockquote className="font-heading text-sm sm:text-base font-medium leading-snug text-[#1A1C1E] break-words line-clamp-3 sm:line-clamp-none">
               &ldquo;{activePromptText}&rdquo;
             </blockquote>
-            <p className="text-sm font-medium text-[#CB333B]">
+            <p className="text-xs sm:text-sm font-semibold text-[#CB333B]">
               Tap for 3 modes, dialect &amp; 10/10 timer →
             </p>
           </div>

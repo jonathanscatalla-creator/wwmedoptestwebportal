@@ -130,22 +130,24 @@ h1 {
 
 /* ============================================================================
    Accessible Percentage-Based Root Typography Scaling (A / A+ / A++)
-   Using percentage on <html> respects each phone's OS/browser system font size
-   setting while providing crisp 100% (16px) -> 115% (18.5px) -> 130% (21px)
-   in-app text zoom across every rem-based Tailwind utility.
+   - A   (Base / Default): 100%   (16px at standard browser base)
+   - A+  (Large):          112.5% (18px at standard browser base)
+   - A++ (Extra Large):    125%   (20px at standard browser base)
+   Using percentages respects each phone's OS/browser system font size setting
+   while scaling every rem-based Tailwind utility cleanly by one full tier.
    ============================================================================ */
 
 html {
   font-size: 100%;
 }
 
-/* User-selectable Accessibility Text Size (Standard 100% · Large 115% · Extra Large 130%) */
+/* User-selectable Accessibility Text Size (A 100% · A+ 112.5% · A++ 125%) */
 html[data-text-scale="lg"] {
-  font-size: 115.625%;
+  font-size: 112.5%;
 }
 
 html[data-text-scale="xl"] {
-  font-size: 131.25%;
+  font-size: 125%;
 }
 
 /* Keep DQ modal compact control chrome single-row on portrait screens while preserving rem scalability */

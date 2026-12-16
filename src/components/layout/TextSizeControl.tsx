@@ -19,21 +19,21 @@ export const TEXT_SIZE_OPTIONS: TextSizeOption[] = [
     shortLabel: 'A',
     label: 'Standard',
     percent: '100%',
-    description: 'Default readable size',
+    description: 'Default readable size (16px)',
   },
   {
     value: 'lg',
     shortLabel: 'A+',
     label: 'Large',
-    percent: '115%',
-    description: 'Larger text across cards & modals',
+    percent: '112.5%',
+    description: 'One step larger (18px)',
   },
   {
     value: 'xl',
     shortLabel: 'A++',
     label: 'Extra Large',
-    percent: '130%',
-    description: 'Maximum comfort for reading',
+    percent: '125%',
+    description: 'Maximum comfort (20px)',
   },
 ];
 
@@ -92,10 +92,12 @@ export function TextSizeHeaderPopover({
         title={`Text Size: ${activeOption.label} (${activeOption.percent})`}
         aria-label={`Text size: ${activeOption.label} ${activeOption.percent}. Open selector.`}
         className={cn(
-          'inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl border px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
-          textScale === 'normal'
-            ? 'border-gray-200/90 bg-white text-[#53565A] hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]'
-            : 'border-[#CB333B]/45 bg-[#FFF5F5] text-[#CB333B]'
+          'inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border px-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]',
+          textScale === 'xl'
+            ? 'border-[#CB333B] bg-[#CB333B] text-white shadow-xs'
+            : textScale === 'lg'
+              ? 'border-[#CB333B] bg-[#FFF5F5] text-[#CB333B]'
+              : 'border-[#F0B323]/75 bg-[#FFFDF4] text-[#8C6400] hover:border-[#CB333B]/55 hover:bg-[#FFF5F5] hover:text-[#CB333B]'
         )}
       >
         <span>{activeOption.shortLabel}</span>
