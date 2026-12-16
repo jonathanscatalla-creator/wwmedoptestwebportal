@@ -92,6 +92,8 @@ interface DailyDialogueGeneratorCardProps {
   myProfile?: CommunityProfile | null;
   /** On phone & tablet views (< lg or phone/tablet view mode), render a compact bordered widget showing the question immediately and opening the full DQ modal on tap (default true; set false on standalone /dialogue). */
   compactOnPhone?: boolean;
+  /** When true, fills its parent Phone Portrait Bento grid cell (`h-full min-h-0 overflow-hidden`) so Row 5 occupies an exact 2x2 Bento track. */
+  fillPhoneBentoCell?: boolean;
   /** On Desktop (1024px+), render inline without outer border/shadow (used in Unified Member Portal hero row). */
   borderlessDesktop?: boolean;
   /** V2 Desktop/Tablet Landscape Center Bento Panel: constrains height cleanly inside the 6x2 Bento Grid. */
@@ -110,6 +112,7 @@ interface DailyDialogueGeneratorCardProps {
 export function DailyDialogueGeneratorCard({
   myProfile,
   compactOnPhone = true,
+  fillPhoneBentoCell = false,
   borderlessDesktop = false,
   bentoDesktopMode = false,
 }: DailyDialogueGeneratorCardProps) {
@@ -311,7 +314,9 @@ export function DailyDialogueGeneratorCard({
             }
           }}
           aria-label="Open full 10/10 Dialogue Question Generator"
-          className="app-adaptive-widget-trigger group relative flex lg:hidden w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-3 sm:p-4 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]"
+          className={`app-adaptive-widget-trigger group relative flex lg:hidden w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border-2 border-[#F0B323]/75 bg-white p-3 sm:p-4 text-left shadow-xs transition-all duration-150 hover:border-[#F0B323] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B] ${
+            fillPhoneBentoCell ? 'h-full min-h-0 justify-between overflow-hidden' : ''
+          }`}
         >
           {/* Top-right expand cue icon (⤢) */}
           <span
@@ -322,13 +327,13 @@ export function DailyDialogueGeneratorCard({
           </span>
 
           {/* Title + Active Mode Pill + Subtle Vocation Metadata */}
-          <div className="space-y-0.5 pr-8">
+          <div className="shrink-0 space-y-0.5 pr-8">
             <div className="flex flex-wrap items-center gap-1.5">
               <MessageCircleHeart className="h-4 w-4 shrink-0 text-[#CB333B]" />
-              <span className="font-heading text-sm sm:text-base font-medium lowercase leading-tight text-[#1A1C1E]">
+              <span className="font-heading text-sm sm:text-base font-medium lowercase leading-tight text-[#1A1C1E] truncate">
                 {dialectCopy.dqHeading}
               </span>
-              <span className="inline-flex items-center rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2 py-0.5 text-xs font-semibold leading-none text-[#8C6400]">
+              <span className="inline-flex shrink-0 items-center rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2 py-0.5 text-[0.6875rem] sm:text-xs font-semibold leading-none text-[#8C6400]">
                 {dqMode === 'feast_365'
                   ? '365-Day Feast'
                   : dqMode === 'journey_90'
@@ -336,17 +341,23 @@ export function DailyDialogueGeneratorCard({
                     : 'Random'}
               </span>
             </div>
-            <p className="text-xs font-montserrat-light text-[#53565A]/80">
-              Sacred Space · {vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}
+            <p className="truncate text-xs font-montserrat-light text-[#53565A]/80">
+              Sacred Space • {vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}
             </p>
           </div>
 
-          {/* Immediate Dialogue Question Display (clamped to 3 lines on Phone Portrait) */}
-          <div className="rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/65 px-3 py-2.5 sm:p-3.5 space-y-1.5">
-            <blockquote className="font-heading text-sm sm:text-base font-medium leading-snug text-[#1A1C1E] break-words line-clamp-3 sm:line-clamp-none">
+          {/* Immediate Dialogue Question Display (clamped to 4 lines on Phone Portrait 2x2 track) */}
+          <div
+            className={`rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/65 px-3 py-2.5 sm:p-3.5 ${
+              fillPhoneBentoCell
+                ? 'flex min-h-0 flex-1 flex-col justify-between gap-1.5 overflow-hidden'
+                : 'space-y-1.5'
+            }`}
+          >
+            <blockquote className="font-heading text-sm sm:text-base font-medium leading-snug text-[#1A1C1E] break-words line-clamp-4 sm:line-clamp-none">
               &ldquo;{activePromptText}&rdquo;
             </blockquote>
-            <p className="text-xs sm:text-sm font-semibold text-[#CB333B]">
+            <p className="shrink-0 truncate text-xs sm:text-sm font-semibold text-[#CB333B]">
               Tap for 3 modes, dialect &amp; 10/10 timer →
             </p>
           </div>

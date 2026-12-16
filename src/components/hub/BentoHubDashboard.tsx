@@ -1148,193 +1148,203 @@ export function BentoHubDashboard({
       </div>
 
       {/* ================================================================= */}
-      {/* MODE B: PHONE PORTRAIT (2×5 ABOVE-THE-FOLD BENTO) & TABLET        */}
+      {/* MODE B: PHONE PORTRAIT (MATHEMATICAL 5×2 BENTO) & TABLET PORTRAIT */}
       {/* ================================================================= */}
       <div className="bento-v2-portrait-only block lg:hidden">
         <div className="mx-auto w-full max-w-3xl md:px-2">
-          {/* FIRST SCREEN (100svh Above-the-Fold 2×5 Bento Canvas):
-              Row 1 (2×1): Greeting Banner + Pillar Switcher Pills
-              Rows 2–3 (2×2): Four 1×1 Pillar Bento Cards
-              Rows 4–5 (2×2): Daily 10/10 Dialogue Question Widget */}
+          {/* PRIMARY 5-UNIT × 2-UNIT PHONE PORTRAIT BENTO STAGE:
+              Row 1 (3fr = 0.75u, col-span-2): Our Weekend / Greeting Hero Banner
+              Row 2 (1fr = 0.25u, col-span-2): Pillar Switcher Pill Bar (0.75 + 0.25 = 1.0u)
+              Rows 3–4 (4fr + 4fr = 2.0u, 2×2): Four 1×1 Pillar Bento Widgets
+              Row 5 (8fr = 2.0u, col-span-2): Daily 10/10 Dialogue Question Widget */}
           <div
             data-phone-bento-fold="true"
-            className={`flex min-h-[calc(100svh-4.75rem)] flex-col justify-start sm:min-h-0 ${
-              hidePortraitBelowFold ? 'mb-6 sm:mb-4' : ''
-            }`}
+            className={`phone-bento-stage grid min-w-0 grid-cols-2 gap-2 sm:gap-3.5 keep-cols content-start ${
+              workspaceKind === 'non_board' ? 'phone-bento-stage--member' : ''
+            } ${hidePortraitBelowFold ? 'mb-6 sm:mb-4' : ''}`}
           >
-            <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3.5 keep-cols content-start">
-              {/* 1. TOP SLOT (2×1 — col-span-2): Compact Greeting Banner + Pillar Switcher */}
-              <div className="col-span-2 min-w-0 space-y-2">
-                <section
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setDetailWeekendId(myOriginalWeekend.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setDetailWeekendId(myOriginalWeekend.id);
-                    }
-                  }}
-                  aria-label="Open Original Weekend Memories"
-                  className="relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 overflow-hidden rounded-2xl border border-gray-200/80 bg-[#1A1C1E] p-3 sm:p-4 text-left text-white shadow-sm"
+            {/* ROW 1 — Our Weekend / Hero Banner (2 units wide × 0.75 unit tall — col-span-2, 3fr) */}
+            <section
+              role="button"
+              tabIndex={0}
+              onClick={() => setDetailWeekendId(myOriginalWeekend.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setDetailWeekendId(myOriginalWeekend.id);
+                }
+              }}
+              aria-label="Open Original Weekend Memories"
+              className="relative col-span-2 flex h-full min-h-0 w-full min-w-0 cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-2xl border border-gray-200/80 bg-[#1A1C1E] px-3.5 py-2 sm:p-4 text-left text-white shadow-sm"
+            >
+              <img
+                src={bannerPhotoSrc}
+                alt="WWME Diocese of Parañaque Community"
+                referrerPolicy="no-referrer"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1A1C1E]/92 via-[#5A2D0C]/76 to-[#1A1C1E]/82"
+              />
+
+              <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center gap-0.5 sm:gap-1 overflow-hidden">
+                <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+                  <span className="inline-flex shrink-0 max-w-[56%] items-center rounded-full bg-[#F0B323] px-2 py-0.5 text-[0.6875rem] sm:text-xs font-semibold leading-none text-[#1A1C1E]">
+                    <span className="truncate">{tierPillLabel}</span>
+                  </span>
+                  <span className="inline-flex min-w-0 items-center rounded-full border border-white/25 bg-white/15 px-2 py-0.5 text-[0.6875rem] sm:text-xs font-medium leading-none text-white/95">
+                    <span className="truncate">Diocese of Parañaque</span>
+                  </span>
+                </div>
+                <h1
+                  className="font-heading text-[0.9375rem] sm:text-xl font-medium leading-tight text-white line-clamp-2 sm:line-clamp-none break-words"
+                  style={{ textTransform: 'none' }}
                 >
-                  <img
-                    src={bannerPhotoSrc}
-                    alt="WWME Diocese of Parañaque Community"
-                    referrerPolicy="no-referrer"
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1A1C1E]/92 via-[#5A2D0C]/76 to-[#1A1C1E]/82"
-                  />
-
-                  <div className="relative z-10 min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center rounded-full bg-[#F0B323] px-2 py-0.5 text-xs font-semibold leading-tight text-[#1A1C1E]">
-                        {tierPillLabel}
-                      </span>
-                      <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-2 py-0.5 text-xs font-medium leading-tight text-white/95">
-                        Diocese of Parañaque
-                      </span>
-                    </div>
-                    <h1
-                      className="font-heading text-base sm:text-xl font-medium leading-snug text-white break-words"
-                      style={{ textTransform: 'none' }}
-                    >
-                      {greeting}, {displayPersonaName}!
-                    </h1>
-                    <p className="text-xs sm:text-sm font-normal leading-snug text-white/90 line-clamp-1">
-                      {bannerSubtitle}
-                    </p>
-                  </div>
-
-                  <Link
-                    href="/my-profile"
-                    onClick={(e) => e.stopPropagation()}
-                    aria-label="Edit Profile"
-                    className="relative z-10 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/95 text-[#CB333B] shadow-xs"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Link>
-                </section>
-
-                {/* Single-Row Horizontally Scrollable Pillar Switcher Pills */}
-                {workspaceKind !== 'non_board' && (
-                  <nav
-                    aria-label="Pillar Workspaces"
-                    className="flex min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar whitespace-nowrap py-0.5"
-                  >
-                    {(
-                      [
-                        {
-                          key: 'zet' as const,
-                          label: 'Hub',
-                          href: '/member-portal',
-                          activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
-                        },
-                        {
-                          key: 'pillar_1' as const,
-                          label: 'P1 Weekend',
-                          href: '/weekend',
-                          activeClass: 'border-[#00A3AD] bg-[#00A3AD] text-white',
-                        },
-                        {
-                          key: 'pillar_2' as const,
-                          label: 'P2 Teams',
-                          href: '/teams',
-                          activeClass: 'border-[#F0B323] bg-[#F0B323] text-[#1A1C1E]',
-                        },
-                        {
-                          key: 'pillar_3' as const,
-                          label: 'P3 Community',
-                          href: '/community',
-                          activeClass: 'border-[#E06D5E] bg-[#E06D5E] text-white',
-                        },
-                        {
-                          key: 'pillar_4' as const,
-                          label: 'P4 Structure',
-                          href: '/structure',
-                          activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
-                        },
-                      ]
-                    ).map((tab) => {
-                      const isActive = workspaceKind === tab.key;
-                      return (
-                        <Link
-                          key={tab.key}
-                          href={tab.href}
-                          className={`inline-flex min-h-[38px] sm:min-h-[40px] shrink-0 items-center justify-center rounded-full border px-3 py-1 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
-                            isActive
-                              ? `${tab.activeClass} shadow-2xs`
-                              : 'border-gray-200/90 bg-white text-[#53565A] hover:border-[#CB333B]/45 hover:text-[#1A1C1E]'
-                          }`}
-                        >
-                          {tab.label}
-                        </Link>
-                      );
-                    })}
-                  </nav>
-                )}
+                  {greeting}, {displayPersonaName}!
+                </h1>
+                <p className="text-[0.72rem] sm:text-sm font-normal leading-tight text-white/90 truncate">
+                  {bannerSubtitle}
+                </p>
               </div>
 
-              {/* 2. MIDDLE SECTION (2×2 — four 1×1 Bento cards in grid-cols-2) */}
-              {workspaceKind === 'non_board' ? (
-                <div className="col-span-2 min-w-0">
+              <Link
+                href="/my-profile"
+                onClick={(e) => e.stopPropagation()}
+                aria-label="Edit Profile"
+                className="relative z-10 inline-flex h-10 w-10 sm:min-h-[44px] sm:min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/95 text-[#CB333B] shadow-xs"
+              >
+                <Pencil className="h-4 w-4" />
+              </Link>
+            </section>
+
+            {/* ROW 2 — Pillar Switcher Pill Bar (2 units wide × 0.25 unit tall — col-span-2, 1fr) */}
+            {workspaceKind !== 'non_board' && (
+              <nav
+                aria-label="Pillar Workspaces"
+                className="col-span-2 flex h-full min-h-0 min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto overflow-y-hidden no-scrollbar whitespace-nowrap"
+              >
+                {(
+                  [
+                    {
+                      key: 'zet' as const,
+                      label: 'Hub',
+                      href: '/member-portal',
+                      activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
+                    },
+                    {
+                      key: 'pillar_1' as const,
+                      label: 'P1 Weekend',
+                      href: '/weekend',
+                      activeClass: 'border-[#00A3AD] bg-[#00A3AD] text-white',
+                    },
+                    {
+                      key: 'pillar_2' as const,
+                      label: 'P2 Teams',
+                      href: '/teams',
+                      activeClass: 'border-[#F0B323] bg-[#F0B323] text-[#1A1C1E]',
+                    },
+                    {
+                      key: 'pillar_3' as const,
+                      label: 'P3 Community',
+                      href: '/community',
+                      activeClass: 'border-[#E06D5E] bg-[#E06D5E] text-white',
+                    },
+                    {
+                      key: 'pillar_4' as const,
+                      label: 'P4 Structure',
+                      href: '/structure',
+                      activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
+                    },
+                  ]
+                ).map((tab) => {
+                  const isActive = workspaceKind === tab.key;
+                  return (
+                    <Link
+                      key={tab.key}
+                      href={tab.href}
+                      className={`inline-flex h-7 max-h-full sm:h-auto sm:min-h-[40px] shrink-0 items-center justify-center rounded-full border px-2.5 sm:px-3 text-xs sm:text-sm font-semibold leading-none whitespace-nowrap transition-colors ${
+                        isActive
+                          ? `${tab.activeClass} shadow-2xs`
+                          : 'border-gray-200/90 bg-white text-[#53565A] hover:border-[#CB333B]/45 hover:text-[#1A1C1E]'
+                      }`}
+                    >
+                      {tab.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
+
+            {/* ROWS 3 & 4 — Four 1×1 Pillar Bento Widgets (2×2 = 2 units tall — two 4fr tracks) */}
+            {workspaceKind === 'non_board' ? (
+              <div className="col-span-2 h-full min-h-0 min-w-0 overflow-hidden">
+                <div className="h-full min-h-0 overflow-y-auto rounded-2xl">
                   <MemberEncouragementWidget context={memberContext} profile={myProfile} />
                 </div>
-              ) : (
-                matrixCards.map((card) => {
-                  const palette = SLOT_STYLE_MAP[card.slot];
-                  const phoneTitle = card.shortTitle ?? card.title;
-                  const phoneMetric = card.shortMetric ?? card.metric;
-                  const phoneMeta = card.shortMeta ?? card.meta;
-                  return (
-                    <button
-                      key={card.id}
-                      type="button"
-                      onClick={() => setActiveModalKey(card.modalKey)}
-                      className={`group relative flex min-h-[122px] sm:min-h-[144px] w-full min-w-0 cursor-pointer flex-col justify-between gap-1.5 overflow-hidden rounded-2xl p-3 sm:p-4 text-left shadow-xs transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1C1E] ${palette.bg} ${palette.text}`}
-                    >
-                      {/* Row 1: Crisp Unclipped Title + Expand Arrow */}
-                      <div className="flex min-w-0 items-start justify-between gap-1">
-                        <span className="min-w-0 font-heading text-xs sm:text-base font-semibold leading-tight text-[#1A1C1E] break-words">
+              </div>
+            ) : (
+              matrixCards.map((card) => {
+                const palette = SLOT_STYLE_MAP[card.slot];
+                const phoneTitle = card.shortTitle ?? card.title;
+                const phoneMetric = card.shortMetric ?? card.metric;
+                const phoneMeta = card.shortMeta ?? card.meta;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => setActiveModalKey(card.modalKey)}
+                    className={`group relative col-span-1 flex h-full min-h-0 sm:min-h-[144px] w-full min-w-0 cursor-pointer flex-col justify-between gap-1 overflow-hidden rounded-2xl p-2.5 sm:p-4 text-left shadow-xs transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1C1E] ${palette.bg} ${palette.text}`}
+                  >
+                    {/* Top Row: Compact Icon + Concise Single-Line Title + Arrow */}
+                    <div className="flex min-w-0 items-center justify-between gap-1">
+                      <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+                        <span
+                          className={`inline-flex h-5 w-5 [&_svg]:h-3 [&_svg]:w-3 sm:h-7 sm:w-7 sm:[&_svg]:h-4 sm:[&_svg]:w-4 shrink-0 items-center justify-center rounded-md sm:rounded-lg ${palette.iconBg}`}
+                        >
+                          {card.icon}
+                        </span>
+                        <span className="min-w-0 truncate font-heading text-[0.72rem] min-[380px]:text-xs sm:text-sm font-semibold leading-tight text-[#1A1C1E]">
                           {phoneTitle}
                         </span>
-                        <ArrowUpRight className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${palette.iconText}`} />
                       </div>
+                      <ArrowUpRight className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${palette.iconText}`} />
+                    </div>
 
-                      {/* Row 2: Bold Primary KPI */}
-                      <p className="text-lg sm:text-2xl font-semibold leading-tight text-[#1A1C1E] tabular-nums break-words">
-                        {phoneMetric}
+                    {/* Middle: Bold KPI Value */}
+                    <p className="truncate text-lg sm:text-2xl font-semibold leading-tight text-[#1A1C1E] tabular-nums">
+                      {phoneMetric}
+                    </p>
+
+                    {/* Bottom: Compact 1-Line Sub-Metric + Status Pill */}
+                    <div className="min-w-0 space-y-1">
+                      <p className={`truncate text-[0.72rem] sm:text-xs leading-tight ${palette.subtext}`}>
+                        {phoneMeta}
                       </p>
+                      <span
+                        className={`inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-[0.6875rem] sm:text-xs font-semibold leading-none ${palette.pillBg} ${palette.pillText}`}
+                      >
+                        <span className="truncate">{card.statusPill}</span>
+                      </span>
+                    </div>
+                  </button>
+                );
+              })
+            )}
 
-                      {/* Row 3: Compact Sub-Metric + Neat Status Pill */}
-                      <div className="min-w-0 space-y-1">
-                        <p className={`text-xs leading-tight break-words line-clamp-1 ${palette.subtext}`}>
-                          {phoneMeta}
-                        </p>
-                        <span
-                          className={`inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-xs font-semibold leading-none ${palette.pillBg} ${palette.pillText}`}
-                        >
-                          <span className="truncate">{card.statusPill}</span>
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-
-              {/* 3. BOTTOM SLOT (2×2 — col-span-2): Daily 10/10 Dialogue Question Widget */}
-              <div className="col-span-2 min-w-0">
-                <DailyDialogueGeneratorCard myProfile={myProfile} compactOnPhone />
-              </div>
+            {/* ROW 5 — Daily 10/10 Dialogue Question Widget (2 units wide × 2 units tall — col-span-2, 8fr) */}
+            <div className="col-span-2 h-full min-h-0 min-w-0 overflow-hidden">
+              <DailyDialogueGeneratorCard
+                myProfile={myProfile}
+                compactOnPhone
+                fillPhoneBentoCell
+              />
             </div>
           </div>
 
-          {/* SECOND SCROLL BATCH (Strictly Below the First Viewport — mt-6) */}
+          {/* SECONDARY WIDGETS (Naturally Revealed Below DQ on Taller Phones, Smooth Scroll) */}
           {!hidePortraitBelowFold && (
-            <div className="mt-6 space-y-4">
+            <div className="mt-3 sm:mt-5 space-y-4">
               {/* 4. Quick Actions */}
               <section aria-label="Quick Actions" className="space-y-2">
                 <p className="px-0.5 text-sm font-medium lowercase text-[#53565A]">

@@ -579,6 +579,57 @@ html[data-view-mode="desktop"] .bento-v2-grid {
   max-height: 600px;
 }
 
+/* ============================================================================
+   Mathematical 5-Row x 2-Column Phone Portrait Bento Stage
+   Row tracks: 3fr (0.75u Hero) + 1fr (0.25u Pillar Bar) + 4fr (1u) + 4fr (1u)
+   + 8fr (2u DQ Widget) = 20fr = 5.0 exact Bento units below --top-bar-h.
+   Scoped strictly to Phone Portrait so Tablet Portrait/Landscape & Desktop
+   remain completely unchanged.
+   ============================================================================ */
+:root {
+  --top-bar-h: 3.3125rem;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --top-bar-h: 3.8125rem;
+  }
+}
+
+@media (max-width: 639px) and (orientation: portrait) {
+  .phone-bento-stage {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: 3fr 1fr 4fr 4fr 8fr !important;
+    gap: 0.5rem !important;
+    height: clamp(
+      540px,
+      calc(100svh - var(--top-bar-h) - env(safe-area-inset-top) - 1rem),
+      760px
+    );
+  }
+
+  .phone-bento-stage.phone-bento-stage--member {
+    grid-template-rows: 4fr 8fr 8fr !important;
+  }
+}
+
+html[data-view-mode="phone"][data-orientation="portrait"] .phone-bento-stage {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-rows: 3fr 1fr 4fr 4fr 8fr !important;
+  gap: 0.5rem !important;
+  height: clamp(
+    540px,
+    calc(100svh - var(--top-bar-h) - env(safe-area-inset-top) - 1rem),
+    760px
+  );
+}
+
+html[data-view-mode="phone"][data-orientation="portrait"] .phone-bento-stage.phone-bento-stage--member {
+  grid-template-rows: 4fr 8fr 8fr !important;
+}
+
 @media print {
   body * {
     visibility: hidden;

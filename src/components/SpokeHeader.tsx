@@ -155,7 +155,7 @@ export function SpokeHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur-md safe-pt">
-      <div className="mx-auto flex min-h-[52px] sm:min-h-[60px] max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 py-1 sm:gap-3 sm:px-5 lg:px-6">
+      <div className="mx-auto flex h-13 sm:h-[60px] max-w-7xl 2xl:max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
         {/* Zone 1: Fixed 3-Line Menu Trigger + Back to Hub + Spoke Title */}
         <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5">
           {onOpenMobileMenu && (
