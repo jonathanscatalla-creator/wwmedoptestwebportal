@@ -1002,7 +1002,7 @@ export default function BookWeekendPublicPage() {
     'w-full min-w-0 min-h-[44px] rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#53565A] placeholder:text-gray-400 focus:border-[#CB333B] focus:outline-none disabled:bg-gray-50 disabled:text-gray-400';
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 sm:py-12 space-y-8">
+    <div className="mx-auto max-w-2xl px-2.5 sm:px-4 py-6 sm:py-12 space-y-6 sm:space-y-8">
       {/* Minimalist www.wwme.ph Inspired Header */}
       <header className="text-center space-y-2">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#CB333B]">
@@ -1019,92 +1019,90 @@ export default function BookWeekendPublicPage() {
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-gray-200/80 bg-white p-6 sm:p-8 shadow-2xs space-y-7"
+        className="rounded-2xl border border-gray-200/80 bg-white p-4 sm:p-8 shadow-2xs space-y-6 sm:space-y-7"
       >
         {errorMsg && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-[#CB333B]">
+          <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-[#CB333B]">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {/* 1. Participant's Consent */}
-        <section className="space-y-3">
+        <section className="space-y-3.5">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#53565A]">
             1. Participant&apos;s Consent *
           </p>
-          <div className="rounded-xl border border-gray-200/80 bg-[#FAFAF8] p-4 space-y-3.5">
-            <div className="rounded-lg border border-gray-200/70 bg-white p-3.5 text-xs text-[#53565A]/90 leading-relaxed space-y-2">
-              <p className="font-semibold uppercase tracking-wide text-[#53565A]">
-                DATA PRIVACY POLICY:
-              </p>
-              <p>
-                WWME Philippines recognizes its responsibilities under the R.A. No. 10173 (Data
-                Privacy Act of 2012) and its Implementing Rules &amp; Regulations (IRR), with
-                respect to the data it collects, records, organizes, updates, uses, consolidates or
-                destroys. Furthermore, the information collected and stored shall only be used for
-                reference information of participants in the WWME Philippines weekends. WWME
-                Philippines shall not disclose any personal information without their consent.
-              </p>
-              <p>
-                For inquiries regarding privacy policy, please email{' '}
-                <a
-                  href="mailto:wwmedop.snc@gmail.com"
-                  className="font-semibold text-[#007a82] underline underline-offset-2"
-                >
-                  wwmedop.snc@gmail.com
-                </a>
-                .
-              </p>
-              <p className="font-medium text-[#53565A]">
-                Note: As this form requests you to input sensitive private information as per R.A.
-                No. 10173 (Data Privacy Act), giving one&apos;s consent is necessary to proceed
-                using this form.
-              </p>
-            </div>
-            <label className="flex items-start gap-3 cursor-pointer text-xs text-[#53565A]/90 leading-relaxed">
-              <input
-                type="checkbox"
-                required
-                checked={consentChecked}
-                onChange={(e) => setConsentChecked(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-[#CB333B] shrink-0"
-              />
-              <span>
-                I/We have read WWME Philippines&apos;{' '}
-                <button
-                  type="button"
-                  onClick={openPrivacyModal}
-                  className="cursor-pointer font-semibold text-[#CB333B] underline underline-offset-2"
-                >
-                  Data Privacy Policy
-                </button>{' '}
-                (in accordance with{' '}
-                <a
-                  href="https://privacy.gov.ph/data-privacy-act/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-[#007a82] underline underline-offset-2"
-                >
-                  RA 10173 ↗
-                </a>
-                ) and give my/our consent to process my/our personal data for registration to the
-                WWME Philippines Weekend.
-              </span>
+          <div className="rounded-xl bg-[#FAFAF8] px-3.5 py-3 sm:p-4 text-xs text-[#53565A]/90 leading-relaxed space-y-2">
+            <p className="font-semibold uppercase tracking-wide text-[#53565A]">
+              DATA PRIVACY POLICY:
+            </p>
+            <p>
+              WWME Philippines recognizes its responsibilities under the R.A. No. 10173 (Data
+              Privacy Act of 2012) and its Implementing Rules &amp; Regulations (IRR), with
+              respect to the data it collects, records, organizes, updates, uses, consolidates or
+              destroys. Furthermore, the information collected and stored shall only be used for
+              reference information of participants in the WWME Philippines weekends. WWME
+              Philippines shall not disclose any personal information without their consent.
+            </p>
+            <p>
+              For inquiries regarding privacy policy, please email{' '}
+              <a
+                href="mailto:wwmedop.snc@gmail.com"
+                className="font-semibold text-[#007a82] underline underline-offset-2 break-all"
+              >
+                wwmedop.snc@gmail.com
+              </a>
+              .
+            </p>
+            <p className="font-medium text-[#53565A]">
+              Note: As this form requests you to input sensitive private information as per R.A.
+              No. 10173 (Data Privacy Act), giving one&apos;s consent is necessary to proceed
+              using this form.
+            </p>
+          </div>
+          <label className="flex items-start gap-3 cursor-pointer text-xs text-[#53565A]/90 leading-relaxed">
+            <input
+              type="checkbox"
+              required
+              checked={consentChecked}
+              onChange={(e) => setConsentChecked(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-[#CB333B] shrink-0"
+            />
+            <span>
+              I/We have read WWME Philippines&apos;{' '}
+              <button
+                type="button"
+                onClick={openPrivacyModal}
+                className="cursor-pointer font-semibold text-[#CB333B] underline underline-offset-2"
+              >
+                Data Privacy Policy
+              </button>{' '}
+              (in accordance with{' '}
+              <a
+                href="https://privacy.gov.ph/data-privacy-act/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#007a82] underline underline-offset-2"
+              >
+                RA 10173 ↗
+              </a>
+              ) and give my/our consent to process my/our personal data for registration to the
+              WWME Philippines Weekend.
+            </span>
+          </label>
+          <div>
+            <label className="mb-1 block text-xs text-[#53565A]/80">
+              Name of Person Giving Consent &amp; Filling Up This Form (First Name, MI, Last Name) *
             </label>
-            <div>
-              <label className="mb-1 block text-xs text-[#53565A]/80">
-                Name of Person Giving Consent &amp; Filling Up This Form (First Name, MI, Last Name) *
-              </label>
-              <input
-                type="text"
-                required
-                value={consentFillerName}
-                onChange={(e) => setConsentFillerName(e.target.value)}
-                placeholder="First Name, Middle Initial, Last Name"
-                className={inputClass}
-              />
-            </div>
+            <input
+              type="text"
+              required
+              value={consentFillerName}
+              onChange={(e) => setConsentFillerName(e.target.value)}
+              placeholder="First Name, Middle Initial, Last Name"
+              className={inputClass}
+            />
           </div>
         </section>
 
@@ -1140,54 +1138,53 @@ export default function BookWeekendPublicPage() {
             </button>
           </div>
 
-          {/* Schedule Picker */}
-          <div className="space-y-2">
-            <label className="block text-xs text-[#53565A]/80">
+          {/* Schedule Dropdown */}
+          <div className="space-y-1.5">
+            <label htmlFor="preferred-weekend-schedule" className="block text-xs text-[#53565A]/80">
               Kindly choose your preferred schedule *
             </label>
-            {availableWeekends.map((w) => {
-              const mode = resolveWeekendMode(w);
-              const meta = WEEKEND_MODE_META[mode];
-              const active = selectedWeekend?.id === w.id;
-              return (
-                <button
-                  key={w.id}
-                  type="button"
-                  onClick={() => setSelectedWeekendId(w.id)}
-                  className={`w-full cursor-pointer rounded-xl border px-4 py-3 text-left transition-all ${
-                    active
-                      ? 'border-[#CB333B] bg-[#CB333B]/[0.03] ring-1 ring-[#CB333B]/30'
-                      : 'border-gray-200 bg-white hover:border-gray-300'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-heading text-sm font-semibold text-[#53565A]">
-                      {formatWeekendName(w.startDate)}
-                    </span>
-                    {mode !== 'live_in_2day' && (
-                      <span className="text-[11px] font-medium text-[#53565A]/75">
-                        {meta.label}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[#53565A]/70">
-                    <span>
-                      {w.startDate} to {w.endDate}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      {meta.isVirtual ? (
-                        <Video className="h-3 w-3 text-[#00A3AD]" />
-                      ) : (
-                        <MapPin className="h-3 w-3 text-[#CB333B]" />
-                      )}
-                      {meta.isVirtual ? 'Online Video Conference' : w.venueName}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+            <select
+              id="preferred-weekend-schedule"
+              required
+              value={selectedWeekend?.id ?? ''}
+              onChange={(e) => setSelectedWeekendId(e.target.value)}
+              className={inputClass}
+            >
+              {availableWeekends.map((w) => {
+                const mode = resolveWeekendMode(w);
+                const meta = WEEKEND_MODE_META[mode];
+                const venueLabel = meta.isVirtual ? 'Online Video Conference' : w.venueName;
+                const modeSuffix = mode !== 'live_in_2day' ? ` · ${meta.label}` : '';
+                return (
+                  <option key={w.id} value={w.id}>
+                    {formatWeekendName(w.startDate)} ({w.startDate} to {w.endDate}) — {venueLabel}
+                    {modeSuffix}
+                  </option>
+                );
+              })}
+            </select>
+            {selectedWeekend && (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#53565A]/75">
+                <span>
+                  {selectedWeekend.startDate} to {selectedWeekend.endDate}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1">
+                  {selectedModeMeta.isVirtual ? (
+                    <Video className="h-3 w-3 shrink-0 text-[#00A3AD]" />
+                  ) : (
+                    <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                  )}
+                  <span>
+                    {selectedModeMeta.isVirtual
+                      ? 'Online Video Conference'
+                      : selectedWeekend.venueName}
+                  </span>
+                </span>
+              </p>
+            )}
             {selectedWeekend && selectedMode !== 'live_in_2day' && (
-              <div className="rounded-xl bg-[#FAFAF8] border border-gray-200/70 px-4 py-3 text-xs text-[#53565A]/85 leading-relaxed">
+              <div className="rounded-xl bg-[#FAFAF8] border border-gray-200/70 px-3.5 py-2.5 text-xs text-[#53565A]/85 leading-relaxed">
                 <p className="font-semibold text-[#53565A]">
                   About this format — {selectedModeMeta.label}
                 </p>
