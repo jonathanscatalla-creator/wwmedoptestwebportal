@@ -70,8 +70,6 @@ function toCanonicalFormsApplicantType(isCouple: boolean, relationshipStatus: st
   return 'Couple (Church-Wed)';
 }
 
-const PREFER_NOT = 'Prefer not to share at this time';
-
 const RELIGION_OPTIONS = ['Roman Catholic', 'Others, please specify'] as const;
 
 const DISCOVERY_OPTIONS = [
@@ -114,7 +112,6 @@ const COUPLE_STATUS_OPTIONS = [
   'Church Married',
   'Civilly Married',
   'Living-In (No Prior Legal Marriage)',
-  PREFER_NOT,
 ];
 
 const CLERGY_STATUS_OPTIONS = [
@@ -123,7 +120,6 @@ const CLERGY_STATUS_OPTIONS = [
   'Deacon',
   'Religious Brother',
   'Religious Sister',
-  PREFER_NOT,
 ];
 
 export default function BookWeekendPublicPage() {
@@ -251,6 +247,12 @@ export default function BookWeekendPublicPage() {
       );
       return;
     }
+    if (!person1Nickname.trim()) {
+      setErrorMsg(
+        isCouple ? "Please enter the Husband's Nickname." : 'Please enter your Nickname.'
+      );
+      return;
+    }
     if (!person1Religion.trim()) {
       setErrorMsg(
         isCouple ? "Please select the Husband's Religion." : 'Please select your Religion.'
@@ -273,6 +275,10 @@ export default function BookWeekendPublicPage() {
       setErrorMsg("Please enter the Wife's full name.");
       return;
     }
+    if (isCouple && !wifeNickname.trim()) {
+      setErrorMsg("Please enter the Wife's Nickname.");
+      return;
+    }
     if (isCouple && !wifeReligion.trim()) {
       setErrorMsg("Please select the Wife's Religion.");
       return;
@@ -286,20 +292,26 @@ export default function BookWeekendPublicPage() {
       return;
     }
 
-    // RA 10173 Data Minimization: require Email for at least one spouse (or clergy); mobile & Messenger are optional
-    const p1HasContact = Boolean(person1Email.trim());
-    const wifeHasContact = Boolean(wifeEmail.trim());
+    // Require Email Address and Mobile Number (for at least one spouse if couple, or for clergy/religious)
+    const p1HasEmail = Boolean(person1Email.trim());
+    const wifeHasEmail = Boolean(wifeEmail.trim());
+    const p1HasMobile = Boolean(person1Mobile.trim());
+    const wifeHasMobile = Boolean(wifeMobile.trim());
 
-    if (isCouple && !p1HasContact && !wifeHasContact) {
-      setErrorMsg(
-        'Please provide an Email Address for at least one spouse (mobile number and Facebook Messenger are optional).'
-      );
+    if (isCouple && !p1HasEmail && !wifeHasEmail) {
+      setErrorMsg('Please provide an Email Address for at least one spouse.');
       return;
     }
-    if (!isCouple && !p1HasContact) {
-      setErrorMsg(
-        'Please provide your Email Address so our team can coordinate with you (mobile number is optional).'
-      );
+    if (!isCouple && !p1HasEmail) {
+      setErrorMsg('Please provide your Email Address so our team can coordinate with you.');
+      return;
+    }
+    if (isCouple && !p1HasMobile && !wifeHasMobile) {
+      setErrorMsg('Please provide a Mobile Number for at least one spouse.');
+      return;
+    }
+    if (!isCouple && !p1HasMobile) {
+      setErrorMsg('Please provide your Mobile Number so our team can coordinate with you.');
       return;
     }
 
@@ -864,10 +876,12 @@ export default function BookWeekendPublicPage() {
             </p>
           </div>
 
-          <div className="rounded-xl bg-[#FAFAF8] border border-gray-100 p-4 text-left text-xs text-[#53565A]/85 space-y-1">
-            <p className="font-semibold text-[#53565A]">{selectedModeMeta.label}</p>
-            <p>{MODE_GUEST_EXPLANATIONS[selectedMode]}</p>
-          </div>
+          {selectedMode !== 'live_in_2day' && (
+            <div className="rounded-xl bg-[#FAFAF8] border border-gray-100 p-4 text-left text-xs text-[#53565A]/85 space-y-1">
+              <p className="font-semibold text-[#53565A]">{selectedModeMeta.label}</p>
+              <p>{MODE_GUEST_EXPLANATIONS[selectedMode]}</p>
+            </div>
+          )}
 
           {/* Explicit Google Sheets Sync Control (requires user Google OAuth + confirmation) */}
           {preparedSheetPayload && (
@@ -1150,9 +1164,11 @@ export default function BookWeekendPublicPage() {
                     <span className="font-heading text-sm font-semibold text-[#53565A]">
                       {formatWeekendName(w.startDate)}
                     </span>
-                    <span className="text-[11px] font-medium text-[#53565A]/75">
-                      {meta.label}
-                    </span>
+                    {mode !== 'live_in_2day' && (
+                      <span className="text-[11px] font-medium text-[#53565A]/75">
+                        {meta.label}
+                      </span>
+                    )}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[#53565A]/70">
                     <span>
@@ -1170,7 +1186,7 @@ export default function BookWeekendPublicPage() {
                 </button>
               );
             })}
-            {selectedWeekend && (
+            {selectedWeekend && selectedMode !== 'live_in_2day' && (
               <div className="rounded-xl bg-[#FAFAF8] border border-gray-200/70 px-4 py-3 text-xs text-[#53565A]/85 leading-relaxed">
                 <p className="font-semibold text-[#53565A]">
                   About this format — {selectedModeMeta.label}
@@ -1262,8 +1278,8 @@ export default function BookWeekendPublicPage() {
             </p>
             <p className="mt-1 text-xs text-[#53565A]/70">
               {isCouple
-                ? 'Only one spouse’s Email Address is required. Mobile numbers are completely optional and used temporarily for Weekend coordination only.'
-                : 'Your Email Address is required so we can send retreat details. Mobile number is optional.'}
+                ? 'Email Address and Mobile Number are required for at least one spouse so our team can coordinate Weekend details with you.'
+                : 'Your Email Address and Mobile Number are required so we can send retreat details and coordinate with you.'}
             </p>
           </div>
 
@@ -1285,9 +1301,10 @@ export default function BookWeekendPublicPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#53565A]/80">Nickname</label>
+              <label className="block text-xs text-[#53565A]/80">Nickname *</label>
               <input
                 type="text"
+                required
                 value={person1Nickname}
                 onChange={(e) => setPerson1Nickname(e.target.value)}
                 placeholder="Preferred nickname"
@@ -1386,29 +1403,27 @@ export default function BookWeekendPublicPage() {
 
             <div className="space-y-1">
               <label className="block text-xs text-[#53565A]/80">
-                Facebook Messenger ID / Name <span className="text-[#53565A]/55">(Optional)</span>
+                Facebook Messenger ID / Name
               </label>
               <input
                 type="text"
                 value={person1Messenger}
                 onChange={(e) => setPerson1Messenger(e.target.value)}
-                placeholder="Optional — for sending event photos"
+                placeholder="for sending event details and responding to questions you might have"
                 className={inputClass}
               />
             </div>
 
             <div className="md:col-span-2 space-y-2">
               <label className="block text-xs text-[#53565A]/80">
-                Mobile Number{' '}
-                <span className="font-medium text-[#007a82]">
-                  (Optional — Temporary for Weekend coordination)
-                </span>
+                Mobile Number *
               </label>
               <PhoneInputWithCountryCode
                 ariaLabel={isCouple ? 'Husband mobile number' : 'Mobile number'}
+                required={isCouple ? !wifeMobile.trim() : true}
                 value={person1Mobile}
                 onChange={setPerson1Mobile}
-                placeholder="Optional — Temporary mobile number for Weekend coordination"
+                placeholder="Mobile number for Weekend coordination"
               />
               <div className="flex flex-wrap items-center gap-5 text-xs text-[#53565A]/80">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -1463,9 +1478,10 @@ export default function BookWeekendPublicPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs text-[#53565A]/80">Nickname</label>
+                <label className="block text-xs text-[#53565A]/80">Nickname *</label>
                 <input
                   type="text"
+                  required={isCouple}
                   value={wifeNickname}
                   onChange={(e) => setWifeNickname(e.target.value)}
                   placeholder="Preferred nickname"
@@ -1568,23 +1584,20 @@ export default function BookWeekendPublicPage() {
                   type="text"
                   value={wifeMessenger}
                   onChange={(e) => setWifeMessenger(e.target.value)}
-                  placeholder="So we can send details with pictures"
+                  placeholder="for sending event details and responding to questions you might have"
                   className={inputClass}
                 />
               </div>
 
               <div className="md:col-span-2 space-y-2">
                 <label className="block text-xs text-[#53565A]/80">
-                  Mobile Number{' '}
-                  <span className="font-medium text-[#007a82]">
-                    (Optional — Temporary for Weekend coordination)
-                  </span>
+                  Mobile Number
                 </label>
                 <PhoneInputWithCountryCode
                   ariaLabel="Wife mobile number"
                   value={wifeMobile}
                   onChange={setWifeMobile}
-                  placeholder="Optional — Temporary mobile number for Weekend coordination"
+                  placeholder="Mobile number (optional if husband's provided)"
                 />
                 <div className="flex flex-wrap items-center gap-5 text-xs text-[#53565A]/80">
                   <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -1683,14 +1696,21 @@ export default function BookWeekendPublicPage() {
         </section>
 
         {(() => {
-          const p1ContactComplete = Boolean(person1Email.trim());
-          const wifeContactComplete = Boolean(wifeEmail.trim());
-          const hasRequiredContact = isCouple
-            ? p1ContactComplete || wifeContactComplete
-            : p1ContactComplete;
+          const hasRequiredEmail = isCouple
+            ? Boolean(person1Email.trim() || wifeEmail.trim())
+            : Boolean(person1Email.trim());
+          const hasRequiredMobile = isCouple
+            ? Boolean(person1Mobile.trim() || wifeMobile.trim())
+            : Boolean(person1Mobile.trim());
+          const hasRequiredContact = hasRequiredEmail && hasRequiredMobile;
           const hasRequiredNames = isCouple
-            ? Boolean(person1FullName.trim() && wifeFullName.trim())
-            : Boolean(person1FullName.trim());
+            ? Boolean(
+                person1FullName.trim() &&
+                  person1Nickname.trim() &&
+                  wifeFullName.trim() &&
+                  wifeNickname.trim()
+              )
+            : Boolean(person1FullName.trim() && person1Nickname.trim());
           const hasP1Religion = Boolean(
             person1Religion.trim() &&
               (person1Religion !== 'Others, please specify' || person1ReligionOther.trim())
@@ -1733,8 +1753,8 @@ export default function BookWeekendPublicPage() {
               {!canSubmit && (
                 <p className="text-center text-[11px] text-[#53565A]/65">
                   {isCouple
-                    ? 'Please complete consent, Wedding Anniversary Date, full names, Religion, Birth Dates for both spouses, and an Email Address for at least one spouse.'
-                    : 'Please complete consent, Anniversary Date, your full name with title, Religion, Birth Date, and your Email Address.'}
+                    ? 'Please complete consent, Wedding Anniversary Date, full names, nicknames, Religion, Birth Dates for both spouses, and an Email Address and Mobile Number for at least one spouse.'
+                    : 'Please complete consent, Anniversary Date, your full name with title, nickname, Religion, Birth Date, Email Address, and Mobile Number.'}
                 </p>
               )}
             </div>
