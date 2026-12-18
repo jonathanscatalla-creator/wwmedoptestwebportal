@@ -20,14 +20,20 @@ import type {
   WeekendTeamAssignment,
 } from '@/types/communio';
 import { MASTER_DIRECTORY_HISTORICAL_WEEKENDS } from '@/lib/master-directory-seed';
+import {
+  DEFAULT_WEEKEND_VENUE_ADDRESS,
+  DEFAULT_WEEKEND_VENUE_MAPS_URL,
+  DEFAULT_WEEKEND_VENUE_NAME,
+} from '@/lib/venues';
 
 export const SEED_WEEKENDS: WeekendBatch[] = [
   {
     id: 'wknd-feb-27',
     batchNumber: 149,
     theme: 'Love One Another as I Have Loved You',
-    venueName: 'Villa Silvina Retreat House, Tagaytay',
-    venueAddress: 'Aguinaldo Hwy, Maitim 2nd East, Tagaytay City',
+    venueName: DEFAULT_WEEKEND_VENUE_NAME,
+    venueAddress: DEFAULT_WEEKEND_VENUE_ADDRESS,
+    venueMapsUrl: DEFAULT_WEEKEND_VENUE_MAPS_URL,
     startDate: '2027-02-27',
     endDate: '2027-02-28',
     status: 'active',
@@ -424,7 +430,7 @@ export const SEED_LITURGY_CHECKLIST: LiturgyChecklistItem[] = [
 ];
 
 export const SEED_SALUBONG_TASKS: SalubongTask[] = [
-  { id: 'sal-1', weekendId: 'wknd-feb-27', area: 'Holding Room', task: 'Community Salubong holding hall reserved at Villa Silvina Pavilion (2:30 PM Sunday)', assignedTo: 'Dado❤️Cory Hipolito', completed: true },
+  { id: 'sal-1', weekendId: 'wknd-feb-27', area: 'Holding Room', task: 'Community Salubong holding hall reserved at St. Joseph Friary Pavilion (2:30 PM Sunday)', assignedTo: 'Dado❤️Cory Hipolito', completed: true },
   { id: 'sal-2', weekendId: 'wknd-feb-27', area: 'Family Flowers', task: 'Confirm family flower bouquets & children welcome notes with Sponsoring Couples', assignedTo: 'Benjie❤️Chita Datoc', completed: true },
   { id: 'sal-3', weekendId: 'wknd-feb-27', area: 'Banners & Choir', task: 'Set up WWME Welcome Home banner, choir guitars, and songbooks for Closing Mass', assignedTo: 'Eric❤️Judy Saclamitao', completed: false },
   { id: 'sal-4', weekendId: 'wknd-feb-27', area: '4th-Night Reunion', task: 'Schedule 1st Reunion / 4th-Night gathering & distribute Gifted to Give LCDJ calendar', assignedTo: 'Jay❤️Ana', completed: false },
@@ -643,7 +649,7 @@ export const SEED_FORMATION_PIPELINE: FormationCandidate[] = [
 export const SEED_LEDGER_ENTRIES: WeekendLedgerEntry[] = [
   { id: 'led-1', weekendId: 'wknd-feb-27', entryType: 'income', category: 'candidate_fees', description: 'Candidate Registration Fees (6 Couples - Partial/Full)', amount: 50000, recordedAt: '2026-11-24' },
   { id: 'led-2', weekendId: 'wknd-feb-27', entryType: 'income', category: 'love_offering', description: 'Community Love Offering & Sponsor Support', amount: 32500, recordedAt: '2026-11-25' },
-  { id: 'led-3', weekendId: 'wknd-feb-27', entryType: 'expense', category: 'hotel_venue', description: 'Villa Silvina Retreat House Full Board (Rooms & Meals)', amount: 58000, recordedAt: '2026-11-22' },
+  { id: 'led-3', weekendId: 'wknd-feb-27', entryType: 'expense', category: 'hotel_venue', description: 'St. Joseph Friary / Retreat and Spirituality Center Full Board (Rooms & Meals)', amount: 58000, recordedAt: '2026-11-22' },
   { id: 'led-4', weekendId: 'wknd-feb-27', entryType: 'expense', category: 'supplies', description: 'AO2019 Notebooks, Nametags, Candles & Palanca Kits', amount: 8400, recordedAt: '2026-11-24' },
   { id: 'led-5', weekendId: 'wknd-feb-27', entryType: 'expense', category: 'liturgy', description: 'Altar Flowers, Mass Stipend & Choir Stipend', amount: 4500, recordedAt: '2026-11-25' },
 ];
@@ -752,7 +758,7 @@ export const SEED_BOARD_MEETINGS: BoardMeeting[] = [
 ];
 
 export const SEED_ACTION_ITEMS: BoardActionItem[] = [
-  { id: 'act-1', meetingId: 'mtg-dec-2026', description: 'Finalize Villa Silvina dietary list and CPAP room assignment for Mon❤️Lyn', ownerPillar: 'Pre-Weekend / Weekend', dueDate: '2026-12-02', completed: true },
+  { id: 'act-1', meetingId: 'mtg-dec-2026', description: 'Finalize St. Joseph Friary dietary list and CPAP room assignment for Mon❤️Lyn', ownerPillar: 'Pre-Weekend / Weekend', dueDate: '2026-12-02', completed: true },
   { id: 'act-2', meetingId: 'mtg-dec-2026', description: "Finalize WWME DOP FEB '27 Weekend Stewardship reconciliation & Love Offering summary", ownerPillar: 'Finance', dueDate: '2026-12-10', completed: false },
   { id: 'act-3', meetingId: 'mtg-dec-2026', description: "Upload WWME DOP FEB '27 nametag CSV and AO2019 Weekend Program PDF to Google Drive", ownerPillar: 'Secretariat', dueDate: '2026-12-03', completed: true },
   { id: 'act-4', meetingId: 'mtg-dec-2026', description: 'Complete Vatican Dicastery venue privacy review before Friday arrival', ownerPillar: 'Safeguarding', dueDate: '2026-12-04', completed: false },
@@ -791,7 +797,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
   {
     id: 'sg-1',
     weekendId: 'wknd-feb-27',
-    venueName: 'Villa Silvina Retreat House, Tagaytay',
+    venueName: DEFAULT_WEEKEND_VENUE_NAME,
     checklistItem: 'Private couple rooms verified with functional interior locks and unobstructed exits',
     standardRef: 'Vatican Dicastery',
     isCompliant: true,
@@ -801,7 +807,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
   {
     id: 'sg-2',
     weekendId: 'wknd-feb-27',
-    venueName: 'Villa Silvina Retreat House, Tagaytay',
+    venueName: DEFAULT_WEEKEND_VENUE_NAME,
     checklistItem: 'Clear sightlines and glass-panel doors in counseling/reconciliation rooms for pastoral safety',
     standardRef: 'Vatican Dicastery',
     isCompliant: true,
@@ -811,7 +817,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
   {
     id: 'sg-3',
     weekendId: 'wknd-feb-27',
-    venueName: 'Villa Silvina Retreat House, Tagaytay',
+    venueName: DEFAULT_WEEKEND_VENUE_NAME,
     checklistItem: 'Emergency medical kit, nearest hospital route (Tagaytay Medical Center), and 24/7 duty contact posted',
     standardRef: 'Asian Secretariat',
     isCompliant: true,
@@ -821,7 +827,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
   {
     id: 'sg-4',
     weekendId: 'wknd-feb-27',
-    venueName: 'Villa Silvina Retreat House, Tagaytay',
+    venueName: DEFAULT_WEEKEND_VENUE_NAME,
     checklistItem: 'All Presenting & Service Team couples signed annual WWME Safe Environment Code of Conduct',
     standardRef: 'Asian Secretariat',
     isCompliant: false,
@@ -829,7 +835,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
   {
     id: 'sg-5',
     weekendId: 'wknd-feb-27',
-    venueName: 'Villa Silvina Retreat House, Tagaytay',
+    venueName: DEFAULT_WEEKEND_VENUE_NAME,
     checklistItem: 'Confidentiality & Data Privacy notice briefed to Secretariat and Bell Ringer support staff',
     standardRef: 'Vatican Dicastery',
     isCompliant: true,

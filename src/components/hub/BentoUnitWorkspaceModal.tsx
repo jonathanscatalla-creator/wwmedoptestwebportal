@@ -8,6 +8,8 @@ import {
   CalendarDays,
   Camera,
   Check,
+  ExternalLink,
+  MapPin,
   Plus,
   ShieldCheck,
   Users,
@@ -17,6 +19,7 @@ import { UniversalCardModal } from '@/components/ui/UniversalCardModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatCoupleName } from '@/lib/formatters';
 import { formatPHP, formatWeekendDateRange, formatWeekendName } from '@/lib/utils';
+import { resolveWeekendVenueMapsUrl } from '@/lib/venues';
 import { canAccessConfidentialVault } from '@/lib/rbac';
 import { Pillar1Modals, type Pillar1ModalKey } from '@/components/weekend/Pillar1Modals';
 import { Pillar2Modals, type Pillar2ModalKey } from '@/components/teams/Pillar2Modals';
@@ -1006,6 +1009,25 @@ export function BentoUnitWorkspaceModal({
                 {formatWeekendDateRange(nextWeekend.startDate, nextWeekend.endDate)} ·{' '}
                 {nextWeekend.venueName || 'Diocese of Parañaque'}
               </p>
+              {(() => {
+                const mapsUrl = resolveWeekendVenueMapsUrl(
+                  nextWeekend.venueName,
+                  nextWeekend.venueMapsUrl
+                );
+                if (!mapsUrl) return null;
+                return (
+                  <a
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#007a82] hover:text-[#CB333B] hover:underline"
+                  >
+                    <MapPin className="h-3.5 w-3.5 shrink-0" />
+                    <span>View on Google Maps</span>
+                    <ExternalLink className="h-3 w-3 shrink-0" />
+                  </a>
+                );
+              })()}
               {nextWeekend.theme && (
                 <p className="text-sm italic text-[#53565A]">&ldquo;{nextWeekend.theme}&rdquo;</p>
               )}

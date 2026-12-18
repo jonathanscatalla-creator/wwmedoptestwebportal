@@ -6,12 +6,15 @@ import * as Dialog from '@radix-ui/react-dialog';
 import {
   ArrowLeft,
   Check,
+  Copy,
   Crown,
   Download,
   Edit3,
+  ExternalLink,
   FileSpreadsheet,
   FileText,
   HeartHandshake,
+  MapPin,
   Plus,
   Search,
   Sparkles,
@@ -27,6 +30,10 @@ import { formatCoupleName } from '@/lib/formatters';
 import { formatWeekendName } from '@/lib/utils';
 import { canAccessFinanceStewardship } from '@/lib/rbac';
 import { resolveWeekendMode } from '@/lib/weekend-modes';
+import {
+  DEFAULT_WEEKEND_VENUE_NAME,
+  resolveWeekendVenueMapsUrl,
+} from '@/lib/venues';
 import { readLocalAdminReportDraft } from '@/lib/weekend-admin-report-firestore';
 import { deleteRegistrationAcrossFirestoreAndAudit } from '@/lib/weekend-pillar-sync';
 import {
@@ -40,6 +47,7 @@ import {
   resolveActiveViewportState,
   VIEWPORT_MODE_EVENT,
 } from '@/components/providers/ScreenAdaptationProvider';
+import { VenueSelect } from '@/components/weekend/VenueSelect';
 import { WeekendAdminReportBuilderModal } from '@/components/weekend/WeekendAdminReportBuilderModal';
 import type {
   CandidateCouple,
@@ -1035,6 +1043,7 @@ export function Pillar1Modals({
   );
   const [reportBuilderOpen, setReportBuilderOpen] = useState(false);
   const [handoffStatusMsg, setHandoffStatusMsg] = useState<string | null>(null);
+  const [copiedPinScope, setCopiedPinScope] = useState<string | null>(null);
 
   if (!modalKey) return null;
 
@@ -1045,8 +1054,22 @@ export function Pillar1Modals({
     modalKey === 'pillar1_candidates_roster' && isAllUpcomingSelected
       ? `All Upcoming Weekends (${upcomingWeekends.length} scheduled)`
       : headerWeekend
-        ? `${formatWeekendName(headerWeekend.startDate)} · ${headerWeekend.venueName || 'Villa Silvina'}`
+        ? `${formatWeekendName(headerWeekend.startDate)} · ${headerWeekend.venueName || DEFAULT_WEEKEND_VENUE_NAME}`
         : 'No active Weekend scheduled';
+
+  const activeWeekendMapsUrl = activeWeekend
+    ? resolveWeekendVenueMapsUrl(activeWeekend.venueName, activeWeekend.venueMapsUrl)
+    : '';
+
+  const handleCopyVenuePin = (mapsUrl: string, scopeKey: string) => {
+    if (!mapsUrl || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    void navigator.clipboard.writeText(mapsUrl).then(() => {
+      setCopiedPinScope(scopeKey);
+      window.setTimeout(() => {
+        setCopiedPinScope((prev) => (prev === scopeKey ? null : prev));
+      }, 2200);
+    });
+  };
 
   const notify = (setter: (v: string | null) => void, msg: string) => {
     setter(msg);
@@ -2615,6 +2638,55 @@ export function Pillar1Modals({
                     </div>
                   </div>
 
+                  {activeWeekend && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E06D5E]/25 bg-[#FFF9F8] px-3 py-2 text-xs">
+                      <div className="flex min-w-0 items-center gap-1.5 text-[#53565A]">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                        <span className="truncate font-semibold text-[#1A1C1E]">
+                          {activeWeekend.venueName || DEFAULT_WEEKEND_VENUE_NAME}
+                        </span>
+                        {activeWeekend.venueAddress && (
+                          <span className="hidden sm:inline truncate text-[#53565A]">
+                            · {activeWeekend.venueAddress}
+                          </span>
+                        )}
+                      </div>
+                      {activeWeekendMapsUrl && (
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <a
+                            href={activeWeekendMapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#00A3AD]/35 bg-white px-2 text-xs font-semibold text-[#007a82] hover:border-[#CB333B]/45 hover:text-[#CB333B] transition-colors"
+                          >
+                            <MapPin className="h-3 w-3 shrink-0" />
+                            <span>Map Pin</span>
+                            <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopyVenuePin(activeWeekendMapsUrl, 'surrounding_love')
+                            }
+                            className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 text-xs font-semibold text-[#53565A] hover:border-[#E06D5E] hover:text-[#B54638] transition-colors"
+                          >
+                            {copiedPinScope === 'surrounding_love' ? (
+                              <>
+                                <Check className="h-3 w-3 shrink-0 text-emerald-600" />
+                                <span className="text-emerald-700">Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3 shrink-0" />
+                                <span>Copy Pin</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {prayerStatusMsg && (
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
                       {prayerStatusMsg}
@@ -3039,6 +3111,79 @@ export function Pillar1Modals({
                     <div className={isPortrait ? 'space-y-2.5' : 'col-span-7 space-y-3'}>
                       {stagingTab === 'schedule' && (
                         <div className="space-y-3">
+                          {activeWeekend && (
+                            <div className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-3 space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <label className="text-xs font-semibold text-[#1A1C1E]">
+                                  Retreat House / Weekend Venue
+                                </label>
+                                <span className="text-xs text-[#53565A]">
+                                  WWME DOP Weekend_Venues
+                                </span>
+                              </div>
+                              <VenueSelect
+                                value={activeWeekend.venueName || DEFAULT_WEEKEND_VENUE_NAME}
+                                mode={resolveWeekendMode(activeWeekend)}
+                                disabled={!canManagePillar1}
+                                onSelectVenue={(venue) => {
+                                  if (!venue || !canManagePillar1) return;
+                                  updateWeekendMinorDetails(activeWeekend.id, {
+                                    venueName: venue.name,
+                                    venueAddress: venue.address,
+                                    venueMapsUrl: venue.mapsUrl ?? '',
+                                  });
+                                  notify(
+                                    setHandoffStatusMsg,
+                                    `Updated Weekend venue to ${venue.name}.`
+                                  );
+                                }}
+                                className="min-h-[40px]"
+                              />
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                                {activeWeekend.venueAddress ? (
+                                  <p className="min-w-0 flex-1 text-xs text-[#53565A]">
+                                    {activeWeekend.venueAddress}
+                                  </p>
+                                ) : (
+                                  <span />
+                                )}
+                                {activeWeekendMapsUrl && (
+                                  <div className="flex shrink-0 items-center gap-1.5">
+                                    <a
+                                      href={activeWeekendMapsUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#00A3AD]/35 bg-white px-2 text-xs font-semibold text-[#007a82] hover:border-[#CB333B]/45 hover:text-[#CB333B] transition-colors"
+                                    >
+                                      <MapPin className="h-3 w-3 shrink-0" />
+                                      <span>Map Pin</span>
+                                      <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleCopyVenuePin(activeWeekendMapsUrl, 'sending_forth')
+                                      }
+                                      className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/50 hover:text-[#CB333B] transition-colors"
+                                    >
+                                      {copiedPinScope === 'sending_forth' ? (
+                                        <>
+                                          <Check className="h-3 w-3 shrink-0 text-emerald-600" />
+                                          <span className="text-emerald-700">Copied</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="h-3 w-3 shrink-0" />
+                                          <span>Copy Pin</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
                           <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
                             {WEEKEND_TIMETABLE.map((row) => (
                               <div
@@ -3060,10 +3205,11 @@ export function Pillar1Modals({
                             ))}
                           </div>
 
-                          {/* Villa Silvina Staging & Sacristy Checklist */}
+                          {/* Venue Staging & Sacristy Checklist */}
                           <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
                             <p className="text-xs font-semibold text-[#1A1C1E]">
-                              Villa Silvina Staging &amp; Liturgy Checklist
+                              {activeWeekend?.venueName || DEFAULT_WEEKEND_VENUE_NAME} Staging &amp;
+                              Liturgy Checklist
                             </p>
                             <div className="space-y-1.5">
                               {liturgyChecklist

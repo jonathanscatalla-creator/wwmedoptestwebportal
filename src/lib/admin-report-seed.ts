@@ -320,7 +320,7 @@ export const SEED_WEEKEND_ADMIN_REPORTS: WeekendAdminReport[] = [
     powerpointEffective: 'YES',
     powerpointImprovement: 'Increase font contrast slightly for back-row visibility.',
     venueSuitable: 'YES',
-    venueRecommendations: 'Villa Silvina Retreat House acoustics and chapel setup worked wonderfully.',
+    venueRecommendations: 'St. Joseph Friary / Retreat and Spirituality Center acoustics and chapel setup worked wonderfully.',
     mealsSatisfactory: 'YES',
     extraSuppliesAdequate: 'YES',
     eucharistSuggestions: 'Renewal of Vows procession with Prayer Couples was deeply moving.',

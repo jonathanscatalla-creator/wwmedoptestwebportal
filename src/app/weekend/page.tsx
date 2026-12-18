@@ -61,6 +61,7 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { auth, isBootstrappedMasterZetEmail } from '@/lib/firebase';
 import { SEED_WEEKENDS } from '@/lib/seed-data';
+import { WWME_DOP_RETREAT_VENUES } from '@/lib/venues';
 import {
   ConnectGoogleSheetsButton,
   GoogleSheetsWriteConfirmModal,
@@ -152,16 +153,7 @@ const PIPELINE_STATUS_META: Record<
   waitlisted: { label: 'Rescheduled', dotClass: 'bg-amber-500', textClass: 'text-amber-800' },
 };
 
-const CURATED_WEEKEND_VENUES = [
-  'Betania Retreat House, Tagaytay',
-  'Center for Spirituality Manila (CSM)',
-  'Tahanan ng Mabuting Pastol, Tagaytay',
-  'San Carlos Pastoral Formation Complex, Makati',
-  'Don Bosco Retreat House, Calamba',
-  'La Salle Retreat Center, Tagaytay',
-  'Holy Family Retreat House, Tagaytay',
-  'St. Paul Renewal Center, Alfonso, Cavite',
-];
+const CURATED_WEEKEND_VENUES = WWME_DOP_RETREAT_VENUES.map((v) => v.name);
 
 function normalizeSignUpStatus(status: RegistrationPipelineStatus): RegistrationPipelineStatus {
   if (status === 'inquiry') return 'pending_reservation';

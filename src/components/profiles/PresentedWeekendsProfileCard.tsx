@@ -459,7 +459,7 @@ export function PresentedWeekendsProfileCard() {
                         setSelectedArchiveWeekend(null);
                         setCreatingNewWeekend(false);
                       }}
-                      placeholder="e.g., Aug 25, Feb 2026, Mar 19, Villa Silvina..."
+                      placeholder="e.g., Aug 25, Feb 2026, Mar 19, St. Joseph Friary..."
                       className="pl-9"
                     />
                   </div>
@@ -593,7 +593,7 @@ export function PresentedWeekendsProfileCard() {
                       <Input
                         value={newVenueName}
                         onChange={(e) => setNewVenueName(e.target.value)}
-                        placeholder="e.g., Villa Silvina, Tagaytay"
+                        placeholder="e.g., St. Joseph Friary, Tagaytay"
                       />
                     </div>
                   </div>

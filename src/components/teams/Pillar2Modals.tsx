@@ -19,6 +19,7 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatCoupleName } from '@/lib/formatters';
 import { formatWeekendName } from '@/lib/utils';
+import { DEFAULT_WEEKEND_VENUE_NAME } from '@/lib/venues';
 import {
   resolveActiveViewportState,
   VIEWPORT_MODE_EVENT,
@@ -248,7 +249,7 @@ function AwakeningHeartsEditor({ item, canEdit, onSave, onBack }: AwakeningHeart
             disabled={!canEdit}
             value={deeperWeekendVenue}
             onChange={(e) => setDeeperWeekendVenue(e.target.value)}
-            placeholder="e.g. Villa Silvina / Parish Hall"
+            placeholder="e.g. St. Joseph Friary / Parish Hall"
             className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2.5 text-xs disabled:bg-gray-50"
           />
         </div>
@@ -1753,7 +1754,7 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                             presentingCoupleName: formatCoupleName(portraitM3.displayName),
                             weekendId: upcomingWeekend.id,
                             weekendLabel: upcomingWeekendLabel,
-                            venueName: upcomingWeekend.venueName || 'Villa Silvina',
+                            venueName: upcomingWeekend.venueName || DEFAULT_WEEKEND_VENUE_NAME,
                             talkSet: portraitM3.qualifiedTalkSets?.[0] ?? 'set_1',
                             presentationOrder: 1,
                             observingAdminCouple:
@@ -1958,7 +1959,7 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                                   presentingCoupleName: formatCoupleName(activeM3.displayName),
                                   weekendId: upcomingWeekend.id,
                                   weekendLabel: upcomingWeekendLabel,
-                                  venueName: upcomingWeekend.venueName || 'Villa Silvina',
+                                  venueName: upcomingWeekend.venueName || DEFAULT_WEEKEND_VENUE_NAME,
                                   talkSet: activeM3.qualifiedTalkSets?.[0] ?? 'set_1',
                                   presentationOrder: 1,
                                   observingAdminCouple:

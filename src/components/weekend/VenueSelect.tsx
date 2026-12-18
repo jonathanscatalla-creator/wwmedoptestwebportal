@@ -1,11 +1,16 @@
 'use client';
 
-import { WWME_DOP_VENUES, type WeekendVenueOption } from '@/lib/venues';
+import {
+  WWME_DOP_VENUES,
+  findWeekendVenueOption,
+  type WeekendVenueOption,
+} from '@/lib/venues';
 import type { WeekendMode } from '@/types/communio';
 
 interface VenueSelectProps {
   value: string;
   mode?: WeekendMode;
+  disabled?: boolean;
   onSelectVenue: (venue: WeekendVenueOption | null) => void;
   className?: string;
 }
@@ -13,12 +18,11 @@ interface VenueSelectProps {
 export function VenueSelect({
   value,
   mode,
+  disabled = false,
   onSelectVenue,
   className = '',
 }: VenueSelectProps) {
-  const matched = WWME_DOP_VENUES.find(
-    (v) => v.name.toLowerCase() === value.trim().toLowerCase()
-  );
+  const matched = findWeekendVenueOption(value);
   const selectValue = matched ? matched.id : '__custom__';
 
   const retreatHouses = WWME_DOP_VENUES.filter(
@@ -37,6 +41,7 @@ export function VenueSelect({
   return (
     <select
       aria-label="Select Weekend Venue"
+      disabled={disabled}
       value={selectValue}
       onChange={(e) => {
         const id = e.target.value;
@@ -47,17 +52,17 @@ export function VenueSelect({
         const found = WWME_DOP_VENUES.find((v) => v.id === id) ?? null;
         onSelectVenue(found);
       }}
-      className={`w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none ${className}`}
+      className={`w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-[#53565A] focus:border-[#CB333B] focus:outline-none disabled:bg-gray-50 disabled:text-gray-500 ${className}`}
     >
-      <optgroup label="🏡 Retreat Houses (Live-In)">
+      <optgroup label="Retreat Houses (WWME DOP Weekend_Venues)">
         {retreatHouses.map((v) => (
           <option key={v.id} value={v.id}>
-            {v.name} — {v.cityProvince}
-            {recommendedIds.has(v.id) ? ' ★' : ''}
+            {v.name} — {v.address}
+            {v.isPrimaryDefault ? ' (Primary)' : recommendedIds.has(v.id) ? ' ★' : ''}
           </option>
         ))}
       </optgroup>
-      <optgroup label="⛪ Parish Halls (Live-Out / 3RE)">
+      <optgroup label="Parish Halls (Live-Out / 3RE)">
         {parishHalls.map((v) => (
           <option key={v.id} value={v.id}>
             {v.name} — {v.cityProvince}
@@ -65,7 +70,7 @@ export function VenueSelect({
           </option>
         ))}
       </optgroup>
-      <option value="__custom__">✏️ Other / Custom Venue (enter manually below)</option>
+      <option value="__custom__">Other / Custom Venue (enter manually)</option>
     </select>
   );
 }

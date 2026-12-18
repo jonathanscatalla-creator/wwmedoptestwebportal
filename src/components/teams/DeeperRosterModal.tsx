@@ -233,7 +233,7 @@ function DeeperRosterBody({
               disabled={!canEdit}
               value={venue}
               onChange={(e) => setVenue(e.target.value)}
-              placeholder="e.g., Villa Silvina Retreat House, Tagaytay"
+              placeholder="e.g., St. Joseph Friary / Retreat and Spirituality Center"
             />
           </div>
 

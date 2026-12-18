@@ -9,10 +9,12 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Download,
+  ExternalLink,
   FileCheck2,
   FileText,
   History,
   Lock,
+  MapPin,
   Plus,
   Search,
   ShieldAlert,
@@ -25,6 +27,7 @@ import {
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { formatCoupleName } from '@/lib/formatters';
 import { formatPHP, formatWeekendName } from '@/lib/utils';
+import { resolveWeekendVenueMapsUrl } from '@/lib/venues';
 import { canAccessConfidentialVault } from '@/lib/rbac';
 import { verifyAuditChain, type AuditLogEntry } from '@/lib/audit-chain';
 import {
@@ -323,6 +326,19 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
     );
   });
 
+  const filteredCompletedWeekends = [...completedWeekends]
+    .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
+    .filter((wk) => {
+      if (filterKey === 'audit') return false;
+      if (!q) return true;
+      return (
+        formatWeekendName(wk.startDate).toLowerCase().includes(q) ||
+        (wk.venueName || '').toLowerCase().includes(q) ||
+        (wk.venueAddress || '').toLowerCase().includes(q) ||
+        (wk.startDate || '').toLowerCase().includes(q)
+      );
+    });
+
   const selectedAuditLog: AuditLogEntry | null =
     sortedAuditLogs.find((l) => l.id === selectedId) ?? sortedAuditLogs[0] ?? null;
 
@@ -526,7 +542,7 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                             required
                             value={txDesc}
                             onChange={(e) => setTxDesc(e.target.value)}
-                            placeholder="Description (e.g., Villa Silvina deposit)"
+                            placeholder="Description (e.g., St. Joseph Friary deposit)"
                             className="min-h-[44px] flex-1 min-w-0 rounded-xl border border-gray-200 bg-white px-3 text-xs"
                           />
                           <button
@@ -1121,30 +1137,87 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                       ))}
 
                     {filterKey !== 'audit' &&
-                      archivedAdminReports.map((rep) => (
-                        <div
-                          key={rep.id}
-                          className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-3 flex items-center justify-between gap-2"
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-medium text-[#1A1C1E]">
-                              Admin Report · {rep.weekendScheduleLabel}
-                            </p>
-                            <p className="truncate text-xs text-[#53565A]">
-                              Compiled by {formatCoupleName(rep.adminTeamName)}
-                            </p>
+                      archivedAdminReports.map((rep) => {
+                        const matchedWk = weekends.find((w) => w.id === rep.weekendId);
+                        const repMapsUrl = matchedWk
+                          ? resolveWeekendVenueMapsUrl(matchedWk.venueName, matchedWk.venueMapsUrl)
+                          : '';
+                        return (
+                          <div
+                            key={rep.id}
+                            className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-3 flex items-start justify-between gap-2"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="truncate text-xs font-medium text-[#1A1C1E]">
+                                Admin Report · {rep.weekendScheduleLabel}
+                              </p>
+                              <p className="truncate text-xs text-[#53565A]">
+                                Compiled by {formatCoupleName(rep.adminTeamName)}
+                                {matchedWk?.venueName ? ` · ${matchedWk.venueName}` : ''}
+                              </p>
+                              {repMapsUrl && (
+                                <a
+                                  href={repMapsUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#007a82] hover:text-[#CB333B] hover:underline"
+                                >
+                                  <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                                  <span>View on Google Maps</span>
+                                  <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                                </a>
+                              )}
+                            </div>
+                            <span className="shrink-0 rounded-full bg-[#CB333B]/10 px-2.5 py-1 text-xs font-semibold text-[#CB333B]">
+                              Archived
+                            </span>
                           </div>
-                          <span className="shrink-0 rounded-full bg-[#CB333B]/10 px-2.5 py-1 text-xs font-semibold text-[#CB333B]">
-                            Archived
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
 
-                    {filteredAuditLogs.length === 0 && archivedAdminReports.length === 0 && (
-                      <p className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-4 text-xs text-[#53565A]">
-                        Tamper-evident audit chain is active. Recorded mutations and archived Weekend reports appear here automatically.
-                      </p>
-                    )}
+                    {filterKey !== 'audit' &&
+                      filteredCompletedWeekends.map((wk) => {
+                        const wkMapsUrl = resolveWeekendVenueMapsUrl(wk.venueName, wk.venueMapsUrl);
+                        return (
+                          <div
+                            key={wk.id}
+                            className="rounded-xl border border-gray-200 bg-white p-3 flex items-start justify-between gap-2"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="truncate text-xs font-medium text-[#1A1C1E]">
+                                Weekend Archive · {formatWeekendName(wk.startDate)}
+                              </p>
+                              <p className="truncate text-xs text-[#53565A]">
+                                {wk.venueName || 'Venue Recorded'}
+                                {wk.startDate ? ` · ${wk.startDate}` : ''}
+                              </p>
+                              {wkMapsUrl && (
+                                <a
+                                  href={wkMapsUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#007a82] hover:text-[#CB333B] hover:underline"
+                                >
+                                  <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                                  <span>View on Google Maps</span>
+                                  <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                                </a>
+                              )}
+                            </div>
+                            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-[#53565A]">
+                              Completed
+                            </span>
+                          </div>
+                        );
+                      })}
+
+                    {filteredAuditLogs.length === 0 &&
+                      archivedAdminReports.length === 0 &&
+                      filteredCompletedWeekends.length === 0 && (
+                        <p className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-4 text-xs text-[#53565A]">
+                          Tamper-evident audit chain is active. Recorded mutations and archived Weekend reports appear here automatically.
+                        </p>
+                      )}
                   </div>
 
                   {!isPortrait && (

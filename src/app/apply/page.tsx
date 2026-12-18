@@ -3,7 +3,7 @@
 import { Card } from '@/components/ui/primitives';
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
-import { AlertCircle, CheckCircle2, MapPin, ShieldCheck, Upload, Video } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ExternalLink, MapPin, ShieldCheck, Upload, Video } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { submitPublicWeekendApplicationToFirestore } from '@/lib/weekend-pillar-sync';
@@ -12,6 +12,10 @@ import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import { formatCoupleName } from '@/lib/formatters';
 import { describeFuzzyDate, formatWeekendName, formatWeekendTitleName } from '@/lib/utils';
+import {
+  resolveWeekendVenueMapsUrl,
+  resolveWeekendVenueWithLocation,
+} from '@/lib/venues';
 import type { WeekendMode } from '@/types/communio';
 
 function formatGoogleFormsTimestamp(iso: string): string {
@@ -448,7 +452,16 @@ export default function BookWeekendPublicPage() {
       );
       const confirmationWeekendVenue = selectedModeMeta.isVirtual
         ? 'Online Video Conference'
-        : selectedWeekend.venueName;
+        : resolveWeekendVenueWithLocation(
+            selectedWeekend.venueName,
+            selectedWeekend.venueAddress
+          );
+      const confirmationGoogleMapsUrl = selectedModeMeta.isVirtual
+        ? ''
+        : resolveWeekendVenueMapsUrl(
+            selectedWeekend.venueName,
+            selectedWeekend.venueMapsUrl
+          );
 
       void fetch('/api/send-registration-email', {
         method: 'POST',
@@ -459,6 +472,7 @@ export default function BookWeekendPublicPage() {
           coupleName: confirmationCoupleName,
           weekendDates: confirmationWeekendDates,
           weekendVenue: confirmationWeekendVenue,
+          googleMapsUrl: confirmationGoogleMapsUrl,
         }),
       }).catch(() => {
         // Graceful fallback: registration is already safely saved in Firestore
@@ -656,7 +670,12 @@ export default function BookWeekendPublicPage() {
           applicantType,
           applicantName: applicantDisplay,
           weekendCode,
-          weekendVenue: selectedWeekend.venueName,
+          weekendVenue: selectedModeMeta.isVirtual
+            ? 'Online Video Conference'
+            : resolveWeekendVenueWithLocation(
+                selectedWeekend.venueName,
+                selectedWeekend.venueAddress
+              ),
           conductedMode: selectedModeMeta.label,
           homeParishOrCity: '',
           contactSummary,
@@ -682,6 +701,18 @@ export default function BookWeekendPublicPage() {
       selectedWeekend.startDate,
       selectedWeekend.endDate
     );
+    const confirmationVenue = selectedModeMeta.isVirtual
+      ? 'Online Video Conference'
+      : resolveWeekendVenueWithLocation(
+          selectedWeekend.venueName,
+          selectedWeekend.venueAddress
+        );
+    const confirmationMapsUrl = selectedModeMeta.isVirtual
+      ? ''
+      : resolveWeekendVenueMapsUrl(
+          selectedWeekend.venueName,
+          selectedWeekend.venueMapsUrl
+        );
 
     return (
       <div className="mx-auto max-w-lg px-4 py-10 sm:py-16">
@@ -701,8 +732,24 @@ export default function BookWeekendPublicPage() {
                 <strong className="text-[#53565A]">
                   {formatWeekendTitleName(selectedWeekend.startDate)} Weekend
                 </strong>{' '}
-                ({confirmationDates}) has been received and saved.
+                ({confirmationDates}) at{' '}
+                <strong className="text-[#53565A]">{confirmationVenue}</strong> has been received
+                and saved.
               </p>
+              {confirmationMapsUrl && (
+                <p className="pt-0.5">
+                  <a
+                    href={confirmationMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#00A3AD]/35 bg-[#F2FBFB] px-3.5 py-1.5 text-xs font-semibold text-[#007a82] hover:border-[#CB333B]/45 hover:text-[#CB333B] transition-colors"
+                  >
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                    <span>View on Google Maps</span>
+                    <ExternalLink className="h-3 w-3 shrink-0" />
+                  </a>
+                </p>
+              )}
               <p>
                 A confirmation email is on its way to{' '}
                 <strong className="text-[#53565A] break-all">{confirmationRecipientEmail}</strong>.
@@ -903,26 +950,45 @@ export default function BookWeekendPublicPage() {
                 );
               })}
             </select>
-            {selectedWeekend && (
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#53565A]/75">
-                <span>
-                  {selectedWeekend.startDate} to {selectedWeekend.endDate}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1">
-                  {selectedModeMeta.isVirtual ? (
-                    <Video className="h-3 w-3 shrink-0 text-[#00A3AD]" />
-                  ) : (
-                    <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
-                  )}
+            {selectedWeekend && (() => {
+              const selectedMapsUrl = selectedModeMeta.isVirtual
+                ? ''
+                : resolveWeekendVenueMapsUrl(
+                    selectedWeekend.venueName,
+                    selectedWeekend.venueMapsUrl
+                  );
+              return (
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#53565A]/75">
                   <span>
-                    {selectedModeMeta.isVirtual
-                      ? 'Online Video Conference'
-                      : selectedWeekend.venueName}
+                    {selectedWeekend.startDate} to {selectedWeekend.endDate}
                   </span>
-                </span>
-              </p>
-            )}
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1">
+                    {selectedModeMeta.isVirtual ? (
+                      <Video className="h-3 w-3 shrink-0 text-[#00A3AD]" />
+                    ) : (
+                      <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                    )}
+                    <span>
+                      {selectedModeMeta.isVirtual
+                        ? 'Online Video Conference'
+                        : selectedWeekend.venueName}
+                    </span>
+                  </span>
+                  {selectedMapsUrl && (
+                    <a
+                      href={selectedMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-[#007a82] hover:text-[#CB333B] hover:underline"
+                    >
+                      <span>View on Google Maps</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" />
+                    </a>
+                  )}
+                </p>
+              );
+            })()}
             {selectedWeekend && selectedMode !== 'live_in_2day' && (
               <div className="rounded-xl bg-[#FAFAF8] border border-gray-200/70 px-3.5 py-2.5 text-xs text-[#53565A]/85 leading-relaxed">
                 <p className="font-semibold text-[#53565A]">

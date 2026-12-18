@@ -120,6 +120,7 @@ export interface WeekendBatch {
   theme?: string;
   venueName: string;
   venueAddress: string;
+  venueMapsUrl?: string;
   startDate: string;
   endDate: string;
   status: WeekendStatus;

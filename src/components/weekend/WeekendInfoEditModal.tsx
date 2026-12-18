@@ -4,11 +4,14 @@ import { useEffect, useState } from 'react';
 import { CalendarDays, CheckCircle2, Link2, MapPin, Users, X } from 'lucide-react';
 import { Button, Input, Select } from '@/components/ui/primitives';
 import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
+import { VenueSelect } from '@/components/weekend/VenueSelect';
 import {
   ALL_WEEKEND_FORMAT_MODES,
+  formatModeToWeekendMode,
   isLiveInFormatMode,
   resolveWeekendFormatMode,
 } from '@/lib/weekend-pillar-sync';
+import { DEFAULT_WEEKEND_VENUE_NAME } from '@/lib/venues';
 import { formatWeekendName } from '@/lib/utils';
 import type { WeekendBatch, WeekendFormatMode } from '@/types/communio';
 
@@ -153,6 +156,27 @@ function WeekendInfoFormBody({
             </label>
           </div>
 
+          <div className="space-y-1 text-xs font-medium text-[#53565A]">
+            <span className="flex items-center gap-1">
+              <MapPin className="h-3.5 w-3.5 text-[#00A3AD]" />
+              WWME DOP Retreat House / Venue Preset
+            </span>
+            <VenueSelect
+              value={draft.venueName}
+              mode={formatModeToWeekendMode(draft.formatMode)}
+              disabled={!canEdit}
+              onSelectVenue={(venue) => {
+                if (!venue) return;
+                setDraft((prev) => ({
+                  ...prev,
+                  venueName: venue.name,
+                  venueAddress: venue.address,
+                }));
+              }}
+              className="h-9 rounded-lg"
+            />
+          </div>
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-xs font-medium text-[#53565A]">
               <span className="flex items-center gap-1">
@@ -163,7 +187,7 @@ function WeekendInfoFormBody({
                 value={draft.venueName}
                 disabled={!canEdit}
                 onChange={(e) => setDraft((prev) => ({ ...prev, venueName: e.target.value }))}
-                placeholder="e.g., Villa Silvina Retreat House, Tagaytay"
+                placeholder={`e.g., ${DEFAULT_WEEKEND_VENUE_NAME}`}
                 className="h-9 text-xs bg-white"
               />
             </label>
@@ -174,7 +198,7 @@ function WeekendInfoFormBody({
                 value={draft.venueAddress}
                 disabled={!canEdit}
                 onChange={(e) => setDraft((prev) => ({ ...prev, venueAddress: e.target.value }))}
-                placeholder="City / Highway / Virtual Meeting Platform"
+                placeholder="Mag-Asawang Ilat, Tagaytay City, Cavite"
                 className="h-9 text-xs bg-white"
               />
             </label>

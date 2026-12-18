@@ -20,6 +20,10 @@ import { VenueSelect } from '@/components/weekend/VenueSelect';
 import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { formatWeekendName } from '@/lib/utils';
+import {
+  DEFAULT_WEEKEND_VENUE_ADDRESS,
+  DEFAULT_WEEKEND_VENUE_NAME,
+} from '@/lib/venues';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
 import type {
   WeekendBatch,
@@ -122,8 +126,8 @@ export function WeekendSheetManager({ weekend, canEdit }: WeekendSheetManagerPro
         sheetStatus: 'Planned',
         startDate: '2027-10-23',
         endDate: '2027-10-24',
-        venueName: 'Villa Silvina Retreat House',
-        venueAddress: 'Aguinaldo Hwy, Maitim 2nd East, Tagaytay City, Cavite',
+        venueName: DEFAULT_WEEKEND_VENUE_NAME,
+        venueAddress: DEFAULT_WEEKEND_VENUE_ADDRESS,
         notes: '',
         set1: '',
         set1Phone: '',

@@ -1748,7 +1748,7 @@ export function buildInitialDeeperWeekends(): DeeperWeekendBatch[] {
       batchLabel: 'NET National Deeper Weekend — Q1 2027 (Luzon South)',
       startDate: '2027-01-23',
       endDate: '2027-01-24',
-      venue: 'Villa Silvina Retreat House, Tagaytay',
+      venue: 'St. Joseph Friary / Retreat and Spirituality Center',
       nationalPresentingCouple: 'Rene❤️Liza Mendoza (NET)',
       nationalPresentingPriest: 'Fr. Noel Azupardo (NET)',
       attendeeProfileIds: ['cp-dop-090', 'cp-dop-098'],

@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { formatCoupleName } from '@/lib/formatters';
 import {
+  DEFAULT_WEEKEND_VENUE_LABEL,
+  resolveWeekendVenueMapsUrl,
+  sanitizeGoogleMapsUrl,
+} from '@/lib/venues';
+import {
   checkRateLimit,
   getClientIp,
   verifySameOrigin,
@@ -19,6 +24,7 @@ interface IncomingRegistrationEmailRequest {
   coupleName?: unknown;
   weekendDates?: unknown;
   weekendVenue?: unknown;
+  googleMapsUrl?: unknown;
   // Explicitly ignored under R.A. 10173 Privacy Guard even if passed by a caller:
   dietaryRestrictions?: unknown;
   medicalMobilityNotes?: unknown;
@@ -89,13 +95,18 @@ export async function POST(request: Request) {
   const rawCoupleName = sanitizeText(body.coupleName, 160);
   const coupleName = formatCoupleName(rawCoupleName);
   const weekendDates = sanitizeText(body.weekendDates, 120);
-  const weekendVenue = sanitizeText(body.weekendVenue, 160);
+  const weekendVenue = sanitizeText(body.weekendVenue, 160) || DEFAULT_WEEKEND_VENUE_LABEL;
+  const isVirtualVenue = /\bonline\b|\bvirtual\b|\bzoom\b|\bgoogle meet\b/i.test(weekendVenue);
+  const rawMapsUrl = sanitizeText(body.googleMapsUrl, 500);
+  const googleMapsUrl = isVirtualVenue
+    ? ''
+    : sanitizeGoogleMapsUrl(rawMapsUrl) || resolveWeekendVenueMapsUrl(weekendVenue);
 
   if (!email || !EMAIL_RE.test(email) || !coupleName || !weekendDates || !weekendVenue) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
-  // R.A. 10173 Privacy Guard: strictly allowlist only the 4 confirmation fields + server secret.
+  // R.A. 10173 Privacy Guard: strictly allowlist only the 5 confirmation fields + server secret.
   // Never forward dietary restrictions, medical notes, needsFinancialAssistance / Assisted status,
   // mobile numbers, or home addresses to the email webhook.
   const outboundPayload = {
@@ -104,6 +115,7 @@ export async function POST(request: Request) {
     coupleName,
     weekendDates,
     weekendVenue,
+    googleMapsUrl,
   };
 
   const controller = new AbortController();

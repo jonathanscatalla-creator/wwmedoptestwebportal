@@ -23,8 +23,13 @@ import {
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
 import { ParishSelect } from '@/components/ui/ParishSelect';
 import { RosterNameAutocomplete } from '@/components/weekend/RosterNameAutocomplete';
+import { VenueSelect } from '@/components/weekend/VenueSelect';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { DOP_PARISHES } from '@/lib/parishes';
+import {
+  DEFAULT_WEEKEND_VENUE_ADDRESS,
+  DEFAULT_WEEKEND_VENUE_NAME,
+} from '@/lib/venues';
 import type { ProfileEntityType, TeamRoleType } from '@/types/communio';
 
 interface ParticipantDraft {
@@ -49,8 +54,8 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
   const [batchNumber, setBatchNumber] = useState('119');
   const [startDate, setStartDate] = useState('2018-09-14');
   const [endDate, setEndDate] = useState('2018-09-16');
-  const [venueName, setVenueName] = useState('Villa Silvina Retreat House, Tagaytay');
-  const [venueAddress, setVenueAddress] = useState('Aguinaldo Hwy, Maitim 2nd East, Tagaytay City');
+  const [venueName, setVenueName] = useState(DEFAULT_WEEKEND_VENUE_NAME);
+  const [venueAddress, setVenueAddress] = useState(DEFAULT_WEEKEND_VENUE_ADDRESS);
   const [classPhotoUrl, setClassPhotoUrl] = useState<string>('');
 
   // Participating Couples & Priests/Religious
@@ -278,13 +283,27 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
               />
             </div>
 
+            <div className="space-y-1 sm:col-span-3">
+              <label className="text-xs font-semibold text-[#53565A]">
+                WWME DOP Retreat House Preset
+              </label>
+              <VenueSelect
+                value={venueName}
+                onSelectVenue={(venue) => {
+                  if (!venue) return;
+                  setVenueName(venue.name);
+                  setVenueAddress(venue.address);
+                }}
+              />
+            </div>
+
             <div className="space-y-1 sm:col-span-2">
               <label className="text-xs font-semibold text-[#53565A]">Retreat House / Venue *</label>
               <Input
                 required
                 value={venueName}
                 onChange={(e) => setVenueName(e.target.value)}
-                placeholder="e.g., Villa Silvina Retreat House, Tagaytay"
+                placeholder={`e.g., ${DEFAULT_WEEKEND_VENUE_NAME}`}
               />
             </div>
             <div className="space-y-1">
@@ -292,7 +311,7 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
               <Input
                 value={venueAddress}
                 onChange={(e) => setVenueAddress(e.target.value)}
-                placeholder="Tagaytay City"
+                placeholder="Mag-Asawang Ilat, Tagaytay City, Cavite"
               />
             </div>
           </div>

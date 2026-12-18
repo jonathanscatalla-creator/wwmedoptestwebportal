@@ -9,6 +9,7 @@ import {
   Calendar,
   Car,
   Check,
+  ExternalLink,
   Flame,
   Gift,
   Heart,
@@ -30,6 +31,7 @@ import {
 } from '@/components/ui/MobileQuickGlanceModal';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { resolveWeekendVenueMapsUrl } from '@/lib/venues';
 import {
   buildHydratedVigilGrid,
   buildSustainReminderAlerts,
@@ -981,10 +983,32 @@ export function SustainWeekendCard({
                       {formattedDates}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="inline-flex min-w-0 items-center gap-1">
-                      <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
-                      <span className="break-words">{nextWeekend.venueName}</span>
-                    </span>
+                    {(() => {
+                      const venueMapsUrl = resolveWeekendVenueMapsUrl(
+                        nextWeekend.venueName,
+                        nextWeekend.venueMapsUrl
+                      );
+                      if (!venueMapsUrl) {
+                        return (
+                          <span className="inline-flex min-w-0 items-center gap-1">
+                            <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                            <span className="break-words">{nextWeekend.venueName}</span>
+                          </span>
+                        );
+                      }
+                      return (
+                        <a
+                          href={venueMapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-w-0 items-center gap-1 text-[#007a82] hover:text-[#CB333B] hover:underline"
+                        >
+                          <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                          <span className="break-words">{nextWeekend.venueName}</span>
+                          <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                        </a>
+                      );
+                    })()}
                     {daysUntil >= 0 && (
                       <>
                         <span aria-hidden="true">·</span>
@@ -1224,10 +1248,32 @@ export function SustainWeekendCard({
                         {formattedDates}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className="inline-flex min-w-0 items-center gap-1">
-                        <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
-                        <span className="break-words">{nextWeekend.venueName}</span>
-                      </span>
+                      {(() => {
+                        const venueMapsUrl = resolveWeekendVenueMapsUrl(
+                          nextWeekend.venueName,
+                          nextWeekend.venueMapsUrl
+                        );
+                        if (!venueMapsUrl) {
+                          return (
+                            <span className="inline-flex min-w-0 items-center gap-1">
+                              <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                              <span className="break-words">{nextWeekend.venueName}</span>
+                            </span>
+                          );
+                        }
+                        return (
+                          <a
+                            href={venueMapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-w-0 items-center gap-1 text-[#007a82] hover:text-[#CB333B] hover:underline"
+                          >
+                            <MapPin className="h-3 w-3 shrink-0 text-[#CB333B]" />
+                            <span className="break-words">{nextWeekend.venueName}</span>
+                            <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                          </a>
+                        );
+                      })()}
                     </span>
                   )}
                 </div>

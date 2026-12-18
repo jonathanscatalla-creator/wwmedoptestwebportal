@@ -1252,7 +1252,7 @@ export function buildInitialRegistrationsForWeekend(
         emergencyContactPhone: '+63 917 884 1102',
         roomAssignment: '104',
         status: 'confirmed',
-        remarks: 'Flagged shellfish allergy with Villa Silvina kitchen.',
+        remarks: 'Flagged shellfish allergy with St. Joseph Friary kitchen.',
         createdAt: nowIso,
         updatedAt: nowIso,
       },

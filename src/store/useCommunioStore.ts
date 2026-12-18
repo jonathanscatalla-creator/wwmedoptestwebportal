@@ -2,6 +2,10 @@
 
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
+import {
+  DEFAULT_WEEKEND_VENUE_ADDRESS,
+  DEFAULT_WEEKEND_VENUE_NAME,
+} from '@/lib/venues';
 import { getTestRolePreset, type TestRolePresetId } from '@/lib/testing-roles';
 
 const memoryStorageFallback = new Map<string, string>();
@@ -8896,7 +8900,21 @@ export const useCommunioStore = create<CommunioState>()(
         const deletedW = new Set(persisted.deletedWeekendIds ?? []);
         const deletedP = new Set(persisted.deletedProfileIds ?? []);
 
-        const savedWeekends = persisted.weekends ?? [];
+        const savedWeekends = (persisted.weekends ?? []).map((w) => {
+          // Upgrade legacy hardcoded Villa Silvina default on active Feb '27 Weekend to St. Joseph Friary
+          // while keeping historical Mar 2019 (wknd-mar-19) and any other Weekend venues untouched.
+          if (
+            w.id === 'wknd-feb-27' &&
+            /^villa silvina retreat house(?:,\s*tagaytay)?$/i.test((w.venueName || '').trim())
+          ) {
+            return {
+              ...w,
+              venueName: DEFAULT_WEEKEND_VENUE_NAME,
+              venueAddress: DEFAULT_WEEKEND_VENUE_ADDRESS,
+            };
+          }
+          return w;
+        });
         const savedWeekendIds = new Set(savedWeekends.map((w) => w.id));
         const mergedWeekends = [
           ...savedWeekends,

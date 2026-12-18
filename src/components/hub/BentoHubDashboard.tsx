@@ -11,11 +11,13 @@ import {
   ClipboardCheck,
   Compass,
   Crown,
+  ExternalLink,
   Flame,
   Heart,
   HeartHandshake,
   History,
   Landmark,
+  MapPin,
   Pencil,
   ShieldCheck,
   Sparkles,
@@ -51,6 +53,8 @@ import {
   getDaysUntilWeekend,
   getNextUpcomingWeekend,
 } from '@/lib/utils';
+import { resolveWeekendVenueMapsUrl } from '@/lib/venues';
+import { resolveWeekendMode, WEEKEND_MODE_META } from '@/lib/weekend-modes';
 import type { WeekendBatch } from '@/types/communio';
 
 export type RoleWorkspaceKind =
@@ -702,12 +706,22 @@ export function BentoHubDashboard({
     subtitle: string;
     badge: string;
     modalKey: BentoWorkspaceModalKey;
+    venueName?: string;
+    venueMapsUrl?: string;
     stats: [OverviewStatBox, OverviewStatBox, OverviewStatBox];
   }>(() => {
     const nextName = nextWeekend ? formatWeekendName(nextWeekend.startDate) : 'Upcoming Batch';
     const nextDate = nextWeekend
       ? formatWeekendDateRange(nextWeekend.startDate, nextWeekend.endDate)
       : 'Dates TBA';
+    const isNextVirtual = nextWeekend
+      ? WEEKEND_MODE_META[resolveWeekendMode(nextWeekend)].isVirtual
+      : false;
+    const nextVenueName = nextWeekend?.venueName || '';
+    const nextVenueMapsUrl =
+      !isNextVirtual && nextWeekend
+        ? resolveWeekendVenueMapsUrl(nextWeekend.venueName, nextWeekend.venueMapsUrl)
+        : '';
 
     if (workspaceKind === 'zet') {
       return {
@@ -715,6 +729,8 @@ export function BentoHubDashboard({
         subtitle: `${nextName} · ${nextDate}`,
         badge: liveMetrics.daysUntil >= 0 ? `${liveMetrics.daysUntil}d away` : 'Scheduled',
         modalKey: 'zet_upcoming_weekend',
+        venueName: nextVenueName || undefined,
+        venueMapsUrl: nextVenueMapsUrl || undefined,
         stats: [
           {
             label: 'Candidates',
@@ -741,6 +757,8 @@ export function BentoHubDashboard({
         subtitle: `${nextName} · ${nextWeekend?.venueName || 'Venue TBA'}`,
         badge: 'Staging',
         modalKey: 'p1_staging',
+        venueName: nextVenueName || undefined,
+        venueMapsUrl: nextVenueMapsUrl || undefined,
         stats: [
           {
             label: 'Candidates',
@@ -845,6 +863,8 @@ export function BentoHubDashboard({
       subtitle: `${nextName} · ${nextWeekend?.venueName || 'Diocese of Parañaque'}`,
       badge: liveMetrics.daysUntil >= 0 ? `${liveMetrics.daysUntil}d away` : 'Upcoming',
       modalKey: 'member_upcoming_weekend',
+      venueName: nextVenueName || undefined,
+      venueMapsUrl: nextVenueMapsUrl || undefined,
       stats: [
         {
           label: 'Weekend Dates',
@@ -1095,10 +1115,17 @@ export function BentoHubDashboard({
 
           {/* TOP-RIGHT (col-span-2 row-span-1): Role Overview / Workspace Card */}
           <div className="col-span-2 row-span-1 min-w-0 min-h-0">
-            <button
-              type="button"
+            <div
+              role="button"
+              tabIndex={0}
               onClick={() => setActiveModalKey(overviewPanel.modalKey)}
-              className="group flex h-full w-full min-h-0 min-w-0 cursor-pointer flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-gray-200/90 bg-white p-3.5 text-left shadow-2xs transition-all hover:border-[#CB333B]/55 hover:shadow-md"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveModalKey(overviewPanel.modalKey);
+                }
+              }}
+              className="group flex h-full w-full min-h-0 min-w-0 cursor-pointer flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-gray-200/90 bg-white p-3.5 text-left shadow-2xs transition-all hover:border-[#CB333B]/55 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]/50"
             >
               <div className="flex shrink-0 items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -1108,9 +1135,22 @@ export function BentoHubDashboard({
                     </h2>
                     <ArrowUpRight className="h-4 w-4 shrink-0 text-[#CB333B] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </div>
-                  <p className="truncate text-xs font-normal text-[#53565A]">
-                    {overviewPanel.subtitle}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-normal text-[#53565A]">
+                    <span className="truncate">{overviewPanel.subtitle}</span>
+                    {overviewPanel.venueMapsUrl && (
+                      <a
+                        href={overviewPanel.venueMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex shrink-0 items-center gap-1 font-medium text-[#007a82] hover:text-[#CB333B] hover:underline"
+                      >
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        <span>View on Google Maps</span>
+                        <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                      </a>
+                    )}
+                  </div>
                 </div>
                 <span className="shrink-0 rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] px-2.5 py-1 text-xs font-semibold text-[#CB333B]">
                   {overviewPanel.badge}
@@ -1137,7 +1177,7 @@ export function BentoHubDashboard({
                   </div>
                 ))}
               </div>
-            </button>
+            </div>
           </div>
 
           {/* BOTTOM-RIGHT (col-span-2 row-span-1): Sustain the Next Weekend (3×2 Mini-Widgets) */}
@@ -1383,13 +1423,20 @@ export function BentoHubDashboard({
               </section>
 
               {/* 5. Role Overview / Upcoming Weekend Summary Card */}
-              <button
-                type="button"
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => setActiveModalKey(overviewPanel.modalKey)}
-                className="flex w-full min-w-0 cursor-pointer flex-col gap-3 rounded-2xl border border-gray-200/90 bg-white p-4 sm:p-5 text-left shadow-2xs transition-all hover:border-[#CB333B]/50"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActiveModalKey(overviewPanel.modalKey);
+                  }
+                }}
+                className="flex w-full min-w-0 cursor-pointer flex-col gap-3 rounded-2xl border border-gray-200/90 bg-white p-4 sm:p-5 text-left shadow-2xs transition-all hover:border-[#CB333B]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CB333B]/50"
               >
                 <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-1.5">
                       <h2 className="font-heading text-base sm:text-lg font-medium lowercase text-[#1A1C1E] break-words">
                         {overviewPanel.title}
@@ -1399,6 +1446,24 @@ export function BentoHubDashboard({
                     <p className="text-sm font-normal text-[#53565A] break-words">
                       {overviewPanel.subtitle}
                     </p>
+                    {overviewPanel.venueMapsUrl && (
+                      <a
+                        href={overviewPanel.venueMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#007a82] hover:text-[#CB333B] hover:underline"
+                      >
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                        <span>
+                          {overviewPanel.venueName &&
+                          !overviewPanel.subtitle.includes(overviewPanel.venueName)
+                            ? `${overviewPanel.venueName} · View on Google Maps`
+                            : 'View on Google Maps'}
+                        </span>
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                      </a>
+                    )}
                   </div>
                   <span className="shrink-0 rounded-full border border-[#CB333B]/25 bg-[#FFF5F5] px-2.5 py-1 text-xs font-semibold text-[#CB333B]">
                     {overviewPanel.badge}
@@ -1421,7 +1486,7 @@ export function BentoHubDashboard({
                     </div>
                   ))}
                 </div>
-              </button>
+              </div>
 
               {/* 6. Sustain the Next Weekend Tiles */}
               <SustainWeekendCard profile={myProfile} />

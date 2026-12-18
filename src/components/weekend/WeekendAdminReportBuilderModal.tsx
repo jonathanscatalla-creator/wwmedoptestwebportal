@@ -32,6 +32,7 @@ import {
   VIEWPORT_MODE_EVENT,
 } from '@/components/providers/ScreenAdaptationProvider';
 import { resolveWeekendMode } from '@/lib/weekend-modes';
+import { DEFAULT_WEEKEND_VENUE_NAME } from '@/lib/venues';
 import {
   archiveWeekendAdminReportBuilder,
   readLocalAdminReportDraft,
@@ -562,7 +563,7 @@ function WeekendAdminReportBuilderInner({ weekend, onClose }: InnerProps) {
       weekendTitle: `${formatWeekendName(weekend.startDate)} Weekend`,
       startDate: weekend.startDate,
       endDate: weekend.endDate,
-      venueName: weekend.venueName || 'Villa Silvina Retreat House',
+      venueName: weekend.venueName || DEFAULT_WEEKEND_VENUE_NAME,
       adminCoupleName: draft.adminCoupleName,
       couple2Name: draft.couple2Name,
       couple3Name: draft.couple3Name,
@@ -668,7 +669,7 @@ function WeekendAdminReportBuilderInner({ weekend, onClose }: InnerProps) {
               <span className="tabular-nums text-[11px]">{weekendDates}</span>
             </div>
             <p>
-              <strong>Venue:</strong> {weekend.venueName || 'Villa Silvina Retreat House'}
+              <strong>Venue:</strong> {weekend.venueName || DEFAULT_WEEKEND_VENUE_NAME}
             </p>
             <p>
               <strong>Admin Presenting Couple:</strong>{' '}
@@ -973,7 +974,7 @@ function WeekendAdminReportBuilderInner({ weekend, onClose }: InnerProps) {
                 value={draft.venueFoodLogistics}
                 onChange={(e) => updateDraftField('venueFoodLogistics', e.target.value)}
                 onBlur={handleFieldBlur}
-                placeholder="Villa Silvina facilities, rooming, dining, audio/visual setup, schedule pacing..."
+                placeholder="Retreat house facilities, rooming, dining, audio/visual setup, schedule pacing..."
                 className="min-h-[110px] w-full rounded-xl border border-gray-200 bg-[#FAF9F6] p-3 text-xs text-[#1A1C1E] focus:border-[#CB333B] focus:outline-none"
               />
             </label>
@@ -1216,7 +1217,7 @@ function WeekendAdminReportBuilderInner({ weekend, onClose }: InnerProps) {
               weekend admin report — {weekendTitle.toLowerCase()}
             </h2>
             <p className="text-[11px] text-[#53565A]">
-              {weekendDates} · {weekend.venueName || 'Villa Silvina Retreat House'}
+              {weekendDates} · {weekend.venueName || DEFAULT_WEEKEND_VENUE_NAME}
             </p>
           </div>
           <img
