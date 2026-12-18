@@ -87,6 +87,12 @@ import {
   upsertWeekendTaskInFirestore,
 } from '@/lib/weekend-pillar-sync';
 import {
+  isAfterNov30_2026,
+  mapGoogleFormsRowToCandidate,
+  mergeLiveCandidatesIntoStore,
+  resolveWeekendIdForSheetRow,
+} from '@/lib/weekend-registration-merge';
+import {
   extractCandidateFirstNamesOnly,
   matchPrayerCoupleOfferInFirestore,
 } from '@/lib/sustain-weekend-sync';
@@ -170,6 +176,7 @@ export default function WeekendPillarWorkspacePage() {
   const { canEdit: checkEdit } = usePermissions();
   const {
     firebaseUser,
+    portalUser,
     googleAccessToken,
     hasGoogleSheetsAccess,
     connectGoogleSheets,
@@ -286,6 +293,11 @@ export default function WeekendPillarWorkspacePage() {
   useEffect(() => {
     if (!firebaseUser || !firebaseUser.emailVerified || !activeWeekend?.id) return;
     const isBootstrappedZet = isBootstrappedMasterZetEmail(firebaseUser.email);
+    const isWeekendCoordinatorOrZet =
+      isBootstrappedZet ||
+      portalUser?.role === 'pillar_weekend' ||
+      portalUser?.role === 'zet_couple' ||
+      portalUser?.role === 'zet_priest';
     const wkndId = activeWeekend.id;
 
     const unsubSubcollections = subscribeWeekendPillarSubcollections(
@@ -293,6 +305,7 @@ export default function WeekendPillarWorkspacePage() {
       firebaseUser.uid,
       isBootstrappedZet,
       {
+        isWeekendCoordinatorOrZet,
         onRegistrations: (items) => {
           setRemoteRegsByWeekend((prev) => ({ ...prev, [wkndId]: items }));
         },
@@ -306,21 +319,40 @@ export default function WeekendPillarWorkspacePage() {
             setRemoteSalubongByWeekend((prev) => ({ ...prev, [wkndId]: items }));
           }
         },
+        onError: (err, scope) => {
+          if (scope === 'registrations' && String(err.code || '').includes('permission-denied')) {
+            setSyncNotice(
+              'Live Firestore registrations require a verified Pillar 1 or ZET Firebase account.'
+            );
+          }
+        },
       }
     );
 
     // Subscribe to public /apply submissions stored in /publicWeekendApplications
-    const unsubPublicApps = canEdit
-      ? subscribePublicWeekendApplications(wkndId, (apps) => {
-          setPublicAppsByWeekend((prev) => ({ ...prev, [wkndId]: apps }));
-        })
-      : () => {};
+    const unsubPublicApps =
+      canEdit && isWeekendCoordinatorOrZet
+        ? subscribePublicWeekendApplications(
+            wkndId,
+            (apps) => {
+              setPublicAppsByWeekend((prev) => ({ ...prev, [wkndId]: apps }));
+            },
+            (err) => {
+              const code = String(err.code || '').toLowerCase();
+              if (code.includes('permission-denied')) {
+                setSyncNotice(
+                  'Live /apply registrations require a verified Pillar 1 or ZET Firebase account (Role Switcher previews do not bypass Firestore rules).'
+                );
+              }
+            }
+          )
+        : () => {};
 
     return () => {
       unsubSubcollections();
       unsubPublicApps();
     };
-  }, [firebaseUser, activeWeekend.id, canEdit]);
+  }, [firebaseUser, portalUser?.role, activeWeekend.id, canEdit]);
 
   // Resolved active lists for the selected Weekend (merges Firestore /apply intake + Pillar 1 subcollection + store without duplicates)
   const registrations = useMemo(() => {
@@ -953,8 +985,24 @@ export default function WeekendPillarWorkspacePage() {
         });
       }
 
+      const postCutoffRows = allRows.filter((row) => isAfterNov30_2026(row.submittedAt));
+      if (postCutoffRows.length > 0) {
+        const harvested = postCutoffRows.map((row) =>
+          mapGoogleFormsRowToCandidate(
+            row,
+            resolveWeekendIdForSheetRow(row, weekends, activeWeekend)
+          )
+        );
+        useCommunioStore.setState((prev) => {
+          const merged = mergeLiveCandidatesIntoStore(prev.candidates, harvested, prev.weekends, {
+            stripUpcomingSeeds: true,
+          });
+          return { candidates: merged.candidates };
+        });
+      }
+
       if (toAdd.length === 0) {
-        const msg = `Google Forms is up to date for ${activeTitleName} (${matchingRows.length} matched out of ${allRows.length} form responses).`;
+        const msg = `Google Forms is up to date for ${activeTitleName} (${matchingRows.length} matched out of ${allRows.length} form responses; ${postCutoffRows.length} post-Nov 30, 2026 synced to Hub).`;
         setSheetSyncBanner({ tone: 'info', message: msg, showSheetLink: true });
         flashNotice(msg);
         return;

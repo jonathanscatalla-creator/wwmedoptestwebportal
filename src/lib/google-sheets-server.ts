@@ -287,22 +287,40 @@ async function getGoogleAccessToken(): Promise<string | null> {
   return result.token;
 }
 
+function isLikelyJwtToken(token: string): boolean {
+  return /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token);
+}
+
 export function extractBearerToken(request: Request): string | null {
   const authHeader = request.headers.get('authorization') || request.headers.get('Authorization') || '';
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   const token = match?.[1]?.trim();
-  return token && token.length >= 16 ? token : null;
+  if (!token || token.length < 16) return null;
+  // Never forward a Firebase ID JWT as a Google Sheets OAuth access token
+  if (isLikelyJwtToken(token)) return null;
+  return token;
 }
 
 /**
  * Verifies a client-supplied Firebase ID token via Firebase Identity Toolkit REST API
- * so Firebase-authenticated portal users can call Google Sheets proxy routes with their
- * in-memory OAuth Bearer token even without a legacy portal-session cookie.
+ * so Firebase-authenticated portal users can call Google Sheets proxy routes even
+ * without a legacy portal-session cookie. Accepts either `x-firebase-id-token` or
+ * `Authorization: Bearer <firebaseJwt>`.
  */
 export async function verifyFirebaseIdTokenFromRequest(
   request: Request
 ): Promise<{ uid: string; email: string } | null> {
-  const idToken = request.headers.get('x-firebase-id-token')?.trim();
+  const explicitToken = request.headers.get('x-firebase-id-token')?.trim();
+  let idToken = explicitToken && explicitToken.length >= 20 ? explicitToken : '';
+  if (!idToken) {
+    const authHeader =
+      request.headers.get('authorization') || request.headers.get('Authorization') || '';
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    const bearer = match?.[1]?.trim() ?? '';
+    if (bearer && isLikelyJwtToken(bearer)) {
+      idToken = bearer;
+    }
+  }
   if (!idToken || idToken.length < 20) return null;
   const apiKey = firebaseConfig.apiKey;
   if (!apiKey) return null;

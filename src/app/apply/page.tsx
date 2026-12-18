@@ -467,13 +467,14 @@ export default function BookWeekendPublicPage() {
 
     addCandidate({
       weekendId: selectedWeekend.id,
+      applicantType: resolvedApplicantType,
       husbandName: person1FullName.trim(),
       husbandNickname:
         person1Nickname.trim() || person1FullName.trim().split(/\s+/)[0] || 'Participant',
-      wifeName: isCouple ? wifeFullName.trim() : relationshipStatus,
+      wifeName: isCouple ? wifeFullName.trim() : '',
       wifeNickname: isCouple
         ? wifeNickname.trim() || wifeFullName.trim().split(/\s+/)[0] || 'Wife'
-        : 'Priest / Religious',
+        : '',
       contactNumber: contactSummary,
       homeParish: '',
       weddingAnniversary: effectiveAnniv,
@@ -492,6 +493,9 @@ export default function BookWeekendPublicPage() {
       userProvidedPhone: providedAnyPhone,
       userProvidedAddress: false,
       retainPhonePostWeekend: false,
+      email: primaryEmail || undefined,
+      source: 'firestore_public_apply',
+      submittedAt,
     });
 
     const rowValues: string[] = isCouple

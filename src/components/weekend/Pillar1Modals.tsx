@@ -20,11 +20,20 @@ import {
   X,
 } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
+import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
+import { isBootstrappedMasterZetEmail } from '@/lib/firebase';
 import { formatCoupleName } from '@/lib/formatters';
 import { formatWeekendName } from '@/lib/utils';
 import { canAccessFinanceStewardship } from '@/lib/rbac';
 import { resolveWeekendMode } from '@/lib/weekend-modes';
 import { readLocalAdminReportDraft } from '@/lib/weekend-admin-report-firestore';
+import {
+  isAfterNov30_2026,
+  mapGoogleFormsRowToCandidate,
+  mergeLiveCandidatesIntoStore,
+  resolveWeekendIdForSheetRow,
+  type HarvestedSheetRegistrationRow,
+} from '@/lib/weekend-registration-merge';
 import {
   resolveActiveViewportState,
   VIEWPORT_MODE_EVENT,
@@ -708,6 +717,16 @@ export function Pillar1Modals({
   // Lazy mount timestamp to keep countdown computation pure during render
   const [mountNowMs] = useState<number>(() => Date.now());
 
+  const {
+    firebaseUser,
+    portalUser,
+    googleAccessToken,
+    connectGoogleSheets,
+    clearGoogleAccessToken,
+    publicAppsSyncNotice,
+    hasLiveRegistrationsSync,
+  } = useFirebaseAuth();
+
   const activeRole = useCommunioStore((s) => s.activeRole);
   const weekends = useCommunioStore((s) => s.weekends);
   const candidates = useCommunioStore((s) => s.candidates);
@@ -745,28 +764,79 @@ export function Pillar1Modals({
   const canSeeFinancial = canAccessFinanceStewardship(activeRole);
   const canSeeAssistanceFlag = canManagePillar1 || canSeeFinancial;
 
+  const upcomingWeekends = useMemo<WeekendBatch[]>(
+    () =>
+      [...weekends]
+        .filter((w) => w.status !== 'completed')
+        .sort((a, b) => a.startDate.localeCompare(b.startDate)),
+    [weekends]
+  );
+
+  const upcomingWeekendIdSet = useMemo(
+    () => new Set(upcomingWeekends.map((w) => w.id)),
+    [upcomingWeekends]
+  );
+
+  const weekendById = useMemo(
+    () => new Map(weekends.map((w) => [w.id, w])),
+    [weekends]
+  );
+
   const activeWeekend = useMemo<WeekendBatch | null>(() => {
     if (nextWeekend) {
       return weekends.find((w) => w.id === nextWeekend.id) ?? nextWeekend;
     }
-    const upcoming = [...weekends]
-      .filter((w) => w.status !== 'completed')
-      .sort((a, b) => a.startDate.localeCompare(b.startDate));
-    return upcoming[0] ?? weekends[0] ?? null;
-  }, [nextWeekend, weekends]);
+    return upcomingWeekends[0] ?? weekends[0] ?? null;
+  }, [nextWeekend, weekends, upcomingWeekends]);
 
-  const wkCandidates = useMemo(
-    () => (activeWeekend ? candidates.filter((c) => c.weekendId === activeWeekend.id) : []),
-    [candidates, activeWeekend]
-  );
+  // Modal 1: Weekend batch selector ('default' = activeWeekend, 'all_upcoming' = all non-completed Weekends, or a specific weekendId)
+  const [selectedRosterWeekendId, setSelectedRosterWeekendId] = useState<string>('default');
 
-  const wkPrayerOffers = useMemo(
-    () =>
-      activeWeekend
-        ? (prayerCoupleOffers ?? []).filter((o) => o.weekendId === activeWeekend.id)
-        : [],
-    [prayerCoupleOffers, activeWeekend]
-  );
+  const isAllUpcomingSelected = selectedRosterWeekendId === 'all_upcoming';
+  const rosterTargetWeekend = useMemo<WeekendBatch | null>(() => {
+    if (isAllUpcomingSelected) return activeWeekend;
+    if (selectedRosterWeekendId !== 'default') {
+      const matched = weekends.find((w) => w.id === selectedRosterWeekendId);
+      if (matched) return matched;
+    }
+    return activeWeekend;
+  }, [isAllUpcomingSelected, selectedRosterWeekendId, weekends, activeWeekend]);
+
+  const wkCandidates = useMemo(() => {
+    if (modalKey === 'pillar1_candidates_roster' && isAllUpcomingSelected) {
+      return candidates.filter((c) => upcomingWeekendIdSet.has(c.weekendId));
+    }
+    const targetId =
+      modalKey === 'pillar1_candidates_roster'
+        ? rosterTargetWeekend?.id
+        : activeWeekend?.id;
+    return targetId ? candidates.filter((c) => c.weekendId === targetId) : [];
+  }, [
+    modalKey,
+    isAllUpcomingSelected,
+    candidates,
+    upcomingWeekendIdSet,
+    rosterTargetWeekend,
+    activeWeekend,
+  ]);
+
+  const wkPrayerOffers = useMemo(() => {
+    if (modalKey === 'pillar1_candidates_roster' && isAllUpcomingSelected) {
+      return (prayerCoupleOffers ?? []).filter((o) => upcomingWeekendIdSet.has(o.weekendId));
+    }
+    const targetId =
+      modalKey === 'pillar1_candidates_roster'
+        ? rosterTargetWeekend?.id
+        : activeWeekend?.id;
+    return targetId ? (prayerCoupleOffers ?? []).filter((o) => o.weekendId === targetId) : [];
+  }, [
+    modalKey,
+    isAllUpcomingSelected,
+    prayerCoupleOffers,
+    upcomingWeekendIdSet,
+    rosterTargetWeekend,
+    activeWeekend,
+  ]);
 
   const coveredVigilHours = useMemo(() => {
     if (!activeWeekend) return 0;
@@ -788,6 +858,21 @@ export function Pillar1Modals({
   const [quickParish, setQuickParish] = useState('');
   const [m1StatusMsg, setM1StatusMsg] = useState<string | null>(null);
   const [sheetsSyncing, setSheetsSyncing] = useState(false);
+  const [lastSheetSyncLabel, setLastSheetSyncLabel] = useState<string | null>(null);
+
+  // Non-blocking notice when previewing Pillar 1 under a non-board Firebase account or if Firestore listener reported an issue
+  const hasRealPillar1FirebaseRole = Boolean(
+    firebaseUser?.emailVerified &&
+      (isBootstrappedMasterZetEmail(firebaseUser.email) ||
+        portalUser?.role === 'pillar_weekend' ||
+        portalUser?.role === 'zet_couple' ||
+        portalUser?.role === 'zet_priest')
+  );
+  const effectiveSyncNotice =
+    publicAppsSyncNotice ||
+    (canManagePillar1 && !hasRealPillar1FirebaseRole
+      ? 'Preview mode: sign in with a verified Pillar 1 or ZET Firebase account to stream live Firestore registrations.'
+      : null);
 
   // Modal 2: Presenting Team local state
   const [teamFilter, setTeamFilter] = useState<'all' | 'couples' | 'priest' | 'talks'>('all');
@@ -816,13 +901,18 @@ export function Pillar1Modals({
   if (!modalKey) return null;
 
   const meta = MODAL_HEADER_META[modalKey];
-  const weekendTitle = activeWeekend
-    ? `${formatWeekendName(activeWeekend.startDate)} · ${activeWeekend.venueName || 'Villa Silvina'}`
-    : 'No active Weekend scheduled';
+  const headerWeekend =
+    modalKey === 'pillar1_candidates_roster' ? rosterTargetWeekend : activeWeekend;
+  const weekendTitle =
+    modalKey === 'pillar1_candidates_roster' && isAllUpcomingSelected
+      ? `All Upcoming Weekends (${upcomingWeekends.length} scheduled)`
+      : headerWeekend
+        ? `${formatWeekendName(headerWeekend.startDate)} · ${headerWeekend.venueName || 'Villa Silvina'}`
+        : 'No active Weekend scheduled';
 
   const notify = (setter: (v: string | null) => void, msg: string) => {
     setter(msg);
-    window.setTimeout(() => setter(null), 3500);
+    window.setTimeout(() => setter(null), 5000);
   };
 
   // Shared helper for first names only (strict privacy in Prayer Couples)
@@ -940,9 +1030,10 @@ export function Pillar1Modals({
 
   const handleQuickAddCandidate = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeWeekend || !quickHusband.trim() || !quickWife.trim()) return;
+    const targetWk = rosterTargetWeekend ?? activeWeekend;
+    if (!targetWk || !quickHusband.trim() || !quickWife.trim()) return;
     addCandidate({
-      weekendId: activeWeekend.id,
+      weekendId: targetWk.id,
       applicantType: 'couple',
       husbandName: quickHusband.trim(),
       husbandNickname: quickHusband.trim().split(' ')[0],
@@ -963,6 +1054,8 @@ export function Pillar1Modals({
       checkedIn: false,
       nametagIssued: false,
       roomKeyIssued: false,
+      source: 'portal_manual',
+      submittedAt: new Date().toISOString(),
     });
     setQuickHusband('');
     setQuickWife('');
@@ -972,17 +1065,121 @@ export function Pillar1Modals({
   };
 
   const handleSheetsSync = async () => {
-    if (!activeWeekend || sheetsSyncing) return;
+    if (sheetsSyncing) return;
     setSheetsSyncing(true);
     try {
-      const res = await fetch('/api/sheets/registrations', {
-        method: 'GET',
-        credentials: 'same-origin',
+      const idToken = firebaseUser
+        ? await firebaseUser.getIdToken().catch(() => null)
+        : null;
+
+      const buildHeaders = (oauthToken: string | null): Record<string, string> => {
+        const headers: Record<string, string> = {};
+        if (idToken) {
+          headers['x-firebase-id-token'] = idToken;
+        }
+        if (oauthToken) {
+          headers.Authorization = `Bearer ${oauthToken}`;
+        } else if (idToken) {
+          headers.Authorization = `Bearer ${idToken}`;
+        }
+        return headers;
+      };
+
+      const fetchSheetRows = async (oauthToken: string | null) => {
+        const res = await fetch('/api/sheets/registrations?source=google_forms', {
+          method: 'GET',
+          credentials: 'same-origin',
+          headers: buildHeaders(oauthToken),
+        });
+        const payload = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          configured?: boolean;
+          needsReconnect?: boolean;
+          error?: string;
+          rows?: HarvestedSheetRegistrationRow[];
+        };
+        return { res, payload };
+      };
+
+      let { res, payload } = await fetchSheetRows(googleAccessToken);
+
+      // If Sheets access requires user Google OAuth (or expired token), prompt reconnect once
+      if ((!res.ok || !payload.ok || !payload.configured) && (payload.needsReconnect || !payload.configured)) {
+        if (payload.needsReconnect) clearGoogleAccessToken();
+        const connected = await connectGoogleSheets();
+        if (connected.ok && connected.accessToken) {
+          ({ res, payload } = await fetchSheetRows(connected.accessToken));
+        } else if (connected.error) {
+          notify(setM1StatusMsg, connected.error);
+          return;
+        }
+      }
+
+      if (!res.ok || !payload.ok) {
+        if (res.status === 401 || res.status === 403) {
+          notify(
+            setM1StatusMsg,
+            payload.error || 'Please sign in with a verified Pillar 1 or ZET account to sync Google Sheets.'
+          );
+        } else {
+          notify(
+            setM1StatusMsg,
+            payload.error || 'Could not pull registrations from Master Directory right now.'
+          );
+        }
+        return;
+      }
+
+      const allRows = Array.isArray(payload.rows) ? payload.rows : [];
+      const postCutoffRows = allRows.filter((row) => isAfterNov30_2026(row.submittedAt));
+      const historicalSkipped = allRows.length - postCutoffRows.length;
+
+      const harvestedCandidates = postCutoffRows.map((row) => {
+        const targetWeekendId = resolveWeekendIdForSheetRow(
+          row,
+          weekends,
+          rosterTargetWeekend ?? activeWeekend
+        );
+        return mapGoogleFormsRowToCandidate(row, targetWeekendId);
       });
-      if (res.ok) {
-        notify(setM1StatusMsg, 'Master Directory (Form responses 1) is synced.');
+
+      let addedCount = 0;
+      let skippedDuplicates = 0;
+      useCommunioStore.setState((prev) => {
+        const merged = mergeLiveCandidatesIntoStore(
+          prev.candidates,
+          harvestedCandidates,
+          prev.weekends,
+          { stripUpcomingSeeds: harvestedCandidates.length > 0 }
+        );
+        addedCount = merged.addedCount;
+        skippedDuplicates = merged.skippedDuplicates;
+        return { candidates: merged.candidates };
+      });
+
+      setLastSheetSyncLabel(
+        addedCount > 0 ? `+${addedCount} New` : `${postCutoffRows.length} Live`
+      );
+
+      if (addedCount > 0) {
+        notify(
+          setM1StatusMsg,
+          `Synced ${addedCount} new registration${addedCount === 1 ? '' : 's'} from Nov 30, 2026 onward${
+            historicalSkipped > 0 ? ` (${historicalSkipped} earlier historical skipped)` : ''
+          }.`
+        );
+      } else if (postCutoffRows.length > 0) {
+        notify(
+          setM1StatusMsg,
+          `Up to date — all ${postCutoffRows.length} post-Nov 30, 2026 registration${
+            postCutoffRows.length === 1 ? '' : 's'
+          } (${skippedDuplicates} matched) already in roster.`
+        );
       } else {
-        notify(setM1StatusMsg, 'Open Full Weekend Workspace to authenticate Google Sheets.');
+        notify(
+          setM1StatusMsg,
+          `Checked Form responses 1 — 0 registrations submitted after Nov 30, 2026 (${historicalSkipped} earlier rows skipped).`
+        );
       }
     } catch {
       notify(setM1StatusMsg, 'Unable to reach Google Sheets sync endpoint.');
@@ -1308,12 +1505,20 @@ export function Pillar1Modals({
                       </div>
                     )}
                     <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 sm:p-3">
-                      <p className="truncate text-xs font-medium text-emerald-800">Sheets</p>
+                      <p className="truncate text-xs font-medium text-emerald-800">Sync</p>
                       <p className="truncate text-base sm:text-lg font-semibold text-emerald-900">
-                        Synced
+                        {sheetsSyncing
+                          ? 'Syncing…'
+                          : lastSheetSyncLabel || (hasLiveRegistrationsSync ? 'Live' : 'Ready')}
                       </p>
                     </div>
                   </div>
+
+                  {effectiveSyncNotice && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50/90 px-3 py-1.5 text-xs font-medium text-amber-900">
+                      {effectiveSyncNotice}
+                    </div>
+                  )}
 
                   {m1StatusMsg && (
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
@@ -1365,15 +1570,46 @@ export function Pillar1Modals({
                     </div>
                   ) : (
                     <>
-                      {/* Single-Row Inline Toolbar */}
-                      <div className="flex items-center gap-1.5">
-                        <div className="relative min-w-0 flex-1">
+                      {/* Weekend Batch Selector + Search/Filter Toolbar */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <select
+                          aria-label="Select upcoming Weekend batch"
+                          value={
+                            selectedRosterWeekendId === 'default'
+                              ? activeWeekend?.id ?? 'all_upcoming'
+                              : selectedRosterWeekendId
+                          }
+                          onChange={(e) => {
+                            setSelectedRosterWeekendId(e.target.value);
+                            setSelectedCandId(null);
+                            setPortraitEditingCandId(null);
+                          }}
+                          className="h-9 max-w-full shrink-0 rounded-xl border border-[#00A3AD]/40 bg-[#F2FBFB] px-2.5 text-xs font-semibold text-[#007a82] focus:border-[#00A3AD] focus:outline-none"
+                        >
+                          {upcomingWeekends.map((w) => {
+                            const count = candidates.filter((c) => c.weekendId === w.id).length;
+                            const shortLabel = formatWeekendName(w.startDate).replace(
+                              /^WWME DOP\s+/i,
+                              ''
+                            );
+                            return (
+                              <option key={w.id} value={w.id}>
+                                {shortLabel} ({count})
+                              </option>
+                            );
+                          })}
+                          <option value="all_upcoming">
+                            All Upcoming (
+                            {candidates.filter((c) => upcomingWeekendIdSet.has(c.weekendId)).length})
+                          </option>
+                        </select>
+                        <div className="relative min-w-[140px] flex-1">
                           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                           <input
                             type="text"
                             value={candSearch}
                             onChange={(e) => setCandSearch(e.target.value)}
-                            placeholder="Search couple, parish, diet..."
+                            placeholder="Search couple, priest, parish..."
                             className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs text-[#1A1C1E] focus:border-[#00A3AD] focus:outline-none"
                           />
                         </div>
@@ -1498,6 +1734,15 @@ export function Pillar1Modals({
                                     )}
                                   </div>
                                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                    {isAllUpcomingSelected && (
+                                      <span className="rounded-full bg-[#00A3AD]/12 px-2 py-0.5 text-xs font-semibold text-[#007a82]">
+                                        {weekendById.get(c.weekendId)
+                                          ? formatWeekendName(
+                                              weekendById.get(c.weekendId)!.startDate
+                                            ).replace(/^WWME DOP\s+/i, '')
+                                          : c.weekendId}
+                                      </span>
+                                    )}
                                     {isClergy && (
                                       <span className="rounded-full bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-800">
                                         Clergy
@@ -1592,6 +1837,15 @@ export function Pillar1Modals({
                                           {c.roomNumber || 'TBD'}
                                         </p>
                                         <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                                          {isAllUpcomingSelected && (
+                                            <span className="rounded bg-[#00A3AD]/12 px-1.5 py-0.5 font-semibold text-[#007a82]">
+                                              {weekendById.get(c.weekendId)
+                                                ? formatWeekendName(
+                                                    weekendById.get(c.weekendId)!.startDate
+                                                  ).replace(/^WWME DOP\s+/i, '')
+                                                : c.weekendId}
+                                            </span>
+                                          )}
                                           {matchedOffer && (
                                             <span className="font-medium text-[#B54638]">
                                               Prayer: {formatCoupleName(matchedOffer.prayerCoupleName)}

@@ -57,6 +57,11 @@ import {
   updatePortalUserEntryMode,
   type PortalUserRecord,
 } from '@/lib/firebase-sync';
+import { subscribePublicWeekendApplications } from '@/lib/weekend-pillar-sync';
+import {
+  mapPublicApplicationToCandidate,
+  mergeLiveCandidatesIntoStore,
+} from '@/lib/weekend-registration-merge';
 import {
   clampDqJourneyDay,
   readLocalDqJourneyDay,
@@ -228,6 +233,8 @@ interface FirebaseAuthContextValue {
   clearGoogleAccessToken: () => void;
   signOutFirebase: () => Promise<void>;
   refreshPortalUser: () => Promise<PortalUserRecord | null>;
+  publicAppsSyncNotice: string | null;
+  hasLiveRegistrationsSync: boolean;
 }
 
 const FirebaseAuthContext = createContext<FirebaseAuthContextValue>({
@@ -257,6 +264,8 @@ const FirebaseAuthContext = createContext<FirebaseAuthContextValue>({
   clearGoogleAccessToken: () => {},
   signOutFirebase: async () => {},
   refreshPortalUser: async () => null,
+  publicAppsSyncNotice: null,
+  hasLiveRegistrationsSync: false,
 });
 
 export function useFirebaseAuth() {
@@ -289,6 +298,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [dqJourneyDay, setDqJourneyDayState] = useState<number>(() => readLocalDqJourneyDay());
   // Strictly in-memory Google OAuth access token for Google Sheets API (NEVER stored in localStorage/sessionStorage)
   const [googleAccessToken, setGoogleAccessToken] = useState<string | null>(null);
+  const [publicAppsSyncNotice, setPublicAppsSyncNotice] = useState<string | null>(null);
+  const [hasLiveRegistrationsSync, setHasLiveRegistrationsSync] = useState(false);
 
   const isApplyingRemoteRef = useRef(false);
   const prevSnapshotsRef = useRef<{
@@ -362,6 +373,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           setGoogleAccessToken(null);
         }
         setPortalUser(null);
+        setPublicAppsSyncNotice(null);
+        setHasLiveRegistrationsSync(false);
         setAuthReady(true);
         return;
       }
@@ -894,6 +907,53 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
               (error) => handleFirestoreError(error, OperationType.LIST, ledgerPath)
             )
           );
+        }
+
+        // F2. Live Public Weekend Registrations (/publicWeekendApplications) — Pillar 1 & ZET Only
+        // Unfiltered by weekendId so all upcoming Weekends (Feb '27, Apr '27, Jun '27, etc.) sync in real time.
+        if (isWeekend) {
+          setPublicAppsSyncNotice(null);
+          unsubscribes.push(
+            subscribePublicWeekendApplications(
+              null,
+              (apps) => {
+                if (!active) return;
+                setPublicAppsSyncNotice(null);
+                setHasLiveRegistrationsSync(true);
+                const liveCandidates = apps.map((app) => mapPublicApplicationToCandidate(app));
+                isApplyingRemoteRef.current = true;
+                try {
+                  useCommunioStore.setState((prev) => {
+                    const merged = mergeLiveCandidatesIntoStore(
+                      prev.candidates,
+                      liveCandidates,
+                      prev.weekends,
+                      { stripUpcomingSeeds: liveCandidates.length > 0 }
+                    );
+                    return { candidates: merged.candidates };
+                  });
+                } finally {
+                  isApplyingRemoteRef.current = false;
+                }
+              },
+              (err) => {
+                if (!active) return;
+                const code = String(err.code || '').toLowerCase();
+                if (code.includes('permission-denied')) {
+                  setPublicAppsSyncNotice(
+                    'Live Firestore registrations require a verified Pillar 1 or ZET Firebase account (Role Switcher previews do not bypass Firestore rules).'
+                  );
+                } else {
+                  setPublicAppsSyncNotice(
+                    `Live registrations listener paused (${err.message || 'retrying'}).`
+                  );
+                }
+              }
+            )
+          );
+        } else {
+          setHasLiveRegistrationsSync(false);
+          setPublicAppsSyncNotice(null);
         }
 
         // G. Debounced per-document diff writer for local edits -> Firestore
@@ -1651,6 +1711,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         clearGoogleAccessToken,
         signOutFirebase,
         refreshPortalUser,
+        publicAppsSyncNotice,
+        hasLiveRegistrationsSync,
       }}
     >
       {children}

@@ -1,0 +1,498 @@
+import { formatCoupleName } from '@/lib/formatters';
+import { SEED_CANDIDATES } from '@/lib/seed-data';
+import { getNextUpcomingWeekend } from '@/lib/utils';
+import type { CandidateCouple, WeekendBatch, WeekendRegistration } from '@/types/communio';
+
+/**
+ * Harvest cutoff: strictly after November 30, 2026 in Asia/Manila (UTC+8)
+ * => >= 2026-12-01T00:00:00+08:00
+ */
+export const POST_NOV_30_2026_CUTOFF_ISO = '2026-12-01T00:00:00+08:00';
+export const POST_NOV_30_2026_CUTOFF_MS = Date.parse(POST_NOV_30_2026_CUTOFF_ISO);
+
+const SEED_CANDIDATE_ID_SET = new Set<string>(SEED_CANDIDATES.map((c) => c.id));
+
+const CLERGY_PLACEHOLDER_WIFE_RE =
+  /^(diocesan priest|religious priest|deacon|religious brother|religious sister|priest\s*\/\s*religious|priest|religious|clergy)$/i;
+
+const CLERGY_HONORIFIC_RE =
+  /\b(rev\.?\s*fr\.?|rev\.?\s*msgr\.?|rev\.?|fr\.?|father|msgr\.?|monsignor|dcn\.?|deacon|bro\.?|brother|sr\.?|sister)\b/gi;
+
+const EMAIL_EXTRACT_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
+
+export interface HarvestedSheetRegistrationRow {
+  id: string;
+  submittedAt: string;
+  consentGiven?: boolean;
+  registeredBy: string;
+  inviterOrSource?: string;
+  preferredSchedule: string;
+  scheduleYearMonth: string | null;
+  applicantType: 'couple' | 'priest' | 'religious';
+  anniversaryYear?: string;
+  husbandName: string;
+  husbandNickname?: string;
+  wifeName?: string;
+  wifeNickname?: string;
+  cellphoneNumber?: string;
+  messengerName?: string;
+  city?: string;
+  affiliation?: string;
+  email?: string;
+}
+
+export function isSeedCandidate(cand: Pick<CandidateCouple, 'id' | 'source'>): boolean {
+  return cand.source === 'seed' || SEED_CANDIDATE_ID_SET.has(cand.id);
+}
+
+function normalizeToken(value?: string | null): string {
+  return (value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[❤️♥❤&+]/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function stripClergyHonorifics(name?: string | null): string {
+  return normalizeToken((name ?? '').replace(CLERGY_HONORIFIC_RE, ' '));
+}
+
+export function extractEmailFromStrings(...values: Array<string | null | undefined>): string {
+  for (const val of values) {
+    if (!val) continue;
+    const match = val.match(EMAIL_EXTRACT_RE);
+    if (match?.[0]) return match[0].trim().toLowerCase();
+  }
+  return '';
+}
+
+export function isClergyCandidateLike(input: {
+  applicantType?: string | null;
+  wifeName?: string | null;
+  husbandName?: string | null;
+}): boolean {
+  if (input.applicantType === 'priest' || input.applicantType === 'religious') {
+    return true;
+  }
+  const cleanWife = (input.wifeName ?? '').trim();
+  if (!cleanWife || CLERGY_PLACEHOLDER_WIFE_RE.test(cleanWife)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Generates normalized deduplication keys for both couples (formatted via `formatCoupleName`)
+ * and single priests/religious (including honorific-insensitive clergy keys), scoped by `weekendId`.
+ */
+export function buildCandidateDedupeKeys(input: {
+  id?: string;
+  weekendId: string;
+  applicantType?: 'couple' | 'priest' | 'religious';
+  husbandName?: string;
+  wifeName?: string;
+  email?: string;
+  contactNumber?: string;
+  medicalMobilityNotes?: string;
+}): string[] {
+  const keys: string[] = [];
+  const wkId = (input.weekendId ?? '').trim().toLowerCase();
+
+  if (input.id?.trim()) {
+    const rawId = input.id.trim();
+    keys.push(`id:${rawId}`);
+    const stripped = rawId.replace(/^reg-/, '');
+    if (stripped !== rawId) keys.push(`id:${stripped}`);
+  }
+
+  const hName = (input.husbandName ?? '').trim();
+  const wName = (input.wifeName ?? '').trim();
+  const clergy = isClergyCandidateLike({
+    applicantType: input.applicantType,
+    husbandName: hName,
+    wifeName: wName,
+  });
+
+  if (clergy) {
+    const fullClergy = normalizeToken(hName);
+    if (fullClergy) {
+      keys.push(`clergy:${wkId}:${fullClergy}`);
+    }
+    const coreClergy = stripClergyHonorifics(hName);
+    if (coreClergy && coreClergy.length >= 5) {
+      keys.push(`clergy_core:${wkId}:${coreClergy}`);
+    }
+  } else {
+    const formatted = formatCoupleName(hName, wName);
+    const normFormatted = normalizeToken(formatted);
+    if (normFormatted) {
+      keys.push(`couple:${wkId}:${normFormatted}`);
+    }
+    const normH = normalizeToken(hName);
+    const normW = normalizeToken(wName);
+    if (normH && normW) {
+      keys.push(`couple_pair:${wkId}:${normH}|${normW}`);
+    }
+  }
+
+  const email = extractEmailFromStrings(
+    input.email,
+    input.contactNumber,
+    input.medicalMobilityNotes
+  );
+  if (email) {
+    keys.push(`email:${wkId}:${email}`);
+  }
+
+  return keys;
+}
+
+/**
+ * Parses Google Forms / Sheets Timestamp values into epoch milliseconds.
+ * Handles US/Google Forms `M/D/YYYY H:mm:ss` (with optional AM/PM), ISO timestamps,
+ * and `YYYY-MM-DD HH:mm:ss`, interpreting timezone-less values in Asia/Manila (+08:00).
+ */
+export function parseSheetTimestampMs(raw?: string | null): number | null {
+  const value = (raw ?? '').trim();
+  if (!value) return null;
+
+  // 1. M/D/YYYY [H:mm[:ss] [AM|PM]] (Google Forms / portal format)
+  const usMatch = value.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?$/i
+  );
+  if (usMatch) {
+    const month = Number(usMatch[1]);
+    const day = Number(usMatch[2]);
+    const year = Number(usMatch[3]);
+    let hour = usMatch[4] ? Number(usMatch[4]) : 0;
+    const minute = usMatch[5] ? Number(usMatch[5]) : 0;
+    const second = usMatch[6] ? Number(usMatch[6]) : 0;
+    const meridiem = usMatch[7]?.toUpperCase();
+    if (meridiem === 'PM' && hour < 12) hour += 12;
+    if (meridiem === 'AM' && hour === 12) hour = 0;
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}+08:00`;
+      const ms = Date.parse(iso);
+      return Number.isNaN(ms) ? null : ms;
+    }
+  }
+
+  // 2. YYYY-MM-DD or YYYY/MM/DD [HH:mm[:ss]] without explicit timezone -> Manila (+08:00)
+  const ymdNoTzMatch = value.match(
+    /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/
+  );
+  if (ymdNoTzMatch) {
+    const year = Number(ymdNoTzMatch[1]);
+    const month = Number(ymdNoTzMatch[2]);
+    const day = Number(ymdNoTzMatch[3]);
+    const hour = ymdNoTzMatch[4] ? Number(ymdNoTzMatch[4]) : 0;
+    const minute = ymdNoTzMatch[5] ? Number(ymdNoTzMatch[5]) : 0;
+    const second = ymdNoTzMatch[6] ? Number(ymdNoTzMatch[6]) : 0;
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}+08:00`;
+      const ms = Date.parse(iso);
+      return Number.isNaN(ms) ? null : ms;
+    }
+  }
+
+  // 3. Explicit ISO string with timezone or named month date
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+/**
+ * Returns true strictly for registrations submitted after November 30, 2026
+ * (>= 2026-12-01T00:00:00+08:00 Manila time).
+ */
+export function isAfterNov30_2026(rawTimestamp?: string | null): boolean {
+  const ms = parseSheetTimestampMs(rawTimestamp);
+  return ms !== null && ms >= POST_NOV_30_2026_CUTOFF_MS;
+}
+
+export function resolveWeekendIdForSheetRow(
+  row: Pick<HarvestedSheetRegistrationRow, 'scheduleYearMonth' | 'preferredSchedule'>,
+  weekends: WeekendBatch[],
+  fallbackWeekend?: WeekendBatch | null
+): string {
+  const ym = row.scheduleYearMonth?.trim();
+  if (ym) {
+    const upcomingMatch = weekends.find(
+      (w) => w.status !== 'completed' && w.startDate.startsWith(ym)
+    );
+    if (upcomingMatch) return upcomingMatch.id;
+
+    const anyMatch = weekends.find((w) => w.startDate.startsWith(ym));
+    if (anyMatch) return anyMatch.id;
+  }
+
+  const nextUpcoming = getNextUpcomingWeekend(weekends);
+  return nextUpcoming?.id ?? fallbackWeekend?.id ?? weekends[0]?.id ?? 'wknd-feb-27';
+}
+
+export function mapPublicApplicationToCandidate(
+  reg: WeekendRegistration
+): CandidateCouple {
+  const isClergy = reg.applicantType === 'priest' || reg.applicantType === 'religious';
+  const email = extractEmailFromStrings(reg.email, reg.remarks);
+  const contactParts = [
+    reg.cellphoneNumber?.trim(),
+    reg.messengerName?.trim() ? `Messenger: ${reg.messengerName.trim()}` : '',
+    email,
+  ].filter(Boolean);
+
+  return {
+    id: reg.id,
+    weekendId: reg.weekendId,
+    applicantType: reg.applicantType,
+    husbandName: reg.husbandName.trim() || reg.registeredBy.trim() || 'Prospective Attendee',
+    husbandNickname:
+      reg.husbandNickname?.trim() ||
+      reg.husbandName.trim().split(/\s+/)[0] ||
+      'Participant',
+    wifeName: isClergy ? '' : reg.wifeName.trim(),
+    wifeNickname: isClergy
+      ? ''
+      : reg.wifeNickname?.trim() || reg.wifeName.trim().split(/\s+/)[0] || '',
+    contactNumber: contactParts.join(' · '),
+    homeParish: reg.homeParish?.trim() || '',
+    weddingAnniversary: reg.anniversaryDate?.trim() || '',
+    dietaryRestrictions: reg.dietaryRestrictions?.trim() || 'None',
+    medicalMobilityNotes: reg.medicalMobilityNotes?.trim() || reg.remarks?.trim() || '',
+    roomNumber: reg.roomAssignment?.trim() || 'TBD',
+    regFeeStatus:
+      reg.registrationFeeStatus === 'paid'
+        ? 'paid'
+        : reg.registrationFeeStatus === 'partial'
+          ? 'partial'
+          : 'pending',
+    amountPaid: Number.isFinite(reg.amountPaid) ? reg.amountPaid : 0,
+    needsFinancialAssistance: Boolean(reg.needsFinancialAssistance),
+    palancaReceived: Boolean(reg.palancaReady),
+    pipelineStage:
+      reg.status === 'confirmed'
+        ? 'confirmed'
+        : reg.status === 'cancelled'
+          ? 'cancelled'
+          : reg.status === 'waitlisted'
+            ? 'waitlisted'
+            : 'inquired',
+    sponsorCouple: reg.registeredBy?.trim() || '',
+    loveLetterCount: 0,
+    checkedIn: false,
+    nametagIssued: false,
+    roomKeyIssued: false,
+    userProvidedPhone: Boolean(reg.cellphoneNumber?.trim()),
+    userProvidedAddress: false,
+    retainPhonePostWeekend: Boolean(reg.retainPhonePostWeekend),
+    email: email || undefined,
+    source: 'firestore_public_apply',
+    submittedAt: reg.createdAt,
+  };
+}
+
+export function mapGoogleFormsRowToCandidate(
+  row: HarvestedSheetRegistrationRow,
+  weekendId: string
+): CandidateCouple {
+  const isClergy = row.applicantType === 'priest' || row.applicantType === 'religious';
+  const email = extractEmailFromStrings(row.email);
+  const contactParts = [
+    row.cellphoneNumber?.trim(),
+    row.messengerName?.trim() ? `Messenger: ${row.messengerName.trim()}` : '',
+    email,
+  ].filter(Boolean);
+
+  const noteParts = [
+    'Synced from Master Directory (Form responses 1)',
+    row.preferredSchedule ? `Preferred: ${row.preferredSchedule}` : '',
+    row.inviterOrSource ? `Source: ${row.inviterOrSource}` : '',
+    row.affiliation ? `Org: ${row.affiliation}` : '',
+  ].filter(Boolean);
+
+  const hName = row.husbandName.trim() || row.registeredBy.trim() || 'Prospective Attendee';
+  const wName = isClergy ? '' : (row.wifeName ?? '').trim();
+
+  return {
+    id: row.id,
+    weekendId,
+    applicantType: row.applicantType,
+    husbandName: hName,
+    husbandNickname: row.husbandNickname?.trim() || hName.split(/\s+/)[0] || 'Participant',
+    wifeName: wName,
+    wifeNickname: isClergy ? '' : row.wifeNickname?.trim() || wName.split(/\s+/)[0] || '',
+    contactNumber: contactParts.join(' · '),
+    homeParish: row.city?.trim() || '',
+    weddingAnniversary: row.anniversaryYear?.trim() || '',
+    dietaryRestrictions: 'None',
+    medicalMobilityNotes: noteParts.join(' · '),
+    roomNumber: 'TBD',
+    regFeeStatus: 'pending',
+    amountPaid: 0,
+    palancaReceived: false,
+    pipelineStage: 'inquired',
+    sponsorCouple: row.inviterOrSource?.trim() || row.registeredBy?.trim() || '',
+    loveLetterCount: 0,
+    checkedIn: false,
+    nametagIssued: false,
+    roomKeyIssued: false,
+    userProvidedPhone: Boolean(row.cellphoneNumber?.trim()),
+    userProvidedAddress: false,
+    retainPhonePostWeekend: false,
+    email: email || undefined,
+    source: 'google_sheets',
+    submittedAt: row.submittedAt,
+  };
+}
+
+export interface MergeLiveCandidatesResult {
+  candidates: CandidateCouple[];
+  addedCount: number;
+  updatedCount: number;
+  skippedDuplicates: number;
+}
+
+/**
+ * Merges live Firestore `/publicWeekendApplications` or harvested Google Sheets rows into
+ * `useCommunioStore.candidates`:
+ * 1. Deduplicates both couples (`formatCoupleName`) and single priests/religious by id, normalized name + weekendId, or email + weekendId.
+ * 2. Strips fake upcoming `SEED_CANDIDATES` whenever live data is present (preserving completed historical batches).
+ * 3. Preserves coordinator-edited fields (rooming, stage, dietary, assistance, palanca) when upgrading an existing entry.
+ */
+export function mergeLiveCandidatesIntoStore(
+  existingCandidates: CandidateCouple[],
+  incomingLive: CandidateCouple[],
+  weekends: WeekendBatch[],
+  options?: {
+    /** When true, remove fake upcoming SEED_CANDIDATES even if incomingLive is currently empty (e.g., live Firestore listener confirmed live mode). */
+    stripUpcomingSeeds?: boolean;
+  }
+): MergeLiveCandidatesResult {
+  const completedWeekendIds = new Set(
+    weekends.filter((w) => w.status === 'completed').map((w) => w.id)
+  );
+  const shouldStripUpcomingSeeds =
+    Boolean(options?.stripUpcomingSeeds) ||
+    incomingLive.length > 0 ||
+    existingCandidates.some(
+      (c) =>
+        !isSeedCandidate(c) &&
+        !completedWeekendIds.has(c.weekendId) &&
+        (c.source === 'firestore_public_apply' || c.source === 'google_sheets')
+    );
+
+  // Start with existing candidates, dropping fake upcoming seed rows once live data is present
+  const baseList: CandidateCouple[] = existingCandidates.filter((c) => {
+    if (!shouldStripUpcomingSeeds) return true;
+    if (!isSeedCandidate(c)) return true;
+    // Retain historical completed-batch seeds (e.g. Aug '26) so past-weekend archive views stay intact
+    return completedWeekendIds.has(c.weekendId);
+  });
+
+  // Deduplicate the baseList itself first so any pre-existing duplicate disappears cleanly
+  const result: CandidateCouple[] = [];
+  const keyToIndex = new Map<string, number>();
+
+  const registerKeys = (cand: CandidateCouple, idx: number) => {
+    for (const k of buildCandidateDedupeKeys(cand)) {
+      if (!keyToIndex.has(k)) {
+        keyToIndex.set(k, idx);
+      }
+    }
+  };
+
+  for (const existing of baseList) {
+    const keys = buildCandidateDedupeKeys(existing);
+    const matchIdx = keys.map((k) => keyToIndex.get(k)).find((i) => i !== undefined);
+    if (matchIdx === undefined) {
+      const idx = result.length;
+      result.push(existing);
+      registerKeys(existing, idx);
+    }
+  }
+
+  let addedCount = 0;
+  let updatedCount = 0;
+  let skippedDuplicates = 0;
+
+  for (const incoming of incomingLive) {
+    const incomingKeys = buildCandidateDedupeKeys(incoming);
+    const matchIdx = incomingKeys.map((k) => keyToIndex.get(k)).find((i) => i !== undefined);
+
+    if (matchIdx === undefined) {
+      // Prepend newest live registrations while maintaining index map accurately
+      const idx = result.length;
+      result.push(incoming);
+      registerKeys(incoming, idx);
+      addedCount++;
+      continue;
+    }
+
+    const existing = result[matchIdx];
+    const shouldUpgradeFromLocalOrSheet =
+      incoming.source === 'firestore_public_apply' &&
+      existing.source !== 'firestore_public_apply';
+
+    if (shouldUpgradeFromLocalOrSheet) {
+      const merged: CandidateCouple = {
+        ...existing,
+        id: incoming.id,
+        applicantType: incoming.applicantType ?? existing.applicantType,
+        husbandName: incoming.husbandName || existing.husbandName,
+        husbandNickname: incoming.husbandNickname || existing.husbandNickname,
+        wifeName:
+          incoming.applicantType === 'priest' || incoming.applicantType === 'religious'
+            ? ''
+            : incoming.wifeName || existing.wifeName,
+        wifeNickname:
+          incoming.applicantType === 'priest' || incoming.applicantType === 'religious'
+            ? ''
+            : incoming.wifeNickname || existing.wifeNickname,
+        contactNumber: incoming.contactNumber || existing.contactNumber,
+        homeParish: existing.homeParish || incoming.homeParish,
+        weddingAnniversary: existing.weddingAnniversary || incoming.weddingAnniversary,
+        dietaryRestrictions:
+          existing.dietaryRestrictions && existing.dietaryRestrictions !== 'None'
+            ? existing.dietaryRestrictions
+            : incoming.dietaryRestrictions,
+        medicalMobilityNotes: existing.medicalMobilityNotes || incoming.medicalMobilityNotes,
+        email: incoming.email || existing.email,
+        submittedAt: incoming.submittedAt || existing.submittedAt,
+        source: 'firestore_public_apply',
+      };
+      result[matchIdx] = merged;
+      registerKeys(merged, matchIdx);
+      updatedCount++;
+    } else if (
+      incoming.source === 'firestore_public_apply' &&
+      existing.source === 'firestore_public_apply' &&
+      existing.id === incoming.id
+    ) {
+      // Refresh contact/email/submittedAt from Firestore while keeping coordinator edits
+      const refreshed: CandidateCouple = {
+        ...existing,
+        email: incoming.email || existing.email,
+        contactNumber: existing.contactNumber || incoming.contactNumber,
+        submittedAt: incoming.submittedAt || existing.submittedAt,
+      };
+      result[matchIdx] = refreshed;
+      skippedDuplicates++;
+    } else {
+      skippedDuplicates++;
+    }
+  }
+
+  // Sort newest live registrations first within upcoming rosters while keeping stable ordering
+  result.sort((a, b) => {
+    const aLive = a.source === 'firestore_public_apply' || a.source === 'google_sheets' ? 1 : 0;
+    const bLive = b.source === 'firestore_public_apply' || b.source === 'google_sheets' ? 1 : 0;
+    if (aLive !== bLive) return bLive - aLive;
+    const aMs = parseSheetTimestampMs(a.submittedAt) ?? 0;
+    const bMs = parseSheetTimestampMs(b.submittedAt) ?? 0;
+    if (aMs !== bMs) return bMs - aMs;
+    return 0;
+  });
+
+  return { candidates: result, addedCount, updatedCount, skippedDuplicates };
+}

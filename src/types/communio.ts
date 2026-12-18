@@ -212,6 +212,10 @@ export interface CandidateCouple {
   userProvidedAddress?: boolean;
   carpoolPickupAddress?: string;
   retainPhonePostWeekend?: boolean;
+  email?: string;
+  /** Tracks live Firestore/Sheets provenance so SEED_CANDIDATES are never mixed with live sign-ups */
+  source?: 'seed' | 'firestore_public_apply' | 'google_sheets' | 'portal_manual';
+  submittedAt?: string;
 }
 
 export type ScheduleStatus = 'upcoming' | 'in_progress' | 'dialogue_active' | 'done';
@@ -1815,6 +1819,7 @@ export interface WeekendRegistration {
   wifeNickname?: string;
   anniversaryDate?: string;
   homeParish?: string;
+  email?: string;
   cellphoneNumber: string;
   hasWhatsApp: boolean;
   hasViber: boolean;

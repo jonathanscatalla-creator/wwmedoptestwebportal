@@ -234,16 +234,21 @@ export function subscribeWeekendPillarSubcollections(
     onRegistrations: (items: WeekendRegistration[]) => void;
     onTasks: (items: WeekendTaskItem[]) => void;
     onSalubong: (items: SalubongConfirmation[]) => void;
+    onError?: (err: Error & { code?: string }, scope: 'registrations' | 'tasks' | 'salubong') => void;
+    isWeekendCoordinatorOrZet?: boolean;
   }
 ): () => void {
   const safeWeekendId = sanitizeFirestoreId(weekendId, 'wknd');
   const safeUid = sanitizeFirestoreId(actorUid, 'usr');
   const unsubs: Unsubscribe[] = [];
+  const canListAllRegistrations = Boolean(
+    isBootstrappedZet || callbacks.isWeekendCoordinatorOrZet
+  );
 
   const regCol = collection(db, 'weekends', safeWeekendId, 'registrations');
-  const regQuery = isBootstrappedZet
-    ? regCol
-    : query(regCol, where('authorizedUids', 'array-contains', safeUid));
+  const regQuery = canListAllRegistrations
+    ? query(regCol, limit(200))
+    : query(regCol, where('authorizedUids', 'array-contains', safeUid), limit(200));
 
   unsubs.push(
     onSnapshot(
@@ -253,15 +258,19 @@ export function subscribeWeekendPillarSubcollections(
         callbacks.onRegistrations(items);
       },
       (err) => {
-        console.warn('Registrations listener notice:', err.message);
+        if (callbacks.onError) {
+          callbacks.onError(err as Error & { code?: string }, 'registrations');
+        } else {
+          console.warn('Registrations listener notice:', err.message);
+        }
       }
     )
   );
 
   const taskCol = collection(db, 'weekends', safeWeekendId, 'tasks');
   const taskQuery = isBootstrappedZet
-    ? taskCol
-    : query(taskCol, where('authorizedUids', 'array-contains', safeUid));
+    ? query(taskCol, limit(200))
+    : query(taskCol, where('authorizedUids', 'array-contains', safeUid), limit(200));
 
   unsubs.push(
     onSnapshot(
@@ -273,15 +282,19 @@ export function subscribeWeekendPillarSubcollections(
         callbacks.onTasks(items);
       },
       (err) => {
-        console.warn('Tasks listener notice:', err.message);
+        if (callbacks.onError) {
+          callbacks.onError(err as Error & { code?: string }, 'tasks');
+        } else {
+          console.warn('Tasks listener notice:', err.message);
+        }
       }
     )
   );
 
   const salCol = collection(db, 'weekends', safeWeekendId, 'salubongConfirmations');
   const salQuery = isBootstrappedZet
-    ? salCol
-    : query(salCol, where('authorizedUids', 'array-contains', safeUid));
+    ? query(salCol, limit(200))
+    : query(salCol, where('authorizedUids', 'array-contains', safeUid), limit(200));
 
   unsubs.push(
     onSnapshot(
@@ -574,6 +587,7 @@ function mapPublicApplicationDocToRegistration(
     wifeNickname: typeof data.wifeNickname === 'string' ? data.wifeNickname : '',
     anniversaryDate: typeof data.anniversaryDate === 'string' ? data.anniversaryDate : '',
     homeParish: typeof data.homeParish === 'string' ? data.homeParish : '',
+    email: typeof data.email === 'string' ? data.email.trim() : '',
     cellphoneNumber: typeof data.cellphoneNumber === 'string' ? data.cellphoneNumber : '',
     hasWhatsApp: Boolean(data.hasWhatsApp),
     hasViber: Boolean(data.hasViber),
@@ -599,12 +613,13 @@ function mapPublicApplicationDocToRegistration(
  */
 export function subscribePublicWeekendApplications(
   weekendId: string | null,
-  onApplications: (items: WeekendRegistration[]) => void
+  onApplications: (items: WeekendRegistration[]) => void,
+  onError?: (err: Error & { code?: string }) => void
 ): () => void {
   const appsCol = collection(db, 'publicWeekendApplications');
   const q = weekendId
-    ? query(appsCol, where('weekendId', '==', sanitizeFirestoreId(weekendId, 'wknd')), limit(100))
-    : query(appsCol, limit(100));
+    ? query(appsCol, where('weekendId', '==', sanitizeFirestoreId(weekendId, 'wknd')), limit(200))
+    : query(appsCol, limit(200));
 
   return onSnapshot(
     q,
@@ -615,7 +630,16 @@ export function subscribePublicWeekendApplications(
       onApplications(items);
     },
     (err) => {
-      console.warn('Public weekend applications listener notice:', err.message);
+      const typedErr = err as Error & { code?: string };
+      if (onError) {
+        onError(typedErr);
+      } else {
+        console.error(
+          '[subscribePublicWeekendApplications] Firestore listener error:',
+          typedErr.code ?? 'unknown',
+          typedErr.message
+        );
+      }
     }
   );
 }
