@@ -15,6 +15,7 @@ import {
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
+import { formatCoupleName } from '@/lib/formatters';
 import { describeFuzzyDate, formatWeekendName, formatWeekendTitleName } from '@/lib/utils';
 import type { WeekendMode } from '@/types/communio';
 
@@ -42,7 +43,7 @@ function formatGoogleFormsTimestamp(iso: string): string {
   return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
 }
 
-function formatGoogleFormsScheduleLabel(startDate: string, endDate: string, venueName: string): string {
+function formatReadableWeekendDates(startDate: string, endDate: string): string {
   const start = new Date(`${startDate}T00:00:00`);
   const end = new Date(`${endDate}T00:00:00`);
   if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
@@ -51,11 +52,18 @@ function formatGoogleFormsScheduleLabel(startDate: string, endDate: string, venu
     const startDay = String(start.getDate()).padStart(2, '0');
     const endDay = String(end.getDate()).padStart(2, '0');
     const year = end.getFullYear();
-    const dateRange =
-      startMonth === endMonth
-        ? `${startMonth} ${startDay} to ${endDay}, ${year}`
-        : `${startMonth} ${startDay} to ${endMonth} ${endDay}, ${year}`;
-    return `${dateRange} at ${venueName}`;
+    return startMonth === endMonth
+      ? `${startMonth} ${startDay} to ${endDay}, ${year}`
+      : `${startMonth} ${startDay} to ${endMonth} ${endDay}, ${year}`;
+  }
+  return `${startDate} to ${endDate}`;
+}
+
+function formatGoogleFormsScheduleLabel(startDate: string, endDate: string, venueName: string): string {
+  const start = new Date(`${startDate}T00:00:00`);
+  const end = new Date(`${endDate}T00:00:00`);
+  if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
+    return `${formatReadableWeekendDates(startDate, endDate)} at ${venueName}`;
   }
   return `${formatWeekendName(startDate)} (${startDate} to ${endDate}) at ${venueName}`;
 }
@@ -443,6 +451,38 @@ export default function BookWeekendPublicPage() {
         'We could not save your registration to the WWME DOP Portal right now. Please check your internet connection and try submitting again.'
       );
       return;
+    }
+
+    // Non-blocking registration confirmation email via Google Apps Script webhook
+    // (R.A. 10173 Privacy Guard: sends only email, formatted couple/priest name, Weekend dates, and venue)
+    if (typeof window !== 'undefined' && primaryEmail) {
+      const confirmationCoupleName = isCouple
+        ? formatCoupleName(
+            person1Nickname.trim() || person1FullName.trim(),
+            wifeNickname.trim() || wifeFullName.trim()
+          )
+        : person1FullName.trim();
+      const confirmationWeekendDates = formatReadableWeekendDates(
+        selectedWeekend.startDate,
+        selectedWeekend.endDate
+      );
+      const confirmationWeekendVenue = selectedModeMeta.isVirtual
+        ? 'Online Video Conference'
+        : selectedWeekend.venueName;
+
+      void fetch('/api/send-registration-email', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: primaryEmail,
+          coupleName: confirmationCoupleName,
+          weekendDates: confirmationWeekendDates,
+          weekendVenue: confirmationWeekendVenue,
+        }),
+      }).catch(() => {
+        // Graceful fallback: registration is already safely saved in Firestore
+      });
     }
 
     addCandidate({
@@ -852,8 +892,12 @@ export default function BookWeekendPublicPage() {
 
   if (submitted && selectedWeekend) {
     const thankYouName = isCouple
-      ? `${person1Nickname.trim() || person1FullName.trim().split(/\s+/)[0]} & ${wifeNickname.trim() || wifeFullName.trim().split(/\s+/)[0]}`
+      ? formatCoupleName(
+          person1Nickname.trim() || person1FullName.trim().split(/\s+/)[0],
+          wifeNickname.trim() || wifeFullName.trim().split(/\s+/)[0]
+        )
       : person1FullName.trim();
+    const confirmationRecipientEmail = person1Email.trim() || wifeEmail.trim();
 
     return (
       <div className="mx-auto max-w-lg px-4 py-12 sm:py-16">
@@ -872,7 +916,9 @@ export default function BookWeekendPublicPage() {
                 {formatWeekendTitleName(selectedWeekend.startDate)} Weekend
               </strong>{' '}
               ({selectedWeekend.startDate} to {selectedWeekend.endDate}) has been saved to the WWME
-              DOP Portal. Our team will contact you shortly with confirmation details.
+              DOP Portal. A confirmation email is on its way to{' '}
+              <strong className="text-[#53565A] break-all">{confirmationRecipientEmail}</strong>, and
+              our team will reach out shortly with next steps.
             </p>
           </div>
 
