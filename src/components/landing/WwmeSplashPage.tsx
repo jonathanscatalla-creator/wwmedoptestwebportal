@@ -86,12 +86,6 @@ export function WwmeSplashPage() {
               >
                 BOOK A WEEKEND
               </Link>
-              <Link
-                href="/login"
-                className="inline-flex items-center justify-center gap-2 border border-white/85 bg-black/25 backdrop-blur-xs hover:bg-white hover:text-[#53565A] px-5 sm:px-6 py-3.5 sm:py-4 text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-white transition-colors"
-              >
-                WWME Web Portal
-              </Link>
             </div>
           </div>
         </div>
