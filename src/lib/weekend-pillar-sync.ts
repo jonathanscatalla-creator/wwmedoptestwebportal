@@ -18,13 +18,18 @@ import {
 import {
   BLUEPRINT_LIMITS,
   OperationType,
+  auth,
   clampString,
   db,
   handleFirestoreError,
   sanitizeFirestoreId,
 } from '@/lib/firebase';
+import { sha256Hex, type AuditLogEntry } from '@/lib/audit-chain';
+import { appendChainedPillar4AuditLog } from '@/lib/pillar4-structure-firestore';
+import { formatCoupleName } from '@/lib/formatters';
 import { syncWeekendToFirestore } from '@/lib/firebase-sync';
 import { resolveWeekendMode } from '@/lib/weekend-modes';
+import { buildNonPiiTombstoneKeys } from '@/lib/weekend-registration-merge';
 import type {
   CandidateCouple,
   CandidatePrayerMatch,
@@ -675,6 +680,268 @@ export async function deletePublicWeekendApplicationInFirestore(
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
+}
+
+export interface DeletedRegistrationTombstoneInput {
+  weekendId: string;
+  originalId: string;
+  dedupeKeys: string[];
+  deletedByRole: string;
+  deletedByUid: string;
+  reason?: string;
+}
+
+/**
+ * Persists a strictly zero-PII tombstone in `/deletedRegistrationTombstones/{tombstoneId}`
+ * so deleted test/cancelled registrations are never re-imported on reload or Google Sheets sync.
+ */
+export async function writeDeletedRegistrationTombstoneInFirestore(
+  input: DeletedRegistrationTombstoneInput
+): Promise<string> {
+  const safeWeekendId = sanitizeFirestoreId(input.weekendId, 'wknd');
+  const safeOriginalId = clampString(input.originalId || 'reg', 128);
+  const safeUid = sanitizeFirestoreId(input.deletedByUid, 'usr');
+  const cleanKeys = Array.from(
+    new Set(
+      input.dedupeKeys
+        .map((k) => clampString(k, 200))
+        .filter((k) => k.length > 0 && !k.startsWith('email:'))
+    )
+  ).slice(0, 10);
+  if (cleanKeys.length === 0) {
+    cleanKeys.push(`id:${safeOriginalId}`);
+  }
+
+  const hashSeed = `${safeWeekendId}|${cleanKeys.join('|')}`;
+  const tombstoneId = sanitizeFirestoreId(
+    `tomb_${sha256Hex(hashSeed).slice(0, 24)}`,
+    'tomb'
+  );
+  const path = `deletedRegistrationTombstones/${tombstoneId}`;
+  const ref = doc(db, 'deletedRegistrationTombstones', tombstoneId);
+
+  const payload: Record<string, unknown> = {
+    id: tombstoneId,
+    weekendId: safeWeekendId,
+    dedupeKeys: cleanKeys,
+    originalId: safeOriginalId,
+    deletedAt: serverTimestamp(),
+    deletedByRole: clampString(input.deletedByRole || 'pillar_weekend', 64),
+    deletedByUid: safeUid,
+  };
+  if (input.reason?.trim()) {
+    payload.reason = clampString(input.reason, 160);
+  }
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (!existingSnap.exists()) {
+      await setDoc(ref, payload);
+    }
+    return tombstoneId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+/**
+ * Real-time subscription to `/deletedRegistrationTombstones` for Pillar 1 & ZET so
+ * every coordinator's device stays synchronized on suppressed/deleted registrations.
+ */
+export function subscribeDeletedRegistrationTombstones(
+  onKeys: (keys: string[]) => void,
+  onError?: (err: Error & { code?: string }) => void
+): () => void {
+  const tombCol = collection(db, 'deletedRegistrationTombstones');
+  const q = query(tombCol, limit(500));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const keySet = new Set<string>();
+      for (const d of snap.docs) {
+        const data = d.data();
+        if (typeof data.originalId === 'string' && data.originalId.trim()) {
+          keySet.add(`id:${data.originalId.trim()}`);
+        }
+        if (Array.isArray(data.dedupeKeys)) {
+          for (const rawKey of data.dedupeKeys) {
+            if (typeof rawKey === 'string' && rawKey.trim()) {
+              keySet.add(rawKey.trim());
+            }
+          }
+        }
+      }
+      onKeys(Array.from(keySet));
+    },
+    (err) => {
+      const typedErr = err as Error & { code?: string };
+      if (onError) {
+        onError(typedErr);
+      } else {
+        console.warn('[subscribeDeletedRegistrationTombstones] listener notice:', typedErr.message);
+      }
+    }
+  );
+}
+
+export interface SafeDeleteRegistrationParams {
+  weekendId: string;
+  registrationId: string;
+  applicantType?: 'couple' | 'priest' | 'religious';
+  husbandName: string;
+  wifeName?: string;
+  source?: CandidateCouple['source'];
+  additionalPublicAppIds?: string[];
+  reason?: string;
+  actorRole: string;
+  existingAuditLogs: AuditLogEntry[];
+}
+
+export interface SafeDeleteRegistrationResult {
+  ok: boolean;
+  tombstoneKeys: string[];
+  auditEntry?: AuditLogEntry;
+  error?: string;
+}
+
+function isFirestorePermissionError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code)
+      : '';
+  return /permission[_-]?denied/i.test(`${code} ${msg}`);
+}
+
+/**
+ * Safely deletes a Weekend registration across Cloud Firestore (`/deletedRegistrationTombstones`,
+ * `/publicWeekendApplications`, and `/weekends/{weekendId}/registrations`) and appends a
+ * strictly zero-PII `DELETE` entry to Firestore `/auditLogs`.
+ * Never silently swallows `PERMISSION_DENIED` errors.
+ */
+export async function deleteRegistrationAcrossFirestoreAndAudit(
+  params: SafeDeleteRegistrationParams
+): Promise<SafeDeleteRegistrationResult> {
+  const currentUser = auth.currentUser;
+  if (!currentUser || !currentUser.emailVerified) {
+    return {
+      ok: false,
+      tombstoneKeys: [],
+      error:
+        'Deletion requires a verified Pillar 1 or ZET Firebase account. Please sign in before removing registrations.',
+    };
+  }
+
+  const tombstoneKeys = buildNonPiiTombstoneKeys({
+    id: params.registrationId,
+    weekendId: params.weekendId,
+    applicantType: params.applicantType,
+    husbandName: params.husbandName,
+    wifeName: params.wifeName,
+  });
+
+  const cleanReason = (params.reason ?? '').trim() || 'Removed by coordinator';
+
+  // 1. Write Firestore tombstone FIRST — verifies real Pillar 1/ZET Firestore write permission
+  //    and guarantees Google Sheets sync will never re-import this deleted entry.
+  try {
+    await writeDeletedRegistrationTombstoneInFirestore({
+      weekendId: params.weekendId,
+      originalId: params.registrationId,
+      dedupeKeys: tombstoneKeys,
+      deletedByRole: params.actorRole,
+      deletedByUid: currentUser.uid,
+      reason: cleanReason,
+    });
+  } catch (err) {
+    const isDenied = isFirestorePermissionError(err);
+    return {
+      ok: false,
+      tombstoneKeys: [],
+      error: isDenied
+        ? 'Permission denied by Firestore. Role Switcher previews cannot delete live records — sign in with a verified Pillar 1 or ZET account.'
+        : 'Could not save deletion record to Cloud Firestore. Please check your connection and try again.',
+    };
+  }
+
+  // 2. Delete from `/publicWeekendApplications` if this came from /apply or matched public app IDs
+  const publicIds = new Set<string>(params.additionalPublicAppIds ?? []);
+  if (
+    params.registrationId.startsWith('apply-') ||
+    params.source === 'firestore_public_apply'
+  ) {
+    publicIds.add(params.registrationId);
+  }
+  for (const pubId of publicIds) {
+    try {
+      await deletePublicWeekendApplicationInFirestore(pubId);
+    } catch (err) {
+      if (isFirestorePermissionError(err)) {
+        return {
+          ok: false,
+          tombstoneKeys: [],
+          error:
+            'Permission denied deleting the public application document in Firestore. Sign in with a verified Pillar 1 or ZET account.',
+        };
+      }
+    }
+  }
+
+  // 3. Delete from `/weekends/{weekendId}/registrations/{regId}` when parent weekend doc exists
+  const safeWeekendId = sanitizeFirestoreId(params.weekendId, 'wknd');
+  const safeRegId = sanitizeFirestoreId(params.registrationId, 'reg');
+  try {
+    const regRef = doc(db, 'weekends', safeWeekendId, 'registrations', safeRegId);
+    const existingReg = await getDoc(regRef).catch(() => null);
+    if (existingReg?.exists()) {
+      await deleteWeekendRegistrationInFirestore(safeWeekendId, safeRegId);
+    }
+  } catch (err) {
+    if (isFirestorePermissionError(err)) {
+      return {
+        ok: false,
+        tombstoneKeys: [],
+        error:
+          'Permission denied deleting the Weekend registration document in Firestore. Sign in with a verified Pillar 1 or ZET account.',
+      };
+    }
+  }
+
+  // 4. Append strictly zero-PII `DELETE` entry to Firestore `/auditLogs`
+  const isClergy =
+    params.applicantType === 'priest' ||
+    params.applicantType === 'religious' ||
+    !(params.wifeName ?? '').trim();
+  const applicantLabel = isClergy
+    ? clampString(params.husbandName || 'Clergy / Religious Registrant', 120)
+    : clampString(
+        formatCoupleName(params.husbandName, params.wifeName || ''),
+        140
+      );
+
+  const { auditEntry } = await appendChainedPillar4AuditLog({
+    existingLogs: params.existingAuditLogs,
+    tabName: 'Answering the Call',
+    entityType: 'weekend_registration',
+    entryId: clampString(params.registrationId, 128),
+    parentRecordId: safeWeekendId,
+    action: 'DELETE',
+    actorLabel: clampString(params.actorRole || 'pillar_weekend', 120),
+    oldData: {
+      id: clampString(params.registrationId, 128),
+      weekendId: safeWeekendId,
+      applicantLabel,
+      reason: clampString(cleanReason, 160),
+      deletedByRole: clampString(params.actorRole || 'pillar_weekend', 64),
+    },
+    newData: null,
+  });
+
+  return {
+    ok: true,
+    tombstoneKeys,
+    auditEntry,
+  };
 }
 
 export async function upsertWeekendTaskInFirestore(

@@ -396,8 +396,16 @@ interface CommunioState {
   ) => void;
   removeTeamAssignmentById: (assignmentId: string) => void;
   candidates: CandidateCouple[];
+  deletedRegistrationTombstones: string[];
+  addDeletedRegistrationTombstones: (keys: string[]) => void;
+  setDeletedRegistrationTombstones: (keys: string[]) => void;
   addCandidate: (candidate: Omit<CandidateCouple, 'id'>) => void;
-  removeCandidate: (weekendId: string, candidateId: string, normalizedNameKey?: string) => void;
+  removeCandidate: (
+    weekendId: string,
+    candidateId: string,
+    normalizedNameKey?: string,
+    options?: { reason?: string; tombstoneKeys?: string[] }
+  ) => void;
   updateCandidatePayment: (id: string, status: RegFeeStatus, amountPaid: number) => void;
   toggleCandidatePalanca: (id: string) => void;
   updateCandidateRoom: (id: string, roomNumber: string) => void;
@@ -1989,6 +1997,50 @@ export const useCommunioStore = create<CommunioState>()(
         }),
 
       candidates: SEED_CANDIDATES,
+      deletedRegistrationTombstones: [],
+      addDeletedRegistrationTombstones: (keys) =>
+        set((state) => {
+          const merged = Array.from(
+            new Set([
+              ...(state.deletedRegistrationTombstones ?? []),
+              ...keys.map((k) => k.trim()).filter(Boolean),
+            ])
+          );
+          return { deletedRegistrationTombstones: merged };
+        }),
+      setDeletedRegistrationTombstones: (keys) =>
+        set((state) => {
+          const merged = Array.from(
+            new Set([
+              ...(state.deletedRegistrationTombstones ?? []),
+              ...keys.map((k) => k.trim()).filter(Boolean),
+            ])
+          );
+          const keySet = new Set(merged);
+          const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+          const filteredCandidates = state.candidates.filter((c) => {
+            if (keySet.has(`id:${c.id}`) || keySet.has(`id:${c.id.replace(/^reg-/, '')}`)) {
+              return false;
+            }
+            const wk = c.weekendId.toLowerCase();
+            const isClergy =
+              c.applicantType === 'priest' ||
+              c.applicantType === 'religious' ||
+              !c.wifeName.trim();
+            if (isClergy) {
+              const ck = `clergy:${wk}:${norm(c.husbandName)}`;
+              if (keySet.has(ck)) return false;
+            } else {
+              const pair = `couple_pair:${wk}:${norm(c.husbandName)}|${norm(c.wifeName)}`;
+              if (keySet.has(pair)) return false;
+            }
+            return true;
+          });
+          return {
+            deletedRegistrationTombstones: merged,
+            candidates: filteredCandidates,
+          };
+        }),
       addCandidate: (candidate) =>
         set((state) => {
           const created: CandidateCouple = { ...candidate, id: `cand-${Date.now()}` };
@@ -2008,27 +2060,76 @@ export const useCommunioStore = create<CommunioState>()(
             auditLogs: [...state.auditLogs, auditEntry],
           };
         }),
-      removeCandidate: (weekendId, candidateId, normalizedNameKey) =>
+      removeCandidate: (weekendId, candidateId, normalizedNameKey, options) =>
         set((state) => {
           const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
           const strippedId = candidateId.replace(/^reg-/, '');
+          const incomingTombstones = options?.tombstoneKeys ?? [];
+          const removedList: CandidateCouple[] = [];
+
           const nextCandidates = state.candidates.filter((c) => {
             if (c.weekendId !== weekendId) return true;
             if (c.id === candidateId || c.id === strippedId || `reg-${c.id}` === candidateId) {
+              removedList.push(c);
               return false;
             }
             if (normalizedNameKey) {
               const candKey = norm(`${c.husbandName} ${c.wifeName}`);
               const candNickKey = norm(`${c.husbandNickname} ${c.wifeNickname}`);
               if (candKey === normalizedNameKey || candNickKey === normalizedNameKey) {
+                removedList.push(c);
                 return false;
               }
             }
             return true;
           });
-          return nextCandidates.length === state.candidates.length
-            ? state
-            : { candidates: nextCandidates };
+
+          const nextTombstones = Array.from(
+            new Set([
+              ...(state.deletedRegistrationTombstones ?? []),
+              `id:${candidateId}`,
+              `id:${strippedId}`,
+              ...incomingTombstones,
+            ])
+          );
+
+          const primaryRemoved = removedList[0] ?? null;
+          const isClergy = primaryRemoved
+            ? primaryRemoved.applicantType === 'priest' ||
+              primaryRemoved.applicantType === 'religious' ||
+              !primaryRemoved.wifeName.trim()
+            : false;
+          const applicantLabel = primaryRemoved
+            ? isClergy
+              ? primaryRemoved.husbandName
+              : `${primaryRemoved.husbandName} ❤️ ${primaryRemoved.wifeName}`
+            : normalizedNameKey || candidateId;
+
+          // Zero-PII DELETE audit record (explicitly omits phone, email, address, dietary/medical, financial care)
+          const auditEntry = createNextAuditEntry(
+            state.auditLogs,
+            state.activeRole || 'pillar_weekend',
+            {
+              entity_type: 'weekend_registration',
+              entry_id: candidateId,
+              parent_record_id: weekendId,
+              action: 'DELETE',
+              old_data: {
+                id: candidateId,
+                weekendId,
+                applicantLabel,
+                reason: options?.reason?.trim() || 'Removed by coordinator',
+                deletedByRole: state.activeRole,
+              },
+              new_data: null,
+            }
+          );
+
+          return {
+            candidates: nextCandidates,
+            deletedRegistrationTombstones: nextTombstones,
+            auditLogs: [...state.auditLogs, auditEntry],
+          };
         }),
       updateCandidatePayment: (id, regFeeStatus, amountPaid) =>
         set((state) => {
@@ -8702,6 +8803,7 @@ export const useCommunioStore = create<CommunioState>()(
           assignedWeekendIdForTeam: 'wknd-feb-27',
           weekendTeams: SEED_WEEKEND_TEAMS,
           candidates: SEED_CANDIDATES,
+          deletedRegistrationTombstones: [],
           scheduleItems: SEED_SCHEDULE,
           prayerVigilSlots: SEED_PRAYER_VIGIL,
           liturgyChecklist: SEED_LITURGY_CHECKLIST,

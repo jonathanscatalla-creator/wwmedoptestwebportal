@@ -150,6 +150,52 @@ export function buildCandidateDedupeKeys(input: {
 }
 
 /**
+ * Generates strictly non-PII tombstone keys (`id`, normalized couple/clergy name + weekendId)
+ * safe to store in Cloud Firestore `/deletedRegistrationTombstones` (excludes email/phone/address).
+ */
+export function buildNonPiiTombstoneKeys(input: {
+  id?: string;
+  weekendId: string;
+  applicantType?: 'couple' | 'priest' | 'religious';
+  husbandName?: string;
+  wifeName?: string;
+}): string[] {
+  const raw = buildCandidateDedupeKeys({
+    id: input.id,
+    weekendId: input.weekendId,
+    applicantType: input.applicantType,
+    husbandName: input.husbandName,
+    wifeName: input.wifeName,
+  });
+  return Array.from(
+    new Set(
+      raw
+        .filter((k) => !k.startsWith('email:'))
+        .map((k) => k.slice(0, 200))
+        .filter(Boolean)
+    )
+  ).slice(0, 10);
+}
+
+/**
+ * Returns true if any non-PII dedupe key for a candidate/row matches the persisted tombstone set.
+ */
+export function matchesTombstone(
+  input: {
+    id?: string;
+    weekendId: string;
+    applicantType?: 'couple' | 'priest' | 'religious';
+    husbandName?: string;
+    wifeName?: string;
+  },
+  tombstoneKeySet: ReadonlySet<string>
+): boolean {
+  if (tombstoneKeySet.size === 0) return false;
+  const keys = buildNonPiiTombstoneKeys(input);
+  return keys.some((k) => tombstoneKeySet.has(k));
+}
+
+/**
  * Parses Google Forms / Sheets Timestamp values into epoch milliseconds.
  * Handles US/Google Forms `M/D/YYYY H:mm:ss` (with optional AM/PM), ISO timestamps,
  * and `YYYY-MM-DD HH:mm:ss`, interpreting timezone-less values in Asia/Manila (+08:00).
@@ -351,6 +397,7 @@ export interface MergeLiveCandidatesResult {
   addedCount: number;
   updatedCount: number;
   skippedDuplicates: number;
+  skippedTombstones: number;
 }
 
 /**
@@ -359,6 +406,7 @@ export interface MergeLiveCandidatesResult {
  * 1. Deduplicates both couples (`formatCoupleName`) and single priests/religious by id, normalized name + weekendId, or email + weekendId.
  * 2. Strips fake upcoming `SEED_CANDIDATES` whenever live data is present (preserving completed historical batches).
  * 3. Preserves coordinator-edited fields (rooming, stage, dietary, assistance, palanca) when upgrading an existing entry.
+ * 4. Skips any candidate matching persisted Firestore/Zustand tombstone keys so deleted test/cancelled entries never reappear.
  */
 export function mergeLiveCandidatesIntoStore(
   existingCandidates: CandidateCouple[],
@@ -367,8 +415,11 @@ export function mergeLiveCandidatesIntoStore(
   options?: {
     /** When true, remove fake upcoming SEED_CANDIDATES even if incomingLive is currently empty (e.g., live Firestore listener confirmed live mode). */
     stripUpcomingSeeds?: boolean;
+    /** Persisted tombstone keys (`id:...`, `couple:...`, `clergy:...`) to suppress from re-import. */
+    tombstoneKeys?: Iterable<string>;
   }
 ): MergeLiveCandidatesResult {
+  const tombstoneSet = new Set<string>(options?.tombstoneKeys ?? []);
   const completedWeekendIds = new Set(
     weekends.filter((w) => w.status === 'completed').map((w) => w.id)
   );
@@ -383,7 +434,9 @@ export function mergeLiveCandidatesIntoStore(
     );
 
   // Start with existing candidates, dropping fake upcoming seed rows once live data is present
+  // and filtering out any candidate matching a persisted tombstone
   const baseList: CandidateCouple[] = existingCandidates.filter((c) => {
+    if (matchesTombstone(c, tombstoneSet)) return false;
     if (!shouldStripUpcomingSeeds) return true;
     if (!isSeedCandidate(c)) return true;
     // Retain historical completed-batch seeds (e.g. Aug '26) so past-weekend archive views stay intact
@@ -415,8 +468,14 @@ export function mergeLiveCandidatesIntoStore(
   let addedCount = 0;
   let updatedCount = 0;
   let skippedDuplicates = 0;
+  let skippedTombstones = 0;
 
   for (const incoming of incomingLive) {
+    if (matchesTombstone(incoming, tombstoneSet)) {
+      skippedTombstones++;
+      continue;
+    }
+
     const incomingKeys = buildCandidateDedupeKeys(incoming);
     const matchIdx = incomingKeys.map((k) => keyToIndex.get(k)).find((i) => i !== undefined);
 
@@ -494,5 +553,5 @@ export function mergeLiveCandidatesIntoStore(
     return 0;
   });
 
-  return { candidates: result, addedCount, updatedCount, skippedDuplicates };
+  return { candidates: result, addedCount, updatedCount, skippedDuplicates, skippedTombstones };
 }

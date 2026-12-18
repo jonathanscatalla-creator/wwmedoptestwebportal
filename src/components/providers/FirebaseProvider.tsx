@@ -57,7 +57,10 @@ import {
   updatePortalUserEntryMode,
   type PortalUserRecord,
 } from '@/lib/firebase-sync';
-import { subscribePublicWeekendApplications } from '@/lib/weekend-pillar-sync';
+import {
+  subscribeDeletedRegistrationTombstones,
+  subscribePublicWeekendApplications,
+} from '@/lib/weekend-pillar-sync';
 import {
   mapPublicApplicationToCandidate,
   mergeLiveCandidatesIntoStore,
@@ -909,10 +912,37 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           );
         }
 
-        // F2. Live Public Weekend Registrations (/publicWeekendApplications) — Pillar 1 & ZET Only
+        // F2. Live Public Weekend Registrations (/publicWeekendApplications) & Tombstone Suppression — Pillar 1 & ZET Only
         // Unfiltered by weekendId so all upcoming Weekends (Feb '27, Apr '27, Jun '27, etc.) sync in real time.
         if (isWeekend) {
           setPublicAppsSyncNotice(null);
+
+          unsubscribes.push(
+            subscribeDeletedRegistrationTombstones((remoteTombstoneKeys) => {
+              if (!active || remoteTombstoneKeys.length === 0) return;
+              isApplyingRemoteRef.current = true;
+              try {
+                useCommunioStore.setState((prev) => {
+                  const nextTombstones = Array.from(
+                    new Set([
+                      ...(prev.deletedRegistrationTombstones ?? []),
+                      ...remoteTombstoneKeys,
+                    ])
+                  );
+                  const merged = mergeLiveCandidatesIntoStore(prev.candidates, [], prev.weekends, {
+                    tombstoneKeys: nextTombstones,
+                  });
+                  return {
+                    deletedRegistrationTombstones: nextTombstones,
+                    candidates: merged.candidates,
+                  };
+                });
+              } finally {
+                isApplyingRemoteRef.current = false;
+              }
+            })
+          );
+
           unsubscribes.push(
             subscribePublicWeekendApplications(
               null,
@@ -928,7 +958,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
                       prev.candidates,
                       liveCandidates,
                       prev.weekends,
-                      { stripUpcomingSeeds: liveCandidates.length > 0 }
+                      {
+                        stripUpcomingSeeds: liveCandidates.length > 0,
+                        tombstoneKeys: prev.deletedRegistrationTombstones,
+                      }
                     );
                     return { candidates: merged.candidates };
                   });

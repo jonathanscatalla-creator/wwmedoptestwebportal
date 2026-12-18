@@ -1247,6 +1247,25 @@
         "venueOrUnit", "certifiedBy", "summary", "status", "archivedAt",
         "updatedByUid", "updatedAtServer"
       ]
+    },
+    "DeletedRegistrationTombstone": {
+      "title": "DeletedRegistrationTombstone",
+      "description": "Zero-PII tombstone suppression record preventing deleted Weekend registrations (including Google Sheets Form responses 1 test rows) from reappearing on refresh or sync.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekendId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dedupeKeys": { "type": "array", "description": "Bounded list (1-10) of zero-PII normalized suppression keys (never email/phone/address)." },
+        "originalId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "deletedByRole": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "deletedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "maxLength": 160 }
+      },
+      "required": [
+        "id", "weekendId", "dedupeKeys", "originalId",
+        "deletedAt", "deletedByRole", "deletedByUid"
+      ]
     }
   },
   "firestore": {
@@ -1409,6 +1428,10 @@
     "/pastWeekends/{archiveId}": {
       "schema": { "$ref": "#/entities/PastWeekendArchive" },
       "description": "Pillar 4 Living Record permanent institutional archives for Weekend Admin Reports and annual financial certificates."
+    },
+    "/deletedRegistrationTombstones/{tombstoneId}": {
+      "schema": { "$ref": "#/entities/DeletedRegistrationTombstone" },
+      "description": "Zero-PII tombstone suppression records readable/creatable by Pillar 1 & ZET so deleted test or cancelled Weekend registrations never reappear on reload or Google Sheets sync."
     }
   }
 }

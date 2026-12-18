@@ -69,9 +69,8 @@ import {
   buildInitialRegistrationsForWeekend,
   buildInitialSalubongForWeekend,
   buildInitialTasksForWeekend,
-  deletePublicWeekendApplicationInFirestore,
+  deleteRegistrationAcrossFirestoreAndAudit,
   deleteSalubongConfirmationInFirestore,
-  deleteWeekendRegistrationInFirestore,
   deleteWeekendTaskInFirestore,
   formatModeToWeekendMode,
   getDefaultOperationalFinance,
@@ -89,6 +88,7 @@ import {
 import {
   isAfterNov30_2026,
   mapGoogleFormsRowToCandidate,
+  matchesTombstone,
   mergeLiveCandidatesIntoStore,
   resolveWeekendIdForSheetRow,
 } from '@/lib/weekend-registration-merge';
@@ -274,6 +274,10 @@ export default function WeekendPillarWorkspacePage() {
 
   // Local edits cache keyed by weekendId (used immediately for snappy optimistic UX & offline fallback)
   const removeCandidate = useCommunioStore((s) => s.removeCandidate);
+  const deletedRegistrationTombstones = useCommunioStore(
+    (s) => s.deletedRegistrationTombstones
+  );
+  const auditLogs = useCommunioStore((s) => s.auditLogs);
   const [localRegsByWeekend, setLocalRegsByWeekend] = useState<
     Record<string, WeekendRegistration[]>
   >({});
@@ -365,6 +369,7 @@ export default function WeekendPillarWorkspacePage() {
     const publicApps = publicAppsByWeekend[id] ?? [];
     const fromStore = buildInitialRegistrationsForWeekend(id, candidates, candidatePrayerMatches);
     const deletedKeys = new Set(deletedRegKeysByWeekend[id] ?? []);
+    const tombstoneKeySet = new Set(deletedRegistrationTombstones);
 
     const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const merged: WeekendRegistration[] = [];
@@ -375,6 +380,21 @@ export default function WeekendPillarWorkspacePage() {
       for (const r of list) {
         const nameKey = norm(`${r.husbandName} ${r.wifeName}`);
         if (deletedKeys.has(r.id) || (nameKey && deletedKeys.has(nameKey))) continue;
+        if (
+          tombstoneKeySet.size > 0 &&
+          matchesTombstone(
+            {
+              id: r.id,
+              weekendId: r.weekendId || id,
+              applicantType: r.applicantType,
+              husbandName: r.husbandName,
+              wifeName: r.wifeName,
+            },
+            tombstoneKeySet
+          )
+        ) {
+          continue;
+        }
         if (seenIds.has(r.id) || (nameKey && seenNames.has(nameKey))) continue;
         seenIds.add(r.id);
         if (nameKey) seenNames.add(nameKey);
@@ -393,6 +413,7 @@ export default function WeekendPillarWorkspacePage() {
     remoteRegsByWeekend,
     publicAppsByWeekend,
     deletedRegKeysByWeekend,
+    deletedRegistrationTombstones,
     candidates,
     candidatePrayerMatches,
   ]);
@@ -941,12 +962,31 @@ export default function WeekendPillarWorkspacePage() {
         ])
       );
 
+      const tombstoneKeySet = new Set(
+        useCommunioStore.getState().deletedRegistrationTombstones
+      );
+
       const nowIso = new Date().toISOString();
       const toAdd: WeekendRegistration[] = [];
 
       for (const row of matchingRows) {
         const nameKey = norm(`${row.husbandName} ${row.wifeName}`);
         if (existingKeys.has(row.id) || (nameKey && existingKeys.has(nameKey))) {
+          continue;
+        }
+        if (
+          tombstoneKeySet.size > 0 &&
+          matchesTombstone(
+            {
+              id: row.id,
+              weekendId: activeWeekend.id,
+              applicantType: row.applicantType,
+              husbandName: row.husbandName,
+              wifeName: row.wifeName,
+            },
+            tombstoneKeySet
+          )
+        ) {
           continue;
         }
         existingKeys.add(row.id);
@@ -996,6 +1036,7 @@ export default function WeekendPillarWorkspacePage() {
         useCommunioStore.setState((prev) => {
           const merged = mergeLiveCandidatesIntoStore(prev.candidates, harvested, prev.weekends, {
             stripUpcomingSeeds: true,
+            tombstoneKeys: prev.deletedRegistrationTombstones,
           });
           return { candidates: merged.candidates };
         });
@@ -1247,14 +1288,48 @@ export default function WeekendPillarWorkspacePage() {
     const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const targetNameKey = target ? norm(`${target.husbandName} ${target.wifeName}`) : '';
 
-    // 1. Immediately suppress removed ID + normalized couple/priest name in real time across all sources
+    const matchingPublicAppIds = (publicAppsByWeekend[id] ?? [])
+      .filter(
+        (r) =>
+          r.id === regId ||
+          (targetNameKey && norm(`${r.husbandName} ${r.wifeName}`) === targetNameKey)
+      )
+      .map((r) => r.id);
+
+    // 1. Delete from Cloud Firestore FIRST (persists zero-PII tombstone + deletes source docs + logs zero-PII audit entry).
+    //    Never silently swallow PERMISSION_DENIED or falsely confirm deletion.
+    const result = await deleteRegistrationAcrossFirestoreAndAudit({
+      weekendId: id,
+      registrationId: regId,
+      applicantType: target?.applicantType,
+      husbandName: target?.husbandName || '',
+      wifeName: target?.wifeName || '',
+      source: regId.startsWith('apply-')
+        ? 'firestore_public_apply'
+        : regId.startsWith('gforms-')
+          ? 'google_sheets'
+          : undefined,
+      additionalPublicAppIds: matchingPublicAppIds,
+      reason: 'Removed from Pillar 1 Workspace',
+      actorRole: portalUser?.role || activeRole,
+      existingAuditLogs: auditLogs,
+    });
+
+    if (!result.ok) {
+      flashNotice(
+        result.error ||
+          'Permission denied or unable to delete this registration from Cloud Firestore.'
+      );
+      return;
+    }
+
+    // 2. Suppress removed ID + normalized couple/priest name in real time across local caches
     setDeletedRegKeysByWeekend((prev) => {
       const existing = prev[id] ?? [];
       const next = [...existing, regId, ...(targetNameKey ? [targetNameKey] : [])];
       return { ...prev, [id]: Array.from(new Set(next)) };
     });
 
-    // 2. Optimistically prune local, remote, and public /apply intake caches
     const filterOut = (list: WeekendRegistration[]) =>
       list.filter((r) => {
         if (r.id === regId) return false;
@@ -1265,34 +1340,24 @@ export default function WeekendPillarWorkspacePage() {
     setRemoteRegsByWeekend((prev) =>
       prev[id] ? { ...prev, [id]: filterOut(prev[id]) } : prev
     );
-    const matchingPublicAppIds = (publicAppsByWeekend[id] ?? [])
-      .filter(
-        (r) =>
-          r.id === regId ||
-          (targetNameKey && norm(`${r.husbandName} ${r.wifeName}`) === targetNameKey)
-      )
-      .map((r) => r.id);
     setPublicAppsByWeekend((prev) =>
       prev[id] ? { ...prev, [id]: filterOut(prev[id]) } : prev
     );
 
-    // 3. Remove matching candidate from Zustand store so it does not reappear on refresh
-    removeCandidate(id, regId, targetNameKey || undefined);
+    // 3. Remove matching candidate from Zustand store, persist tombstones, and log zero-PII DELETE audit entry
+    removeCandidate(id, regId, targetNameKey || undefined, {
+      reason: 'Removed from Pillar 1 Workspace',
+      tombstoneKeys: result.tombstoneKeys,
+    });
 
-    // 4. Delete from Cloud Firestore (both registrations subcollection & publicWeekendApplications)
-    if (firebaseUser?.emailVerified) {
-      try {
-        await deleteWeekendRegistrationInFirestore(id, regId);
-      } catch {
-        // Ignore if doc was only local seed
-      }
-      const publicIdsToDelete = new Set<string>(matchingPublicAppIds);
-      if (regId.startsWith('apply-')) publicIdsToDelete.add(regId);
-      for (const pubId of publicIdsToDelete) {
-        await deletePublicWeekendApplicationInFirestore(pubId).catch(() => {});
-      }
-    }
-    flashNotice('Attendee entry removed.');
+    const cameFromSheets =
+      regId.startsWith('gforms-') ||
+      Boolean(target?.remarks?.includes('Google Forms Registration Sheet'));
+    flashNotice(
+      cameFromSheets
+        ? 'Attendee entry removed and suppressed from future syncs. Tip: this entry came from Google Sheets (Form responses 1) — you may also delete the raw test row in the spreadsheet if desired.'
+        : 'Attendee entry removed from Cloud Firestore and recorded in the zero-PII audit trail.'
+    );
   }
 
   async function handleSaveTask(updated: WeekendTaskItem) {

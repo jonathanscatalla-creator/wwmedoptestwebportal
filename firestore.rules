@@ -3460,5 +3460,55 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+
+    // =========================================================================
+    // COLLECTION 28: /deletedRegistrationTombstones/{tombstoneId} (ZERO-PII)
+    // =========================================================================
+    function isValidDeletedRegistrationTombstone(data) {
+      return data.keys().hasAll([
+          'id', 'weekendId', 'dedupeKeys', 'originalId',
+          'deletedAt', 'deletedByRole', 'deletedByUid'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekendId', 'dedupeKeys', 'originalId',
+          'deletedAt', 'deletedByRole', 'deletedByUid', 'reason'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.weekendId)
+        && data.dedupeKeys is list
+        && data.dedupeKeys.size() >= 1
+        && data.dedupeKeys.size() <= 10
+        && data.originalId is string
+        && data.originalId.size() >= 1
+        && data.originalId.size() <= 128
+        && data.deletedAt == request.time
+        && data.deletedByRole is string
+        && data.deletedByRole.size() >= 1
+        && data.deletedByRole.size() <= 64
+        && data.deletedByUid == request.auth.uid
+        && (!('reason' in data) || (data.reason is string && data.reason.size() <= 160));
+    }
+
+    match /deletedRegistrationTombstones/{tombstoneId} {
+      allow get: if isVerifiedUser()
+        && isValidId(tombstoneId)
+        && (isWeekendPillar() || isZetAdmin());
+
+      allow list: if isVerifiedUser()
+        && (isWeekendPillar() || isZetAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(tombstoneId)
+        && isValidDeletedRegistrationTombstone(incoming())
+        && incoming().id == tombstoneId
+        && (isWeekendPillar() || isZetAdmin());
+
+      // Append-only suppression records; only ZET admin may remove a tombstone
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(tombstoneId)
+        && isZetAdmin();
+    }
   }
 }
