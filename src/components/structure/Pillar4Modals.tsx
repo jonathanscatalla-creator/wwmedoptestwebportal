@@ -70,27 +70,27 @@ const MODAL_META: Record<
   { title: string; badge: string; subtitle: string; accentText: string }
 > = {
   pillar4_faithful_stewardship: {
-    title: 'faithful stewardship',
-    badge: 'Pillar 4 · Calm Teal Treasury & Reconciliations',
-    subtitle: 'Weekend fee handoffs, diocesan ledger & Scholarship Care Fund',
+    title: 'entrusted resources',
+    badge: 'Pillar 4 · Faithful Stewardship',
+    subtitle: 'Weekend Finances, Treasury Ledger, ₱ Balances & Reporting',
     accentText: 'text-[#007a82]',
   },
   pillar4_quiet_service: {
-    title: 'quiet service',
-    badge: 'Pillar 4 · Joyful Gold Secretariat & Claims',
-    subtitle: 'Board & ZET minutes, ministry claims & shared diocesan logistics',
+    title: 'accountable leadership',
+    badge: 'Pillar 4 · Faithful Stewardship',
+    subtitle: 'Board Roster, Policies, Secretariat Claims & Audit Oversight',
     accentText: 'text-[#8C6400]',
   },
   pillar4_sacred_trust: {
-    title: 'sacred trust',
-    badge: 'Pillar 4 · Coral-Rose Governance & Care',
-    subtitle: 'Safe Environment clearances, RA 10173 privacy & role appointments',
+    title: 'safe & sound',
+    badge: 'Pillar 4 · Faithful Stewardship',
+    subtitle: 'Safe Environment Compliance, R.A. 10173 Privacy & Clearances',
     accentText: 'text-[#B54638]',
   },
   pillar4_living_record: {
     title: 'living record',
-    badge: 'Pillar 4 · Passionate Red Audit & Archives',
-    subtitle: 'Immutable SHA-256 hash-chained audit trail & institutional records',
+    badge: 'Pillar 4 · Faithful Stewardship',
+    subtitle: 'Historical Weekends, Venue Archives with Maps Pins & Audit Trail',
     accentText: 'text-[#CB333B]',
   },
 };

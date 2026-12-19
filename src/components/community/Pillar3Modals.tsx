@@ -69,26 +69,26 @@ const P3_META: Record<
   { title: string; badge: string; subtitle: string; accentText: string }
 > = {
   pillar3_sharing_the_light: {
-    title: 'sharing the light',
-    badge: 'Pillar 3 · Calm Teal Love Circles',
-    subtitle: 'Love Circles & Enrichment • Parish Clusters, Baby DJ & LCDJ Themes',
+    title: 'love circles',
+    badge: 'Pillar 3 · Hearts Burning',
+    subtitle: 'Small-Group Gatherings, Hosts, Baby DJ & Attendance Rhythm',
     accentText: 'text-[#007a82]',
   },
   pillar3_kindling_the_flame: {
-    title: 'kindling the flame',
-    badge: 'Pillar 3 · Joyful Gold Bridging',
-    subtitle: '4th-Night & Bridging • New Graduate Accompaniment & Circle Placement',
+    title: 'community gatherings',
+    badge: 'Pillar 3 · Hearts Burning',
+    subtitle: '4th-Night Reunions, Assemblies, Anniversaries & Fellowship',
     accentText: 'text-[#8C6400]',
   },
   pillar3_warmth_of_community: {
-    title: 'warmth of community',
-    badge: 'Pillar 3 · Coral-Rose Fellowship',
-    subtitle: 'Pastoral Care & Fellowship • Prayer Alerts, Visits & Gatherings',
+    title: 'prayer & support',
+    badge: 'Pillar 3 · Hearts Burning',
+    subtitle: 'Intentions, Prayer Chain & Pastoral Care Check-Ins',
     accentText: 'text-[#B54638]',
   },
   pillar3_living_memory: {
     title: 'living memory',
-    badge: 'Pillar 3 · Passionate Red Directory',
+    badge: 'Pillar 3 · Hearts Burning',
     subtitle: 'Master Directory & Photo Albums • Couples, Clergy & Shared Memories',
     accentText: 'text-[#CB333B]',
   },

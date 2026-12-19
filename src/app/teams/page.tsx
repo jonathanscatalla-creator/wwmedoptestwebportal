@@ -920,8 +920,8 @@ export default function PillarTeamsPage() {
       <div className="space-y-4">
             {/* Pillar 2 Main Widget: Pre-Team Discernment & Team Readiness */}
             <AdaptiveWidgetCard
-              title="pre-team discernment & team readiness"
-              category="Pillar 2 · Teams & Formation"
+              title="discerning the call & team readiness"
+              category="Pillar 2 · Commissioning"
               subtitle="KO1 · KO2 · ZET discernment pipeline and active team readiness"
               icon={<Users className="h-5 w-5" />}
               iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
@@ -944,7 +944,7 @@ export default function PillarTeamsPage() {
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
-                    Pillar 2 · Teams &amp; Formation Studio
+                    Pillar 2 · Commissioning
                   </p>
                   <h2 className="mt-0.5 font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
                     shepherding &amp; formation home

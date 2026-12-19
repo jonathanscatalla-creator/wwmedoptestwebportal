@@ -1137,7 +1137,7 @@ export default function PillarStructurePage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
                       <Building2 className="h-3.5 w-3.5" />
-                      Pillar 4 · Shared Home for Structure
+                      Pillar 4 · Faithful Stewardship
                     </p>
                     <span className="rounded-full border border-gray-200 bg-[#FAFAF8] px-2.5 py-0.5 text-[11px] font-semibold text-[#53565A]">
                       {activePortfolioLabel}

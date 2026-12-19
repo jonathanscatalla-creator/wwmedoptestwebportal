@@ -18,6 +18,7 @@ import {
   History,
   Landmark,
   MapPin,
+  MessageCircleHeart,
   Pencil,
   ShieldCheck,
   Sparkles,
@@ -453,52 +454,52 @@ export function BentoHubDashboard({
         {
           id: 'zet-p1',
           slot: 'teal',
-          title: 'Pillar 1 — Weekend Experience',
-          shortTitle: 'Pillar 1 • Weekend',
+          title: 'The Encounter',
+          shortTitle: 'The Encounter',
           metric: `${liveMetrics.wkCandidatesCount}/15 Couples`,
           shortMetric: `${liveMetrics.wkCandidatesCount}/15`,
           meta: `Team ${liveMetrics.assignedTeamSlots}/4 · Vigil ${liveMetrics.coveredVigilHours}/24h`,
-          shortMeta: `Team ${liveMetrics.assignedTeamSlots}/4 • ${liveMetrics.coveredVigilHours}/24h`,
-          statusPill: 'Staging',
+          shortMeta: `Team ${liveMetrics.assignedTeamSlots}/4 · ${liveMetrics.coveredVigilHours}/24h`,
+          statusPill: 'P1 • Encounter',
           icon: <CalendarHeart className="h-4 w-4" />,
           modalKey: 'zet_pillar_1',
         },
         {
           id: 'zet-p2',
           slot: 'gold',
-          title: 'Pillar 2 — Teams & Formation',
-          shortTitle: 'Pillar 2 • Teams',
+          title: 'Commissioning',
+          shortTitle: 'Commissioning',
           metric: `${liveMetrics.activePresenters} Active`,
           shortMetric: `${liveMetrics.activePresenters} Active`,
           meta: `${liveMetrics.preTeamsCount} Pre-Teams · ${liveMetrics.priestPresenters} Priests`,
-          shortMeta: `${liveMetrics.preTeamsCount} Pre-T • ${liveMetrics.priestPresenters} Priests`,
-          statusPill: 'Forming',
+          shortMeta: `${liveMetrics.preTeamsCount} Pre-T · ${liveMetrics.priestPresenters} Priests`,
+          statusPill: 'P2 • Mission',
           icon: <Flame className="h-4 w-4" />,
           modalKey: 'zet_pillar_2',
         },
         {
           id: 'zet-p3',
           slot: 'coral',
-          title: 'Pillar 3 — Community Life',
-          shortTitle: 'Pillar 3 • Community',
+          title: 'Hearts Burning',
+          shortTitle: 'Hearts Burning',
           metric: `${loveCircles.length} Circles`,
           shortMetric: `${loveCircles.length} Circles`,
           meta: `${liveMetrics.bridgedGraduates} Bridged · ${liveMetrics.unresolvedCareAlerts} Care`,
-          shortMeta: `${liveMetrics.bridgedGraduates} Bridged • ${liveMetrics.unresolvedCareAlerts} Care`,
-          statusPill: 'Active',
+          shortMeta: `${liveMetrics.bridgedGraduates} Bridged · ${liveMetrics.unresolvedCareAlerts} Care`,
+          statusPill: 'P3 • Community',
           icon: <HeartHandshake className="h-4 w-4" />,
           modalKey: 'zet_pillar_3',
         },
         {
           id: 'zet-p4',
           slot: 'red',
-          title: 'Pillar 4 — Structure & Finance',
-          shortTitle: 'Pillar 4 • Structure',
+          title: 'Faithful Stewardship',
+          shortTitle: 'Faithful Stewardship',
           metric: canSeeFinance ? formatPHP(liveMetrics.treasuryBalance) : `${liveMetrics.pendingClaims} Claims`,
           shortMetric: canSeeFinance ? formatPHP(liveMetrics.treasuryBalance) : `${liveMetrics.pendingClaims} Claims`,
-          meta: `${liveMetrics.pendingClaims} Claims · ${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding} Safe`,
-          shortMeta: `${liveMetrics.pendingClaims} Claims • ${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding} Safe`,
-          statusPill: 'Stewarded',
+          meta: `${auditLogs.length} Audit · ${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding} Safe`,
+          shortMeta: `${auditLogs.length} Logs · ${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding} Safe`,
+          statusPill: 'P4 • Stewardship',
           icon: <Landmark className="h-4 w-4" />,
           modalKey: 'zet_pillar_4',
         },
@@ -512,7 +513,7 @@ export function BentoHubDashboard({
           slot: 'teal',
           title: 'Answering the Call',
           metric: `${liveMetrics.wkCandidatesCount}/15`,
-          meta: 'Candidates & Roster',
+          meta: 'Registration & Intake',
           statusPill: 'Open',
           icon: <Users className="h-4 w-4" />,
           modalKey: 'pillar1_candidates_roster',
@@ -522,7 +523,7 @@ export function BentoHubDashboard({
           slot: 'gold',
           title: 'Guiding the Journey',
           metric: `${liveMetrics.assignedTeamSlots}/4 Slots`,
-          meta: 'Presenting Team',
+          meta: 'Prep & Pre-Weekend',
           statusPill: liveMetrics.assignedTeamSlots >= 4 ? 'Complete' : 'Filling',
           icon: <Flame className="h-4 w-4" />,
           modalKey: 'pillar1_presenting_team',
@@ -532,7 +533,7 @@ export function BentoHubDashboard({
           slot: 'coral',
           title: 'Surrounding in Love',
           metric: `${liveMetrics.wkPrayerOffersCount} Pairs`,
-          meta: `${liveMetrics.coveredVigilHours}/24h Vigil`,
+          meta: `${liveMetrics.coveredVigilHours}/24h Vigil & Salubong`,
           statusPill: 'Praying',
           icon: <Heart className="h-4 w-4" />,
           modalKey: 'pillar1_prayer_couples',
@@ -542,7 +543,7 @@ export function BentoHubDashboard({
           slot: 'red',
           title: 'Sending Forth',
           metric: `${liveMetrics.upcomingWeekendsCount} Batches`,
-          meta: nextWeekend ? formatWeekendName(nextWeekend.startDate) : 'Staging',
+          meta: nextWeekend ? formatWeekendName(nextWeekend.startDate) : 'Logistics & Venues',
           statusPill: 'Live',
           icon: <CalendarDays className="h-4 w-4" />,
           modalKey: 'pillar1_weekend_staging',
@@ -555,9 +556,9 @@ export function BentoHubDashboard({
         {
           id: 'p2-1',
           slot: 'teal',
-          title: 'Awakening Hearts',
+          title: 'Discerning the Call',
           metric: `${liveMetrics.preTeamsCount} Pre-Teams`,
-          meta: 'KO1 · KO2 · Deeper',
+          meta: 'Inviting Couples & Clergy',
           statusPill: 'Discernment',
           icon: <Sparkles className="h-4 w-4" />,
           modalKey: 'pillar2_awakening_hearts',
@@ -565,9 +566,9 @@ export function BentoHubDashboard({
         {
           id: 'p2-2',
           slot: 'gold',
-          title: 'Shaping Hearts',
+          title: 'Sharpening the Craft',
           metric: `${liveMetrics.workshoppingCount} Writing`,
-          meta: 'Talk Drafts & Mentors',
+          meta: 'Dry Runs & AO2019 Talks',
           statusPill: 'Workshopping',
           icon: <Compass className="h-4 w-4" />,
           modalKey: 'pillar2_shaping_hearts',
@@ -575,20 +576,20 @@ export function BentoHubDashboard({
         {
           id: 'p2-3',
           slot: 'coral',
-          title: 'Team Heartbeat',
+          title: 'Standing Together',
           metric: `${liveMetrics.activePresenters} Teams`,
-          meta: `${liveMetrics.priestPresenters} Priests Commissioned`,
-          statusPill: 'Healthy',
+          meta: `${liveMetrics.priestPresenters} Priests · Pairings`,
+          statusPill: 'Active',
           icon: <HeartHandshake className="h-4 w-4" />,
           modalKey: 'pillar2_team_heartbeat',
         },
         {
           id: 'p2-4',
           slot: 'red',
-          title: 'Heart of the Weekend',
+          title: 'Walking in Grace',
           metric: `${libraryDocuments.length} Outlines`,
-          meta: 'AO2019 Sets & Priest',
-          statusPill: 'Updated',
+          meta: 'Wellness, Mentors & Renewal',
+          statusPill: 'Nourished',
           icon: <BookOpen className="h-4 w-4" />,
           modalKey: 'pillar2_heart_of_the_weekend',
         },
@@ -600,52 +601,52 @@ export function BentoHubDashboard({
         {
           id: 'p3-1',
           slot: 'teal',
-          title: 'Sharing the Light',
+          title: 'Daily 10/10 Dialogue',
+          metric: '365-Day Feast',
+          meta: 'Prompt, Dialect & 10/10 Timer',
+          statusPill: 'Today',
+          icon: <MessageCircleHeart className="h-4 w-4" />,
+          modalKey: 'pillar3_daily_dialogue',
+        },
+        {
+          id: 'p3-2',
+          slot: 'gold',
+          title: 'Love Circles',
           metric: `${loveCircles.length} Circles`,
-          meta: 'Love Circles & Baby DJ',
+          meta: 'Hosts & Rhythm',
           statusPill: 'Active',
           icon: <Heart className="h-4 w-4" />,
           modalKey: 'pillar3_sharing_the_light',
         },
         {
-          id: 'p3-2',
-          slot: 'gold',
-          title: 'Kindling the Flame',
-          metric: `${liveMetrics.bridgedGraduates}/${weekendGraduates.length}`,
-          meta: `${liveMetrics.fourthNightAttended} Reunion Attended`,
-          statusPill: 'Bridging',
-          icon: <Sparkles className="h-4 w-4" />,
-          modalKey: 'pillar3_kindling_the_flame',
-        },
-        {
           id: 'p3-3',
           slot: 'coral',
-          title: 'Warmth of Community',
-          metric: `${liveMetrics.unresolvedCareAlerts} Open`,
-          meta: 'Pastoral Care & Events',
-          statusPill: liveMetrics.unresolvedCareAlerts > 0 ? 'Care Due' : 'Peaceful',
-          icon: <HeartHandshake className="h-4 w-4" />,
-          modalKey: 'pillar3_warmth_of_community',
+          title: 'Community Gatherings',
+          metric: `${communityEvents.length + weekendGraduates.length} Events`,
+          meta: `${liveMetrics.fourthNightAttended} 4th-Night · Fellowship`,
+          statusPill: 'Gathering',
+          icon: <CalendarDays className="h-4 w-4" />,
+          modalKey: 'pillar3_kindling_the_flame',
         },
         {
           id: 'p3-4',
           slot: 'red',
-          title: 'Living Memory',
-          metric: `${communityProfiles.length} Records`,
-          meta: `${eventPhotos.length} Shared Photos`,
-          statusPill: 'RA 10173',
-          icon: <Camera className="h-4 w-4" />,
-          modalKey: 'pillar3_living_memory',
+          title: 'Prayer & Support',
+          metric: `${liveMetrics.unresolvedCareAlerts} Open`,
+          meta: 'Intentions & Pastoral Care',
+          statusPill: liveMetrics.unresolvedCareAlerts > 0 ? 'Care Due' : 'Peaceful',
+          icon: <HeartHandshake className="h-4 w-4" />,
+          modalKey: 'pillar3_warmth_of_community',
         },
       ];
     }
 
-    // Pillar 4 (Stewardship & Trust — Finance / Secretariat / Governance / Living Record)
+    // Pillar 4 — Faithful Stewardship (Parable of the Talents)
     return [
       {
         id: 'p4-1',
         slot: 'teal',
-        title: 'Faithful Stewardship',
+        title: 'Entrusted Resources',
         metric: canSeeFinance ? formatPHP(liveMetrics.treasuryBalance) : 'Finance Only',
         meta: `${ledgerEntries.filter((e) => e.status !== 'voided').length} Ledger Entries`,
         statusPill: 'Reconciled',
@@ -655,32 +656,32 @@ export function BentoHubDashboard({
       {
         id: 'p4-2',
         slot: 'gold',
-        title: 'Quiet Service',
-        metric: `${liveMetrics.pendingClaims} Pending`,
-        meta: `${liveMetrics.activeClaimLinks} 7-Day Invites`,
-        statusPill: 'Secretariat',
-        icon: <ClipboardCheck className="h-4 w-4" />,
-        modalKey: 'pillar4_quiet_service',
-      },
-      {
-        id: 'p4-3',
-        slot: 'coral',
-        title: 'Sacred Trust',
+        title: 'Safe & Sound',
         metric: `${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding}`,
-        meta: 'Safe Env & RA 10173',
+        meta: 'Safe Env & R.A. 10173',
         statusPill: 'Verified',
         icon: <ShieldCheck className="h-4 w-4" />,
         modalKey: 'pillar4_sacred_trust',
       },
       {
-        id: 'p4-4',
-        slot: 'red',
+        id: 'p4-3',
+        slot: 'coral',
         title: 'Living Record',
-        metric: `${auditLogs.length} Logs`,
-        meta: 'SHA-256 Hash Chain',
-        statusPill: 'Immutable',
+        metric: `${mergedWeekends.filter((w) => w.status === 'completed').length} Archives`,
+        meta: 'Weekends & Venue Pins',
+        statusPill: 'Preserved',
         icon: <History className="h-4 w-4" />,
         modalKey: 'pillar4_living_record',
+      },
+      {
+        id: 'p4-4',
+        slot: 'red',
+        title: 'Accountable Leadership',
+        metric: `${auditLogs.length} Logs`,
+        meta: `${liveMetrics.pendingClaims} Claims · Board & Audit`,
+        statusPill: 'Accountable',
+        icon: <ClipboardCheck className="h-4 w-4" />,
+        modalKey: 'pillar4_quiet_service',
       },
     ];
   }, [
@@ -690,9 +691,9 @@ export function BentoHubDashboard({
     canSeeFinance,
     nextWeekend,
     libraryDocuments.length,
+    communityEvents.length,
     weekendGraduates.length,
-    communityProfiles.length,
-    eventPhotos.length,
+    mergedWeekends,
     auditLogs.length,
     ledgerEntries,
   ]);
@@ -898,42 +899,42 @@ export function BentoHubDashboard({
   const quickActionStrip: QuickActionChip[] = useMemo(() => {
     if (workspaceKind === 'zet') {
       return [
-        { id: 'qa-z1', label: 'Upcoming Weekend', icon: <CalendarHeart className="h-3.5 w-3.5" />, modalKey: 'zet_upcoming_weekend' },
-        { id: 'qa-z2', label: 'ZET Approvals', icon: <Crown className="h-3.5 w-3.5" />, href: '/zet-approvals' },
-        { id: 'qa-z3', label: 'Community Roster', icon: <Users className="h-3.5 w-3.5" />, href: '/roster' },
-        { id: 'qa-z4', label: 'Change History', icon: <History className="h-3.5 w-3.5" />, modalKey: 'p4_audit_retention' },
+        { id: 'qa-z1', label: 'ZET Governance', icon: <Crown className="h-3.5 w-3.5" />, href: '/zet' },
+        { id: 'qa-z2', label: 'Cross-Pillar Audit', icon: <History className="h-3.5 w-3.5" />, modalKey: 'p4_audit_retention' },
+        { id: 'qa-z3', label: 'Role & Access', icon: <ShieldCheck className="h-3.5 w-3.5" />, href: '/zet-approvals' },
+        { id: 'qa-z4', label: 'Venue Directory', icon: <MapPin className="h-3.5 w-3.5" />, href: '/zet#zet-action-strip' },
       ];
     }
     if (workspaceKind === 'pillar_1') {
       return [
         { id: 'qa-p1-1', label: 'Answering Call', icon: <Users className="h-3.5 w-3.5" />, modalKey: 'pillar1_candidates_roster' },
-        { id: 'qa-p1-2', label: 'Surrounding Love', icon: <Heart className="h-3.5 w-3.5" />, modalKey: 'pillar1_prayer_couples' },
-        { id: 'qa-p1-3', label: 'Guiding Journey', icon: <CalendarHeart className="h-3.5 w-3.5" />, modalKey: 'pillar1_presenting_team' },
+        { id: 'qa-p1-2', label: 'Guiding Journey', icon: <CalendarHeart className="h-3.5 w-3.5" />, modalKey: 'pillar1_presenting_team' },
+        { id: 'qa-p1-3', label: 'Surrounding Love', icon: <Heart className="h-3.5 w-3.5" />, modalKey: 'pillar1_prayer_couples' },
         { id: 'qa-p1-4', label: 'Sending Forth', icon: <CalendarDays className="h-3.5 w-3.5" />, modalKey: 'pillar1_weekend_staging' },
       ];
     }
     if (workspaceKind === 'pillar_2') {
       return [
-        { id: 'qa-p2-1', label: 'Awakening Hearts', icon: <Sparkles className="h-3.5 w-3.5" />, modalKey: 'pillar2_awakening_hearts' },
-        { id: 'qa-p2-2', label: 'Shaping Hearts', icon: <Compass className="h-3.5 w-3.5" />, modalKey: 'pillar2_shaping_hearts' },
-        { id: 'qa-p2-3', label: 'Heart of Weekend', icon: <BookOpen className="h-3.5 w-3.5" />, modalKey: 'pillar2_heart_of_the_weekend' },
-        { id: 'qa-p2-4', label: 'Team Heartbeat', icon: <Flame className="h-3.5 w-3.5" />, modalKey: 'pillar2_team_heartbeat' },
+        { id: 'qa-p2-1', label: 'Discerning Call', icon: <Sparkles className="h-3.5 w-3.5" />, modalKey: 'pillar2_awakening_hearts' },
+        { id: 'qa-p2-2', label: 'Sharpening Craft', icon: <Compass className="h-3.5 w-3.5" />, modalKey: 'pillar2_shaping_hearts' },
+        { id: 'qa-p2-3', label: 'Standing Together', icon: <HeartHandshake className="h-3.5 w-3.5" />, modalKey: 'pillar2_team_heartbeat' },
+        { id: 'qa-p2-4', label: 'Walking in Grace', icon: <BookOpen className="h-3.5 w-3.5" />, modalKey: 'pillar2_heart_of_the_weekend' },
       ];
     }
     if (workspaceKind === 'pillar_3') {
       return [
-        { id: 'qa-p3-1', label: 'Sharing Light', icon: <Heart className="h-3.5 w-3.5" />, modalKey: 'pillar3_sharing_the_light' },
-        { id: 'qa-p3-2', label: 'Kindling Flame', icon: <Sparkles className="h-3.5 w-3.5" />, modalKey: 'pillar3_kindling_the_flame' },
-        { id: 'qa-p3-3', label: 'Warmth & Care', icon: <HeartHandshake className="h-3.5 w-3.5" />, modalKey: 'pillar3_warmth_of_community' },
-        { id: 'qa-p3-4', label: 'Living Memory', icon: <Camera className="h-3.5 w-3.5" />, modalKey: 'pillar3_living_memory' },
+        { id: 'qa-p3-1', label: 'Daily 10/10', icon: <MessageCircleHeart className="h-3.5 w-3.5" />, modalKey: 'pillar3_daily_dialogue' },
+        { id: 'qa-p3-2', label: 'Love Circles', icon: <Heart className="h-3.5 w-3.5" />, modalKey: 'pillar3_sharing_the_light' },
+        { id: 'qa-p3-3', label: 'Gatherings', icon: <CalendarDays className="h-3.5 w-3.5" />, modalKey: 'pillar3_kindling_the_flame' },
+        { id: 'qa-p3-4', label: 'Prayer & Support', icon: <HeartHandshake className="h-3.5 w-3.5" />, modalKey: 'pillar3_warmth_of_community' },
       ];
     }
     if (workspaceKind === 'pillar_4') {
       return [
-        { id: 'qa-p4-1', label: 'Faithful Stewardship', icon: <Wallet className="h-3.5 w-3.5" />, modalKey: 'pillar4_faithful_stewardship' },
-        { id: 'qa-p4-2', label: 'Quiet Service', icon: <ClipboardCheck className="h-3.5 w-3.5" />, modalKey: 'pillar4_quiet_service' },
-        { id: 'qa-p4-3', label: 'Sacred Trust', icon: <ShieldCheck className="h-3.5 w-3.5" />, modalKey: 'pillar4_sacred_trust' },
-        { id: 'qa-p4-4', label: 'Living Record', icon: <History className="h-3.5 w-3.5" />, modalKey: 'pillar4_living_record' },
+        { id: 'qa-p4-1', label: 'Entrusted Resources', icon: <Wallet className="h-3.5 w-3.5" />, modalKey: 'pillar4_faithful_stewardship' },
+        { id: 'qa-p4-2', label: 'Safe & Sound', icon: <ShieldCheck className="h-3.5 w-3.5" />, modalKey: 'pillar4_sacred_trust' },
+        { id: 'qa-p4-3', label: 'Living Record', icon: <History className="h-3.5 w-3.5" />, modalKey: 'pillar4_living_record' },
+        { id: 'qa-p4-4', label: 'Leadership', icon: <ClipboardCheck className="h-3.5 w-3.5" />, modalKey: 'pillar4_quiet_service' },
       ];
     }
     // Non-board quick actions (zero financial data)
@@ -1272,27 +1273,37 @@ export function BentoHubDashboard({
                       href: '/member-portal',
                       activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
                     },
+                    ...(accessTier === 'zet'
+                      ? [
+                          {
+                            key: 'zet_console' as const,
+                            label: 'ZET',
+                            href: '/zet',
+                            activeClass: 'border-[#1A1C1E] bg-[#1A1C1E] text-[#F0B323]',
+                          },
+                        ]
+                      : []),
                     {
                       key: 'pillar_1' as const,
-                      label: 'P1 Weekend',
+                      label: 'P1 • Encounter',
                       href: '/weekend',
                       activeClass: 'border-[#00A3AD] bg-[#00A3AD] text-white',
                     },
                     {
                       key: 'pillar_2' as const,
-                      label: 'P2 Teams',
+                      label: 'P2 • Mission',
                       href: '/teams',
                       activeClass: 'border-[#F0B323] bg-[#F0B323] text-[#1A1C1E]',
                     },
                     {
                       key: 'pillar_3' as const,
-                      label: 'P3 Community',
+                      label: 'P3 • Community',
                       href: '/community',
                       activeClass: 'border-[#E06D5E] bg-[#E06D5E] text-white',
                     },
                     {
                       key: 'pillar_4' as const,
-                      label: 'P4 Structure',
+                      label: 'P4 • Stewardship',
                       href: '/structure',
                       activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
                     },
@@ -1336,36 +1347,31 @@ export function BentoHubDashboard({
                     onClick={() => setActiveModalKey(card.modalKey)}
                     className={`group relative col-span-1 flex h-full min-h-0 sm:min-h-[144px] w-full min-w-0 cursor-pointer flex-col justify-between gap-1 overflow-hidden rounded-2xl p-2.5 sm:p-4 text-left shadow-xs transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1C1E] ${palette.bg} ${palette.text}`}
                   >
-                    {/* Top Row: Compact Icon + Concise Single-Line Title + Arrow */}
+                    {/* Top Row: Compact Icon + Status Arrow (keeps title full-width so 2-word names never clip at A/A+/A++) */}
                     <div className="flex min-w-0 items-center justify-between gap-1">
-                      <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
-                        <span
-                          className={`inline-flex h-5 w-5 [&_svg]:h-3 [&_svg]:w-3 sm:h-7 sm:w-7 sm:[&_svg]:h-4 sm:[&_svg]:w-4 shrink-0 items-center justify-center rounded-md sm:rounded-lg ${palette.iconBg}`}
-                        >
-                          {card.icon}
-                        </span>
-                        <span className="min-w-0 truncate font-heading text-[0.72rem] min-[380px]:text-xs sm:text-sm font-semibold leading-tight text-[#1A1C1E]">
-                          {phoneTitle}
-                        </span>
-                      </div>
+                      <span
+                        className={`inline-flex h-5 w-5 [&_svg]:h-3 [&_svg]:w-3 sm:h-7 sm:w-7 sm:[&_svg]:h-4 sm:[&_svg]:w-4 shrink-0 items-center justify-center rounded-md sm:rounded-lg ${palette.iconBg}`}
+                      >
+                        {card.icon}
+                      </span>
                       <ArrowUpRight className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${palette.iconText}`} />
                     </div>
 
-                    {/* Middle: Bold KPI Value */}
-                    <p className="truncate text-lg sm:text-2xl font-semibold leading-tight text-[#1A1C1E] tabular-nums">
-                      {phoneMetric}
-                    </p>
+                    {/* Title + Bold KPI Value */}
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="line-clamp-2 break-words font-heading text-[0.72rem] min-[370px]:text-xs sm:text-sm font-semibold leading-tight text-[#1A1C1E]">
+                        {phoneTitle}
+                      </p>
+                      <p className="truncate text-base min-[370px]:text-lg sm:text-2xl font-semibold leading-tight text-[#1A1C1E] tabular-nums">
+                        {phoneMetric}
+                      </p>
+                    </div>
 
-                    {/* Bottom: Compact 1-Line Sub-Metric + Status Pill */}
-                    <div className="min-w-0 space-y-1">
-                      <p className={`truncate text-[0.72rem] sm:text-xs leading-tight ${palette.subtext}`}>
+                    {/* Bottom: Compact 1-Line Sub-Metric */}
+                    <div className="min-w-0">
+                      <p className={`truncate text-[0.6875rem] sm:text-xs leading-tight ${palette.subtext}`}>
                         {phoneMeta}
                       </p>
-                      <span
-                        className={`inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-[0.6875rem] sm:text-xs font-semibold leading-none ${palette.pillBg} ${palette.pillText}`}
-                      >
-                        <span className="truncate">{card.statusPill}</span>
-                      </span>
                     </div>
                   </button>
                 );

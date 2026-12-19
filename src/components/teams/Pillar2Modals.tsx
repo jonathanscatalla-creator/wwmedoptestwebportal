@@ -64,27 +64,27 @@ const P2_META: Record<
   { title: string; badge: string; subtitle: string; accentText: string }
 > = {
   pillar2_awakening_hearts: {
-    title: 'awakening hearts',
-    badge: 'Pillar 2 · Calm Teal Discernment',
-    subtitle: 'Pre-Team & Deeper Weekend • Kick-Offs & Discernment Pipeline',
+    title: 'discerning the call',
+    badge: 'Pillar 2 · Commissioning',
+    subtitle: 'Identifying & Inviting New Presenting Couples & Priests / Religious',
     accentText: 'text-[#007a82]',
   },
   pillar2_shaping_hearts: {
-    title: 'shaping hearts',
-    badge: 'Pillar 2 · Joyful Gold Workshopping',
-    subtitle: 'Workshopping & Talk-Writing • AO 2019 Drafts & Commissioning',
+    title: 'sharpening the craft',
+    badge: 'Pillar 2 · Commissioning',
+    subtitle: 'Talk Preparation, Dry Runs & AO 2019 Outline Alignment',
     accentText: 'text-[#8C6400]',
   },
   pillar2_team_heartbeat: {
-    title: 'team heartbeat',
-    badge: 'Pillar 2 · Coral-Rose Renewal',
-    subtitle: 'Active Presenting Teams • Availability, Rookies & Renewal Care',
+    title: 'standing together',
+    badge: 'Pillar 2 · Commissioning',
+    subtitle: 'Team Roster, Pairings & Active Weekend Assignments',
     accentText: 'text-[#B54638]',
   },
   pillar2_heart_of_the_weekend: {
-    title: 'heart of the weekend',
-    badge: 'Pillar 2 · Passionate Red Library',
-    subtitle: 'AO 2019 Talks & Outlines • Sets 1–3, Clergy & Workshopper Rubrics',
+    title: 'walking in grace',
+    badge: 'Pillar 2 · Commissioning',
+    subtitle: 'Team Wellness, Mentoring, Renewal Feedback & AO 2019 Outlines',
     accentText: 'text-[#CB333B]',
   },
 };

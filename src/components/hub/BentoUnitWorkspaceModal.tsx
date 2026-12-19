@@ -25,6 +25,7 @@ import { Pillar1Modals, type Pillar1ModalKey } from '@/components/weekend/Pillar
 import { Pillar2Modals, type Pillar2ModalKey } from '@/components/teams/Pillar2Modals';
 import { Pillar3Modals, type Pillar3ModalKey } from '@/components/community/Pillar3Modals';
 import { Pillar4Modals, type Pillar4ModalKey } from '@/components/structure/Pillar4Modals';
+import { DailyDialogueGeneratorCard } from '@/components/portal/DailyDialogueGeneratorCard';
 import type { WeekendBatch } from '@/types/communio';
 
 export type BentoWorkspaceModalKey =
@@ -32,6 +33,7 @@ export type BentoWorkspaceModalKey =
   | Pillar2ModalKey
   | Pillar3ModalKey
   | Pillar4ModalKey
+  | 'pillar3_daily_dialogue'
   // ZET 2x2 Pillar Modals + Overview
   | 'zet_pillar_1'
   | 'zet_pillar_2'
@@ -169,180 +171,187 @@ const MODAL_META: Record<
     ctaLabel: string;
   }
 > = {
+  pillar3_daily_dialogue: {
+    title: 'daily 10/10 dialogue',
+    category: 'Pillar 3 · Hearts Burning',
+    subtitle: '365-Day Feast prompt, 90-Day Journey, dialect switcher, and 10/10 timer.',
+    href: '/dialogue',
+    ctaLabel: 'Open Full 10/10 Sacred Space',
+  },
   zet_pillar_1: {
-    title: 'pillar 1 — weekend experience',
-    category: 'Zone Ecclesial Team · Direct Oversight',
-    subtitle: 'Candidates, presenting team assignments, prayer couples, and Weekend calendar.',
+    title: 'pillar 1 — the encounter',
+    category: 'ZET Governance · Direct Oversight',
+    subtitle: 'Weekend Experience & Registration: candidates, presenting team, prayer couples, and calendar.',
     href: '/weekend',
-    ctaLabel: 'Open Full Pillar 1 Workspace',
+    ctaLabel: 'Open The Encounter Workspace',
   },
   zet_pillar_2: {
-    title: 'pillar 2 — teams & formation',
-    category: 'Zone Ecclesial Team · Direct Oversight',
-    subtitle: 'Pre-Team discernment, Deeper Weekend pipeline, workshopping, and AO2019 outlines.',
+    title: 'pillar 2 — commissioning',
+    category: 'ZET Governance · Direct Oversight',
+    subtitle: 'Presenting Teams & Formation: discerning the call, workshopping, and AO2019 outlines.',
     href: '/teams',
-    ctaLabel: 'Open Full Pillar 2 Workspace',
+    ctaLabel: 'Open Commissioning Workspace',
   },
   zet_pillar_3: {
-    title: 'pillar 3 — community life',
-    category: 'Zone Ecclesial Team · Direct Oversight',
-    subtitle: 'Love Circles, 4th-night bridging, pastoral care alerts, and shared memories.',
+    title: 'pillar 3 — hearts burning',
+    category: 'ZET Governance · Direct Oversight',
+    subtitle: 'Daily 10/10, Love Circles, community gatherings, and pastoral prayer & support.',
     href: '/community',
-    ctaLabel: 'Open Full Pillar 3 Workspace',
+    ctaLabel: 'Open Hearts Burning Workspace',
   },
   zet_pillar_4: {
-    title: 'pillar 4 — structure & finance',
-    category: 'Zone Ecclesial Team · Direct Oversight',
-    subtitle: 'Diocesan treasury, secretariat claims, safeguarding governance, and RA 10173 audit trail.',
+    title: 'pillar 4 — faithful stewardship',
+    category: 'ZET Governance · Direct Oversight',
+    subtitle: 'Governance, Finance, Safety & Archives: entrusted resources, safe & sound, and living record.',
     href: '/structure',
-    ctaLabel: 'Open Full Pillar 4 Workspace',
+    ctaLabel: 'Open Faithful Stewardship Workspace',
   },
   zet_upcoming_weekend: {
-    title: 'upcoming weekend overview',
-    category: 'Zone Ecclesial Team · Readiness Pulse',
+    title: 'sending forth',
+    category: 'ZET Governance · Readiness Pulse',
     subtitle: 'Live candidate capacity, presenting team roster, and 24-hour prayer vigil status.',
     href: '/weekend',
     ctaLabel: 'Open Weekend Staging',
   },
   p1_candidates: {
-    title: 'candidates & roster',
-    category: 'Pillar 1 · The Weekend Experience',
-    subtitle: 'Manage Weekend candidate couples, check-ins, and quick registration.',
+    title: 'answering the call',
+    category: 'Pillar 1 · The Encounter',
+    subtitle: 'Manage Weekend candidate couples, check-ins, and live registrations.',
     href: '/weekend',
     ctaLabel: 'Open Full Candidates Desk',
   },
   p1_presenting_team: {
-    title: 'presenting team',
-    category: 'Pillar 1 · The Weekend Experience',
+    title: 'guiding the journey',
+    category: 'Pillar 1 · The Encounter',
     subtitle: 'Confirmed Presenting Couples (Sets 1–3) and Presenting Priest for the upcoming Weekend.',
     href: '/weekend',
     ctaLabel: 'Manage Presenting Team',
   },
   p1_prayer_couples: {
-    title: 'prayer couples',
-    category: 'Pillar 1 · The Weekend Experience',
+    title: 'surrounding in love',
+    category: 'Pillar 1 · The Encounter',
     subtitle: '1:1 Prayer Couple pairings and 24-hour prayer vigil intercessor coverage.',
     href: '/weekend',
     ctaLabel: 'Open Prayer Couple Desk',
   },
   p1_calendar: {
-    title: 'weekend calendar',
-    category: 'Pillar 1 · The Weekend Experience',
+    title: 'sending forth',
+    category: 'Pillar 1 · The Encounter',
     subtitle: 'Diocesan Original Weekend schedule, venues, and batch dates.',
     href: '/weekend-scheduler',
     ctaLabel: 'Open Weekend Scheduler',
   },
   p1_staging: {
-    title: 'upcoming weekend staging',
-    category: 'Pillar 1 · Live Preparation',
+    title: 'sending forth',
+    category: 'Pillar 1 · The Encounter',
     subtitle: 'Candidate readiness, Presenting Team slots, and Prayer Couple pairing progress.',
     href: '/weekend',
     ctaLabel: 'Open Staging Workspace',
   },
   p2_pre_teams: {
-    title: 'pre-teams',
-    category: 'Pillar 2 · Teams & Formation',
+    title: 'discerning the call',
+    category: 'Pillar 2 · Commissioning',
     subtitle: 'Discerned couples progressing through KO1, KO2, and National NET Deeper Weekend.',
     href: '/teams/pre-teams',
-    ctaLabel: 'Open Pre-Team Discernment',
+    ctaLabel: 'Open Discerning the Call',
   },
   p2_workshopping: {
-    title: 'workshopping',
-    category: 'Pillar 2 · Teams & Formation',
+    title: 'sharpening the craft',
+    category: 'Pillar 2 · Commissioning',
     subtitle: 'Active talk-writing sessions, workshopper pairings, and Rookie readiness.',
     href: '/teams',
     ctaLabel: 'Open Workshopping Tracker',
   },
   p2_heartbeat: {
-    title: 'team heartbeat',
-    category: 'Pillar 2 · Teams & Formation',
+    title: 'standing together',
+    category: 'Pillar 2 · Commissioning',
     subtitle: 'Active commissioned presenters, priest pipeline, and availability check-ins.',
     href: '/teams',
-    ctaLabel: 'Open Team Heartbeat',
+    ctaLabel: 'Open Standing Together',
   },
   p2_library: {
-    title: 'outlines & library',
-    category: 'Pillar 2 · Teams & Formation',
+    title: 'walking in grace',
+    category: 'Pillar 2 · Commissioning',
     subtitle: 'Official WWME AO2019 talk outlines for Couples (Sets 1–3) and Presenting Priests.',
     href: '/library',
     ctaLabel: 'Open Outlines & Library',
   },
   p2_roster: {
-    title: 'presenting teams roster',
-    category: 'Pillar 2 · Active Presenters',
+    title: 'standing together',
+    category: 'Pillar 2 · Commissioning',
     subtitle: 'Active commissioned couples, Priests, and Rookie pipeline across the Diocese.',
     href: '/teams',
-    ctaLabel: 'Open Teams & Formation',
+    ctaLabel: 'Open Commissioning Workspace',
   },
   p3_love_circles: {
-    title: 'love circles & baby dj',
-    category: 'Pillar 3 · Community Life',
+    title: 'love circles',
+    category: 'Pillar 3 · Hearts Burning',
     subtitle: 'Active parish Love Circles, host couples, and Baby Dialogue Journey gatherings.',
     href: '/community',
     ctaLabel: 'Open Love Circles Hub',
   },
   p3_bridging: {
-    title: 'bridging & 4th-night',
-    category: 'Pillar 3 · Community Life',
+    title: 'community gatherings',
+    category: 'Pillar 3 · Hearts Burning',
     subtitle: 'New Weekend graduates welcomed into 4th-night reunions and parish Love Circles.',
     href: '/community',
-    ctaLabel: 'Open Bridging Tracker',
+    ctaLabel: 'Open Community Gatherings',
   },
   p3_pastoral_care: {
-    title: 'pastoral care & alerts',
-    category: 'Pillar 3 · Community Life',
+    title: 'prayer & support',
+    category: 'Pillar 3 · Hearts Burning',
     subtitle: 'Gentle accompaniment for bereaved, ill, or celebrating encountered families.',
     href: '/community',
-    ctaLabel: 'Open Pastoral Care Desk',
+    ctaLabel: 'Open Prayer & Support Desk',
   },
   p3_roster_photos: {
-    title: 'roster & photos',
-    category: 'Pillar 3 · Community Life',
+    title: 'living memory',
+    category: 'Pillar 3 · Hearts Burning',
     subtitle: 'Diocesan Community Directory and shared Weekend & Salubong photo albums.',
     href: '/roster',
     ctaLabel: 'Open Community Roster',
   },
   p3_community_pulse: {
-    title: 'bridging & community pulse',
-    category: 'Pillar 3 · Accompaniment Overview',
+    title: 'community gatherings',
+    category: 'Pillar 3 · Hearts Burning',
     subtitle: 'Live graduate welcoming, 4th-night attendance, and active Love Circle health.',
     href: '/community',
-    ctaLabel: 'Open Community Home',
+    ctaLabel: 'Open Hearts Burning Home',
   },
   p4_secretariat_claims: {
-    title: 'secretariat & claims',
-    category: 'Pillar 4 · Organizing Our Love',
+    title: 'accountable leadership',
+    category: 'Pillar 4 · Faithful Stewardship',
     subtitle: 'Board account claims, 7-day claim invites, and Diocesan Board meeting minutes.',
     href: '/structure',
     ctaLabel: 'Open Secretariat Workspace',
   },
   p4_governance_care: {
-    title: 'governance & care',
-    category: 'Pillar 4 · Organizing Our Love',
+    title: 'safe & sound',
+    category: 'Pillar 4 · Faithful Stewardship',
     subtitle: 'Vatican Dicastery & Asian Secretariat safeguarding checklists and compliance.',
     href: '/structure',
-    ctaLabel: 'Open Governance & Care',
+    ctaLabel: 'Open Safe & Sound',
   },
   p4_audit_retention: {
-    title: 'audit log & retention',
-    category: 'Pillar 4 · Organizing Our Love',
+    title: 'living record',
+    category: 'Pillar 4 · Faithful Stewardship',
     subtitle: 'Tamper-evident change log and RA 10173 data retention & receipt purge discipline.',
     href: '/audit-log',
-    ctaLabel: 'Open Change History',
+    ctaLabel: 'Open Living Record',
   },
   p4_finance_ledger: {
-    title: 'finance pulse & ledger',
-    category: 'Pillar 4 · Diocesan Treasury',
+    title: 'entrusted resources',
+    category: 'Pillar 4 · Faithful Stewardship',
     subtitle: 'Manual treasury ledger, cash/GCash/bank balances, and monthly reconciliation.',
     href: '/structure',
-    ctaLabel: 'Open Diocesan Treasury',
+    ctaLabel: 'Open Entrusted Resources',
   },
   p4_ledger_claims_overview: {
-    title: 'financial ledger & claims queue',
-    category: 'Pillar 4 · Structure Overview',
+    title: 'entrusted resources',
+    category: 'Pillar 4 · Faithful Stewardship',
     subtitle: 'Reconciled diocesan balance, pending board claims, and active 7-day onboarding links.',
     href: '/structure',
-    ctaLabel: 'Open Structure Home',
+    ctaLabel: 'Open Faithful Stewardship Home',
   },
   member_upcoming_weekend: {
     title: 'upcoming weekend',
@@ -372,6 +381,7 @@ export function BentoUnitWorkspaceModal({
   const weekendGraduates = useCommunioStore((s) => s.weekendGraduates);
   const pastoralCareAlerts = useCommunioStore((s) => s.pastoralCareAlerts);
   const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
   const eventPhotos = useCommunioStore((s) => s.eventPhotos);
   const ledgerEntries = useCommunioStore((s) => s.ledgerEntries);
   const addLedgerEntry = useCommunioStore((s) => s.addLedgerEntry);
@@ -380,6 +390,11 @@ export function BentoUnitWorkspaceModal({
   const safeguardingAudits = useCommunioStore((s) => s.safeguardingAudits);
   const auditLogs = useCommunioStore((s) => s.auditLogs);
   const boardMeetings = useCommunioStore((s) => s.boardMeetings);
+
+  const currentProfile = useMemo(
+    () => communityProfiles.find((p) => p.id === claimedProfileId) ?? communityProfiles[0] ?? null,
+    [communityProfiles, claimedProfileId]
+  );
 
   // Quick-add candidate form state (Pillar 1 modal)
   const [quickHusband, setQuickHusband] = useState('');
@@ -991,7 +1006,18 @@ export function BentoUnitWorkspaceModal({
       );
     }
 
-    // 4. PILLAR 4 / ZET PILLAR 4 VIEWS are delegated to Pillar4Modals above.
+    // 4. PILLAR 3 DAILY 10/10 DIALOGUE WIDGET
+    if (modalKey === 'pillar3_daily_dialogue') {
+      return (
+        <div className="space-y-3">
+          <DailyDialogueGeneratorCard
+            myProfile={currentProfile}
+            compactOnPhone={false}
+            borderlessDesktop
+          />
+        </div>
+      );
+    }
 
     // 5. NON-BOARD READ-ONLY UPCOMING WEEKEND SNAPSHOT (ZERO FINANCIAL DATA)
     return (

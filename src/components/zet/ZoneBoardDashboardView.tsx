@@ -4,10 +4,13 @@ import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   Award,
   Building2,
   CalendarHeart,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -16,13 +19,17 @@ import {
   Clock,
   Copy,
   Crown,
+  Database,
   ExternalLink,
   FileSpreadsheet,
+  Flame,
   Heart,
   HeartHandshake,
   History,
   KeyRound,
+  Landmark,
   Mail,
+  MapPin,
   Pencil,
   PhoneCall,
   Plus,
@@ -63,20 +70,30 @@ import { CloudReadinessCard } from '@/components/zet/CloudReadinessCard';
 import { RoleDashboardHero } from '@/components/RoleDashboardHero';
 import { AdaptiveWidgetCard } from '@/components/AdaptiveWidgetCard';
 import { PillarFlaggedEffortsStrip } from '@/components/sustain/PillarFlaggedEffortsStrip';
+import { Pillar1Modals, type Pillar1ModalKey } from '@/components/weekend/Pillar1Modals';
+import { Pillar2Modals, type Pillar2ModalKey } from '@/components/teams/Pillar2Modals';
+import { Pillar3Modals, type Pillar3ModalKey } from '@/components/community/Pillar3Modals';
+import { Pillar4Modals, type Pillar4ModalKey } from '@/components/structure/Pillar4Modals';
 import { isMandateCurrentlyActive } from '@/lib/leadership-seed';
 import {
   ZONE_BOARD_PORTFOLIOS,
   getZoneBoardPortfolioMeta,
 } from '@/lib/zone-board';
+import {
+  WWME_DOP_RETREAT_VENUES,
+  resolveWeekendVenueMapsUrl,
+} from '@/lib/venues';
 import { filterWeekendGiftsForRole } from '@/lib/sustain-weekend-sync';
 import { sanitizeLegacyPiiInFirestore } from '@/lib/firebase-sync';
 import {
   cn,
+  formatPHP,
   formatProfileDirectoryName,
   formatWeekendName,
   getDaysUntilWeekend,
   getNextUpcomingWeekend,
 } from '@/lib/utils';
+import type { AuditAction } from '@/lib/audit-chain';
 import type { BoardInvitation, ZoneBoardRole } from '@/types/communio';
 
 interface ParishOutreachLog {
@@ -140,6 +157,44 @@ export function ZoneBoardDashboardView() {
   const pillarSubmissions = useCommunioStore((s) => s.pillarSubmissions);
   const boardAccountClaims = useCommunioStore((s) => s.boardAccountClaims);
   const weekendGifts = useCommunioStore((s) => s.weekendGifts);
+  const ledgerEntries = useCommunioStore((s) => s.ledgerEntries);
+  const auditLogs = useCommunioStore((s) => s.auditLogs);
+  const deletedRegistrationTombstones = useCommunioStore(
+    (s) => s.deletedRegistrationTombstones
+  );
+  const updateWeekendMinorDetails = useCommunioStore(
+    (s) => s.updateWeekendMinorDetails
+  );
+
+  // ZET Bento 1-Tap Pillar Drill-Down Modal & ZET Action Strip Modal state
+  const [zetPillar1Modal, setZetPillar1Modal] = useState<Pillar1ModalKey | null>(null);
+  const [zetPillar2Modal, setZetPillar2Modal] = useState<Pillar2ModalKey | null>(null);
+  const [zetPillar3Modal, setZetPillar3Modal] = useState<Pillar3ModalKey | null>(null);
+  const [zetPillar4Modal, setZetPillar4Modal] = useState<Pillar4ModalKey | null>(null);
+  const [zetActionModal, setZetActionModal] = useState<
+    'audit_trail' | 'role_access' | 'tombstones_sync' | 'venues' | null
+  >(null);
+  const [auditActionFilter, setAuditActionFilter] = useState<'ALL' | AuditAction>('ALL');
+  const [venueSavedMsg, setVenueSavedMsg] = useState<string | null>(null);
+
+  const treasuryBalance = useMemo(
+    () =>
+      (ledgerEntries ?? [])
+        .filter((e) => e.status !== 'voided')
+        .reduce(
+          (acc, e) => acc + (e.entryType === 'income' ? e.amount : -e.amount),
+          0
+        ),
+    [ledgerEntries]
+  );
+
+  const filteredAuditLogs = useMemo(() => {
+    const sorted = [...(auditLogs ?? [])].sort(
+      (a, b) => b.sequence_num - a.sequence_num
+    );
+    if (auditActionFilter === 'ALL') return sorted;
+    return sorted.filter((entry) => entry.action === auditActionFilter);
+  }, [auditLogs, auditActionFilter]);
 
   const pendingApprovalsTotal = useMemo(
     () =>
@@ -435,7 +490,266 @@ export function ZoneBoardDashboardView() {
   const isPriestView = role === 'zet_priest';
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 overflow-x-clip">
+      {/* =================================================================== */}
+      {/* 0. ZET GOVERNANCE BENTO CONSOLE (HEADER + 2x2 PILLARS + ACTION STRIP) */}
+      {/* =================================================================== */}
+      <section aria-label="ZET Governance Console" className="space-y-3 sm:space-y-4">
+        {/* Header Banner (col-span-2) */}
+        <div className="rounded-3xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] via-white to-[#FFF7F7] p-4 sm:p-5 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CB333B]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#CB333B]">
+                  <Crown className="h-3.5 w-3.5 text-[#F0B323]" />
+                  ZET Governance
+                </span>
+                <span className="text-xs font-semibold text-[#53565A]/80">
+                  Diocese of Parañaque • 2026–2028 Term
+                </span>
+              </div>
+              <h1 className="font-heading text-xl font-medium tracking-tight text-[#1A1C1E] lowercase sm:text-2xl">
+                zone ecclesial team oversight
+              </h1>
+              <p className="text-xs text-[#53565A]/80 break-words">
+                {activeZetCoupleName} · {activeZetPriestName}
+              </p>
+            </div>
+            <Link
+              href="/member-portal"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1A1C1E] shadow-xs transition-colors hover:border-[#CB333B]/40 hover:bg-[#FFF5F5] hover:text-[#CB333B]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Hub</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* 2x2 ZET Overview Grid — Mirrors the 4 Pillars with 1-tap Drill-Down */}
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 keep-cols">
+          {/* Pillar 1 — The Encounter */}
+          <button
+            type="button"
+            onClick={() => setZetPillar1Modal('pillar1_candidates_roster')}
+            className="group relative flex min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-3xl bg-[#00A3AD] p-3.5 text-left text-white shadow-sm transition-all hover:brightness-95 active:scale-[0.98] sm:p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white sm:h-8 sm:w-8">
+                <CalendarHeart className="h-4 w-4" />
+              </span>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-white/85 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </div>
+            <div className="mt-2.5 min-w-0 space-y-1">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">
+                Pillar 1
+              </p>
+              <p className="font-heading text-sm font-bold leading-snug text-white line-clamp-2 break-words sm:text-base">
+                The Encounter
+              </p>
+              <p className="font-heading text-xl font-bold leading-none text-white tabular-nums sm:text-2xl">
+                {pulse.nextWeekendCandidates.length}/15
+              </p>
+              <p className="text-[11px] leading-tight text-white/90 line-clamp-1">
+                {pulse.nextWeekend
+                  ? formatWeekendName(pulse.nextWeekend.startDate)
+                  : 'Registrations'}
+              </p>
+            </div>
+          </button>
+
+          {/* Pillar 2 — Commissioning */}
+          <button
+            type="button"
+            onClick={() => setZetPillar2Modal('pillar2_awakening_hearts')}
+            className="group relative flex min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-3xl bg-[#F0B323] p-3.5 text-left text-[#1A1C1E] shadow-sm transition-all hover:brightness-95 active:scale-[0.98] sm:p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#1A1C1E]/12 text-[#1A1C1E] sm:h-8 sm:w-8">
+                <Users className="h-4 w-4" />
+              </span>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-[#1A1C1E]/75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </div>
+            <div className="mt-2.5 min-w-0 space-y-1">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#1A1C1E]/75">
+                Pillar 2
+              </p>
+              <p className="font-heading text-sm font-bold leading-snug text-[#1A1C1E] line-clamp-2 break-words sm:text-base">
+                Commissioning
+              </p>
+              <p className="font-heading text-xl font-bold leading-none text-[#1A1C1E] tabular-nums sm:text-2xl">
+                {pulse.activeTeamsCount}
+              </p>
+              <p className="text-[11px] leading-tight text-[#1A1C1E]/80 line-clamp-1">
+                Active · {pulse.activeWorkshopping} forming
+              </p>
+            </div>
+          </button>
+
+          {/* Pillar 3 — Hearts Burning */}
+          <button
+            type="button"
+            onClick={() => setZetPillar3Modal('pillar3_sharing_the_light')}
+            className="group relative flex min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-3xl bg-[#E06D5E] p-3.5 text-left text-white shadow-sm transition-all hover:brightness-95 active:scale-[0.98] sm:p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white sm:h-8 sm:w-8">
+                <Flame className="h-4 w-4" />
+              </span>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-white/85 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </div>
+            <div className="mt-2.5 min-w-0 space-y-1">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">
+                Pillar 3
+              </p>
+              <p className="font-heading text-sm font-bold leading-snug text-white line-clamp-2 break-words sm:text-base">
+                Hearts Burning
+              </p>
+              <p className="font-heading text-xl font-bold leading-none text-white tabular-nums sm:text-2xl">
+                {pulse.activeLoveCirclesCount}
+              </p>
+              <p className="text-[11px] leading-tight text-white/90 line-clamp-1">
+                Love Circles · {pulse.welcomeRatePct}% bridged
+              </p>
+            </div>
+          </button>
+
+          {/* Pillar 4 — Faithful Stewardship */}
+          <button
+            type="button"
+            onClick={() => setZetPillar4Modal('pillar4_faithful_stewardship')}
+            className="group relative flex min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-3xl bg-[#CB333B] p-3.5 text-left text-white shadow-sm transition-all hover:brightness-95 active:scale-[0.98] sm:p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white sm:h-8 sm:w-8">
+                <Landmark className="h-4 w-4" />
+              </span>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-white/85 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </div>
+            <div className="mt-2.5 min-w-0 space-y-1">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">
+                Pillar 4
+              </p>
+              <p className="font-heading text-sm font-bold leading-snug text-white line-clamp-2 break-words sm:text-base">
+                Faithful Stewardship
+              </p>
+              <p className="font-heading text-lg font-bold leading-none text-white tabular-nums sm:text-2xl truncate">
+                {formatPHP(treasuryBalance)}
+              </p>
+              <p className="text-[11px] leading-tight text-white/90 line-clamp-1">
+                {pendingApprovalsTotal > 0
+                  ? `${pendingApprovalsTotal} pending sign-off`
+                  : 'Treasury & Safe Env'}
+              </p>
+            </div>
+          </button>
+        </div>
+
+        {/* ZET Action Strip — Strictly Gated to ZET Roles */}
+        {isZET && (
+          <div id="zet-action-strip" className="space-y-2 pt-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#53565A]/75 px-1">
+              ZET Action Strip · High-Privilege Governance
+            </p>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 keep-cols">
+              <button
+                type="button"
+                onClick={() => setZetActionModal('audit_trail')}
+                className="group flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-gray-200 bg-white p-3 text-left shadow-xs transition-all hover:border-[#CB333B]/50 hover:shadow-sm"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFF5F5] text-[#CB333B]">
+                    <History className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-[#53565A] tabular-nums">
+                    {auditLogs.length}
+                  </span>
+                </div>
+                <div className="mt-2.5 min-w-0">
+                  <p className="text-xs font-bold leading-snug text-[#1A1C1E] line-clamp-2 break-words">
+                    Cross-Pillar Audit Trail
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#53565A]/75 line-clamp-1">
+                    Zero-PII DELETE / UPDATE log
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setZetActionModal('role_access')}
+                className="group flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-gray-200 bg-white p-3 text-left shadow-xs transition-all hover:border-[#00A3AD]/60 hover:shadow-sm"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F0FAFB] text-[#007a82]">
+                    <ShieldCheck className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-[#F0FAFB] px-2 py-0.5 text-[10px] font-bold text-[#007a82] tabular-nums">
+                    {occupiedCount}/{ZONE_BOARD_PORTFOLIOS.length}
+                  </span>
+                </div>
+                <div className="mt-2.5 min-w-0">
+                  <p className="text-xs font-bold leading-snug text-[#1A1C1E] line-clamp-2 break-words">
+                    Role &amp; Access Management
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#53565A]/75 line-clamp-1">
+                    ZET &amp; Pillar permissions
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setZetActionModal('tombstones_sync')}
+                className="group flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-gray-200 bg-white p-3 text-left shadow-xs transition-all hover:border-[#F0B323]/70 hover:shadow-sm"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFFDF2] text-[#85620A]">
+                    <Database className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-[#FFFDF2] px-2 py-0.5 text-[10px] font-bold text-[#85620A] tabular-nums">
+                    {deletedRegistrationTombstones.length}
+                  </span>
+                </div>
+                <div className="mt-2.5 min-w-0">
+                  <p className="text-xs font-bold leading-snug text-[#1A1C1E] line-clamp-2 break-words">
+                    Deleted Tombstones &amp; Sync
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#53565A]/75 line-clamp-1">
+                    Suppressed rows &amp; sync health
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setVenueSavedMsg(null);
+                  setZetActionModal('venues');
+                }}
+                className="group flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-gray-200 bg-white p-3 text-left shadow-xs transition-all hover:border-emerald-500/60 hover:shadow-sm"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                    <MapPin className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 tabular-nums">
+                    {WWME_DOP_RETREAT_VENUES.length}
+                  </span>
+                </div>
+                <div className="mt-2.5 min-w-0">
+                  <p className="text-xs font-bold leading-snug text-[#1A1C1E] line-clamp-2 break-words">
+                    Venue Directory
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#53565A]/75 line-clamp-1">
+                    7 retreat houses &amp; map pins
+                  </p>
+                </div>
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* =================================================================== */}
       {/* 1. TOP — NOURISH FIRST (<RoleDashboardHero /> + Ecclesial Heart)    */}
       {/* =================================================================== */}
@@ -596,7 +910,7 @@ export function ZoneBoardDashboardView() {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#CB333B]">
                   <CalendarHeart className="h-4 w-4" />
-                  Pillar 1 · The Weekend
+                  Pillar 1 · The Encounter
                 </span>
                 {pulse.p1ThresholdAlert && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
@@ -682,7 +996,7 @@ export function ZoneBoardDashboardView() {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#007a82]">
                   <Users className="h-4 w-4" />
-                  Pillar 2 · Teams
+                  Pillar 2 · Commissioning
                 </span>
                 {pulse.teamsNeedingRecharge > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFDF7] border border-[#F0B323]/60 px-2 py-0.5 text-[10px] font-semibold text-[#85620A]">
@@ -729,7 +1043,7 @@ export function ZoneBoardDashboardView() {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
                   <HeartHandshake className="h-4 w-4" />
-                  Pillar 3 · Community
+                  Pillar 3 · Hearts Burning
                 </span>
                 {pulse.urgentPastoralCare.length > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7F7] border border-[#CB333B]/30 px-2 py-0.5 text-[10px] font-semibold text-[#8A1C22]">
@@ -787,7 +1101,7 @@ export function ZoneBoardDashboardView() {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800">
                   <Building2 className="h-4 w-4" />
-                  Pillar 4 · Structure
+                  Pillar 4 · Faithful Stewardship
                 </span>
               </div>
 
@@ -1694,6 +2008,348 @@ export function ZoneBoardDashboardView() {
           </UniversalCardModal>
         );
       })()}
+
+      {/* 1-Tap Pillar Drill-Down Modals launched from ZET 2x2 Overview Grid */}
+      <Pillar1Modals
+        modalKey={zetPillar1Modal}
+        onClose={() => setZetPillar1Modal(null)}
+        nextWeekend={pulse.nextWeekend}
+        onOpenCalendarModal={() => setZetPillar1Modal(null)}
+        onOpenWeekendDetail={() => setZetPillar1Modal(null)}
+      />
+      <Pillar2Modals
+        modalKey={zetPillar2Modal}
+        onClose={() => setZetPillar2Modal(null)}
+      />
+      <Pillar3Modals
+        modalKey={zetPillar3Modal}
+        onClose={() => setZetPillar3Modal(null)}
+      />
+      <Pillar4Modals
+        modalKey={zetPillar4Modal}
+        onClose={() => setZetPillar4Modal(null)}
+      />
+
+      {/* ZET Action Strip Modals (Strictly ZET-Gated) */}
+      {isZET && (
+        <>
+          {/* 1. Cross-Pillar Audit Trail (Zero-PII) */}
+          <UniversalCardModal
+            open={zetActionModal === 'audit_trail'}
+            onOpenChange={(open) => !open && setZetActionModal(null)}
+            modalType="zet_audit_trail"
+            entityCategory="ZET Governance · Zero-PII Integrity Log"
+            title="cross-pillar audit trail"
+            subtitle="Tamper-evident CREATE, UPDATE, and DELETE log across all Four Pillars (zero PII stored)."
+            maxWidthClass="sm:max-w-2xl"
+          >
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(['ALL', 'DELETE', 'CREATE', 'UPDATE'] as const).map((filterKey) => (
+                    <button
+                      key={filterKey}
+                      type="button"
+                      onClick={() => setAuditActionFilter(filterKey)}
+                      className={cn(
+                        'cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors',
+                        auditActionFilter === filterKey
+                          ? 'bg-[#1A1C1E] text-white'
+                          : 'border border-gray-200 bg-white text-[#53565A] hover:bg-gray-50'
+                      )}
+                    >
+                      {filterKey}
+                    </button>
+                  ))}
+                </div>
+                <Link
+                  href="/audit-log"
+                  onClick={() => setZetActionModal(null)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#007a82] hover:underline"
+                >
+                  Open Full Audit Log
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+
+              {filteredAuditLogs.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-gray-200 bg-[#FAFAF8] p-5 text-center text-xs text-[#53565A]/80">
+                  No matching audit log entries recorded for this filter yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white max-h-[55vh] overflow-y-auto">
+                  {filteredAuditLogs.slice(0, 25).map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-[10px] text-[#53565A]/60 tabular-nums">
+                            #{entry.sequence_num}
+                          </span>
+                          <span
+                            className={cn(
+                              'rounded-full px-2 py-0.5 text-[10px] font-bold',
+                              entry.action === 'DELETE'
+                                ? 'bg-red-100 text-red-800'
+                                : entry.action === 'CREATE'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-sky-100 text-sky-800'
+                            )}
+                          >
+                            {entry.action}
+                          </span>
+                          <span className="font-semibold text-[#1A1C1E]">
+                            {entry.tab_name || entry.entity_type}
+                          </span>
+                        </div>
+                        <p className="truncate font-mono text-[11px] text-[#53565A]/80">
+                          Ref: {entry.entry_id} · By: {entry.changed_by}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-mono text-[10px] text-[#53565A]/70 tabular-nums">
+                        {entry.changed_at.slice(0, 16).replace('T', ' ')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </UniversalCardModal>
+
+          {/* 2. Role & Access Management */}
+          <UniversalCardModal
+            open={zetActionModal === 'role_access'}
+            onOpenChange={(open) => !open && setZetActionModal(null)}
+            modalType="zet_role_access"
+            entityCategory="ZET Governance · Zone Board & Portal Permissions"
+            title="role & access management"
+            subtitle="Manage active Zone Board seats, Pillar coordinators, and ZET approval queues."
+            maxWidthClass="sm:max-w-2xl"
+          >
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs">
+                <span className="font-semibold text-[#53565A] tabular-nums">
+                  {occupiedCount} of {ZONE_BOARD_PORTFOLIOS.length} Zone Board seats filled ·{' '}
+                  {pendingApprovalsTotal} pending approval{pendingApprovalsTotal === 1 ? '' : 's'}
+                </span>
+                <Link
+                  href="/zet-approvals"
+                  onClick={() => setZetActionModal(null)}
+                  className="inline-flex items-center gap-1 font-semibold text-[#CB333B] hover:underline"
+                >
+                  Open ZET Approvals
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+
+              <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white max-h-[55vh] overflow-y-auto">
+                {ZONE_BOARD_PORTFOLIOS.map((pf) => {
+                  const holder = findPortfolioHolder(pf.role);
+                  return (
+                    <div
+                      key={pf.role}
+                      className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-3 text-xs"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="font-semibold text-[#1A1C1E]">
+                          {pf.icon} {pf.label}
+                        </p>
+                        <p className="text-[11px] text-[#53565A]/75">
+                          {pf.pillarGroup} ·{' '}
+                          {holder ? (
+                            <span className="font-semibold text-emerald-700">
+                              {formatProfileDirectoryName(holder)}
+                            </span>
+                          ) : (
+                            <span className="text-amber-700">Open for discernment</span>
+                          )}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setZetActionModal(null);
+                          setAssignRole(pf.role);
+                        }}
+                      >
+                        {holder ? 'Manage Seat' : 'Assign'}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </UniversalCardModal>
+
+          {/* 3. Deleted Tombstones & Sync Health */}
+          <UniversalCardModal
+            open={zetActionModal === 'tombstones_sync'}
+            onOpenChange={(open) => !open && setZetActionModal(null)}
+            modalType="zet_tombstones_sync"
+            entityCategory="ZET Governance · Firestore & Sheets Sync"
+            title="deleted tombstones & sync health"
+            subtitle="Suppressed registration keys (zero PII) preventing removed test/cancelled rows from reappearing on sync."
+            maxWidthClass="sm:max-w-2xl"
+          >
+            <div className="space-y-4">
+              <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF7] p-3.5 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-semibold text-[#85620A]">
+                    Active Registration Tombstones (Non-PII Suppression Keys)
+                  </p>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#85620A] border border-[#F0B323]/40 tabular-nums">
+                    {deletedRegistrationTombstones.length} suppressed
+                  </span>
+                </div>
+                {deletedRegistrationTombstones.length === 0 ? (
+                  <p className="text-[11px] text-[#53565A]/80">
+                    No deleted registration tombstones are currently recorded. When Pillar 1 or ZET removes a test or cancelled registration, its non-PII suppression key appears here automatically.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pt-1">
+                    {deletedRegistrationTombstones.map((key) => (
+                      <span
+                        key={key}
+                        className="rounded-lg border border-gray-200 bg-white px-2 py-1 font-mono text-[10px] text-[#53565A] break-all"
+                      >
+                        {key}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <CloudReadinessCard />
+            </div>
+          </UniversalCardModal>
+
+          {/* 4. Official WWME DOP Venue Directory */}
+          <UniversalCardModal
+            open={zetActionModal === 'venues'}
+            onOpenChange={(open) => !open && setZetActionModal(null)}
+            modalType="zet_venue_directory"
+            entityCategory="ZET Governance · WWME DOP Master Directory"
+            title="venue directory"
+            subtitle="All 7 official Diocese of Parañaque retreat venues with verified Google Maps pins."
+            maxWidthClass="sm:max-w-2xl"
+          >
+            <div className="space-y-3">
+              {venueSavedMsg && (
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>{venueSavedMsg}</span>
+                </div>
+              )}
+
+              <div className="space-y-2.5 max-h-[60vh] overflow-y-auto pr-0.5">
+                {WWME_DOP_RETREAT_VENUES.map((venue) => {
+                  const isCurrentActive =
+                    pulse.nextWeekend?.venueName?.toLowerCase() ===
+                    venue.name.toLowerCase();
+                  const resolvedPin = resolveWeekendVenueMapsUrl(
+                    venue.name,
+                    venue.mapsUrl
+                  );
+                  return (
+                    <div
+                      key={venue.id}
+                      className={cn(
+                        'rounded-2xl border p-3.5 text-xs space-y-2',
+                        isCurrentActive
+                          ? 'border-[#00A3AD] bg-[#F2FBFB]'
+                          : 'border-gray-200 bg-white'
+                      )}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="font-semibold text-[#1A1C1E]">
+                              {venue.name}
+                            </p>
+                            {venue.isPrimaryDefault && (
+                              <span className="rounded-full bg-[#00A3AD]/15 px-2 py-0.5 text-[10px] font-bold text-[#007a82]">
+                                Primary
+                              </span>
+                            )}
+                            {isCurrentActive && (
+                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                                Active Next Weekend
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#53565A]/80">
+                            {venue.address}
+                            {venue.phone ? ` · ${venue.phone}` : ''}
+                          </p>
+                        </div>
+                        <span className="shrink-0 rounded-full border border-gray-200 bg-[#FAFAF8] px-2 py-0.5 text-[10px] font-semibold text-[#53565A] tabular-nums">
+                          {venue.completedWeekendsCount ?? 0} completed
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {resolvedPin && (
+                          <>
+                            <a
+                              href={resolvedPin}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#00A3AD]/35 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#007a82] hover:bg-[#F2FBFB]"
+                            >
+                              <MapPin className="h-3 w-3" />
+                              Map Pin
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => copyLink(resolvedPin, `venue-${venue.id}`)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#53565A] hover:bg-gray-50"
+                            >
+                              {copiedId === `venue-${venue.id}` ? (
+                                <>
+                                  <Check className="h-3 w-3 text-emerald-600" />
+                                  Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  Copy Pin
+                                </>
+                              )}
+                            </button>
+                          </>
+                        )}
+                        {pulse.nextWeekend && !isCurrentActive && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              updateWeekendMinorDetails(pulse.nextWeekend!.id, {
+                                venueName: venue.name,
+                                venueAddress: venue.address,
+                                venueMapsUrl: resolvedPin ?? '',
+                              });
+                              setVenueSavedMsg(
+                                `${venue.name} set as the venue for ${formatWeekendName(pulse.nextWeekend!.startDate)}.`
+                              );
+                            }}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#1A1C1E] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#33363A]"
+                          >
+                            Set as Active Weekend Venue
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </UniversalCardModal>
+        </>
+      )}
 
       {/* Board Assignment & Advisory Qualification Modal */}
       <AssignBoardModal

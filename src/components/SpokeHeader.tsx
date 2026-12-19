@@ -55,7 +55,7 @@ export function resolveSpokeMeta(pathname: string, isClergyOrReligious = false):
     return { title: 'community roster', stewardship: 'Diocese of Parañaque Directory' };
   }
   if (pathname.startsWith('/community')) {
-    return { title: 'community home', stewardship: 'Pillar 3 · Love Circles & Accompaniment' };
+    return { title: 'hearts burning', stewardship: 'Pillar 3 · Daily 10/10, Love Circles & Renewal' };
   }
   if (pathname.startsWith('/scheduler')) {
     return { title: 'diocesan scheduler', stewardship: 'Master Calendar & Gatherings' };
@@ -67,40 +67,40 @@ export function resolveSpokeMeta(pathname: string, isClergyOrReligious = false):
     return { title: 'notifications & reminders', stewardship: 'Gentle Sustaining Alerts' };
   }
   if (pathname.startsWith('/weekend-admin-report')) {
-    return { title: 'weekend admin reports', stewardship: 'Pillar 1 · Reporting & Handover' };
+    return { title: 'weekend admin reports', stewardship: 'Pillar 1 · The Encounter — Reporting' };
   }
   if (pathname.startsWith('/weekend-scheduler')) {
-    return { title: 'weekend scheduler', stewardship: 'Pillar 1 · Diocesan Batches' };
+    return { title: 'weekend scheduler', stewardship: 'Pillar 1 · The Encounter — Batches' };
   }
   if (pathname.startsWith('/weekend') || pathname.startsWith('/weekends')) {
-    return { title: 'the weekend workspace', stewardship: 'Pillar 1 · The Weekend' };
+    return { title: 'the encounter', stewardship: 'Pillar 1 · Weekend Experience & Registration' };
   }
   if (pathname.startsWith('/teams/deeper')) {
-    return { title: 'deeper weekend', stewardship: 'Pillar 2 · Formation Gateway' };
+    return { title: 'deeper weekend', stewardship: 'Pillar 2 · Commissioning — Formation' };
   }
   if (pathname.startsWith('/teams/pre-teams')) {
-    return { title: 'pre-team discernment', stewardship: 'Pillar 2 · Calling & Accompaniment' };
+    return { title: 'discerning the call', stewardship: 'Pillar 2 · Commissioning — Pre-Teams' };
   }
   if (pathname.startsWith('/teams')) {
-    return { title: 'teams & formation', stewardship: 'Pillar 2 · Presenting Teams' };
+    return { title: 'commissioning', stewardship: 'Pillar 2 · Presenting Teams & Formation' };
   }
   if (pathname.startsWith('/structure/finance')) {
-    return { title: 'finance stewardship', stewardship: 'Pillar 4 · Finance' };
+    return { title: 'entrusted resources', stewardship: 'Pillar 4 · Faithful Stewardship' };
   }
   if (pathname.startsWith('/structure')) {
-    return { title: 'organizing our love', stewardship: 'Pillar 4 · Shared Structure Home' };
+    return { title: 'faithful stewardship', stewardship: 'Pillar 4 · Governance, Finance, Safety & Archives' };
   }
   if (pathname.startsWith('/library')) {
-    return { title: 'outlines & library', stewardship: 'AO2019 Talk Outlines & Archives' };
+    return { title: 'outlines & library', stewardship: 'Pillar 2 · AO2019 Talk Outlines & Archives' };
   }
   if (pathname.startsWith('/zet-approvals')) {
-    return { title: 'zet approvals', stewardship: 'Zone Ecclesial Team Discernment' };
+    return { title: 'zet approvals', stewardship: 'Zone Ecclesial Team · 2026–2028 Term' };
   }
   if (pathname.startsWith('/zet')) {
-    return { title: "shepherd's dashboard", stewardship: 'Zone Ecclesial Team' };
+    return { title: 'zet governance', stewardship: 'Diocese of Parañaque • 2026–2028 Term' };
   }
   if (pathname.startsWith('/audit-log')) {
-    return { title: 'change history', stewardship: 'Stewardship & Transparency Log' };
+    return { title: 'cross-pillar audit trail', stewardship: 'Pillar 4 · Faithful Stewardship' };
   }
   if (pathname.startsWith('/team-portal')) {
     return { title: 'presenting team home', stewardship: 'Assigned Weekend Ministry' };

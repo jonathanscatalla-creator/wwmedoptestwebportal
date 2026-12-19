@@ -729,7 +729,7 @@ export default function PillarCommunityHomePage() {
 
       <AdaptiveWidgetCard
             title="love circles & graduate welcome"
-            category="Pillar 3 · Community Life"
+            category="Pillar 3 · Hearts Burning"
             subtitle="First-year graduate bridging, Love Circles, and upcoming gatherings"
             icon={<Heart className="h-5 w-5" />}
             iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
@@ -746,7 +746,7 @@ export default function PillarCommunityHomePage() {
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
-                  Pillar 3 · Community Home (Diocese of Parañaque)
+                  Pillar 3 · Hearts Burning (Diocese of Parañaque)
                 </p>
                 {!canManage && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#53565A]/75">

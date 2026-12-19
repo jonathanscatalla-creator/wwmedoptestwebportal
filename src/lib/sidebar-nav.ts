@@ -57,34 +57,34 @@ export function getSidebarNavGroups(
 
   if (role === 'zet_couple' || role === 'zet_priest') {
     stewardshipItems.push(
-      { id: 'zet', label: "Shepherd's Dashboard", href: '/zet', icon: 'crown' },
+      { id: 'zet', label: 'ZET Governance', href: '/zet', icon: 'crown' },
       { id: 'zet_approvals', label: 'ZET Approvals', href: '/zet-approvals', icon: 'approvals' },
-      { id: 'weekend', label: 'Pillar 1 · Weekend', href: '/weekend', icon: 'weekend' },
+      { id: 'weekend', label: 'P1 · The Encounter', href: '/weekend', icon: 'weekend' },
       { id: 'weekend_scheduler', label: 'Weekend Scheduler', href: '/weekend-scheduler', icon: 'weekend_scheduler' },
       { id: 'admin_report', label: 'Admin Reports', href: '/weekend-admin-report', icon: 'admin_report' },
-      { id: 'teams', label: 'Pillar 2 · Teams', href: '/teams', icon: 'teams' },
-      { id: 'community', label: 'Pillar 3 · Community', href: '/community', icon: 'community' },
-      { id: 'structure', label: 'Pillar 4 · Structure', href: '/structure', icon: 'structure' },
+      { id: 'teams', label: 'P2 · Commissioning', href: '/teams', icon: 'teams' },
+      { id: 'community', label: 'P3 · Hearts Burning', href: '/community', icon: 'community' },
+      { id: 'structure', label: 'P4 · Faithful Stewardship', href: '/structure', icon: 'structure' },
       { id: 'library', label: 'Outlines & Library', href: '/library', icon: 'library' },
-      { id: 'audit_log', label: 'Change History', href: '/audit-log', icon: 'history' }
+      { id: 'audit_log', label: 'Cross-Pillar Audit Trail', href: '/audit-log', icon: 'history' }
     );
   } else if (role === 'pillar_weekend') {
     stewardshipItems.push(
-      { id: 'weekend', label: 'Pillar 1 · Weekend', href: '/weekend', icon: 'weekend' },
+      { id: 'weekend', label: 'P1 · The Encounter', href: '/weekend', icon: 'weekend' },
       { id: 'weekend_scheduler', label: 'Weekend Scheduler', href: '/weekend-scheduler', icon: 'weekend_scheduler' },
       { id: 'admin_report', label: 'Admin Reports', href: '/weekend-admin-report', icon: 'admin_report' }
     );
   } else if (role === 'pillar_teams') {
     stewardshipItems.push(
-      { id: 'teams', label: 'Pillar 2 · Teams', href: '/teams', icon: 'teams' },
-      { id: 'pre_teams', label: 'Pre-Team Discernment', href: '/teams/pre-teams', icon: 'pre_teams' },
+      { id: 'teams', label: 'P2 · Commissioning', href: '/teams', icon: 'teams' },
+      { id: 'pre_teams', label: 'Discerning the Call', href: '/teams/pre-teams', icon: 'pre_teams' },
       { id: 'deeper', label: 'Deeper Weekend', href: '/teams/deeper', icon: 'deeper' },
       { id: 'library', label: 'Outlines & Library', href: '/library', icon: 'library' }
     );
   } else if (role === 'pillar_community') {
     stewardshipItems.push({
       id: 'community',
-      label: 'Pillar 3 · Community',
+      label: 'P3 · Hearts Burning',
       href: '/community',
       icon: 'community',
     });
@@ -95,8 +95,8 @@ export function getSidebarNavGroups(
     role === 'pillar_structure_governance'
   ) {
     stewardshipItems.push(
-      { id: 'structure', label: 'Pillar 4 · Structure', href: '/structure', icon: 'structure' },
-      { id: 'audit_log', label: 'Change History', href: '/audit-log', icon: 'history' }
+      { id: 'structure', label: 'P4 · Faithful Stewardship', href: '/structure', icon: 'structure' },
+      { id: 'audit_log', label: 'Cross-Pillar Audit Trail', href: '/audit-log', icon: 'history' }
     );
   } else if (role === 'presenting_team') {
     stewardshipItems.push(
