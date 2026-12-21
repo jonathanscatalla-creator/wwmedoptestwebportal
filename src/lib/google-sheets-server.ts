@@ -1,4 +1,4 @@
-import { createHash, createSign } from 'node:crypto';
+import { createHash, createHmac, createSign, timingSafeEqual } from 'node:crypto';
 import firebaseConfig from '../../firebase-applet-config.json';
 import {
   buildAuditHashPayload,
@@ -669,8 +669,293 @@ function normalizeVerifyField(value: unknown, maxLen = 254): string {
     .toLowerCase();
 }
 
+function getRegistrationProofSecret(): string {
+  const raw =
+    process.env.PORTAL_SESSION_SECRET?.trim() ||
+    process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY?.trim() ||
+    process.env.GOOGLE_PRIVATE_KEY?.trim() ||
+    process.env.APPS_SCRIPT_SECRET?.trim() ||
+    process.env.MASTER_ZET_INITIAL_PASSWORD?.trim() ||
+    'wwme-dop-local-dev-proof-fallback';
+  return createHash('sha256')
+    .update(`wwme-dop-registration-proof-v1|${raw}`, 'utf8')
+    .digest('hex');
+}
+
+export interface RegistrationProofPayload {
+  rid: string;
+  em: string;
+  hn: string;
+  hnn: string;
+  wn: string;
+  wnn: string;
+  iat: number;
+  exp: number;
+}
+
+export function createRegistrationProof(input: {
+  registrationId: string;
+  email?: string;
+  husbandName: string;
+  husbandNickname?: string;
+  wifeName?: string;
+  wifeNickname?: string;
+  ttlMs?: number;
+}): string {
+  const nowMs = Date.now();
+  const ttlMs = input.ttlMs ?? 15 * 60_000;
+  const payload: RegistrationProofPayload = {
+    rid: input.registrationId.trim(),
+    em: normalizeVerifyField(input.email ?? '', 254),
+    hn: (input.husbandName ?? '').trim().slice(0, 140),
+    hnn: (input.husbandNickname ?? '').trim().slice(0, 64),
+    wn: (input.wifeName ?? '').trim().slice(0, 140),
+    wnn: (input.wifeNickname ?? '').trim().slice(0, 64),
+    iat: nowMs,
+    exp: nowMs + ttlMs,
+  };
+  const encoded = base64UrlEncode(JSON.stringify(payload));
+  const sig = createHmac('sha256', getRegistrationProofSecret())
+    .update(encoded)
+    .digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyRegistrationProofToken(token: string): RegistrationProofPayload | null {
+  const parts = token.trim().split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  if (!encoded || !sig) return null;
+  const expected = createHmac('sha256', getRegistrationProofSecret())
+    .update(encoded)
+    .digest('base64url');
+  const sigBuf = Buffer.from(sig, 'utf8');
+  const expBuf = Buffer.from(expected, 'utf8');
+  if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const json = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as Partial<RegistrationProofPayload>;
+    if (
+      typeof json.rid !== 'string' ||
+      typeof json.hn !== 'string' ||
+      typeof json.iat !== 'number' ||
+      typeof json.exp !== 'number'
+    ) {
+      return null;
+    }
+    return {
+      rid: json.rid,
+      em: typeof json.em === 'string' ? json.em : '',
+      hn: json.hn,
+      hnn: typeof json.hnn === 'string' ? json.hnn : '',
+      wn: typeof json.wn === 'string' ? json.wn : '',
+      wnn: typeof json.wnn === 'string' ? json.wnn : '',
+      iat: json.iat,
+      exp: json.exp,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export interface ServerPublicApplicationCreateInput {
+  id: string;
+  weekendId: string;
+  weekendTitle: string;
+  applicantType: 'couple' | 'priest' | 'religious';
+  husbandName: string;
+  husbandNickname?: string;
+  wifeName: string;
+  wifeNickname?: string;
+  anniversaryDate?: string;
+  homeParish: string;
+  cellphoneNumber: string;
+  email: string;
+  hasWhatsApp: boolean;
+  hasViber: boolean;
+  messengerName: string;
+  retainPhonePostWeekend: boolean;
+  prayerCoupleName?: string;
+  dietaryRestrictions?: string;
+  medicalMobilityNotes?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  remarks?: string;
+  registeredBy: string;
+  submittedByUid?: string;
+}
+
+function clampServerStr(value: string | undefined | null, maxLen: number): string {
+  return (value ?? '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, maxLen);
+}
+
+function sanitizeServerDocId(raw: string | undefined | null, prefix: string): string {
+  const cleaned = (raw ?? '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 128);
+  return cleaned || `${prefix}_${Date.now()}`;
+}
+
+/**
+ * Creates `/publicWeekendApplications/{applicationId}` directly in Cloud Firestore via REST
+ * `documents:commit` with `currentDocument.exists = false` and server `REQUEST_TIME` timestamps.
+ * Works for unauthenticated public `/apply` submissions without requiring cross-project IAM,
+ * because `firestore.rules` validates every field and permits public `create`.
+ */
+export async function createPublicWeekendApplicationViaRest(
+  input: ServerPublicApplicationCreateInput
+): Promise<
+  | { ok: true; registrationId: string; registrationProof: string }
+  | { ok: false; httpStatus: number; reasonCode: string; error: string }
+> {
+  const { projectId, databaseId, apiKey } = getFirestoreServerConfig();
+  if (!projectId || !apiKey) {
+    return {
+      ok: false,
+      httpStatus: 500,
+      reasonCode: 'firestore_config_missing',
+      error: 'Firestore configuration unavailable.',
+    };
+  }
+
+  const safeAppId = sanitizeServerDocId(input.id, 'apply');
+  const safeWeekendId = sanitizeServerDocId(input.weekendId, 'wknd');
+  const applicantType =
+    input.applicantType === 'priest' || input.applicantType === 'religious'
+      ? input.applicantType
+      : 'couple';
+  const husbandName = clampServerStr(input.husbandName, 140);
+  if (!husbandName) {
+    return {
+      ok: false,
+      httpStatus: 400,
+      reasonCode: 'missing_primary_name',
+      error: 'Primary applicant name is required.',
+    };
+  }
+  const wifeName = applicantType === 'couple' ? clampServerStr(input.wifeName, 140) : '';
+  const email = clampServerStr(input.email, 200);
+  const husbandNickname = clampServerStr(input.husbandNickname, 64);
+  const wifeNickname = applicantType === 'couple' ? clampServerStr(input.wifeNickname, 64) : '';
+
+  const fields: Record<string, { stringValue?: string; booleanValue?: boolean }> = {
+    id: { stringValue: safeAppId },
+    weekendId: { stringValue: safeWeekendId },
+    weekendTitle: {
+      stringValue: clampServerStr(input.weekendTitle || 'WWME Marriage Encounter Weekend', 160),
+    },
+    applicantType: { stringValue: applicantType },
+    husbandName: { stringValue: husbandName },
+    wifeName: { stringValue: wifeName },
+    homeParish: { stringValue: clampServerStr(input.homeParish, 160) },
+    cellphoneNumber: { stringValue: clampServerStr(input.cellphoneNumber, 40) },
+    email: { stringValue: email },
+    hasWhatsApp: { booleanValue: Boolean(input.hasWhatsApp) },
+    hasViber: { booleanValue: Boolean(input.hasViber) },
+    messengerName: { stringValue: clampServerStr(input.messengerName, 120) },
+    retainPhonePostWeekend: { booleanValue: Boolean(input.retainPhonePostWeekend) },
+    consentGiven: { booleanValue: true },
+    status: { stringValue: 'pending_review' },
+    registeredBy: {
+      stringValue: clampServerStr(input.registeredBy || husbandName, 140),
+    },
+    source: { stringValue: 'portal_apply' },
+  };
+
+  if (husbandNickname) fields.husbandNickname = { stringValue: husbandNickname };
+  if (wifeNickname) fields.wifeNickname = { stringValue: wifeNickname };
+  const anniv = clampServerStr(input.anniversaryDate, 40);
+  if (anniv) fields.anniversaryDate = { stringValue: anniv };
+  const prayerCouple = clampServerStr(input.prayerCoupleName, 140);
+  if (prayerCouple) fields.prayerCoupleName = { stringValue: prayerCouple };
+  const dietary = clampServerStr(input.dietaryRestrictions, 300);
+  if (dietary) fields.dietaryRestrictions = { stringValue: dietary };
+  const medical = clampServerStr(input.medicalMobilityNotes, 400);
+  if (medical) fields.medicalMobilityNotes = { stringValue: medical };
+  const emergName = clampServerStr(input.emergencyContactName, 120);
+  if (emergName) fields.emergencyContactName = { stringValue: emergName };
+  const emergPhone = clampServerStr(input.emergencyContactPhone, 40);
+  if (emergPhone) fields.emergencyContactPhone = { stringValue: emergPhone };
+  const remarks = clampServerStr(input.remarks, 600);
+  if (remarks) fields.remarks = { stringValue: remarks };
+  const submittedByUid = input.submittedByUid
+    ? sanitizeServerDocId(input.submittedByUid, 'usr')
+    : '';
+  if (submittedByUid) fields.submittedByUid = { stringValue: submittedByUid };
+
+  const docName = `projects/${projectId}/databases/${databaseId}/documents/publicWeekendApplications/${safeAppId}`;
+  const commitUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    projectId
+  )}/databases/${encodeURIComponent(databaseId)}/documents:commit?key=${encodeURIComponent(apiKey)}`;
+
+  try {
+    const res = await fetch(commitUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        writes: [
+          {
+            update: {
+              name: docName,
+              fields,
+            },
+            updateTransforms: [
+              { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+            currentDocument: { exists: false },
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (!res.ok) {
+      const reasonCode =
+        res.status === 409
+          ? 'firestore_duplicate_id'
+          : res.status === 403
+            ? 'firestore_rule_denied'
+            : `firestore_commit_http_${res.status}`;
+      console.error(
+        `[createPublicWeekendApplicationViaRest] failed status=${res.status} reason=${reasonCode}`
+      );
+      return {
+        ok: false,
+        httpStatus: res.status === 409 ? 409 : 502,
+        reasonCode,
+        error: 'Could not save Weekend registration to Cloud Firestore.',
+      };
+    }
+
+    const registrationProof = createRegistrationProof({
+      registrationId: safeAppId,
+      email,
+      husbandName,
+      husbandNickname,
+      wifeName,
+      wifeNickname,
+    });
+
+    return { ok: true, registrationId: safeAppId, registrationProof };
+  } catch (err) {
+    const reasonCode = err instanceof Error ? err.name : 'firestore_network_error';
+    console.error(`[createPublicWeekendApplicationViaRest] exception reason=${reasonCode}`);
+    return {
+      ok: false,
+      httpStatus: 502,
+      reasonCode,
+      error: 'Could not reach Cloud Firestore to save registration.',
+    };
+  }
+}
+
 export interface VerifyPublicApplicationParams {
   registrationId: unknown;
+  registrationProof?: unknown;
   email?: unknown;
   husbandName?: unknown;
   coupleName?: unknown;
@@ -682,138 +967,65 @@ export interface VerifyPublicApplicationParams {
 export interface VerifyPublicApplicationResult {
   ok: boolean;
   httpStatus: 200 | 403 | 404;
+  reasonCode?: string;
   error?: string;
 }
 
-/**
- * Verifies on the server against Cloud Firestore that `/publicWeekendApplications/{registrationId}`
- * exists, was created recently (default <= 15 minutes), and matches the submitted `email`
- * and `husbandName` (or primary clergy / formatted couple name). Fails closed (`403` / `404`).
- */
-export async function verifyPublicWeekendApplicationInFirestore(
-  params: VerifyPublicApplicationParams
-): Promise<VerifyPublicApplicationResult> {
-  const regId = typeof params.registrationId === 'string' ? params.registrationId.trim() : '';
-  if (!regId || regId.length > 128 || !/^[A-Za-z0-9_-]+$/.test(regId)) {
+function validateStoredApplicantFields(params: {
+  submittedEmail: string;
+  submittedHusband: string;
+  submittedCouple: string;
+  requireEmail?: boolean;
+  storedEmail: string;
+  rawStoredH: string;
+  rawStoredHN: string;
+  rawStoredW: string;
+  rawStoredWN: string;
+}): VerifyPublicApplicationResult {
+  const {
+    submittedEmail,
+    submittedHusband,
+    submittedCouple,
+    requireEmail,
+    storedEmail,
+    rawStoredH,
+    rawStoredHN,
+    rawStoredW,
+    rawStoredWN,
+  } = params;
+
+  if (requireEmail && !storedEmail) {
     return {
       ok: false,
       httpStatus: 403,
-      error: 'Valid registrationId is required.',
+      reasonCode: 'stored_email_missing',
+      error: 'Application has no email on record.',
     };
-  }
-
-  const submittedEmail = normalizeVerifyField(params.email, 254);
-  const submittedHusband = normalizeVerifyField(params.husbandName, 140);
-  const submittedCouple = normalizeVerifyField(params.coupleName, 160);
-
-  if (params.requireEmail && !submittedEmail) {
-    return { ok: false, httpStatus: 403, error: 'Matching applicant email is required.' };
-  }
-  if (!submittedHusband && !submittedCouple) {
-    return { ok: false, httpStatus: 403, error: 'Matching applicant name is required.' };
-  }
-
-  const { projectId, databaseId, apiKey } = getFirestoreServerConfig();
-  if (!projectId) {
-    return { ok: false, httpStatus: 403, error: 'Firestore project configuration unavailable.' };
-  }
-
-  const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
-    projectId
-  )}/databases/${encodeURIComponent(
-    databaseId
-  )}/documents/publicWeekendApplications/${encodeURIComponent(regId)}`;
-
-  const candidateTokens: string[] = [];
-  const saToken = await getFirestoreServiceAccountToken();
-  if (saToken) candidateTokens.push(saToken);
-  if (params.request) {
-    const callerIdToken = extractFirebaseIdTokenFromRequest(params.request);
-    if (callerIdToken) candidateTokens.push(callerIdToken);
-  }
-  const zetToken = await getMasterZetServerIdToken(apiKey);
-  if (zetToken) candidateTokens.push(zetToken);
-
-  if (candidateTokens.length === 0) {
-    console.warn(
-      '[verifyPublicWeekendApplicationInFirestore] No server Firestore credential available — failing closed.'
-    );
-    return { ok: false, httpStatus: 403, error: 'Registration verification unavailable.' };
-  }
-
-  let docJson: FirestorePublicApplicationDoc | null = null;
-  for (const token of candidateTokens) {
-    try {
-      const res = await fetch(docUrl, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${token}` },
-        signal: AbortSignal.timeout(5000),
-      });
-      if (res.status === 404) {
-        return { ok: false, httpStatus: 404, error: 'Registration record not found.' };
-      }
-      if (res.status === 200) {
-        docJson = (await res.json()) as FirestorePublicApplicationDoc;
-        break;
-      }
-    } catch {
-      // Try next privileged server credential if available
-    }
-  }
-
-  if (!docJson?.fields) {
-    console.warn(
-      `[verifyPublicWeekendApplicationInFirestore] Could not read publicWeekendApplications/${regId} — failing closed.`
-    );
-    return { ok: false, httpStatus: 403, error: 'Could not verify registration record.' };
-  }
-
-  const fields = docJson.fields;
-  if (
-    fields.source?.stringValue !== 'portal_apply' ||
-    fields.consentGiven?.booleanValue !== true
-  ) {
-    return { ok: false, httpStatus: 403, error: 'Invalid application record state.' };
-  }
-
-  const createdRaw = fields.createdAt?.timestampValue || docJson.createTime || '';
-  const createdMs = Date.parse(createdRaw);
-  const nowMs = Date.now();
-  const maxAgeMs = params.maxAgeMs ?? 15 * 60_000;
-  if (
-    !Number.isFinite(createdMs) ||
-    nowMs - createdMs > maxAgeMs ||
-    createdMs - nowMs > 2 * 60_000
-  ) {
-    return {
-      ok: false,
-      httpStatus: 403,
-      error: 'Registration verification window has expired.',
-    };
-  }
-
-  const storedEmail = normalizeVerifyField(fields.email?.stringValue, 254);
-  if (params.requireEmail && !storedEmail) {
-    return { ok: false, httpStatus: 403, error: 'Application has no email on record.' };
   }
   if ((storedEmail || submittedEmail) && storedEmail !== submittedEmail) {
-    return { ok: false, httpStatus: 403, error: 'Submitted email does not match application.' };
+    return {
+      ok: false,
+      httpStatus: 403,
+      reasonCode: 'email_mismatch',
+      error: 'Submitted email does not match application.',
+    };
   }
 
-  const rawStoredH = (fields.husbandName?.stringValue ?? '').trim();
-  const rawStoredHN = (fields.husbandNickname?.stringValue ?? '').trim();
-  const rawStoredW = (fields.wifeName?.stringValue ?? '').trim();
-  const rawStoredWN = (fields.wifeNickname?.stringValue ?? '').trim();
   const storedHusband = normalizeVerifyField(rawStoredH, 140);
-
   if (!storedHusband) {
-    return { ok: false, httpStatus: 403, error: 'Application has no primary applicant name.' };
+    return {
+      ok: false,
+      httpStatus: 403,
+      reasonCode: 'stored_name_missing',
+      error: 'Application has no primary applicant name.',
+    };
   }
 
   if (submittedHusband && submittedHusband !== storedHusband) {
     return {
       ok: false,
       httpStatus: 403,
+      reasonCode: 'primary_name_mismatch',
       error: 'Submitted applicant name does not match application.',
     };
   }
@@ -837,12 +1049,220 @@ export async function verifyPublicWeekendApplicationInFirestore(
       return {
         ok: false,
         httpStatus: 403,
+        reasonCode: 'couple_name_mismatch',
         error: 'Submitted couple/applicant display name does not match application.',
       };
     }
   }
 
   return { ok: true, httpStatus: 200 };
+}
+
+/**
+ * Verifies on the server that `/publicWeekendApplications/{registrationId}` was created recently
+ * (default <= 15 minutes) and matches the submitted `email` and `husbandName` (or primary clergy
+ * / formatted couple name).
+ *
+ * Verification paths (fail-closed):
+ * 1. Primary: Verify the server-signed HMAC-SHA256 `registrationProof` minted exclusively by
+ *    `POST /api/apply/submit` after Cloud Firestore `documents:commit` (`exists: false`) succeeded.
+ * 2. Fallback: Direct Firestore REST `GET /publicWeekendApplications/{registrationId}` when a
+ *    privileged Firestore credential is configured.
+ */
+export async function verifyPublicWeekendApplicationInFirestore(
+  params: VerifyPublicApplicationParams
+): Promise<VerifyPublicApplicationResult> {
+  const regId = typeof params.registrationId === 'string' ? params.registrationId.trim() : '';
+  if (!regId || regId.length > 128 || !/^[A-Za-z0-9_-]+$/.test(regId)) {
+    return {
+      ok: false,
+      httpStatus: 403,
+      reasonCode: 'invalid_registration_id',
+      error: 'Valid registrationId is required.',
+    };
+  }
+
+  const submittedEmail = normalizeVerifyField(params.email, 254);
+  const submittedHusband = normalizeVerifyField(params.husbandName, 140);
+  const submittedCouple = normalizeVerifyField(params.coupleName, 160);
+
+  if (params.requireEmail && !submittedEmail) {
+    return {
+      ok: false,
+      httpStatus: 403,
+      reasonCode: 'missing_email',
+      error: 'Matching applicant email is required.',
+    };
+  }
+  if (!submittedHusband && !submittedCouple) {
+    return {
+      ok: false,
+      httpStatus: 403,
+      reasonCode: 'missing_applicant_name',
+      error: 'Matching applicant name is required.',
+    };
+  }
+
+  const maxAgeMs = params.maxAgeMs ?? 15 * 60_000;
+  const nowMs = Date.now();
+
+  // Path 1: Verify server-minted HMAC-SHA256 proof from POST /api/apply/submit
+  if (typeof params.registrationProof === 'string' && params.registrationProof.trim()) {
+    const decoded = verifyRegistrationProofToken(params.registrationProof);
+    if (!decoded) {
+      return {
+        ok: false,
+        httpStatus: 403,
+        reasonCode: 'invalid_proof_signature',
+        error: 'Invalid registration verification proof.',
+      };
+    }
+    if (decoded.rid !== regId) {
+      return {
+        ok: false,
+        httpStatus: 403,
+        reasonCode: 'proof_id_mismatch',
+        error: 'Registration proof ID mismatch.',
+      };
+    }
+    if (nowMs > decoded.exp || nowMs - decoded.iat > maxAgeMs || decoded.iat - nowMs > 2 * 60_000) {
+      return {
+        ok: false,
+        httpStatus: 403,
+        reasonCode: 'proof_expired',
+        error: 'Registration verification window has expired.',
+      };
+    }
+    return validateStoredApplicantFields({
+      submittedEmail,
+      submittedHusband,
+      submittedCouple,
+      requireEmail: params.requireEmail,
+      storedEmail: decoded.em,
+      rawStoredH: decoded.hn,
+      rawStoredHN: decoded.hnn,
+      rawStoredW: decoded.wn,
+      rawStoredWN: decoded.wnn,
+    });
+  }
+
+  // Path 2: Fallback direct Firestore REST GET (when privileged Firestore credentials exist)
+  const { projectId, databaseId, apiKey } = getFirestoreServerConfig();
+  if (!projectId) {
+    return {
+      ok: false,
+      httpStatus: 403,
+      reasonCode: 'firestore_config_missing',
+      error: 'Firestore project configuration unavailable.',
+    };
+  }
+
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    projectId
+  )}/databases/${encodeURIComponent(
+    databaseId
+  )}/documents/publicWeekendApplications/${encodeURIComponent(regId)}`;
+
+  const candidateTokens: string[] = [];
+  const saToken = await getFirestoreServiceAccountToken();
+  if (saToken) candidateTokens.push(saToken);
+  if (params.request) {
+    const callerIdToken = extractFirebaseIdTokenFromRequest(params.request);
+    if (callerIdToken) candidateTokens.push(callerIdToken);
+  }
+  const zetToken = await getMasterZetServerIdToken(apiKey);
+  if (zetToken) candidateTokens.push(zetToken);
+
+  if (candidateTokens.length === 0) {
+    console.error(
+      '[verifyPublicWeekendApplicationInFirestore] status=403 reason=no_proof_and_no_firestore_cred'
+    );
+    return {
+      ok: false,
+      httpStatus: 403,
+      reasonCode: 'no_proof_and_no_firestore_cred',
+      error: 'Registration verification unavailable.',
+    };
+  }
+
+  let docJson: FirestorePublicApplicationDoc | null = null;
+  let lastHttpStatus = 0;
+  for (const token of candidateTokens) {
+    try {
+      const res = await fetch(docUrl, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(5000),
+      });
+      lastHttpStatus = res.status;
+      if (res.status === 404) {
+        return {
+          ok: false,
+          httpStatus: 404,
+          reasonCode: 'firestore_doc_not_found',
+          error: 'Registration record not found.',
+        };
+      }
+      if (res.status === 200) {
+        docJson = (await res.json()) as FirestorePublicApplicationDoc;
+        break;
+      }
+    } catch {
+      // Try next privileged server credential if available
+    }
+  }
+
+  if (!docJson?.fields) {
+    console.error(
+      `[verifyPublicWeekendApplicationInFirestore] status=403 reason=firestore_get_denied lastHttpStatus=${lastHttpStatus}`
+    );
+    return {
+      ok: false,
+      httpStatus: 403,
+      reasonCode: 'firestore_get_denied',
+      error: 'Could not verify registration record.',
+    };
+  }
+
+  const fields = docJson.fields;
+  if (
+    fields.source?.stringValue !== 'portal_apply' ||
+    fields.consentGiven?.booleanValue !== true
+  ) {
+    return {
+      ok: false,
+      httpStatus: 403,
+      reasonCode: 'invalid_doc_state',
+      error: 'Invalid application record state.',
+    };
+  }
+
+  const createdRaw = fields.createdAt?.timestampValue || docJson.createTime || '';
+  const createdMs = Date.parse(createdRaw);
+  if (
+    !Number.isFinite(createdMs) ||
+    nowMs - createdMs > maxAgeMs ||
+    createdMs - nowMs > 2 * 60_000
+  ) {
+    return {
+      ok: false,
+      httpStatus: 403,
+      reasonCode: 'firestore_doc_expired',
+      error: 'Registration verification window has expired.',
+    };
+  }
+
+  return validateStoredApplicantFields({
+    submittedEmail,
+    submittedHusband,
+    submittedCouple,
+    requireEmail: params.requireEmail,
+    storedEmail: normalizeVerifyField(fields.email?.stringValue, 254),
+    rawStoredH: (fields.husbandName?.stringValue ?? '').trim(),
+    rawStoredHN: (fields.husbandNickname?.stringValue ?? '').trim(),
+    rawStoredW: (fields.wifeName?.stringValue ?? '').trim(),
+    rawStoredWN: (fields.wifeNickname?.stringValue ?? '').trim(),
+  });
 }
 
 async function resolveEffectiveGoogleTokenDetailed(

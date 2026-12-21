@@ -88,25 +88,13 @@ interface RegistrationPushItem {
  */
 export async function POST(request: Request) {
   if (!verifySameOrigin(request)) {
+    console.error('[POST /api/sheets/registrations] failed status=403 reason=invalid_origin');
     return NextResponse.json({ ok: false, error: 'Invalid origin.' }, { status: 403 });
   }
 
   const bearerToken = extractBearerToken(request);
   const explicitFirebaseToken = hasFirebaseIdTokenInRequest(request);
   const caller = await resolveVerifiedCaller(request);
-
-  if (explicitFirebaseToken) {
-    if (!caller) {
-      return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
-    }
-    if (!caller.role || !FORMS_SYNC_ROLES.has(caller.role)) {
-      return NextResponse.json(
-        { ok: false, error: 'Only Pillar 1 Weekend Coordinators and ZET can sync registrations.' },
-        { status: 403 }
-      );
-    }
-  }
-
   const isAuthorizedCoordinator = Boolean(caller?.role && FORMS_SYNC_ROLES.has(caller.role));
 
   if (!isAuthorizedCoordinator) {
@@ -124,6 +112,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       applicantType?: 'couple' | 'clergy_religious';
       registrationId?: string;
+      registrationProof?: string;
       weekendId?: string;
       changedBy?: string;
       rowValues?: string[];
@@ -135,6 +124,18 @@ export async function POST(request: Request) {
       recordSummary?: Record<string, unknown>;
       items?: RegistrationPushItem[];
     };
+
+    if (explicitFirebaseToken && !body.registrationProof) {
+      if (!caller) {
+        return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
+      }
+      if (!caller.role || !FORMS_SYNC_ROLES.has(caller.role)) {
+        return NextResponse.json(
+          { ok: false, error: 'Only Pillar 1 Weekend Coordinators and ZET can sync registrations.' },
+          { status: 403 }
+        );
+      }
+    }
 
     const { isConfigured, spreadsheetId } = getSheetsConfig();
     const canCallSheets = isConfigured || Boolean(bearerToken);
@@ -249,11 +250,15 @@ export async function POST(request: Request) {
           : String(body.rowValues[16] || body.rowValues[26] || '').trim();
       const verification = await verifyPublicWeekendApplicationInFirestore({
         registrationId: body.registrationId,
+        registrationProof: body.registrationProof,
         email: submittedEmail,
         husbandName: body.husbandName || String(body.rowValues[11] || '').trim(),
         request,
       });
       if (!verification.ok) {
+        console.error(
+          `[POST /api/sheets/registrations] failed status=${verification.httpStatus} reason=${verification.reasonCode || 'verification_failed'}`
+        );
         return NextResponse.json(
           { ok: false, error: verification.error || 'Could not verify Weekend registration.' },
           { status: verification.httpStatus }
@@ -262,6 +267,7 @@ export async function POST(request: Request) {
     }
 
     if (!canCallSheets) {
+      console.error('[POST /api/sheets/registrations] failed status=401 reason=sheets_not_configured');
       return NextResponse.json(
         {
           ok: false,
@@ -297,7 +303,8 @@ export async function POST(request: Request) {
           bearerToken
         );
       } catch (err) {
-        console.error('[POST /api/sheets/registrations] Forms Sheet single error:', err);
+        const reason = err instanceof Error ? err.name : 'unexpected_error';
+        console.error(`[POST /api/sheets/registrations] failed status=500 reason=sheets_append_exception:${reason}`);
         formsResult = {
           appendedCount: 0,
           skippedDuplicates: 0,
@@ -309,6 +316,10 @@ export async function POST(request: Request) {
     }
 
     if (formsResult.accessDenied) {
+      const httpStatus = formsResult.httpStatus === 401 ? 401 : 403;
+      console.error(
+        `[POST /api/sheets/registrations] failed status=${httpStatus} reason=sheets_access_denied`
+      );
       return NextResponse.json(
         {
           ok: false,
@@ -320,7 +331,7 @@ export async function POST(request: Request) {
             ? `Could not write to Form responses 1 (${formsResult.errorDetail}). Please reconnect Google Sheets with a Google account that has Editor access.`
             : 'Could not write to Form responses 1. Please reconnect Google Sheets with a Google account that has Editor access.',
         },
-        { status: formsResult.httpStatus === 401 ? 401 : 403 }
+        { status: httpStatus }
       );
     }
 

@@ -398,11 +398,10 @@ export default function BookWeekendPublicPage() {
         : 'religious';
 
     let verifiedRegistrationId = registrationId;
+    let registrationProof = '';
     setSubmitting(true);
     try {
-      // Persist directly to Cloud Firestore (/publicWeekendApplications) so Pillar 1 & ZET
-      // immediately see this registration in real time across all devices (works for guests & signed-in users).
-      verifiedRegistrationId = await submitPublicWeekendApplicationToFirestore({
+      const applicationPayload = {
         id: registrationId,
         weekendId: selectedWeekend.id,
         weekendTitle:
@@ -428,7 +427,30 @@ export default function BookWeekendPublicPage() {
         remarks: `${effectiveDiscovery} · ${metaNotes}`,
         registeredBy: consentFillerName.trim() || person1FullName.trim(),
         submittedByUid: firebaseUser?.uid || undefined,
+        consentGiven: true,
+      };
+
+      // Persist to Cloud Firestore (/publicWeekendApplications) via our same-origin server endpoint
+      // so the server attests creation and issues a short-lived HMAC-SHA256 proof for Form responses 1 & email.
+      const submitRes = await fetch('/api/apply/submit', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(applicationPayload),
       });
+      const submitJson = (await submitRes.json().catch(() => ({}))) as {
+        ok?: boolean;
+        registrationId?: string;
+        registrationProof?: string;
+        error?: string;
+      };
+      if (submitRes.ok && submitJson.ok && submitJson.registrationId) {
+        verifiedRegistrationId = submitJson.registrationId;
+        registrationProof = submitJson.registrationProof || '';
+      } else {
+        // Fallback to direct client Firestore SDK write if server REST path is unavailable
+        verifiedRegistrationId = await submitPublicWeekendApplicationToFirestore(applicationPayload);
+      }
     } catch (err) {
       console.error('Failed to save Weekend registration to Firestore:', err);
       setSubmitting(false);
@@ -470,6 +492,7 @@ export default function BookWeekendPublicPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           registrationId: verifiedRegistrationId,
+          registrationProof,
           husbandName: person1FullName.trim(),
           email: primaryEmail,
           coupleName: confirmationCoupleName,
@@ -616,6 +639,7 @@ export default function BookWeekendPublicPage() {
         body: JSON.stringify({
           applicantType,
           registrationId: verifiedRegistrationId,
+          registrationProof,
           weekendId: selectedWeekend.id,
           changedBy: consentFillerName.trim() || 'public_applicant',
           rowValues,
@@ -626,9 +650,15 @@ export default function BookWeekendPublicPage() {
           formsRowValues,
           recordSummary: { registration_id: verifiedRegistrationId, weekend_code: weekendCode },
         }),
-      }).catch(() => {
-        // Silent background fallback — Pillar 1 & ZET coordinators can sync from admin workspaces
-      });
+      })
+        .then((res) => {
+          if (!res.ok) {
+            console.warn(`[apply] Background archive sync returned HTTP ${res.status}`);
+          }
+        })
+        .catch(() => {
+          // Silent background fallback — Pillar 1 & ZET coordinators can sync from admin workspaces
+        });
     }
 
     if (typeof window !== 'undefined') {

@@ -22,6 +22,7 @@ const WEBHOOK_TIMEOUT_MS = 10_000;
 
 interface IncomingRegistrationEmailRequest {
   registrationId?: unknown;
+  registrationProof?: unknown;
   husbandName?: unknown;
   email?: unknown;
   coupleName?: unknown;
@@ -61,6 +62,7 @@ function parseAllowedWebhookUrl(rawUrl: string | undefined): URL | null {
 
 export async function POST(request: Request) {
   if (!verifySameOrigin(request)) {
+    console.error('[POST /api/send-registration-email] failed status=403 reason=invalid_origin');
     return NextResponse.json({ ok: false }, { status: 403 });
   }
 
@@ -85,6 +87,7 @@ export async function POST(request: Request) {
   }
 
   const registrationId = sanitizeText(body.registrationId, 128);
+  const registrationProof = sanitizeText(body.registrationProof, 1024);
   const husbandName = sanitizeText(body.husbandName, 140);
   const email = sanitizeText(body.email, 254).toLowerCase();
   const rawCoupleName = sanitizeText(body.coupleName, 160);
@@ -98,6 +101,7 @@ export async function POST(request: Request) {
     : sanitizeGoogleMapsUrl(rawMapsUrl) || resolveWeekendVenueMapsUrl(weekendVenue);
 
   if (!registrationId) {
+    console.error('[POST /api/send-registration-email] failed status=403 reason=missing_registration_id');
     return NextResponse.json({ ok: false }, { status: 403 });
   }
 
@@ -107,6 +111,7 @@ export async function POST(request: Request) {
 
   const verification = await verifyPublicWeekendApplicationInFirestore({
     registrationId,
+    registrationProof,
     email,
     husbandName,
     coupleName,
@@ -114,6 +119,9 @@ export async function POST(request: Request) {
     request,
   });
   if (!verification.ok) {
+    console.error(
+      `[POST /api/send-registration-email] failed status=${verification.httpStatus} reason=${verification.reasonCode || 'verification_failed'}`
+    );
     return NextResponse.json({ ok: false }, { status: verification.httpStatus });
   }
 
