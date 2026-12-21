@@ -218,7 +218,7 @@ export async function POST(request: Request) {
 
     const allowOptedInPhones =
       body.includeOptedInPhones === true &&
-      Boolean(session && OPERATIONAL_PHONE_EXPORT_ROLES.has(session.role));
+      Boolean(caller.role && OPERATIONAL_PHONE_EXPORT_ROLES.has(caller.role));
     const entityType =
       body.entityType ?? (body.profile?.entityType === 'clergy_religious' ? 'clergy_religious' : 'couple');
     const tabName = entityType === 'clergy_religious' ? 'Priests & Religious' : 'Couples Directory';
