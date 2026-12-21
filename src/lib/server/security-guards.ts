@@ -15,10 +15,15 @@ function getGlobalCache(): GlobalSecurityCache {
 }
 
 /**
- * Returns an unpredictable runtime-only secret when an environment secret is not set.
- * Never falls back to a hardcoded static string.
+ * Returns an unpredictable runtime-only secret for non-production local development.
+ * In production, session signing refuses ephemeral fallbacks and fails fast.
  */
 export function getRuntimeFallbackSecret(kind: 'session' | 'invite'): string {
+  if (kind === 'session' && process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'Ephemeral session secrets are disallowed in production. Set PORTAL_SESSION_SECRET (>= 32 bytes).'
+    );
+  }
   const cache = getGlobalCache();
   if (kind === 'session') {
     if (!cache.__wwmeRuntimeSessionSecret) {

@@ -1,15 +1,30 @@
 import { connection, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { resolveVerifiedCaller } from '@/lib/google-sheets-server';
 
 const STORAGE_BUCKET = 'wwme-dop-portal-live';
+const ZET_ROLES = new Set(['zet_couple', 'zet_priest']);
 
 /**
  * Production Readiness & Keep-Alive Health Check (GET /api/health).
- * Reports live status for Zero-SQL Cloud Sync (Supabase Postgres, Supabase Storage,
- * or Upstash Redis), Password Hashing, Safe ZET/Roster Gate, and Resend Email.
+ * - Unauthenticated / non-ZET callers receive a minimal, strictly side-effect-free
+ *   liveness payload (`{ ok, status, timestamp }`) with zero internal error strings.
+ * - Verified ZET administrators receive read-only backend diagnostics (never mutating storage).
  */
-export async function GET() {
+export async function GET(request: Request) {
   await connection();
+  const timestamp = new Date().toISOString();
+  const headers = { 'Cache-Control': 'no-store, max-age=0' };
+
+  const caller = await resolveVerifiedCaller(request);
+  const isZetCaller = Boolean(caller?.role && ZET_ROLES.has(caller.role));
+
+  if (!isZetCaller) {
+    return NextResponse.json(
+      { ok: true, status: 'healthy', timestamp },
+      { status: 200, headers }
+    );
+  }
 
   const supabaseUrl = (
     process.env.SUPABASE_URL ||
@@ -33,51 +48,43 @@ export async function GET() {
   )?.trim();
 
   const resendConfigured = Boolean(process.env.RESEND_API_KEY?.trim());
+  const appsScriptConfigured = Boolean(
+    process.env.APPS_SCRIPT_EMAIL_WEBHOOK_URL?.trim() && process.env.APPS_SCRIPT_SECRET?.trim()
+  );
   const supabaseKey = serviceKey || anonKey;
+
+  const baseServices = {
+    zet_roster_gate: 'active',
+    password_hashing: 'scrypt_active',
+    resend_email: resendConfigured ? 'configured' : 'optional_not_configured',
+    apps_script_email: appsScriptConfigured ? 'configured' : 'optional_not_configured',
+  };
 
   if (!supabaseUrl || !supabaseKey) {
     if (redisUrl && redisToken) {
       return NextResponse.json(
         {
-          status: 'ok',
+          ok: true,
+          status: 'healthy',
           mode: 'live_cloud_production',
           backend: 'upstash_redis',
-          services: {
-            cloud_sync: 'connected',
-            zet_roster_gate: 'active',
-            password_hashing: 'sha256_active',
-            resend_email: resendConfigured
-              ? 'configured'
-              : 'optional_not_configured',
-          },
-          timestamp: new Date().toISOString(),
+          services: { cloud_sync: 'connected', ...baseServices },
+          timestamp,
         },
-        {
-          status: 200,
-          headers: { 'Cache-Control': 'no-store, max-age=0' },
-        }
+        { status: 200, headers }
       );
     }
 
     return NextResponse.json(
       {
-        status: 'ok',
-        mode: 'local_preview_with_auto_auth',
-        backend: 'browser_local_storage',
-        services: {
-          cloud_sync: 'not_configured',
-          zet_roster_gate: 'active',
-          password_hashing: 'sha256_active',
-          resend_email: resendConfigured
-            ? 'configured'
-            : 'optional_not_configured',
-        },
-        timestamp: new Date().toISOString(),
+        ok: true,
+        status: 'healthy',
+        mode: 'firestore_primary',
+        backend: 'cloud_firestore',
+        services: { cloud_sync: 'firestore_active', ...baseServices },
+        timestamp,
       },
-      {
-        status: 200,
-        headers: { 'Cache-Control': 'no-store, max-age=0' },
-      }
+      { status: 200, headers }
     );
   }
 
@@ -94,104 +101,55 @@ export async function GET() {
     if (!tableErr) {
       return NextResponse.json(
         {
-          status: 'ok',
+          ok: true,
+          status: 'healthy',
           mode: 'live_cloud_production',
           backend: 'supabase_postgres',
-          services: {
-            cloud_sync: 'connected',
-            zet_roster_gate: 'active',
-            password_hashing: 'sha256_active',
-            resend_email: resendConfigured
-              ? 'configured'
-              : 'optional_not_configured',
-          },
-          timestamp: new Date().toISOString(),
+          services: { cloud_sync: 'connected', ...baseServices },
+          timestamp,
         },
-        {
-          status: 200,
-          headers: { 'Cache-Control': 'no-store, max-age=0' },
-        }
+        { status: 200, headers }
       );
     }
 
-    // Check or auto-create Zero-SQL Supabase Storage bucket when service key is present
+    // Read-only storage bucket check (strictly zero mutations on GET)
     if (serviceKey) {
-      const { error: bucketErr } = await supabase.storage.getBucket(
-        STORAGE_BUCKET
-      );
-      let bucketReady = !bucketErr;
-      if (bucketErr) {
-        const { error: createErr } = await supabase.storage.createBucket(
-          STORAGE_BUCKET,
-          { public: false }
-        );
-        bucketReady = !createErr;
-      }
-
-      if (bucketReady) {
+      const { error: bucketErr } = await supabase.storage.getBucket(STORAGE_BUCKET);
+      if (!bucketErr) {
         return NextResponse.json(
           {
-            status: 'ok',
+            ok: true,
+            status: 'healthy',
             mode: 'live_cloud_production',
             backend: 'supabase_storage',
-            services: {
-              cloud_sync: 'connected',
-              zet_roster_gate: 'active',
-              password_hashing: 'sha256_active',
-              resend_email: resendConfigured
-                ? 'configured'
-                : 'optional_not_configured',
-            },
-            timestamp: new Date().toISOString(),
+            services: { cloud_sync: 'connected', ...baseServices },
+            timestamp,
           },
-          {
-            status: 200,
-            headers: { 'Cache-Control': 'no-store, max-age=0' },
-          }
+          { status: 200, headers }
         );
       }
     }
 
     return NextResponse.json(
       {
-        status: 'ok',
-        mode: 'supabase_needs_service_role_key',
-        backend: 'browser_local_storage',
-        services: {
-          cloud_sync: 'not_configured',
-          zet_roster_gate: 'active',
-          password_hashing: 'sha256_active',
-          resend_email: resendConfigured
-            ? 'configured'
-            : 'optional_not_configured',
-        },
-        notice: tableErr.message,
-        timestamp: new Date().toISOString(),
+        ok: true,
+        status: 'healthy',
+        mode: 'firestore_primary',
+        backend: 'cloud_firestore',
+        services: { cloud_sync: 'degraded_legacy_backend', ...baseServices },
+        timestamp,
       },
-      {
-        status: 200,
-        headers: { 'Cache-Control': 'no-store, max-age=0' },
-      }
+      { status: 200, headers }
     );
-  } catch (err) {
+  } catch {
     return NextResponse.json(
       {
-        status: 'error',
-        services: {
-          cloud_sync: 'unreachable',
-          zet_roster_gate: 'active',
-          password_hashing: 'sha256_active',
-          resend_email: resendConfigured
-            ? 'configured'
-            : 'optional_not_configured',
-        },
-        message: err instanceof Error ? err.message : 'Health check failed',
-        timestamp: new Date().toISOString(),
+        ok: false,
+        status: 'degraded',
+        services: { cloud_sync: 'unreachable', ...baseServices },
+        timestamp,
       },
-      {
-        status: 503,
-        headers: { 'Cache-Control': 'no-store, max-age=0' },
-      }
+      { status: 503, headers }
     );
   }
 }

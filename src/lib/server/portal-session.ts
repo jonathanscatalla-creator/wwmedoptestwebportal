@@ -17,14 +17,24 @@ export interface PortalSession {
   exp: number;
 }
 
+const MIN_SESSION_SECRET_BYTES = 32;
+
 function getSessionSecret(): string {
-  const secret =
-    process.env.PORTAL_SESSION_SECRET?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    process.env.SUPABASE_SECRET_KEY?.trim() ||
-    process.env.MASTER_ZET_INITIAL_PASSWORD?.trim() ||
-    getRuntimeFallbackSecret('session');
-  return `wwme-dop-session-v1|${secret}`;
+  const envSecret = process.env.PORTAL_SESSION_SECRET?.trim() ?? '';
+  if (process.env.NODE_ENV === 'production') {
+    if (!envSecret || Buffer.byteLength(envSecret, 'utf8') < MIN_SESSION_SECRET_BYTES) {
+      throw new Error(
+        'PORTAL_SESSION_SECRET must be configured with at least 32 bytes in production.'
+      );
+    }
+    return `wwme-dop-session-v1|${envSecret}`;
+  }
+
+  const devSecret =
+    Buffer.byteLength(envSecret, 'utf8') >= MIN_SESSION_SECRET_BYTES
+      ? envSecret
+      : getRuntimeFallbackSecret('session');
+  return `wwme-dop-session-v1|${devSecret}`;
 }
 
 function sign(payload: string): string {

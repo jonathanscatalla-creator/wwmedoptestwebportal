@@ -26,10 +26,9 @@ import {
 } from '@/lib/firebase';
 import { sha256Hex, type AuditLogEntry } from '@/lib/audit-chain';
 import { appendChainedPillar4AuditLog } from '@/lib/pillar4-structure-firestore';
-import { formatCoupleName } from '@/lib/formatters';
 import { syncWeekendToFirestore } from '@/lib/firebase-sync';
 import { resolveWeekendMode } from '@/lib/weekend-modes';
-import { buildNonPiiTombstoneKeys } from '@/lib/weekend-registration-merge';
+import { buildNonPiiTombstoneKeys, hashTombstoneKey } from '@/lib/weekend-registration-merge';
 import type {
   CandidateCouple,
   CandidatePrayerMatch,
@@ -706,10 +705,12 @@ export async function writeDeletedRegistrationTombstoneInFirestore(
       input.dedupeKeys
         .map((k) => clampString(k, 200))
         .filter((k) => k.length > 0 && !k.startsWith('email:'))
+        .map((k) => hashTombstoneKey(k))
+        .filter(Boolean)
     )
   ).slice(0, 10);
   if (cleanKeys.length === 0) {
-    cleanKeys.push(`id:${safeOriginalId}`);
+    cleanKeys.push(hashTombstoneKey(`id:${safeOriginalId}`));
   }
 
   const hashSeed = `${safeWeekendId}|${cleanKeys.join('|')}`;
@@ -761,7 +762,7 @@ export function subscribeDeletedRegistrationTombstones(
       for (const d of snap.docs) {
         const data = d.data();
         if (typeof data.originalId === 'string' && data.originalId.trim()) {
-          keySet.add(`id:${data.originalId.trim()}`);
+          keySet.add(hashTombstoneKey(`id:${data.originalId.trim()}`));
         }
         if (Array.isArray(data.dedupeKeys)) {
           for (const rawKey of data.dedupeKeys) {
@@ -907,17 +908,11 @@ export async function deleteRegistrationAcrossFirestoreAndAudit(
     }
   }
 
-  // 4. Append strictly zero-PII `DELETE` entry to Firestore `/auditLogs`
+  // 4. Append strictly zero-PII `DELETE` entry to Firestore `/auditLogs` (never store applicant names)
   const isClergy =
     params.applicantType === 'priest' ||
     params.applicantType === 'religious' ||
     !(params.wifeName ?? '').trim();
-  const applicantLabel = isClergy
-    ? clampString(params.husbandName || 'Clergy / Religious Registrant', 120)
-    : clampString(
-        formatCoupleName(params.husbandName, params.wifeName || ''),
-        140
-      );
 
   const { auditEntry } = await appendChainedPillar4AuditLog({
     existingLogs: params.existingAuditLogs,
@@ -929,10 +924,11 @@ export async function deleteRegistrationAcrossFirestoreAndAudit(
     actorLabel: clampString(params.actorRole || 'pillar_weekend', 120),
     oldData: {
       id: clampString(params.registrationId, 128),
+      registrationId: clampString(params.registrationId, 128),
       weekendId: safeWeekendId,
-      applicantLabel,
-      reason: clampString(cleanReason, 160),
+      applicantType: isClergy ? 'clergy' : 'couple',
       deletedByRole: clampString(params.actorRole || 'pillar_weekend', 64),
+      reason: clampString(cleanReason, 160),
     },
     newData: null,
   });

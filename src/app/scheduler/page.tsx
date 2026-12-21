@@ -69,12 +69,24 @@ import {
 } from '@/lib/scheduler';
 import { AddToCalendarButton } from '@/components/calendar/AddToCalendarButton';
 import { cn, formatWeekendName } from '@/lib/utils';
+import { sanitizeGoogleMapsUrl } from '@/lib/venues';
 import type {
   CommunityEvent,
   EventType,
   RecurrenceOption,
   TargetAudience,
 } from '@/types/communio';
+
+function sanitizeHttpsUrl(rawUrl?: string | null): string {
+  const trimmed = (rawUrl ?? '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.toString() : '';
+  } catch {
+    return '';
+  }
+}
 
 type ViewMode = 'roadmap' | 'month' | 'agenda';
 type FilterChip = 'all' | 'weekends' | 'enrichments' | 'team_meetings' | 'board_meetings' | 'conventions';
@@ -288,13 +300,13 @@ export default function SchedulerPage() {
       isAllDay: editForm.isAllDay,
       venueName: editForm.venueName.trim(),
       venueAddress: editForm.venueAddress.trim() || undefined,
-      mapsUrl: editForm.mapsUrl.trim() || undefined,
-      virtualMeetingUrl: editForm.virtualMeetingUrl.trim() || undefined,
+      mapsUrl: sanitizeGoogleMapsUrl(editForm.mapsUrl) || undefined,
+      virtualMeetingUrl: sanitizeHttpsUrl(editForm.virtualMeetingUrl) || undefined,
       targetAudience: editForm.targetAudience,
       topicOrModuleTitle: editForm.topicOrModuleTitle.trim() || undefined,
       speakerOrFacilitator: editForm.speakerOrFacilitator.trim() || undefined,
       description: editForm.description.trim() || undefined,
-      driveFolderUrl: editForm.driveFolderUrl.trim() || undefined,
+      driveFolderUrl: sanitizeHttpsUrl(editForm.driveFolderUrl) || undefined,
     });
     setIsEditingEvent(false);
   };
@@ -350,13 +362,13 @@ export default function SchedulerPage() {
       recurrence: formState.recurrence,
       venueName: formState.venueName.trim(),
       venueAddress: formState.venueAddress.trim() || undefined,
-      mapsUrl: formState.mapsUrl.trim() || undefined,
-      virtualMeetingUrl: formState.virtualMeetingUrl.trim() || undefined,
+      mapsUrl: sanitizeGoogleMapsUrl(formState.mapsUrl) || undefined,
+      virtualMeetingUrl: sanitizeHttpsUrl(formState.virtualMeetingUrl) || undefined,
       targetAudience: formState.targetAudience,
       topicOrModuleTitle: formState.topicOrModuleTitle.trim() || undefined,
       speakerOrFacilitator: formState.speakerOrFacilitator.trim() || undefined,
       description: formState.description.trim() || undefined,
-      driveFolderUrl: formState.driveFolderUrl.trim() || undefined,
+      driveFolderUrl: sanitizeHttpsUrl(formState.driveFolderUrl) || undefined,
       linkedWeekendId: formState.linkedWeekendId || undefined,
     });
     setShowCreateModal(false);
@@ -1186,38 +1198,48 @@ export default function SchedulerPage() {
                   </div>
 
                   {/* External Links */}
-                  <div className="flex flex-wrap gap-3 pt-2">
-                    {selectedEvent.mapsUrl && (
-                      <a
-                        href={selectedEvent.mapsUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-[#CB333B] hover:underline"
-                      >
-                        Google Maps <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
-                    {selectedEvent.virtualMeetingUrl && !isSelectedEventPast && (
-                      <a
-                        href={selectedEvent.virtualMeetingUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-[#00A3AD] hover:underline"
-                      >
-                        <Video className="h-3.5 w-3.5" /> Join Virtual Link
-                      </a>
-                    )}
-                    {selectedEvent.driveFolderUrl && (
-                      <a
-                        href={selectedEvent.driveFolderUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-[#53565A] hover:underline"
-                      >
-                        Drive Materials <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
-                  </div>
+                  {(() => {
+                    const safeMapsUrl = sanitizeGoogleMapsUrl(selectedEvent.mapsUrl);
+                    const safeVirtualUrl = !isSelectedEventPast
+                      ? sanitizeHttpsUrl(selectedEvent.virtualMeetingUrl)
+                      : '';
+                    const safeDriveUrl = sanitizeHttpsUrl(selectedEvent.driveFolderUrl);
+                    if (!safeMapsUrl && !safeVirtualUrl && !safeDriveUrl) return null;
+                    return (
+                      <div className="flex flex-wrap gap-3 pt-2">
+                        {safeMapsUrl && (
+                          <a
+                            href={safeMapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-[#CB333B] hover:underline"
+                          >
+                            Google Maps <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                        {safeVirtualUrl && (
+                          <a
+                            href={safeVirtualUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-[#00A3AD] hover:underline"
+                          >
+                            <Video className="h-3.5 w-3.5" /> Join Virtual Link
+                          </a>
+                        )}
+                        {safeDriveUrl && (
+                          <a
+                            href={safeDriveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-[#53565A] hover:underline"
+                          >
+                            Drive Materials <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Enrichment Module / Speaker Details */}

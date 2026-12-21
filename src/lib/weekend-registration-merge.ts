@@ -1,7 +1,18 @@
+import { sha256Hex } from '@/lib/audit-chain';
 import { formatCoupleName } from '@/lib/formatters';
 import { SEED_CANDIDATES } from '@/lib/seed-data';
 import { getNextUpcomingWeekend } from '@/lib/utils';
 import type { CandidateCouple, WeekendBatch, WeekendRegistration } from '@/types/communio';
+
+const TOMBSTONE_HASH_PREFIX = 'tombkey:';
+const TOMBSTONE_HASH_RE = /^tombkey:[a-f0-9]{64}$/;
+
+export function hashTombstoneKey(rawKey: string): string {
+  const trimmed = rawKey.trim();
+  if (!trimmed) return '';
+  if (TOMBSTONE_HASH_RE.test(trimmed)) return trimmed;
+  return `${TOMBSTONE_HASH_PREFIX}${sha256Hex(`wwme-dop-tombstone-v1|${trimmed}`)}`;
+}
 
 /**
  * Harvest cutoff: strictly after November 30, 2026 in Asia/Manila (UTC+8)
@@ -150,8 +161,8 @@ export function buildCandidateDedupeKeys(input: {
 }
 
 /**
- * Generates strictly non-PII tombstone keys (`id`, normalized couple/clergy name + weekendId)
- * safe to store in Cloud Firestore `/deletedRegistrationTombstones` (excludes email/phone/address).
+ * Generates strictly zero-PII hashed tombstone keys (`tombkey:<sha256>`) safe to store
+ * in Cloud Firestore `/deletedRegistrationTombstones` (no plaintext names, emails, phones, or addresses).
  */
 export function buildNonPiiTombstoneKeys(input: {
   id?: string;
@@ -171,14 +182,15 @@ export function buildNonPiiTombstoneKeys(input: {
     new Set(
       raw
         .filter((k) => !k.startsWith('email:'))
-        .map((k) => k.slice(0, 200))
+        .map((k) => hashTombstoneKey(k.slice(0, 200)))
         .filter(Boolean)
     )
   ).slice(0, 10);
 }
 
 /**
- * Returns true if any non-PII dedupe key for a candidate/row matches the persisted tombstone set.
+ * Returns true if any hashed tombstone key (or legacy unhashed key from pre-migration tombstones)
+ * for a candidate/row matches the persisted tombstone set.
  */
 export function matchesTombstone(
   input: {
@@ -191,8 +203,17 @@ export function matchesTombstone(
   tombstoneKeySet: ReadonlySet<string>
 ): boolean {
   if (tombstoneKeySet.size === 0) return false;
-  const keys = buildNonPiiTombstoneKeys(input);
-  return keys.some((k) => tombstoneKeySet.has(k));
+  const raw = buildCandidateDedupeKeys({
+    id: input.id,
+    weekendId: input.weekendId,
+    applicantType: input.applicantType,
+    husbandName: input.husbandName,
+    wifeName: input.wifeName,
+  }).filter((k) => !k.startsWith('email:'));
+  return raw.some((k) => {
+    const trimmed = k.slice(0, 200);
+    return tombstoneKeySet.has(hashTombstoneKey(trimmed)) || tombstoneKeySet.has(trimmed);
+  });
 }
 
 /**
