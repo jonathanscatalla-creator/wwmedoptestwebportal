@@ -3,10 +3,11 @@ import {
   appendPortalRegistrationsToFormsSheet,
   extractBearerToken,
   getSheetsConfig,
+  hasFirebaseIdTokenInRequest,
   readGoogleFormsRegistrationsFromSheet,
-  verifyFirebaseIdTokenFromRequest,
+  resolveVerifiedCaller,
+  verifyPublicWeekendApplicationInFirestore,
 } from '@/lib/google-sheets-server';
-import { getSessionFromRequest } from '@/lib/server/portal-session';
 import {
   checkRateLimit,
   getClientIp,
@@ -26,13 +27,12 @@ const FORMS_SYNC_ROLES = new Set([
  * (Responses) Google Sheet using either the user's Google OAuth Bearer token or Service Account.
  */
 export async function GET(request: Request) {
-  const session = getSessionFromRequest(request);
-  const firebaseCaller = session ? null : await verifyFirebaseIdTokenFromRequest(request);
+  const caller = await resolveVerifiedCaller(request);
 
-  if (!session && !firebaseCaller) {
+  if (!caller) {
     return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
   }
-  if (session && !FORMS_SYNC_ROLES.has(session.role)) {
+  if (!caller.role || !FORMS_SYNC_ROLES.has(caller.role)) {
     return NextResponse.json(
       { ok: false, error: 'Only Pillar 1 Weekend Coordinators and ZET can pull Google Forms registrations.' },
       { status: 403 }
@@ -92,10 +92,24 @@ export async function POST(request: Request) {
   }
 
   const bearerToken = extractBearerToken(request);
-  const session = getSessionFromRequest(request);
-  const firebaseCaller = session ? null : await verifyFirebaseIdTokenFromRequest(request);
+  const explicitFirebaseToken = hasFirebaseIdTokenInRequest(request);
+  const caller = await resolveVerifiedCaller(request);
 
-  if (!session && !firebaseCaller) {
+  if (explicitFirebaseToken) {
+    if (!caller) {
+      return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
+    }
+    if (!caller.role || !FORMS_SYNC_ROLES.has(caller.role)) {
+      return NextResponse.json(
+        { ok: false, error: 'Only Pillar 1 Weekend Coordinators and ZET can sync registrations.' },
+        { status: 403 }
+      );
+    }
+  }
+
+  const isAuthorizedCoordinator = Boolean(caller?.role && FORMS_SYNC_ROLES.has(caller.role));
+
+  if (!isAuthorizedCoordinator) {
     const ip = getClientIp(request);
     const limit = checkRateLimit('sheet-registration', ip, 12, 15 * 60_000);
     if (!limit.allowed) {
@@ -113,6 +127,7 @@ export async function POST(request: Request) {
       weekendId?: string;
       changedBy?: string;
       rowValues?: string[];
+      email?: string;
       husbandName?: string;
       wifeName?: string;
       scheduleYearMonth?: string | null;
@@ -126,10 +141,16 @@ export async function POST(request: Request) {
 
     // Batch push mode (confirmed Pillar 1 / ZET sync from /weekend)
     if (Array.isArray(body.items)) {
-      if (!session && !firebaseCaller) {
+      if (!caller) {
         return NextResponse.json(
           { ok: false, error: 'Authentication required for batch push. Please sign in and reconnect Google Sheets.' },
           { status: 401 }
+        );
+      }
+      if (!caller.role || !FORMS_SYNC_ROLES.has(caller.role)) {
+        return NextResponse.json(
+          { ok: false, error: 'Only Pillar 1 Weekend Coordinators and ZET can batch-sync registrations.' },
+          { status: 403 }
         );
       }
       if (!canCallSheets) {
@@ -219,6 +240,25 @@ export async function POST(request: Request) {
     // Single registration push mode (auto-push or confirmed push from /apply)
     if (!body.applicantType || !body.registrationId || !Array.isArray(body.rowValues)) {
       return NextResponse.json({ ok: false, error: 'Invalid registration payload.' }, { status: 400 });
+    }
+
+    if (!isAuthorizedCoordinator) {
+      const submittedEmail =
+        typeof body.email === 'string' && body.email.trim()
+          ? body.email.trim()
+          : String(body.rowValues[16] || body.rowValues[26] || '').trim();
+      const verification = await verifyPublicWeekendApplicationInFirestore({
+        registrationId: body.registrationId,
+        email: submittedEmail,
+        husbandName: body.husbandName || String(body.rowValues[11] || '').trim(),
+        request,
+      });
+      if (!verification.ok) {
+        return NextResponse.json(
+          { ok: false, error: verification.error || 'Could not verify Weekend registration.' },
+          { status: verification.httpStatus }
+        );
+      }
     }
 
     if (!canCallSheets) {

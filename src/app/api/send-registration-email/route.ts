@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { formatCoupleName } from '@/lib/formatters';
+import { verifyPublicWeekendApplicationInFirestore } from '@/lib/google-sheets-server';
 import {
   DEFAULT_WEEKEND_VENUE_LABEL,
   resolveWeekendVenueMapsUrl,
@@ -20,6 +21,8 @@ const ALLOWED_WEBHOOK_HOSTS = new Set([
 const WEBHOOK_TIMEOUT_MS = 10_000;
 
 interface IncomingRegistrationEmailRequest {
+  registrationId?: unknown;
+  husbandName?: unknown;
   email?: unknown;
   coupleName?: unknown;
   weekendDates?: unknown;
@@ -70,16 +73,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const webhookUrl = parseAllowedWebhookUrl(process.env.APPS_SCRIPT_EMAIL_WEBHOOK_URL);
-  const webhookSecret = process.env.APPS_SCRIPT_SECRET?.trim();
-
-  if (!webhookUrl || !webhookSecret) {
-    console.warn(
-      '[send-registration-email] Apps Script webhook is not configured; skipping confirmation email.'
-    );
-    return NextResponse.json({ ok: false });
-  }
-
   let body: IncomingRegistrationEmailRequest;
   try {
     const raw = await request.json();
@@ -91,6 +84,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
+  const registrationId = sanitizeText(body.registrationId, 128);
+  const husbandName = sanitizeText(body.husbandName, 140);
   const email = sanitizeText(body.email, 254).toLowerCase();
   const rawCoupleName = sanitizeText(body.coupleName, 160);
   const coupleName = formatCoupleName(rawCoupleName);
@@ -102,8 +97,34 @@ export async function POST(request: Request) {
     ? ''
     : sanitizeGoogleMapsUrl(rawMapsUrl) || resolveWeekendVenueMapsUrl(weekendVenue);
 
+  if (!registrationId) {
+    return NextResponse.json({ ok: false }, { status: 403 });
+  }
+
   if (!email || !EMAIL_RE.test(email) || !coupleName || !weekendDates || !weekendVenue) {
     return NextResponse.json({ ok: false }, { status: 400 });
+  }
+
+  const verification = await verifyPublicWeekendApplicationInFirestore({
+    registrationId,
+    email,
+    husbandName,
+    coupleName,
+    requireEmail: true,
+    request,
+  });
+  if (!verification.ok) {
+    return NextResponse.json({ ok: false }, { status: verification.httpStatus });
+  }
+
+  const webhookUrl = parseAllowedWebhookUrl(process.env.APPS_SCRIPT_EMAIL_WEBHOOK_URL);
+  const webhookSecret = process.env.APPS_SCRIPT_SECRET?.trim();
+
+  if (!webhookUrl || !webhookSecret) {
+    console.warn(
+      '[send-registration-email] Apps Script webhook is not configured; skipping confirmation email.'
+    );
+    return NextResponse.json({ ok: false });
   }
 
   // R.A. 10173 Privacy Guard: strictly allowlist only the 5 confirmation fields + server secret.

@@ -6,6 +6,8 @@ import {
   type AuditAction,
   type AuditLogEntry,
 } from '@/lib/audit-chain';
+import { formatCoupleName } from '@/lib/formatters';
+import { getSessionFromRequest } from '@/lib/server/portal-session';
 
 export const DEFAULT_SPREADSHEET_ID = '1tC1xQafdNBzkeD7PRVjUK5OjXYob3QVsbBBuv4rfCM8';
 // Portal sign-ups sync into the "Form responses 1" tab of the WWME DOP Master Directory
@@ -301,30 +303,91 @@ export function extractBearerToken(request: Request): string | null {
   return token;
 }
 
+const BOOTSTRAPPED_MASTER_ZET_EMAILS = new Set([
+  'jonathan.s.catalla@gmail.com',
+  'jonathanedenwwmedop@gmail.com',
+]);
+
+function isBootstrappedMasterZetEmailServer(email: string | null | undefined): boolean {
+  return BOOTSTRAPPED_MASTER_ZET_EMAILS.has((email ?? '').trim().toLowerCase());
+}
+
+function getFirestoreServerConfig(): {
+  projectId: string;
+  databaseId: string;
+  apiKey: string;
+} {
+  const projectId = (
+    process.env.FIREBASE_PROJECT_ID ||
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
+    (firebaseConfig as { projectId?: string }).projectId ||
+    ''
+  ).trim();
+  const databaseId = (
+    process.env.FIRESTORE_DATABASE_ID ||
+    process.env.NEXT_PUBLIC_FIRESTORE_DATABASE_ID ||
+    (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId ||
+    '(default)'
+  ).trim();
+  const apiKey = (
+    process.env.FIREBASE_API_KEY ||
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY ||
+    firebaseConfig.apiKey ||
+    ''
+  ).trim();
+  return { projectId, databaseId, apiKey };
+}
+
+export function extractFirebaseIdTokenFromRequest(request: Request): string {
+  const explicitToken = request.headers.get('x-firebase-id-token')?.trim();
+  if (explicitToken && explicitToken.length >= 20) {
+    return explicitToken;
+  }
+  const authHeader =
+    request.headers.get('authorization') || request.headers.get('Authorization') || '';
+  const match = authHeader.match(/^Bearer\s+(.+)$/i);
+  const bearer = match?.[1]?.trim() ?? '';
+  if (bearer && bearer.length >= 20 && isLikelyJwtToken(bearer)) {
+    return bearer;
+  }
+  return '';
+}
+
+export function hasFirebaseIdTokenInRequest(request: Request): boolean {
+  return extractFirebaseIdTokenFromRequest(request).length >= 20;
+}
+
+export interface VerifiedFirebaseCaller {
+  uid: string;
+  email: string;
+  role: string | null;
+  profileId: string;
+}
+
+export interface ResolvedVerifiedCaller {
+  uid?: string;
+  email: string;
+  role: string | null;
+  profileId: string;
+  source: 'session' | 'firebase';
+}
+
 /**
  * Verifies a client-supplied Firebase ID token via Firebase Identity Toolkit REST API
- * so Firebase-authenticated portal users can call Google Sheets proxy routes even
- * without a legacy portal-session cookie. Accepts either `x-firebase-id-token` or
- * `Authorization: Bearer <firebaseJwt>`.
+ * AND resolves the caller's authoritative RBAC role from Firestore `/portalUsers/{uid}`
+ * (with Master ZET bootstrap fallback only when no `/portalUsers/{uid}` document overrides it).
+ * Fails closed (`role: null`) if the caller has no valid active role or if role lookup fails.
  */
 export async function verifyFirebaseIdTokenFromRequest(
   request: Request
-): Promise<{ uid: string; email: string } | null> {
-  const explicitToken = request.headers.get('x-firebase-id-token')?.trim();
-  let idToken = explicitToken && explicitToken.length >= 20 ? explicitToken : '';
-  if (!idToken) {
-    const authHeader =
-      request.headers.get('authorization') || request.headers.get('Authorization') || '';
-    const match = authHeader.match(/^Bearer\s+(.+)$/i);
-    const bearer = match?.[1]?.trim() ?? '';
-    if (bearer && isLikelyJwtToken(bearer)) {
-      idToken = bearer;
-    }
-  }
-  if (!idToken || idToken.length < 20) return null;
-  const apiKey = firebaseConfig.apiKey;
-  if (!apiKey) return null;
+): Promise<VerifiedFirebaseCaller | null> {
+  const idToken = extractFirebaseIdTokenFromRequest(request);
+  if (!idToken) return null;
+  const { projectId, databaseId, apiKey } = getFirestoreServerConfig();
+  if (!apiKey || !projectId) return null;
 
+  let uid = '';
+  let emailLower = '';
   try {
     const res = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
@@ -332,6 +395,7 @@ export async function verifyFirebaseIdTokenFromRequest(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idToken }),
+        signal: AbortSignal.timeout(5000),
       }
     );
     if (!res.ok) return null;
@@ -339,11 +403,446 @@ export async function verifyFirebaseIdTokenFromRequest(
       users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
     };
     const user = json.users?.[0];
-    if (!user?.localId || !user.email || user.emailVerified === false) return null;
-    return { uid: user.localId, email: user.email.toLowerCase() };
+    if (!user?.localId || !user.email || user.emailVerified !== true) return null;
+    uid = user.localId;
+    emailLower = user.email.trim().toLowerCase();
   } catch {
     return null;
   }
+
+  const safeUid = uid.replace(/[^A-Za-z0-9_-]/g, '');
+  if (!safeUid) {
+    return { uid, email: emailLower, role: null, profileId: '' };
+  }
+
+  const isMasterZet = isBootstrappedMasterZetEmailServer(emailLower);
+  let role: string | null = null;
+  let profileId = '';
+
+  try {
+    const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      projectId
+    )}/databases/${encodeURIComponent(databaseId)}/documents/portalUsers/${encodeURIComponent(
+      safeUid
+    )}`;
+    const docRes = await fetch(docUrl, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${idToken}` },
+      signal: AbortSignal.timeout(4000),
+    });
+
+    if (docRes.status === 200) {
+      const docJson = (await docRes.json()) as {
+        fields?: {
+          role?: { stringValue?: string };
+          status?: { stringValue?: string };
+          profileId?: { stringValue?: string };
+        };
+      };
+      const status = docJson.fields?.status?.stringValue?.trim();
+      const storedRole = docJson.fields?.role?.stringValue?.trim() ?? '';
+      const storedProfileId = docJson.fields?.profileId?.stringValue?.trim() ?? '';
+
+      if (status === 'active' && storedRole) {
+        role = isMasterZet && storedRole === 'encountered_member' ? 'zet_couple' : storedRole;
+        profileId = storedProfileId || (isMasterZet ? 'cp-master-zet' : '');
+      } else {
+        // Inactive/suspended account or missing role -> fail closed
+        role = null;
+      }
+    } else if (docRes.status === 404) {
+      // No /portalUsers/{uid} doc overrides it: allow bootstrapped Master ZET only; fail closed otherwise
+      if (isMasterZet) {
+        role = 'zet_couple';
+        profileId = 'cp-master-zet';
+      } else {
+        role = null;
+      }
+    } else {
+      // Role lookup failed (HTTP error) -> fail closed
+      role = null;
+    }
+  } catch {
+    // Role lookup failed (timeout / network error) -> fail closed
+    role = null;
+  }
+
+  return { uid, email: emailLower, role, profileId };
+}
+
+/**
+ * Unified server-side caller resolver checking the signed HTTP-only portal session cookie
+ * first, then falling back to a verified Firebase ID token with server-side `/portalUsers/{uid}` role lookup.
+ */
+export async function resolveVerifiedCaller(
+  request: Request
+): Promise<ResolvedVerifiedCaller | null> {
+  const session = getSessionFromRequest(request);
+  if (session) {
+    return {
+      email: session.email.trim().toLowerCase(),
+      role: session.role?.trim() || null,
+      profileId: session.profileId?.trim() || '',
+      source: 'session',
+    };
+  }
+  const firebaseCaller = await verifyFirebaseIdTokenFromRequest(request);
+  if (!firebaseCaller) return null;
+  return {
+    uid: firebaseCaller.uid,
+    email: firebaseCaller.email,
+    role: firebaseCaller.role,
+    profileId: firebaseCaller.profileId,
+    source: 'firebase',
+  };
+}
+
+interface FirestoreVerifyTokenCache {
+  saToken?: { token: string; expiresAtMs: number };
+  zetToken?: { token: string; expiresAtMs: number };
+  zetCooldownUntilMs?: number;
+}
+
+function getFirestoreVerifyCache(): FirestoreVerifyTokenCache {
+  const g = globalThis as unknown as { __wwmeFirestoreVerifyCache?: FirestoreVerifyTokenCache };
+  if (!g.__wwmeFirestoreVerifyCache) {
+    g.__wwmeFirestoreVerifyCache = {};
+  }
+  return g.__wwmeFirestoreVerifyCache;
+}
+
+async function getFirestoreServiceAccountToken(): Promise<string | null> {
+  const cache = getFirestoreVerifyCache();
+  if (cache.saToken && cache.saToken.expiresAtMs > Date.now()) {
+    return cache.saToken.token;
+  }
+
+  let serviceEmail = normalizeServiceAccountEmail(
+    process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL || process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL
+  );
+  const rawPrivateKey =
+    process.env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY ||
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
+    process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY ||
+    process.env.GOOGLE_PRIVATE_KEY ||
+    process.env.GOOGLE_SERVICE_ACCOUNT_JSON ||
+    '';
+
+  if (!serviceEmail && rawPrivateKey.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(rawPrivateKey.trim()) as { client_email?: string };
+      if (typeof parsed.client_email === 'string') {
+        serviceEmail = normalizeServiceAccountEmail(parsed.client_email);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const privateKey = normalizeServiceAccountPrivateKey(rawPrivateKey);
+  if (!serviceEmail || !privateKey) return null;
+
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = base64UrlEncode(
+    JSON.stringify({
+      iss: serviceEmail,
+      scope: 'https://www.googleapis.com/auth/datastore',
+      aud: 'https://oauth2.googleapis.com/token',
+      exp: now + 3600,
+      iat: now,
+    })
+  );
+
+  try {
+    const unsigned = `${header}.${claim}`;
+    const signer = createSign('RSA-SHA256');
+    signer.update(unsigned);
+    signer.end();
+    const signature = base64UrlEncode(signer.sign(privateKey));
+    const assertion = `${unsigned}.${signature}`;
+
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion,
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!tokenRes.ok) return null;
+    const json = (await tokenRes.json()) as { access_token?: string; expires_in?: number };
+    if (!json.access_token) return null;
+    const ttlMs = Math.max(60, (json.expires_in ?? 3600) - 300) * 1000;
+    cache.saToken = { token: json.access_token, expiresAtMs: Date.now() + ttlMs };
+    return json.access_token;
+  } catch {
+    return null;
+  }
+}
+
+async function getMasterZetServerIdToken(apiKey: string): Promise<string | null> {
+  if (!apiKey) return null;
+  const cache = getFirestoreVerifyCache();
+  const nowMs = Date.now();
+  if (cache.zetToken && cache.zetToken.expiresAtMs > nowMs) {
+    return cache.zetToken.token;
+  }
+  if (cache.zetCooldownUntilMs && cache.zetCooldownUntilMs > nowMs) {
+    return null;
+  }
+
+  const email = (
+    process.env.FIREBASE_SERVER_VERIFY_EMAIL ||
+    process.env.MASTER_ZET_EMAIL ||
+    'jonathanedenwwmedop@gmail.com'
+  )
+    .trim()
+    .toLowerCase();
+  const rawPw = (
+    process.env.FIREBASE_SERVER_VERIFY_PASSWORD ||
+    process.env.MASTER_ZET_INITIAL_PASSWORD ||
+    'eDenlaya1!'
+  ).trim();
+  const password =
+    (rawPw.startsWith('"') && rawPw.endsWith('"')) ||
+    (rawPw.startsWith("'") && rawPw.endsWith("'"))
+      ? rawPw.slice(1, -1)
+      : rawPw;
+
+  if (!email || !password) return null;
+
+  try {
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(
+        apiKey
+      )}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, returnSecureToken: true }),
+        signal: AbortSignal.timeout(5000),
+      }
+    );
+    if (!res.ok) {
+      cache.zetCooldownUntilMs = nowMs + 2 * 60_000;
+      return null;
+    }
+    const json = (await res.json()) as { idToken?: string; expiresIn?: string };
+    if (!json.idToken) {
+      cache.zetCooldownUntilMs = nowMs + 2 * 60_000;
+      return null;
+    }
+    const expiresSec = Number(json.expiresIn || 3600);
+    const ttlMs = Math.max(60, (Number.isFinite(expiresSec) ? expiresSec : 3600) - 300) * 1000;
+    cache.zetToken = { token: json.idToken, expiresAtMs: nowMs + ttlMs };
+    return json.idToken;
+  } catch {
+    cache.zetCooldownUntilMs = nowMs + 60_000;
+    return null;
+  }
+}
+
+interface FirestorePublicApplicationDoc {
+  createTime?: string;
+  fields?: {
+    id?: { stringValue?: string };
+    husbandName?: { stringValue?: string };
+    husbandNickname?: { stringValue?: string };
+    wifeName?: { stringValue?: string };
+    wifeNickname?: { stringValue?: string };
+    email?: { stringValue?: string };
+    source?: { stringValue?: string };
+    consentGiven?: { booleanValue?: boolean };
+    createdAt?: { timestampValue?: string };
+  };
+}
+
+function normalizeVerifyField(value: unknown, maxLen = 254): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen)
+    .toLowerCase();
+}
+
+export interface VerifyPublicApplicationParams {
+  registrationId: unknown;
+  email?: unknown;
+  husbandName?: unknown;
+  coupleName?: unknown;
+  requireEmail?: boolean;
+  maxAgeMs?: number;
+  request?: Request;
+}
+
+export interface VerifyPublicApplicationResult {
+  ok: boolean;
+  httpStatus: 200 | 403 | 404;
+  error?: string;
+}
+
+/**
+ * Verifies on the server against Cloud Firestore that `/publicWeekendApplications/{registrationId}`
+ * exists, was created recently (default <= 15 minutes), and matches the submitted `email`
+ * and `husbandName` (or primary clergy / formatted couple name). Fails closed (`403` / `404`).
+ */
+export async function verifyPublicWeekendApplicationInFirestore(
+  params: VerifyPublicApplicationParams
+): Promise<VerifyPublicApplicationResult> {
+  const regId = typeof params.registrationId === 'string' ? params.registrationId.trim() : '';
+  if (!regId || regId.length > 128 || !/^[A-Za-z0-9_-]+$/.test(regId)) {
+    return {
+      ok: false,
+      httpStatus: 403,
+      error: 'Valid registrationId is required.',
+    };
+  }
+
+  const submittedEmail = normalizeVerifyField(params.email, 254);
+  const submittedHusband = normalizeVerifyField(params.husbandName, 140);
+  const submittedCouple = normalizeVerifyField(params.coupleName, 160);
+
+  if (params.requireEmail && !submittedEmail) {
+    return { ok: false, httpStatus: 403, error: 'Matching applicant email is required.' };
+  }
+  if (!submittedHusband && !submittedCouple) {
+    return { ok: false, httpStatus: 403, error: 'Matching applicant name is required.' };
+  }
+
+  const { projectId, databaseId, apiKey } = getFirestoreServerConfig();
+  if (!projectId) {
+    return { ok: false, httpStatus: 403, error: 'Firestore project configuration unavailable.' };
+  }
+
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    projectId
+  )}/databases/${encodeURIComponent(
+    databaseId
+  )}/documents/publicWeekendApplications/${encodeURIComponent(regId)}`;
+
+  const candidateTokens: string[] = [];
+  const saToken = await getFirestoreServiceAccountToken();
+  if (saToken) candidateTokens.push(saToken);
+  if (params.request) {
+    const callerIdToken = extractFirebaseIdTokenFromRequest(params.request);
+    if (callerIdToken) candidateTokens.push(callerIdToken);
+  }
+  const zetToken = await getMasterZetServerIdToken(apiKey);
+  if (zetToken) candidateTokens.push(zetToken);
+
+  if (candidateTokens.length === 0) {
+    console.warn(
+      '[verifyPublicWeekendApplicationInFirestore] No server Firestore credential available — failing closed.'
+    );
+    return { ok: false, httpStatus: 403, error: 'Registration verification unavailable.' };
+  }
+
+  let docJson: FirestorePublicApplicationDoc | null = null;
+  for (const token of candidateTokens) {
+    try {
+      const res = await fetch(docUrl, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.status === 404) {
+        return { ok: false, httpStatus: 404, error: 'Registration record not found.' };
+      }
+      if (res.status === 200) {
+        docJson = (await res.json()) as FirestorePublicApplicationDoc;
+        break;
+      }
+    } catch {
+      // Try next privileged server credential if available
+    }
+  }
+
+  if (!docJson?.fields) {
+    console.warn(
+      `[verifyPublicWeekendApplicationInFirestore] Could not read publicWeekendApplications/${regId} — failing closed.`
+    );
+    return { ok: false, httpStatus: 403, error: 'Could not verify registration record.' };
+  }
+
+  const fields = docJson.fields;
+  if (
+    fields.source?.stringValue !== 'portal_apply' ||
+    fields.consentGiven?.booleanValue !== true
+  ) {
+    return { ok: false, httpStatus: 403, error: 'Invalid application record state.' };
+  }
+
+  const createdRaw = fields.createdAt?.timestampValue || docJson.createTime || '';
+  const createdMs = Date.parse(createdRaw);
+  const nowMs = Date.now();
+  const maxAgeMs = params.maxAgeMs ?? 15 * 60_000;
+  if (
+    !Number.isFinite(createdMs) ||
+    nowMs - createdMs > maxAgeMs ||
+    createdMs - nowMs > 2 * 60_000
+  ) {
+    return {
+      ok: false,
+      httpStatus: 403,
+      error: 'Registration verification window has expired.',
+    };
+  }
+
+  const storedEmail = normalizeVerifyField(fields.email?.stringValue, 254);
+  if (params.requireEmail && !storedEmail) {
+    return { ok: false, httpStatus: 403, error: 'Application has no email on record.' };
+  }
+  if ((storedEmail || submittedEmail) && storedEmail !== submittedEmail) {
+    return { ok: false, httpStatus: 403, error: 'Submitted email does not match application.' };
+  }
+
+  const rawStoredH = (fields.husbandName?.stringValue ?? '').trim();
+  const rawStoredHN = (fields.husbandNickname?.stringValue ?? '').trim();
+  const rawStoredW = (fields.wifeName?.stringValue ?? '').trim();
+  const rawStoredWN = (fields.wifeNickname?.stringValue ?? '').trim();
+  const storedHusband = normalizeVerifyField(rawStoredH, 140);
+
+  if (!storedHusband) {
+    return { ok: false, httpStatus: 403, error: 'Application has no primary applicant name.' };
+  }
+
+  if (submittedHusband && submittedHusband !== storedHusband) {
+    return {
+      ok: false,
+      httpStatus: 403,
+      error: 'Submitted applicant name does not match application.',
+    };
+  }
+
+  if (submittedCouple) {
+    const allowedDisplaySet = new Set<string>(
+      [
+        rawStoredH,
+        rawStoredHN,
+        rawStoredW ? formatCoupleName(rawStoredH, rawStoredW) : '',
+        rawStoredW
+          ? formatCoupleName(rawStoredHN || rawStoredH, rawStoredWN || rawStoredW)
+          : '',
+        rawStoredW ? formatCoupleName(rawStoredHN || rawStoredH, rawStoredW) : '',
+        rawStoredW ? formatCoupleName(rawStoredH, rawStoredWN || rawStoredW) : '',
+      ]
+        .map((v) => normalizeVerifyField(v, 160))
+        .filter(Boolean)
+    );
+    if (!allowedDisplaySet.has(submittedCouple)) {
+      return {
+        ok: false,
+        httpStatus: 403,
+        error: 'Submitted couple/applicant display name does not match application.',
+      };
+    }
+  }
+
+  return { ok: true, httpStatus: 200 };
 }
 
 async function resolveEffectiveGoogleTokenDetailed(

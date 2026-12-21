@@ -5,9 +5,8 @@ import { verifyAuditChain, type AuditLogEntry } from '@/lib/audit-chain';
 import {
   getSheetsConfig,
   readAuditLogsFromSheet,
-  verifyFirebaseIdTokenFromRequest,
+  resolveVerifiedCaller,
 } from '@/lib/google-sheets-server';
-import { getSessionFromRequest } from '@/lib/server/portal-session';
 import { verifySameOrigin } from '@/lib/server/security-guards';
 
 const AUDIT_VERIFY_ROLES = new Set([
@@ -36,19 +35,17 @@ export async function POST(request: Request) {
   if (!verifySameOrigin(request)) {
     return NextResponse.json({ ok: false, error: 'Invalid origin.' }, { status: 403 });
   }
-  const session = getSessionFromRequest(request);
-  const firebaseCaller = session ? null : await verifyFirebaseIdTokenFromRequest(request);
-
-  if (session && !AUDIT_VERIFY_ROLES.has(session.role)) {
-    return NextResponse.json(
-      { ok: false, error: 'Only ZET and Pillar Coordinators can verify the audit log.' },
-      { status: 403 }
-    );
-  }
-  if (!session && !firebaseCaller) {
+  const caller = await resolveVerifiedCaller(request);
+  if (!caller) {
     return NextResponse.json(
       { ok: false, error: 'Authentication required to verify the audit log.' },
       { status: 401 }
+    );
+  }
+  if (!caller.role || !AUDIT_VERIFY_ROLES.has(caller.role)) {
+    return NextResponse.json(
+      { ok: false, error: 'Only ZET and Pillar Coordinators can verify the audit log.' },
+      { status: 403 }
     );
   }
 

@@ -10,9 +10,8 @@ import {
   appendAuditLogToSheet,
   getSheetsConfig,
   readAuditLogsFromSheet,
-  verifyFirebaseIdTokenFromRequest,
+  resolveVerifiedCaller,
 } from '@/lib/google-sheets-server';
-import { getSessionFromRequest } from '@/lib/server/portal-session';
 import { verifySameOrigin } from '@/lib/server/security-guards';
 
 const AUDIT_READ_ROLES = new Set([
@@ -48,15 +47,14 @@ function getSupabaseServerClient() {
  */
 export async function GET(request: Request) {
   await connection();
-  const session = getSessionFromRequest(request);
-  const firebaseCaller = session ? null : await verifyFirebaseIdTokenFromRequest(request);
-  if (!session && !firebaseCaller) {
+  const caller = await resolveVerifiedCaller(request);
+  if (!caller) {
     return NextResponse.json(
       { ok: false, error: 'Authentication required to view audit logs.' },
       { status: 401 }
     );
   }
-  if (session && !AUDIT_READ_ROLES.has(session.role)) {
+  if (!caller.role || !AUDIT_READ_ROLES.has(caller.role)) {
     return NextResponse.json(
       { ok: false, error: 'Only ZET and Pillar Coordinators can view audit logs.' },
       { status: 403 }
@@ -113,12 +111,17 @@ export async function POST(request: Request) {
       { status: 403 }
     );
   }
-  const session = getSessionFromRequest(request);
-  const firebaseCaller = session ? null : await verifyFirebaseIdTokenFromRequest(request);
-  if (!session && !firebaseCaller) {
+  const caller = await resolveVerifiedCaller(request);
+  if (!caller) {
     return NextResponse.json(
       { ok: false, error: 'Authentication required to record audit entries.' },
       { status: 401 }
+    );
+  }
+  if (!caller.role || !AUDIT_READ_ROLES.has(caller.role)) {
+    return NextResponse.json(
+      { ok: false, error: 'Only ZET and Pillar Coordinators can record audit entries.' },
+      { status: 403 }
     );
   }
 
@@ -141,7 +144,7 @@ export async function POST(request: Request) {
     const recordId = (body.record_id ?? body.entry_id ?? '').trim();
     const action = body.action;
     // Derive actor from the verified server session or verified Firebase ID token
-    const changedBy = session?.email ?? firebaseCaller?.email ?? 'portal';
+    const changedBy = caller.email || 'portal';
     const tabName = (body.tab_name ?? body.entity_type ?? 'Couples').trim();
     const parentRecordId = body.parent_record_id ?? null;
 

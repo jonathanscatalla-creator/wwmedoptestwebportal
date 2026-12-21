@@ -7,8 +7,8 @@ import {
   getSheetsConfig,
   readCommunityProfilesFromSheet,
   redactRosterProfileForExport,
+  resolveVerifiedCaller,
   upsertCommunityProfileInSheet,
-  verifyFirebaseIdTokenFromRequest,
 } from '@/lib/google-sheets-server';
 import { getSessionFromRequest } from '@/lib/server/portal-session';
 import {
@@ -37,13 +37,19 @@ const OPERATIONAL_PHONE_EXPORT_ROLES = new Set([
  * GET /api/sheets/roster
  * - `?source=sheet`: pulls live rows from `Couples Directory` and `Priests & Religious`
  *   in the connected Master Directory Google Sheet using the user's OAuth Bearer token or Service Account.
- * - default: reports live Google Sheets sync configuration status.
+ * - default: reports live Google Sheets sync configuration status (restricted to ROSTER_SYNC_ROLES).
  */
 export async function GET(request: Request) {
   const session = getSessionFromRequest(request);
-  const firebaseCaller = session ? null : await verifyFirebaseIdTokenFromRequest(request);
-  if (!session && !firebaseCaller) {
+  const caller = await resolveVerifiedCaller(request);
+  if (!caller) {
     return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
+  }
+  if (!caller.role || !ROSTER_SYNC_ROLES.has(caller.role)) {
+    return NextResponse.json(
+      { ok: false, error: 'Only ZET, Secretariat, or Pillar 3 Community can access Master Roster sync.' },
+      { status: 403 }
+    );
   }
 
   const bearerToken = extractBearerToken(request);
@@ -52,12 +58,6 @@ export async function GET(request: Request) {
   const source = url.searchParams.get('source');
 
   if (source === 'sheet') {
-    if (session && !ROSTER_SYNC_ROLES.has(session.role)) {
-      return NextResponse.json(
-        { ok: false, error: 'Only ZET, Secretariat, or Pillar 3 Community can pull from the Master Sheet.' },
-        { status: 403 }
-      );
-    }
     const pulled = await readCommunityProfilesFromSheet(bearerToken);
     if (pulled.accessDenied) {
       return NextResponse.json(
@@ -85,10 +85,10 @@ export async function GET(request: Request) {
   const includeRecords = url.searchParams.get('includeRecords') === 'true';
   const requestOptedInPhones = url.searchParams.get('includeOptedInPhones') === 'true';
   const allowOptedInPhones =
-    requestOptedInPhones && Boolean(session && OPERATIONAL_PHONE_EXPORT_ROLES.has(session.role));
+    requestOptedInPhones && Boolean(caller.role && OPERATIONAL_PHONE_EXPORT_ROLES.has(caller.role));
 
   let records: Array<Record<string, unknown>> | undefined;
-  if (includeRecords && session && ROSTER_SYNC_ROLES.has(session.role)) {
+  if (includeRecords && session) {
     const state = isPortalStorageConfigured() ? (await readPortalState()).envelope?.state ?? null : null;
     records = getFullProfilesForSession(state, session).map((p) =>
       redactRosterProfileForExport(p as unknown as Record<string, unknown>, {
@@ -101,7 +101,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     ok: true,
     configured: isConfigured || Boolean(bearerToken),
-    spreadsheetId: !session || ROSTER_SYNC_ROLES.has(session.role) ? spreadsheetId : undefined,
+    spreadsheetId,
     privacyPolicy: 'RA10173_MINIMIZED',
     excludedColumnsByDefault: ['homeAddress', 'husbandPhone', 'wifePhone', 'clergyPhone'],
     ...(records ? { records } : {}),
@@ -118,14 +118,13 @@ export async function POST(request: Request) {
   if (!verifySameOrigin(request)) {
     return NextResponse.json({ ok: false, error: 'Invalid origin.' }, { status: 403 });
   }
-  const session = getSessionFromRequest(request);
-  const firebaseCaller = session ? null : await verifyFirebaseIdTokenFromRequest(request);
-  if (!session && !firebaseCaller) {
+  const caller = await resolveVerifiedCaller(request);
+  if (!caller) {
     return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
   }
 
   const bearerToken = extractBearerToken(request);
-  const actorEmail = session?.email || firebaseCaller?.email || 'portal_steward';
+  const actorEmail = caller.email || 'portal_steward';
 
   try {
     const body = (await request.json()) as {
@@ -140,8 +139,14 @@ export async function POST(request: Request) {
       new_data?: Record<string, unknown> | null;
     };
 
-    const isSelfUpdate = Boolean(session && body.action === 'UPDATE' && body.record_id === session.profileId);
-    if (session && !ROSTER_SYNC_ROLES.has(session.role) && !isSelfUpdate) {
+    const isSelfUpdate = Boolean(
+      caller.role &&
+        caller.profileId &&
+        body.action === 'UPDATE' &&
+        body.record_id &&
+        body.record_id === caller.profileId
+    );
+    if (!caller.role || (!ROSTER_SYNC_ROLES.has(caller.role) && !isSelfUpdate)) {
       return NextResponse.json(
         { ok: false, error: 'Only ZET or Continuity Pillar can sync other members to the Master Sheet.' },
         { status: 403 }

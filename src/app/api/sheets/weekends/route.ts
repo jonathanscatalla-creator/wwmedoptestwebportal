@@ -5,12 +5,11 @@ import {
   ensureRequiredSheetTabs,
   extractBearerToken,
   getSheetsConfig,
+  resolveVerifiedCaller,
   updateWeekendModeInSheet,
   upsertWeekendRosterRowInSheet,
   upsertWeekendRowInSheet,
-  verifyFirebaseIdTokenFromRequest,
 } from '@/lib/google-sheets-server';
-import { getSessionFromRequest } from '@/lib/server/portal-session';
 import { verifySameOrigin } from '@/lib/server/security-guards';
 import type { AuditAction } from '@/lib/audit-chain';
 
@@ -31,12 +30,11 @@ export async function POST(request: Request) {
   if (!verifySameOrigin(request)) {
     return NextResponse.json({ ok: false, error: 'Invalid origin.' }, { status: 403 });
   }
-  const session = getSessionFromRequest(request);
-  const firebaseCaller = session ? null : await verifyFirebaseIdTokenFromRequest(request);
-  if (!session && !firebaseCaller) {
+  const caller = await resolveVerifiedCaller(request);
+  if (!caller) {
     return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
   }
-  if (session && !WEEKEND_SYNC_ROLES.has(session.role)) {
+  if (!caller.role || !WEEKEND_SYNC_ROLES.has(caller.role)) {
     return NextResponse.json(
       { ok: false, error: 'Only ZET, Weekend/Teams Pillars, or Weekend Admins can sync Weekends.' },
       { status: 403 }
@@ -44,7 +42,7 @@ export async function POST(request: Request) {
   }
 
   const bearerToken = extractBearerToken(request);
-  const actorEmail = session?.email || firebaseCaller?.email || 'pillar_coordinator';
+  const actorEmail = caller.email || 'pillar_coordinator';
 
   try {
     const body = (await request.json()) as {

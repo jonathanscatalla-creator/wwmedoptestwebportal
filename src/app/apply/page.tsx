@@ -397,11 +397,12 @@ export default function BookWeekendPublicPage() {
         ? 'priest'
         : 'religious';
 
+    let verifiedRegistrationId = registrationId;
     setSubmitting(true);
     try {
       // Persist directly to Cloud Firestore (/publicWeekendApplications) so Pillar 1 & ZET
       // immediately see this registration in real time across all devices (works for guests & signed-in users).
-      await submitPublicWeekendApplicationToFirestore({
+      verifiedRegistrationId = await submitPublicWeekendApplicationToFirestore({
         id: registrationId,
         weekendId: selectedWeekend.id,
         weekendTitle:
@@ -468,6 +469,8 @@ export default function BookWeekendPublicPage() {
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          registrationId: verifiedRegistrationId,
+          husbandName: person1FullName.trim(),
           email: primaryEmail,
           coupleName: confirmationCoupleName,
           weekendDates: confirmationWeekendDates,
@@ -514,7 +517,7 @@ export default function BookWeekendPublicPage() {
 
     const rowValues: string[] = isCouple
       ? [
-          registrationId,
+          verifiedRegistrationId,
           submittedAt,
           'YES (RA 10173)',
           consentFillerName.trim(),
@@ -548,7 +551,7 @@ export default function BookWeekendPublicPage() {
           gcashRefNote.trim(),
         ]
       : [
-          registrationId,
+          verifiedRegistrationId,
           submittedAt,
           'YES (RA 10173)',
           consentFillerName.trim(),
@@ -612,15 +615,16 @@ export default function BookWeekendPublicPage() {
         headers: autoHeaders,
         body: JSON.stringify({
           applicantType,
-          registrationId,
+          registrationId: verifiedRegistrationId,
           weekendId: selectedWeekend.id,
           changedBy: consentFillerName.trim() || 'public_applicant',
           rowValues,
+          email: primaryEmail,
           husbandName: person1FullName.trim(),
           wifeName: isCouple ? wifeFullName.trim() : '',
           scheduleYearMonth: selectedWeekend.startDate.slice(0, 7),
           formsRowValues,
-          recordSummary: { registration_id: registrationId, weekend_code: weekendCode },
+          recordSummary: { registration_id: verifiedRegistrationId, weekend_code: weekendCode },
         }),
       }).catch(() => {
         // Silent background fallback — Pillar 1 & ZET coordinators can sync from admin workspaces

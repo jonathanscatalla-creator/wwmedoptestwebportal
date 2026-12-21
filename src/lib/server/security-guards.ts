@@ -152,21 +152,26 @@ export function verifySameOrigin(request: Request): boolean {
   const refererHeader = request.headers.get('referer');
   const rawSource = originHeader || refererHeader;
   if (!rawSource) {
-    // Allow non-browser / same-origin server calls only if explicit custom header is present
-    // or if no cookies are attached.
-    return !request.headers.get('cookie') || Boolean(request.headers.get('x-requested-with'));
+    return false;
+  }
+
+  let urlHost = '';
+  try {
+    urlHost = new URL(request.url).host.toLowerCase();
+  } catch {
+    urlHost = '';
   }
 
   const expectedHost = (
     request.headers.get('x-forwarded-host') ||
     request.headers.get('host') ||
-    ''
+    urlHost
   )
     .split(',')[0]
     ?.trim()
     .toLowerCase();
 
-  if (!expectedHost) return true;
+  if (!expectedHost) return false;
 
   try {
     const parsedOrigin = new URL(rawSource);
@@ -183,19 +188,18 @@ export function verifySameOrigin(request: Request): boolean {
       }
     }
 
-    // Browser-enforced Fetch Metadata header guarantees true same-origin requests behind proxies
-    const secFetchSite = request.headers.get('sec-fetch-site')?.trim().toLowerCase();
-    if (secFetchSite === 'same-origin') {
-      return true;
-    }
-
-    // When reverse-proxied to loopback dev server, allow configured app host or AI Studio preview hosts
+    // When reverse-proxied to loopback dev server, allow configured app host, AI Studio preview hosts,
+    // or browser-enforced same-origin Fetch Metadata behind local proxies.
     if (LOOPBACK_HOSTS.has(expectedHost)) {
       const configuredHost = getConfiguredAppHost();
       if (configuredHost && sourceHost === configuredHost) {
         return true;
       }
       if (AI_STUDIO_PREVIEW_HOST_RE.test(parsedOrigin.hostname)) {
+        return true;
+      }
+      const secFetchSite = request.headers.get('sec-fetch-site')?.trim().toLowerCase();
+      if (secFetchSite === 'same-origin') {
         return true;
       }
     }
