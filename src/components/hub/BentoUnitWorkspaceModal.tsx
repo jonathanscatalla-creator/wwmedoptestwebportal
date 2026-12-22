@@ -1,23 +1,14 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
-  BookOpen,
-  CalendarDays,
-  Camera,
-  Check,
   ExternalLink,
   MapPin,
-  Plus,
-  ShieldCheck,
-  Users,
-  Wallet,
 } from 'lucide-react';
 import { UniversalCardModal } from '@/components/ui/UniversalCardModal';
 import { useCommunioStore } from '@/store/useCommunioStore';
-import { formatCoupleName } from '@/lib/formatters';
 import { formatPHP, formatWeekendDateRange, formatWeekendName } from '@/lib/utils';
 import { resolveWeekendVenueMapsUrl } from '@/lib/venues';
 import { canAccessConfidentialVault } from '@/lib/rbac';
@@ -34,31 +25,28 @@ export type BentoWorkspaceModalKey =
   | Pillar3ModalKey
   | Pillar4ModalKey
   | 'pillar3_daily_dialogue'
-  // ZET 2x2 Pillar Modals + Overview
+  // ZET 2x2 Pillar Overview Modals + Upcoming Weekend
   | 'zet_pillar_1'
   | 'zet_pillar_2'
   | 'zet_pillar_3'
   | 'zet_pillar_4'
   | 'zet_upcoming_weekend'
-  // Pillar 1 2x2 + Overview (legacy aliases routed to Pillar1Modals)
+  // Pillar 1–4 legacy aliases routed directly to Pillar1Modals..Pillar4Modals
   | 'p1_candidates'
   | 'p1_presenting_team'
   | 'p1_prayer_couples'
   | 'p1_calendar'
   | 'p1_staging'
-  // Pillar 2 2x2 + Overview (legacy aliases routed to Pillar2Modals)
   | 'p2_pre_teams'
   | 'p2_workshopping'
   | 'p2_heartbeat'
   | 'p2_library'
   | 'p2_roster'
-  // Pillar 3 2x2 + Overview (legacy aliases routed to Pillar3Modals)
   | 'p3_love_circles'
   | 'p3_bridging'
   | 'p3_pastoral_care'
   | 'p3_roster_photos'
   | 'p3_community_pulse'
-  // Pillar 4 2x2 + Overview (legacy aliases routed to Pillar4Modals)
   | 'p4_secretariat_claims'
   | 'p4_governance_care'
   | 'p4_audit_retention'
@@ -67,12 +55,16 @@ export type BentoWorkspaceModalKey =
   // Non-board read-only community overview (strictly ZERO financial data)
   | 'member_upcoming_weekend';
 
+type LocalModalKey =
+  | 'zet_pillar_1'
+  | 'zet_pillar_2'
+  | 'zet_pillar_3'
+  | 'zet_pillar_4'
+  | 'pillar3_daily_dialogue'
+  | 'member_upcoming_weekend';
+
 function resolvePillar1ModalKey(key: BentoWorkspaceModalKey): Pillar1ModalKey | null {
-  if (
-    key === 'pillar1_candidates_roster' ||
-    key === 'p1_candidates' ||
-    key === 'zet_pillar_1'
-  ) {
+  if (key === 'pillar1_candidates_roster' || key === 'p1_candidates') {
     return 'pillar1_candidates_roster';
   }
   if (key === 'pillar1_presenting_team' || key === 'p1_presenting_team') {
@@ -93,7 +85,7 @@ function resolvePillar1ModalKey(key: BentoWorkspaceModalKey): Pillar1ModalKey | 
 }
 
 function resolvePillar2ModalKey(key: BentoWorkspaceModalKey): Pillar2ModalKey | null {
-  if (key === 'pillar2_awakening_hearts' || key === 'p2_pre_teams' || key === 'zet_pillar_2') {
+  if (key === 'pillar2_awakening_hearts' || key === 'p2_pre_teams') {
     return 'pillar2_awakening_hearts';
   }
   if (key === 'pillar2_shaping_hearts' || key === 'p2_workshopping') {
@@ -109,11 +101,7 @@ function resolvePillar2ModalKey(key: BentoWorkspaceModalKey): Pillar2ModalKey | 
 }
 
 function resolvePillar3ModalKey(key: BentoWorkspaceModalKey): Pillar3ModalKey | null {
-  if (
-    key === 'pillar3_sharing_the_light' ||
-    key === 'p3_love_circles' ||
-    key === 'zet_pillar_3'
-  ) {
+  if (key === 'pillar3_sharing_the_light' || key === 'p3_love_circles') {
     return 'pillar3_sharing_the_light';
   }
   if (key === 'pillar3_kindling_the_flame' || key === 'p3_bridging') {
@@ -136,8 +124,7 @@ function resolvePillar4ModalKey(key: BentoWorkspaceModalKey): Pillar4ModalKey | 
   if (
     key === 'pillar4_faithful_stewardship' ||
     key === 'p4_finance_ledger' ||
-    key === 'p4_ledger_claims_overview' ||
-    key === 'zet_pillar_4'
+    key === 'p4_ledger_claims_overview'
   ) {
     return 'pillar4_faithful_stewardship';
   }
@@ -156,13 +143,14 @@ function resolvePillar4ModalKey(key: BentoWorkspaceModalKey): Pillar4ModalKey | 
 interface BentoUnitWorkspaceModalProps {
   modalKey: BentoWorkspaceModalKey | null;
   onClose: () => void;
+  onSwitchModal?: (nextKey: BentoWorkspaceModalKey) => void;
   nextWeekend: WeekendBatch | null;
   onOpenCalendarModal: () => void;
   onOpenWeekendDetail: (weekendId: string) => void;
 }
 
 const MODAL_META: Record<
-  Exclude<BentoWorkspaceModalKey, Pillar1ModalKey | Pillar2ModalKey | Pillar3ModalKey | Pillar4ModalKey>,
+  LocalModalKey,
   {
     title: string;
     category: string;
@@ -171,187 +159,40 @@ const MODAL_META: Record<
     ctaLabel: string;
   }
 > = {
-  pillar3_daily_dialogue: {
-    title: 'daily 10/10 dialogue',
-    category: 'Pillar 3 · Hearts Burning',
-    subtitle: '365-Day Feast prompt, 90-Day Journey, dialect switcher, and 10/10 timer.',
-    href: '/dialogue',
-    ctaLabel: 'Open Full 10/10 Sacred Space',
-  },
   zet_pillar_1: {
     title: 'pillar 1 — the encounter',
     category: 'ZET Governance · Direct Oversight',
-    subtitle: 'Weekend Experience & Registration: candidates, presenting team, prayer couples, and calendar.',
+    subtitle: 'Weekend Experience & Registration: candidates, presenting team, prayer couples, and staging.',
     href: '/weekend',
     ctaLabel: 'Open The Encounter Workspace',
   },
   zet_pillar_2: {
     title: 'pillar 2 — commissioning',
     category: 'ZET Governance · Direct Oversight',
-    subtitle: 'Presenting Teams & Formation: discerning the call, workshopping, and AO2019 outlines.',
+    subtitle: 'Presenting Teams & Formation: discerning the call, workshopping, team heartbeat, and AO2019 outlines.',
     href: '/teams',
     ctaLabel: 'Open Commissioning Workspace',
   },
   zet_pillar_3: {
     title: 'pillar 3 — hearts burning',
     category: 'ZET Governance · Direct Oversight',
-    subtitle: 'Daily 10/10, Love Circles, community gatherings, and pastoral prayer & support.',
+    subtitle: 'Love Circles, 4th-Night bridging, pastoral care, and Living Memory directory & photo archives.',
     href: '/community',
     ctaLabel: 'Open Hearts Burning Workspace',
   },
   zet_pillar_4: {
     title: 'pillar 4 — faithful stewardship',
     category: 'ZET Governance · Direct Oversight',
-    subtitle: 'Governance, Finance, Safety & Archives: entrusted resources, safe & sound, and living record.',
+    subtitle: 'Entrusted resources, accountable leadership, safe & sound compliance, and living record.',
     href: '/structure',
     ctaLabel: 'Open Faithful Stewardship Workspace',
   },
-  zet_upcoming_weekend: {
-    title: 'sending forth',
-    category: 'ZET Governance · Readiness Pulse',
-    subtitle: 'Live candidate capacity, presenting team roster, and 24-hour prayer vigil status.',
-    href: '/weekend',
-    ctaLabel: 'Open Weekend Staging',
-  },
-  p1_candidates: {
-    title: 'answering the call',
-    category: 'Pillar 1 · The Encounter',
-    subtitle: 'Manage Weekend candidate couples, check-ins, and live registrations.',
-    href: '/weekend',
-    ctaLabel: 'Open Full Candidates Desk',
-  },
-  p1_presenting_team: {
-    title: 'guiding the journey',
-    category: 'Pillar 1 · The Encounter',
-    subtitle: 'Confirmed Presenting Couples (Sets 1–3) and Presenting Priest for the upcoming Weekend.',
-    href: '/weekend',
-    ctaLabel: 'Manage Presenting Team',
-  },
-  p1_prayer_couples: {
-    title: 'surrounding in love',
-    category: 'Pillar 1 · The Encounter',
-    subtitle: '1:1 Prayer Couple pairings and 24-hour prayer vigil intercessor coverage.',
-    href: '/weekend',
-    ctaLabel: 'Open Prayer Couple Desk',
-  },
-  p1_calendar: {
-    title: 'sending forth',
-    category: 'Pillar 1 · The Encounter',
-    subtitle: 'Diocesan Original Weekend schedule, venues, and batch dates.',
-    href: '/weekend-scheduler',
-    ctaLabel: 'Open Weekend Scheduler',
-  },
-  p1_staging: {
-    title: 'sending forth',
-    category: 'Pillar 1 · The Encounter',
-    subtitle: 'Candidate readiness, Presenting Team slots, and Prayer Couple pairing progress.',
-    href: '/weekend',
-    ctaLabel: 'Open Staging Workspace',
-  },
-  p2_pre_teams: {
-    title: 'discerning the call',
-    category: 'Pillar 2 · Commissioning',
-    subtitle: 'Discerned couples progressing through KO1, KO2, and National NET Deeper Weekend.',
-    href: '/teams/pre-teams',
-    ctaLabel: 'Open Discerning the Call',
-  },
-  p2_workshopping: {
-    title: 'sharpening the craft',
-    category: 'Pillar 2 · Commissioning',
-    subtitle: 'Active talk-writing sessions, workshopper pairings, and Rookie readiness.',
-    href: '/teams',
-    ctaLabel: 'Open Workshopping Tracker',
-  },
-  p2_heartbeat: {
-    title: 'standing together',
-    category: 'Pillar 2 · Commissioning',
-    subtitle: 'Active commissioned presenters, priest pipeline, and availability check-ins.',
-    href: '/teams',
-    ctaLabel: 'Open Standing Together',
-  },
-  p2_library: {
-    title: 'walking in grace',
-    category: 'Pillar 2 · Commissioning',
-    subtitle: 'Official WWME AO2019 talk outlines for Couples (Sets 1–3) and Presenting Priests.',
-    href: '/library',
-    ctaLabel: 'Open Outlines & Library',
-  },
-  p2_roster: {
-    title: 'standing together',
-    category: 'Pillar 2 · Commissioning',
-    subtitle: 'Active commissioned couples, Priests, and Rookie pipeline across the Diocese.',
-    href: '/teams',
-    ctaLabel: 'Open Commissioning Workspace',
-  },
-  p3_love_circles: {
-    title: 'love circles',
+  pillar3_daily_dialogue: {
+    title: 'daily 10/10 dialogue',
     category: 'Pillar 3 · Hearts Burning',
-    subtitle: 'Active parish Love Circles, host couples, and Baby Dialogue Journey gatherings.',
-    href: '/community',
-    ctaLabel: 'Open Love Circles Hub',
-  },
-  p3_bridging: {
-    title: 'community gatherings',
-    category: 'Pillar 3 · Hearts Burning',
-    subtitle: 'New Weekend graduates welcomed into 4th-night reunions and parish Love Circles.',
-    href: '/community',
-    ctaLabel: 'Open Community Gatherings',
-  },
-  p3_pastoral_care: {
-    title: 'prayer & support',
-    category: 'Pillar 3 · Hearts Burning',
-    subtitle: 'Gentle accompaniment for bereaved, ill, or celebrating encountered families.',
-    href: '/community',
-    ctaLabel: 'Open Prayer & Support Desk',
-  },
-  p3_roster_photos: {
-    title: 'living memory',
-    category: 'Pillar 3 · Hearts Burning',
-    subtitle: 'Diocesan Community Directory and shared Weekend & Salubong photo albums.',
-    href: '/roster',
-    ctaLabel: 'Open Community Roster',
-  },
-  p3_community_pulse: {
-    title: 'community gatherings',
-    category: 'Pillar 3 · Hearts Burning',
-    subtitle: 'Live graduate welcoming, 4th-night attendance, and active Love Circle health.',
-    href: '/community',
-    ctaLabel: 'Open Hearts Burning Home',
-  },
-  p4_secretariat_claims: {
-    title: 'accountable leadership',
-    category: 'Pillar 4 · Faithful Stewardship',
-    subtitle: 'Board account claims, 7-day claim invites, and Diocesan Board meeting minutes.',
-    href: '/structure',
-    ctaLabel: 'Open Secretariat Workspace',
-  },
-  p4_governance_care: {
-    title: 'safe & sound',
-    category: 'Pillar 4 · Faithful Stewardship',
-    subtitle: 'Vatican Dicastery & Asian Secretariat safeguarding checklists and compliance.',
-    href: '/structure',
-    ctaLabel: 'Open Safe & Sound',
-  },
-  p4_audit_retention: {
-    title: 'living record',
-    category: 'Pillar 4 · Faithful Stewardship',
-    subtitle: 'Tamper-evident change log and RA 10173 data retention & receipt purge discipline.',
-    href: '/audit-log',
-    ctaLabel: 'Open Living Record',
-  },
-  p4_finance_ledger: {
-    title: 'entrusted resources',
-    category: 'Pillar 4 · Faithful Stewardship',
-    subtitle: 'Manual treasury ledger, cash/GCash/bank balances, and monthly reconciliation.',
-    href: '/structure',
-    ctaLabel: 'Open Entrusted Resources',
-  },
-  p4_ledger_claims_overview: {
-    title: 'entrusted resources',
-    category: 'Pillar 4 · Faithful Stewardship',
-    subtitle: 'Reconciled diocesan balance, pending board claims, and active 7-day onboarding links.',
-    href: '/structure',
-    ctaLabel: 'Open Faithful Stewardship Home',
+    subtitle: '365-Day Feast prompt, 90-Day Journey, dialect switcher, and 10/10 timer.',
+    href: '/dialogue',
+    ctaLabel: 'Open Full 10/10 Sacred Space',
   },
   member_upcoming_weekend: {
     title: 'upcoming weekend',
@@ -362,82 +203,20 @@ const MODAL_META: Record<
   },
 };
 
+/**
+ * Outer shell: returns `null` or delegates to `Pillar1Modals..Pillar4Modals` BEFORE
+ * mounting any Zustand selectors, preventing Hub re-renders when no modal is open (L-3).
+ */
 export function BentoUnitWorkspaceModal({
   modalKey,
   onClose,
+  onSwitchModal,
   nextWeekend,
   onOpenCalendarModal,
   onOpenWeekendDetail,
 }: BentoUnitWorkspaceModalProps) {
-  const activeRole = useCommunioStore((s) => s.activeRole);
-  const weekends = useCommunioStore((s) => s.weekends);
-  const candidates = useCommunioStore((s) => s.candidates);
-  const addCandidate = useCommunioStore((s) => s.addCandidate);
-  const prayerCoupleOffers = useCommunioStore((s) => s.prayerCoupleOffers);
-  const prayerVigilSlots = useCommunioStore((s) => s.prayerVigilSlots);
-  const presentingTeamsManifest = useCommunioStore((s) => s.presentingTeamsManifest);
-  const libraryDocuments = useCommunioStore((s) => s.libraryDocuments);
-  const loveCircles = useCommunioStore((s) => s.loveCircles);
-  const weekendGraduates = useCommunioStore((s) => s.weekendGraduates);
-  const pastoralCareAlerts = useCommunioStore((s) => s.pastoralCareAlerts);
-  const communityProfiles = useCommunioStore((s) => s.communityProfiles);
-  const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
-  const eventPhotos = useCommunioStore((s) => s.eventPhotos);
-  const ledgerEntries = useCommunioStore((s) => s.ledgerEntries);
-  const addLedgerEntry = useCommunioStore((s) => s.addLedgerEntry);
-  const boardAccountClaims = useCommunioStore((s) => s.boardAccountClaims);
-  const pillarInvitations = useCommunioStore((s) => s.pillarInvitations);
-  const safeguardingAudits = useCommunioStore((s) => s.safeguardingAudits);
-  const auditLogs = useCommunioStore((s) => s.auditLogs);
-  const boardMeetings = useCommunioStore((s) => s.boardMeetings);
-
-  const currentProfile = useMemo(
-    () => communityProfiles.find((p) => p.id === claimedProfileId) ?? communityProfiles[0] ?? null,
-    [communityProfiles, claimedProfileId]
-  );
-
-  // Quick-add candidate form state (Pillar 1 modal)
-  const [quickHusband, setQuickHusband] = useState('');
-  const [quickWife, setQuickWife] = useState('');
-  const [quickParish, setQuickParish] = useState('');
-  const [quickSavedMsg, setQuickSavedMsg] = useState<string | null>(null);
-
-  // Quick manual transaction logger (Pillar 4 Finance modal — zero bank APIs)
-  const [txType, setTxType] = useState<'income' | 'expense'>('income');
-  const [txDesc, setTxDesc] = useState('');
-  const [txAmount, setTxAmount] = useState('');
-  const [txMethod, setTxMethod] = useState<'cash' | 'gcash' | 'bank_transfer' | 'check'>('gcash');
-  const [txSavedMsg, setTxSavedMsg] = useState<string | null>(null);
-
-  const canSeeFinance = canAccessConfidentialVault(activeRole);
-
-  const nextWeekendCandidates = useMemo(
-    () => (nextWeekend ? candidates.filter((c) => c.weekendId === nextWeekend.id) : []),
-    [candidates, nextWeekend]
-  );
-
-  const nextWeekendPrayerOffers = useMemo(
-    () => (nextWeekend ? (prayerCoupleOffers ?? []).filter((o) => o.weekendId === nextWeekend.id) : []),
-    [prayerCoupleOffers, nextWeekend]
-  );
-
-  const coveredVigilCount = useMemo(() => {
-    if (!nextWeekend) return 0;
-    const uniqueHours = new Set(
-      prayerVigilSlots
-        .filter((s) => s.weekendId === nextWeekend.id && s.confirmed)
-        .map((s) => s.slotHour)
-    );
-    return uniqueHours.size;
-  }, [prayerVigilSlots, nextWeekend]);
-
-  const activeLedgerBalance = useMemo(() => {
-    return ledgerEntries
-      .filter((e) => e.status !== 'voided')
-      .reduce((acc, e) => acc + (e.entryType === 'income' ? e.amount : -e.amount), 0);
-  }, [ledgerEntries]);
-
   if (!modalKey) return null;
+
   const resolvedP1Key = resolvePillar1ModalKey(modalKey);
   if (resolvedP1Key) {
     return (
@@ -462,551 +241,290 @@ export function BentoUnitWorkspaceModal({
   if (resolvedP4Key) {
     return <Pillar4Modals modalKey={resolvedP4Key} onClose={onClose} />;
   }
-  const meta =
-    MODAL_META[
-      modalKey as Exclude<
-        BentoWorkspaceModalKey,
-        Pillar1ModalKey | Pillar2ModalKey | Pillar3ModalKey | Pillar4ModalKey
-      >
-    ];
 
-  const handleQuickAddCandidate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nextWeekend || !quickHusband.trim() || !quickWife.trim()) return;
-    addCandidate({
-      weekendId: nextWeekend.id,
-      applicantType: 'couple',
-      husbandName: quickHusband.trim(),
-      husbandNickname: quickHusband.trim().split(' ')[0],
-      wifeName: quickWife.trim(),
-      wifeNickname: quickWife.trim().split(' ')[0],
-      contactNumber: '',
-      homeParish: quickParish.trim() || 'Diocese of Parañaque',
-      weddingAnniversary: '',
-      dietaryRestrictions: '',
-      medicalMobilityNotes: '',
-      roomNumber: '',
-      regFeeStatus: 'pending',
-      amountPaid: 0,
-      palancaReceived: false,
-      pipelineStage: 'confirmed',
-      sponsorCouple: 'Direct Hub Registration',
-      loveLetterCount: 0,
-      checkedIn: false,
-      nametagIssued: false,
-      roomKeyIssued: false,
-    });
-    setQuickSavedMsg(
-      `${formatCoupleName(quickHusband.trim(), quickWife.trim())} added to ${formatWeekendName(nextWeekend.startDate)}.`
-    );
-    setQuickHusband('');
-    setQuickWife('');
-    setQuickParish('');
-  };
+  return (
+    <BentoWorkspaceModalContent
+      modalKey={modalKey as LocalModalKey}
+      onClose={onClose}
+      onSwitchModal={onSwitchModal}
+      nextWeekend={nextWeekend}
+    />
+  );
+}
 
-  const handleQuickLogTransaction = (e: React.FormEvent) => {
-    e.preventDefault();
-    const numeric = Number(txAmount);
-    if (!txDesc.trim() || !Number.isFinite(numeric) || numeric <= 0) return;
-    addLedgerEntry({
-      weekendId: nextWeekend?.id ?? 'diocesan-general',
-      entryType: txType,
-      category: txType === 'income' ? 'pillar_1_weekend' : 'pillar_4_admin',
-      description: txDesc.trim(),
-      amount: numeric,
-      paymentMethod: txMethod,
-      recordedAt: new Date().toISOString(),
-    });
-    setTxSavedMsg(`Logged ${txType === 'income' ? 'Inflow' : 'Outflow'} of ${formatPHP(numeric)}.`);
-    setTxDesc('');
-    setTxAmount('');
-  };
+function BentoWorkspaceModalContent({
+  modalKey,
+  onClose,
+  onSwitchModal,
+  nextWeekend,
+}: {
+  modalKey: LocalModalKey;
+  onClose: () => void;
+  onSwitchModal?: (nextKey: BentoWorkspaceModalKey) => void;
+  nextWeekend: WeekendBatch | null;
+}) {
+  const activeRole = useCommunioStore((s) => s.activeRole);
+  const candidates = useCommunioStore((s) => s.candidates);
+  const prayerCoupleOffers = useCommunioStore((s) => s.prayerCoupleOffers);
+  const prayerVigilSlots = useCommunioStore((s) => s.prayerVigilSlots);
+  const presentingTeamsManifest = useCommunioStore((s) => s.presentingTeamsManifest);
+  const libraryDocuments = useCommunioStore((s) => s.libraryDocuments);
+  const loveCircles = useCommunioStore((s) => s.loveCircles);
+  const weekendGraduates = useCommunioStore((s) => s.weekendGraduates);
+  const pastoralCareAlerts = useCommunioStore((s) => s.pastoralCareAlerts);
+  const communityProfiles = useCommunioStore((s) => s.communityProfiles);
+  const claimedProfileId = useCommunioStore((s) => s.claimedProfileId);
+  const eventPhotos = useCommunioStore((s) => s.eventPhotos);
+  const ledgerEntries = useCommunioStore((s) => s.ledgerEntries);
+  const boardAccountClaims = useCommunioStore((s) => s.boardAccountClaims);
+  const safeguardingAudits = useCommunioStore((s) => s.safeguardingAudits);
+  const auditLogs = useCommunioStore((s) => s.auditLogs);
+
+  const meta = MODAL_META[modalKey];
+  const canSeeFinance = canAccessConfidentialVault(activeRole);
+
+  const currentProfile = useMemo(
+    () => communityProfiles.find((p) => p.id === claimedProfileId) ?? communityProfiles[0] ?? null,
+    [communityProfiles, claimedProfileId]
+  );
+
+  const nextWeekendCandidates = useMemo(
+    () =>
+      nextWeekend
+        ? candidates.filter(
+            (c) => c.weekendId === nextWeekend.id && c.pipelineStage !== 'cancelled'
+          )
+        : [],
+    [candidates, nextWeekend]
+  );
+
+  const nextWeekendPrayerOffers = useMemo(
+    () =>
+      nextWeekend
+        ? (prayerCoupleOffers ?? []).filter((o) => o.weekendId === nextWeekend.id)
+        : [],
+    [prayerCoupleOffers, nextWeekend]
+  );
+
+  const coveredVigilCount = useMemo(() => {
+    if (!nextWeekend) return 0;
+    return new Set(
+      prayerVigilSlots
+        .filter((s) => s.weekendId === nextWeekend.id && s.confirmed)
+        .map((s) => s.slotHour)
+    ).size;
+  }, [prayerVigilSlots, nextWeekend]);
+
+  const activeLedgerBalance = useMemo(
+    () =>
+      ledgerEntries
+        .filter((e) => e.status !== 'voided')
+        .reduce((acc, e) => acc + (e.entryType === 'income' ? e.amount : -e.amount), 0),
+    [ledgerEntries]
+  );
+
+  const renderPillarLauncherGrid = (
+    items: Array<{
+      title: string;
+      metric: string;
+      desc: string;
+      targetKey: BentoWorkspaceModalKey;
+      accent: string;
+    }>
+  ) => (
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      {items.map((item) => (
+        <button
+          key={item.targetKey}
+          type="button"
+          onClick={() => onSwitchModal?.(item.targetKey)}
+          className={`flex min-h-[76px] flex-col justify-between rounded-2xl border bg-white p-3.5 text-left shadow-2xs transition-colors hover:bg-[#FAF9F6] cursor-pointer ${item.accent}`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-heading text-sm font-semibold text-[#1A1C1E]">{item.title}</p>
+            <span className="shrink-0 text-xs font-semibold text-[#53565A] tabular-nums">
+              {item.metric}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-[#53565A]">{item.desc}</p>
+        </button>
+      ))}
+    </div>
+  );
 
   const renderContent = () => {
-    // 1. PILLAR 1 / ZET PILLAR 1 / UPCOMING WEEKEND VIEWS
-    if (
-      modalKey === 'zet_pillar_1' ||
-      modalKey === 'zet_upcoming_weekend' ||
-      modalKey === 'p1_candidates' ||
-      modalKey === 'p1_staging'
-    ) {
+    // 1. ZET PILLAR OVERVIEW MODALS (with 4 sub-modal launchers + full workspace CTA in footer)
+    if (modalKey === 'zet_pillar_1') {
+      const assignedSlots = nextWeekend
+        ? [
+            nextWeekend.presentingCouple1,
+            nextWeekend.presentingCouple2,
+            nextWeekend.presentingCouple3,
+            nextWeekend.presentingPriest,
+          ].filter((v) => Boolean(v && v.trim())).length
+        : 0;
       return (
         <div className="space-y-4">
           {nextWeekend && (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <div className="rounded-xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-3">
-                <p className="text-xs font-medium text-[#007a82]">Candidates</p>
-                <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
-                  {nextWeekendCandidates.length} / 15
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-3">
-                <p className="text-xs font-medium text-[#8C6400]">Vigil Hours</p>
-                <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
-                  {coveredVigilCount} / 24
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#CB333B]/25 bg-[#FFF5F5] p-3">
-                <p className="text-xs font-medium text-[#CB333B]">Prayer Pairs</p>
-                <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
-                  {nextWeekendPrayerOffers.length}
-                </p>
-              </div>
+            <div className="rounded-2xl border border-[#00A3AD]/30 bg-[#F2FBFB] p-3.5 text-xs text-[#1A1C1E]">
+              <p className="font-semibold text-[#007a82]">
+                Next Weekend: {formatWeekendName(nextWeekend.startDate)}
+              </p>
+              <p className="mt-0.5 text-[#53565A]">
+                {formatWeekendDateRange(nextWeekend.startDate, nextWeekend.endDate)} ·{' '}
+                {nextWeekend.venueName || 'Venue TBA'}
+              </p>
             </div>
           )}
-
-          {/* Quick Add Couple Form */}
-          {nextWeekend && (
-            <form
-              onSubmit={handleQuickAddCandidate}
-              className="space-y-2.5 rounded-2xl border border-gray-200 bg-[#FAF9F6] p-3.5"
-            >
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-[#1A1C1E]">
-                <Plus className="h-3.5 w-3.5 text-[#00A3AD]" />
-                Quick Add Candidate Couple ({formatWeekendName(nextWeekend.startDate)})
-              </p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                <input
-                  type="text"
-                  required
-                  value={quickHusband}
-                  onChange={(e) => setQuickHusband(e.target.value)}
-                  placeholder="Husband Name"
-                  className="min-h-[44px] rounded-xl border border-gray-200 bg-white px-3 text-xs text-[#1A1C1E]"
-                />
-                <input
-                  type="text"
-                  required
-                  value={quickWife}
-                  onChange={(e) => setQuickWife(e.target.value)}
-                  placeholder="Wife Name"
-                  className="min-h-[44px] rounded-xl border border-gray-200 bg-white px-3 text-xs text-[#1A1C1E]"
-                />
-                <input
-                  type="text"
-                  value={quickParish}
-                  onChange={(e) => setQuickParish(e.target.value)}
-                  placeholder="Home Parish"
-                  className="min-h-[44px] rounded-xl border border-gray-200 bg-white px-3 text-xs text-[#1A1C1E]"
-                />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {quickSavedMsg ? (
-                  <p className="text-xs font-semibold text-emerald-700">{quickSavedMsg}</p>
-                ) : (
-                  <span className="text-xs text-[#53565A]">
-                    Adds directly to Weekend staging roster.
-                  </span>
-                )}
-                <button
-                  type="submit"
-                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#00A3AD] px-3.5 text-sm font-semibold text-white hover:bg-[#00868e]"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add Couple
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* Live Candidates List */}
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-[#1A1C1E]">
-              Registered Candidates ({nextWeekendCandidates.length})
-            </p>
-            <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
-              {nextWeekendCandidates.length === 0 ? (
-                <p className="p-3.5 text-sm text-[#53565A]">
-                  No candidate couples registered yet for this batch.
-                </p>
-              ) : (
-                nextWeekendCandidates.slice(0, 8).map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-[#1A1C1E]">
-                        {formatCoupleName(c.husbandName, c.wifeName)}
-                      </p>
-                      <p className="truncate text-xs text-[#53565A]">
-                        {c.homeParish || 'Diocese of Parañaque'} · {c.pipelineStage}
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-                      {c.checkedIn ? 'Checked In' : 'Confirmed'}
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+          {renderPillarLauncherGrid([
+            {
+              title: 'Answering the Call',
+              metric: `${nextWeekendCandidates.length}/15`,
+              desc: 'Candidates & Roster · Registration intake, rooming & care',
+              targetKey: 'pillar1_candidates_roster',
+              accent: 'border-[#00A3AD]/45',
+            },
+            {
+              title: 'Guiding the Journey',
+              metric: `${assignedSlots}/4 Slots`,
+              desc: 'Presenting Team · Couples, Priest & AO2019 talk readiness',
+              targetKey: 'pillar1_presenting_team',
+              accent: 'border-[#F0B323]/55',
+            },
+            {
+              title: 'Surrounding in Love',
+              metric: `${nextWeekendPrayerOffers.length} Pairs`,
+              desc: `Prayer Couples · ${coveredVigilCount}/24h Prayer Vigil & Love Letters`,
+              targetKey: 'pillar1_prayer_couples',
+              accent: 'border-[#E06D5E]/45',
+            },
+            {
+              title: 'Sending Forth',
+              metric: 'Staging',
+              desc: 'Weekend Calendar, Salubong, Admin Report & Mission Handoff',
+              targetKey: 'pillar1_weekend_staging',
+              accent: 'border-[#CB333B]/45',
+            },
+          ])}
         </div>
       );
     }
 
-    if (modalKey === 'p1_presenting_team') {
-      const slots = nextWeekend
-        ? [
-            { label: '1st Set (Presenting Couple)', name: nextWeekend.presentingCouple1 },
-            { label: '2nd Set (Presenting Couple)', name: nextWeekend.presentingCouple2 },
-            { label: '3rd Set / Mentor Couple', name: nextWeekend.presentingCouple3 },
-            { label: 'Presenting Priest', name: nextWeekend.presentingPriest },
-          ]
-        : [];
-      return (
-        <div className="space-y-3">
-          {nextWeekend && (
-            <p className="text-xs font-medium text-[#53565A]">
-              Assigned Team for{' '}
-              <strong className="text-[#1A1C1E]">{formatWeekendName(nextWeekend.startDate)}</strong>{' '}
-              ({formatWeekendDateRange(nextWeekend.startDate, nextWeekend.endDate)})
-            </p>
-          )}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {slots.map((slot) => (
-              <div
-                key={slot.label}
-                className="rounded-xl border border-gray-200 bg-[#FAF9F6] p-3.5 space-y-1"
-              >
-                <p className="text-xs font-semibold text-[#007a82]">{slot.label}</p>
-                <p className="text-sm font-semibold text-[#1A1C1E] break-words">
-                  {slot.name ? formatCoupleName(slot.name) : 'Open Slot · Awaiting Assignment'}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-    }
-
-    if (modalKey === 'p1_prayer_couples') {
-      return (
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-2.5 keep-cols">
-            <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-3">
-              <p className="text-xs font-medium text-[#8C6400]">1:1 Prayer Offers</p>
-              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
-                {nextWeekendPrayerOffers.length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-3">
-              <p className="text-xs font-medium text-[#007a82]">24h Vigil Covered</p>
-              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
-                {coveredVigilCount} / 24 hrs
-              </p>
-            </div>
-          </div>
-          <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
-            {nextWeekendPrayerOffers.length === 0 ? (
-              <p className="p-3.5 text-sm text-[#53565A]">
-                No Prayer Couple offers logged yet for this Weekend.
-              </p>
-            ) : (
-              nextWeekendPrayerOffers.slice(0, 8).map((o) => (
-                <div
-                  key={o.id}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-[#1A1C1E]">
-                      {formatCoupleName(o.prayerCoupleName)}
-                    </p>
-                    <p className="truncate text-xs text-[#53565A]">
-                      {o.matchedCandidateFirstNames
-                        ? `Paired with ${formatCoupleName(o.matchedCandidateFirstNames)}`
-                        : 'Ready for candidate pairing'}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                    {o.canAttendSalubong ? 'Salubong ✓' : 'Praying'}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      );
-    }
-
-    if (modalKey === 'p1_calendar') {
-      const sortedWeekends = [...weekends].sort((a, b) => a.startDate.localeCompare(b.startDate));
-      return (
-        <div className="space-y-3">
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenCalendarModal();
-              }}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#00A3AD] px-3.5 text-sm font-semibold text-white hover:bg-[#00868e]"
-            >
-              <CalendarDays className="h-4 w-4" />
-              Open Full Month Calendar
-            </button>
-          </div>
-          <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
-            {sortedWeekends.slice(0, 8).map((w) => (
-              <button
-                key={w.id}
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenWeekendDetail(w.id);
-                }}
-                className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm hover:bg-[#FAF9F6]"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-[#1A1C1E]">
-                    {formatWeekendName(w.startDate)} Weekend
-                  </p>
-                  <p className="truncate text-xs text-[#53565A]">
-                    {formatWeekendDateRange(w.startDate, w.endDate)} · {w.venueName || 'Venue TBA'}
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-full border border-gray-200 bg-[#FAF9F6] px-2.5 py-1 text-xs font-semibold capitalize text-[#53565A]">
-                  {w.status.replace('_', ' ')}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      );
-    }
-
-    // 2. PILLAR 2 / ZET PILLAR 2 VIEWS
-    if (
-      modalKey === 'zet_pillar_2' ||
-      modalKey === 'p2_pre_teams' ||
-      modalKey === 'p2_workshopping' ||
-      modalKey === 'p2_heartbeat' ||
-      modalKey === 'p2_roster'
-    ) {
+    if (modalKey === 'zet_pillar_2') {
       const activePresenters = presentingTeamsManifest.filter(
         (m) => m.status === 'active_presenter'
-      );
-      const inFormation = presentingTeamsManifest.filter(
+      ).length;
+      const preTeams = presentingTeamsManifest.filter(
         (m) => m.status !== 'active_presenter' && m.status !== 'de_teamed'
-      );
-      const priestsInRoster = presentingTeamsManifest.filter((m) => m.entityType === 'priest');
-      const listToShow =
-        modalKey === 'p2_pre_teams' || modalKey === 'p2_workshopping'
-          ? inFormation
-          : activePresenters.length > 0
-            ? activePresenters
-            : presentingTeamsManifest;
-
-      return (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            <div className="rounded-xl border border-[#F0B323]/45 bg-[#FFFDF4] p-3">
-              <p className="text-xs font-medium text-[#8C6400]">Active Teams</p>
-              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
-                {activePresenters.length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-3">
-              <p className="text-xs font-medium text-[#007a82]">Pre-Teams</p>
-              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
-                {inFormation.length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-3">
-              <p className="text-xs font-medium text-[#CB333B]">Priests</p>
-              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
-                {priestsInRoster.length}
-              </p>
-            </div>
-          </div>
-
-          <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
-            {listToShow.length === 0 ? (
-              <p className="p-3.5 text-sm text-[#53565A]">
-                No presenting team records in this stage yet.
-              </p>
-            ) : (
-              listToShow.slice(0, 8).map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-[#1A1C1E]">
-                      {formatCoupleName(m.displayName)}
-                    </p>
-                    <p className="truncate text-xs text-[#53565A]">
-                      {m.homeParish}
-                      {m.assignedWorkshopperCouple
-                        ? ` · Workshopper: ${formatCoupleName(m.assignedWorkshopperCouple)}`
-                        : ''}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full border border-[#F0B323]/55 bg-[#FFFDF4] px-2.5 py-1 text-xs font-semibold capitalize text-[#8C6400]">
-                    {m.status.replace(/_/g, ' ')}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      );
+      ).length;
+      const workshopping = presentingTeamsManifest.filter(
+        (m) =>
+          m.status === 'writing_set_1' ||
+          m.status === 'writing_set_2' ||
+          m.status === 'writing_set_3'
+      ).length;
+      return renderPillarLauncherGrid([
+        {
+          title: 'Discerning the Call',
+          metric: `${preTeams} Pre-Teams`,
+          desc: 'Awakening Hearts · Inviting couples & clergy, KO1/KO2',
+          targetKey: 'pillar2_awakening_hearts',
+          accent: 'border-[#00A3AD]/45',
+        },
+        {
+          title: 'Sharpening the Craft',
+          metric: `${workshopping} Writing`,
+          desc: 'Shaping Hearts · Talk writing, dry runs & workshopping',
+          targetKey: 'pillar2_shaping_hearts',
+          accent: 'border-[#F0B323]/55',
+        },
+        {
+          title: 'Standing Together',
+          metric: `${activePresenters} Active`,
+          desc: 'Team Heartbeat · Active presenting roster & commissioning',
+          targetKey: 'pillar2_team_heartbeat',
+          accent: 'border-[#E06D5E]/45',
+        },
+        {
+          title: 'Walking in Grace',
+          metric: `${libraryDocuments.length} Outlines`,
+          desc: 'Heart of the Weekend · AO 2019 outlines & team renewal',
+          targetKey: 'pillar2_heart_of_the_weekend',
+          accent: 'border-[#CB333B]/45',
+        },
+      ]);
     }
 
-    if (modalKey === 'p2_library') {
-      return (
-        <div className="space-y-3">
-          <p className="text-sm text-[#53565A]">
-            Official WWME Philippines AO2019 Talk Outlines &amp; Formation Documents (
-            {libraryDocuments.length} items).
-          </p>
-          <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
-            {libraryDocuments.slice(0, 8).map((doc) => (
-              <div
-                key={doc.id}
-                className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-[#1A1C1E]">{doc.title}</p>
-                  <p className="truncate text-xs text-[#53565A]">
-                    {doc.category} · {doc.versionLabel || 'AO2019'}
-                  </p>
-                </div>
-                <BookOpen className="h-4 w-4 shrink-0 text-[#00A3AD]" />
-              </div>
-            ))}
-          </div>
-        </div>
-      );
+    if (modalKey === 'zet_pillar_3') {
+      const unresolvedCare = pastoralCareAlerts.filter((a) => !a.isResolved).length;
+      return renderPillarLauncherGrid([
+        {
+          title: 'Sharing the Light',
+          metric: `${loveCircles.length} Circles`,
+          desc: 'Love Circles, Baby DJ companioning & monthly LCDJ',
+          targetKey: 'pillar3_sharing_the_light',
+          accent: 'border-[#00A3AD]/45',
+        },
+        {
+          title: 'Kindling the Flame',
+          metric: `${weekendGraduates.length} Grads`,
+          desc: 'Post-Weekend bridging & 4th-Night community reunions',
+          targetKey: 'pillar3_kindling_the_flame',
+          accent: 'border-[#F0B323]/55',
+        },
+        {
+          title: 'Warmth of Community',
+          metric: `${unresolvedCare} Open`,
+          desc: 'Pastoral care, prayer alerts & diocesan gatherings',
+          targetKey: 'pillar3_warmth_of_community',
+          accent: 'border-[#E06D5E]/45',
+        },
+        {
+          title: 'Living Memory',
+          metric: `${communityProfiles.length} Profiles`,
+          desc: `Master Community Roster & ${eventPhotos.length} Shared Photos`,
+          targetKey: 'pillar3_living_memory',
+          accent: 'border-[#CB333B]/45',
+        },
+      ]);
     }
 
-    // 3. PILLAR 3 / ZET PILLAR 3 VIEWS
-    if (
-      modalKey === 'zet_pillar_3' ||
-      modalKey === 'p3_love_circles' ||
-      modalKey === 'p3_bridging' ||
-      modalKey === 'p3_pastoral_care' ||
-      modalKey === 'p3_roster_photos' ||
-      modalKey === 'p3_community_pulse'
-    ) {
-      const unresolvedAlerts = pastoralCareAlerts.filter((a) => !a.isResolved);
-      const bridgedCount = weekendGraduates.filter((g) => g.bridgeStatus === 'in_love_circle').length;
-
-      return (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            <div className="rounded-xl border border-[#E06D5E]/35 bg-[#FFF6F4] p-3">
-              <p className="text-xs font-medium text-[#B84A39]">Love Circles</p>
-              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
-                {loveCircles.length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#00A3AD]/35 bg-[#F2FBFB] p-3">
-              <p className="text-xs font-medium text-[#007a82]">Bridged Grads</p>
-              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
-                {bridgedCount} / {weekendGraduates.length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5] p-3">
-              <p className="text-xs font-medium text-[#CB333B]">Care Alerts</p>
-              <p className="text-xl font-semibold text-[#1A1C1E] tabular-nums">
-                {unresolvedAlerts.length}
-              </p>
-            </div>
-          </div>
-
-          {modalKey === 'p3_pastoral_care' ? (
-            <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
-              {unresolvedAlerts.length === 0 ? (
-                <p className="p-3.5 text-sm text-[#53565A]">
-                  All pastoral care follow-ups are currently cared for.
-                </p>
-              ) : (
-                unresolvedAlerts.slice(0, 6).map((a) => (
-                  <div key={a.id} className="px-3.5 py-2.5 text-sm space-y-0.5">
-                    <p className="font-semibold text-[#1A1C1E]">
-                      {formatCoupleName(a.coupleDisplayName)}
-                    </p>
-                    <p className="text-xs text-[#53565A]">{a.message}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          ) : modalKey === 'p3_bridging' ? (
-            <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
-              {weekendGraduates.slice(0, 8).map((g) => (
-                <div
-                  key={g.id}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-[#1A1C1E]">
-                      {formatCoupleName(g.coupleDisplayName)}
-                    </p>
-                    <p className="truncate text-xs text-[#53565A]">
-                      {g.weekendLabel} · {g.homeParish}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                    {g.reunionAttended ? '4th Night ✓' : 'Welcoming'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : modalKey === 'p3_roster_photos' ? (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <Link
-                href="/roster"
-                onClick={onClose}
-                className="flex flex-col justify-between rounded-xl border border-gray-200 bg-[#FAF9F6] p-3.5 hover:border-[#CB333B]"
-              >
-                <Users className="h-5 w-5 text-[#CB333B]" />
-                <div className="mt-2">
-                  <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
-                    {communityProfiles.length} Profiles
-                  </p>
-                  <p className="text-xs text-[#53565A]">Community Directory →</p>
-                </div>
-              </Link>
-              <Link
-                href="/photos"
-                onClick={onClose}
-                className="flex flex-col justify-between rounded-xl border border-gray-200 bg-[#FAF9F6] p-3.5 hover:border-[#00A3AD]"
-              >
-                <Camera className="h-5 w-5 text-[#00A3AD]" />
-                <div className="mt-2">
-                  <p className="text-base font-semibold text-[#1A1C1E] tabular-nums">
-                    {eventPhotos.length} Photos
-                  </p>
-                  <p className="text-xs text-[#53565A]">Shared Memories Gallery →</p>
-                </div>
-              </Link>
-            </div>
-          ) : (
-            <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
-              {loveCircles.slice(0, 6).map((lc) => (
-                <div
-                  key={lc.id}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-[#1A1C1E]">{lc.name}</p>
-                    <p className="truncate text-xs text-[#53565A]">
-                      Host: {formatCoupleName(lc.leaderCouple)} · {lc.parishCluster}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-[#FFF6F4] px-2.5 py-1 text-xs font-semibold text-[#B84A39]">
-                    {lc.meetingCadence}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      );
+    if (modalKey === 'zet_pillar_4') {
+      const pendingClaims = boardAccountClaims.filter((c) => c.status === 'pending').length;
+      const compliantSafe = safeguardingAudits.filter((s) => s.isCompliant).length;
+      return renderPillarLauncherGrid([
+        {
+          title: 'Entrusted Resources',
+          metric: canSeeFinance ? formatPHP(activeLedgerBalance) : 'Restricted',
+          desc: 'Finance Pulse, treasury ledger & Weekend fee handoffs',
+          targetKey: 'pillar4_faithful_stewardship',
+          accent: 'border-[#00A3AD]/45',
+        },
+        {
+          title: 'Accountable Leadership',
+          metric: `${pendingClaims} Claims`,
+          desc: 'Secretariat minutes, action items & board account claims',
+          targetKey: 'pillar4_quiet_service',
+          accent: 'border-[#F0B323]/55',
+        },
+        {
+          title: 'Safe & Sound',
+          metric: `${compliantSafe}/${safeguardingAudits.length} Safe`,
+          desc: 'Safe Environment clearances & R.A. 10173 privacy',
+          targetKey: 'pillar4_sacred_trust',
+          accent: 'border-[#E06D5E]/45',
+        },
+        {
+          title: 'Living Record',
+          metric: `${auditLogs.length} Logs`,
+          desc: 'SHA-256 tamper-evident audit chain & institutional archives',
+          targetKey: 'pillar4_living_record',
+          accent: 'border-[#CB333B]/45',
+        },
+      ]);
     }
 
-    // 4. PILLAR 3 DAILY 10/10 DIALOGUE WIDGET
+    // 2. PILLAR 3 DAILY 10/10 DIALOGUE WIDGET
     if (modalKey === 'pillar3_daily_dialogue') {
       return (
         <div className="space-y-3">
@@ -1019,7 +537,7 @@ export function BentoUnitWorkspaceModal({
       );
     }
 
-    // 5. NON-BOARD READ-ONLY UPCOMING WEEKEND SNAPSHOT (ZERO FINANCIAL DATA)
+    // 3. NON-BOARD READ-ONLY UPCOMING WEEKEND SNAPSHOT (ZERO FINANCIAL DATA)
     return (
       <div className="space-y-4">
         {nextWeekend ? (
@@ -1050,7 +568,7 @@ export function BentoUnitWorkspaceModal({
                   >
                     <MapPin className="h-3.5 w-3.5 shrink-0" />
                     <span>View on Google Maps</span>
-                    <ExternalLink className="h-3 w-3 shrink-0" />
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                   </a>
                 );
               })()}
@@ -1085,7 +603,7 @@ export function BentoUnitWorkspaceModal({
 
   return (
     <UniversalCardModal
-      open={Boolean(modalKey)}
+      open
       onOpenChange={(isOpen) => {
         if (!isOpen) onClose();
       }}

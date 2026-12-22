@@ -18,7 +18,6 @@ import {
   History,
   Landmark,
   MapPin,
-  MessageCircleHeart,
   Pencil,
   ShieldCheck,
   Sparkles,
@@ -475,7 +474,7 @@ export function BentoHubDashboard({
           shortMetric: `${liveMetrics.activePresenters} Active`,
           meta: `${liveMetrics.preTeamsCount} Pre-Teams · ${liveMetrics.priestPresenters} Priests`,
           shortMeta: `${liveMetrics.preTeamsCount} Pre-T · ${liveMetrics.priestPresenters} Priests`,
-          statusPill: 'P2 • Mission',
+          statusPill: 'P2 • Commissioning',
           icon: <Flame className="h-4 w-4" />,
           modalKey: 'zet_pillar_2',
         },
@@ -488,7 +487,7 @@ export function BentoHubDashboard({
           shortMetric: `${loveCircles.length} Circles`,
           meta: `${liveMetrics.bridgedGraduates} Bridged · ${liveMetrics.unresolvedCareAlerts} Care`,
           shortMeta: `${liveMetrics.bridgedGraduates} Bridged · ${liveMetrics.unresolvedCareAlerts} Care`,
-          statusPill: 'P3 • Community',
+          statusPill: 'P3 • Hearts Burning',
           icon: <HeartHandshake className="h-4 w-4" />,
           modalKey: 'zet_pillar_3',
         },
@@ -603,42 +602,42 @@ export function BentoHubDashboard({
         {
           id: 'p3-1',
           slot: 'teal',
-          title: 'Daily 10/10 Dialogue',
-          metric: '365-Day Feast',
-          meta: 'Prompt, Dialect & 10/10 Timer',
-          statusPill: 'Today',
-          icon: <MessageCircleHeart className="h-4 w-4" />,
-          modalKey: 'pillar3_daily_dialogue',
-        },
-        {
-          id: 'p3-2',
-          slot: 'gold',
-          title: 'Love Circles',
+          title: 'Sharing the Light',
           metric: `${loveCircles.length} Circles`,
-          meta: 'Hosts & Rhythm',
+          meta: 'Love Circles & Baby DJ',
           statusPill: 'Active',
           icon: <Heart className="h-4 w-4" />,
           modalKey: 'pillar3_sharing_the_light',
         },
         {
-          id: 'p3-3',
-          slot: 'coral',
-          title: 'Community Gatherings',
+          id: 'p3-2',
+          slot: 'gold',
+          title: 'Kindling the Flame',
           metric: `${communityEvents.length + weekendGraduates.length} Events`,
-          meta: `${liveMetrics.fourthNightAttended} 4th-Night · Fellowship`,
+          meta: `${liveMetrics.fourthNightAttended} 4th-Night · Bridging`,
           statusPill: 'Gathering',
           icon: <CalendarDays className="h-4 w-4" />,
           modalKey: 'pillar3_kindling_the_flame',
         },
         {
-          id: 'p3-4',
-          slot: 'red',
-          title: 'Prayer & Support',
+          id: 'p3-3',
+          slot: 'coral',
+          title: 'Warmth of Community',
           metric: `${liveMetrics.unresolvedCareAlerts} Open`,
-          meta: 'Intentions & Pastoral Care',
+          meta: 'Prayer & Pastoral Care',
           statusPill: liveMetrics.unresolvedCareAlerts > 0 ? 'Care Due' : 'Peaceful',
           icon: <HeartHandshake className="h-4 w-4" />,
           modalKey: 'pillar3_warmth_of_community',
+        },
+        {
+          id: 'p3-4',
+          slot: 'red',
+          title: 'Living Memory',
+          metric: `${communityProfiles.length} Profiles`,
+          meta: `${eventPhotos.length} Photos · Directory`,
+          statusPill: 'Archive',
+          icon: <Camera className="h-4 w-4" />,
+          modalKey: 'pillar3_living_memory',
         },
       ];
     }
@@ -925,10 +924,10 @@ export function BentoHubDashboard({
     }
     if (workspaceKind === 'pillar_3') {
       return [
-        { id: 'qa-p3-1', label: 'Daily 10/10', icon: <MessageCircleHeart className="h-3.5 w-3.5" />, modalKey: 'pillar3_daily_dialogue' },
-        { id: 'qa-p3-2', label: 'Love Circles', icon: <Heart className="h-3.5 w-3.5" />, modalKey: 'pillar3_sharing_the_light' },
-        { id: 'qa-p3-3', label: 'Gatherings', icon: <CalendarDays className="h-3.5 w-3.5" />, modalKey: 'pillar3_kindling_the_flame' },
-        { id: 'qa-p3-4', label: 'Prayer & Support', icon: <HeartHandshake className="h-3.5 w-3.5" />, modalKey: 'pillar3_warmth_of_community' },
+        { id: 'qa-p3-1', label: 'Sharing Light', icon: <Heart className="h-3.5 w-3.5" />, modalKey: 'pillar3_sharing_the_light' },
+        { id: 'qa-p3-2', label: 'Kindling Flame', icon: <CalendarDays className="h-3.5 w-3.5" />, modalKey: 'pillar3_kindling_the_flame' },
+        { id: 'qa-p3-3', label: 'Pastoral Care', icon: <HeartHandshake className="h-3.5 w-3.5" />, modalKey: 'pillar3_warmth_of_community' },
+        { id: 'qa-p3-4', label: 'Living Memory', icon: <Camera className="h-3.5 w-3.5" />, modalKey: 'pillar3_living_memory' },
       ];
     }
     if (workspaceKind === 'pillar_4') {
@@ -1255,17 +1254,17 @@ export function BentoHubDashboard({
                 href="/my-profile"
                 onClick={(e) => e.stopPropagation()}
                 aria-label="Edit Profile"
-                className="relative z-10 inline-flex h-10 w-10 sm:min-h-[44px] sm:min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/95 text-[#CB333B] shadow-xs"
+                className="relative z-10 inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/95 text-[#CB333B] shadow-xs"
               >
                 <Pencil className="h-4 w-4" />
               </Link>
             </section>
 
-            {/* ROW 2 — Pillar Switcher Pill Bar (2 units wide × 0.25 unit tall — col-span-2, 1fr) */}
+            {/* ROW 2 — Pillar Switcher Pill Bar (2 units wide × minmax(44px, 1.2fr) tall — col-span-2) */}
             {workspaceKind !== 'non_board' && (
               <nav
                 aria-label="Pillar Workspaces"
-                className="col-span-2 flex h-full min-h-0 min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto overflow-y-hidden no-scrollbar whitespace-nowrap"
+                className="col-span-2 flex h-full min-h-[44px] min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto overflow-y-hidden no-scrollbar whitespace-nowrap"
               >
                 {(
                   [
@@ -1293,13 +1292,13 @@ export function BentoHubDashboard({
                     },
                     {
                       key: 'pillar_2' as const,
-                      label: 'P2 • Mission',
+                      label: 'P2 • Commissioning',
                       href: '/teams',
                       activeClass: 'border-[#F0B323] bg-[#F0B323] text-[#1A1C1E]',
                     },
                     {
                       key: 'pillar_3' as const,
-                      label: 'P3 • Community',
+                      label: 'P3 • Hearts Burning',
                       href: '/community',
                       activeClass: 'border-[#E06D5E] bg-[#E06D5E] text-white',
                     },
@@ -1316,7 +1315,7 @@ export function BentoHubDashboard({
                     <Link
                       key={tab.key}
                       href={tab.href}
-                      className={`inline-flex h-7 max-h-full sm:h-auto sm:min-h-[40px] shrink-0 items-center justify-center rounded-full border px-2.5 sm:px-3 text-xs sm:text-sm font-semibold leading-none whitespace-nowrap transition-colors ${
+                      className={`inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border px-3 text-xs sm:text-sm font-semibold leading-none whitespace-nowrap transition-colors ${
                         isActive
                           ? `${tab.activeClass} shadow-2xs`
                           : 'border-gray-200/90 bg-white text-[#53565A] hover:border-[#CB333B]/45 hover:text-[#1A1C1E]'
@@ -1509,6 +1508,7 @@ export function BentoHubDashboard({
       <BentoUnitWorkspaceModal
         modalKey={activeModalKey}
         onClose={() => setActiveModalKey(null)}
+        onSwitchModal={(nextKey) => setActiveModalKey(nextKey)}
         nextWeekend={nextWeekend}
         onOpenCalendarModal={() => setCalendarModalOpen(true)}
         onOpenWeekendDetail={(id) => setDetailWeekendId(id)}

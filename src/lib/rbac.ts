@@ -285,19 +285,19 @@ export function getDefaultRouteForRole(role: UserRole): string {
 export function getCanonicalPillarLabel(pillarRole?: string): string {
   switch (pillarRole) {
     case 'pillar_weekend':
-      return 'Pillar 1: The Weekend';
+      return 'Pillar 1: The Encounter';
     case 'pillar_teams':
-      return 'Pillar 2: Teams';
+      return 'Pillar 2: Commissioning';
     case 'pillar_community':
-      return 'Pillar 3: Community';
+      return 'Pillar 3: Hearts Burning';
     case 'pillar_structure':
-      return 'Pillar 4: Structure';
+      return 'Pillar 4: Faithful Stewardship';
     case 'pillar_structure_secretariat':
-      return 'Pillar 4: Secretariat';
+      return 'Pillar 4: Faithful Stewardship (Secretariat)';
     case 'pillar_structure_finance':
-      return 'Pillar 4: Finance';
+      return 'Pillar 4: Faithful Stewardship (Finance)';
     case 'pillar_structure_governance':
-      return 'Pillar 4: Governance & Care';
+      return 'Pillar 4: Faithful Stewardship (Governance & Care)';
     case 'zet_couple':
       return 'Zone Ecclesial Team (Couple)';
     case 'zet_priest':

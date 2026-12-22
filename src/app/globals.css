@@ -600,7 +600,7 @@ html[data-view-mode="desktop"] .bento-v2-grid {
   .phone-bento-stage {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-template-rows: 3fr 1fr 4fr 4fr 8fr !important;
+    grid-template-rows: 3fr minmax(44px, 1.2fr) 4fr 4fr 8fr !important;
     gap: 0.5rem !important;
     height: clamp(
       540px,
@@ -612,12 +612,42 @@ html[data-view-mode="desktop"] .bento-v2-grid {
   .phone-bento-stage.phone-bento-stage--member {
     grid-template-rows: 4fr 8fr 8fr !important;
   }
+
+  html[data-text-scale="xl"] .phone-bento-stage {
+    height: auto !important;
+    min-height: clamp(
+      540px,
+      calc(100svh - var(--top-bar-h) - env(safe-area-inset-top) - 1rem),
+      760px
+    );
+    grid-template-rows: minmax(5.5rem, auto) minmax(44px, auto) minmax(7.75rem, auto) minmax(7.75rem, auto) minmax(13rem, auto) !important;
+  }
+
+  html[data-text-scale="xl"] .phone-bento-stage.phone-bento-stage--member {
+    grid-template-rows: minmax(6rem, auto) minmax(12rem, auto) minmax(13rem, auto) !important;
+  }
+}
+
+@media (max-width: 639px) and (orientation: portrait) and (max-height: 740px) {
+  html[data-text-scale="lg"] .phone-bento-stage {
+    height: auto !important;
+    min-height: clamp(
+      540px,
+      calc(100svh - var(--top-bar-h) - env(safe-area-inset-top) - 1rem),
+      740px
+    );
+    grid-template-rows: minmax(5.25rem, auto) minmax(44px, auto) minmax(7.25rem, auto) minmax(7.25rem, auto) minmax(12.5rem, auto) !important;
+  }
+
+  html[data-text-scale="lg"] .phone-bento-stage.phone-bento-stage--member {
+    grid-template-rows: minmax(5.75rem, auto) minmax(11.5rem, auto) minmax(12.5rem, auto) !important;
+  }
 }
 
 html[data-view-mode="phone"][data-orientation="portrait"] .phone-bento-stage {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  grid-template-rows: 3fr 1fr 4fr 4fr 8fr !important;
+  grid-template-rows: 3fr minmax(44px, 1.2fr) 4fr 4fr 8fr !important;
   gap: 0.5rem !important;
   height: clamp(
     540px,
@@ -628,6 +658,20 @@ html[data-view-mode="phone"][data-orientation="portrait"] .phone-bento-stage {
 
 html[data-view-mode="phone"][data-orientation="portrait"] .phone-bento-stage.phone-bento-stage--member {
   grid-template-rows: 4fr 8fr 8fr !important;
+}
+
+html[data-view-mode="phone"][data-orientation="portrait"][data-text-scale="xl"] .phone-bento-stage {
+  height: auto !important;
+  min-height: clamp(
+    540px,
+    calc(100svh - var(--top-bar-h) - env(safe-area-inset-top) - 1rem),
+    760px
+  );
+  grid-template-rows: minmax(5.5rem, auto) minmax(44px, auto) minmax(7.75rem, auto) minmax(7.75rem, auto) minmax(13rem, auto) !important;
+}
+
+html[data-view-mode="phone"][data-orientation="portrait"][data-text-scale="xl"] .phone-bento-stage.phone-bento-stage--member {
+  grid-template-rows: minmax(6rem, auto) minmax(12rem, auto) minmax(13rem, auto) !important;
 }
 
 @media print {

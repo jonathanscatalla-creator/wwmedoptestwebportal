@@ -51,7 +51,7 @@ interface TextSizeHeaderPopoverProps {
 
 /**
  * Compact, accessible top-header Text Size selector (`A` / `A+` / `A++`)
- * opening a 3-choice popover (`Standard 100%`, `Large 115%`, `Extra Large 130%`).
+ * opening a 3-choice popover (`Standard 100%`, `Large 112.5%`, `Extra Large 125%`).
  */
 export function TextSizeHeaderPopover({
   textScale,

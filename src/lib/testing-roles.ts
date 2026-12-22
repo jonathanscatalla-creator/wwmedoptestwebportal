@@ -245,12 +245,13 @@ export function isAuthBypassEnabled(): boolean {
  *   1. Delete `<TestRoleSwitcher />` (and its import) in `src/components/layout/AppShell.tsx`
  *   2. Delete `src/components/layout/TestRoleSwitcher.tsx`
  */
-export const ENABLE_FLOATING_ZET_ROLE_SWITCHER = true;
+export const ENABLE_FLOATING_ZET_ROLE_SWITCHER =
+  process.env.NODE_ENV !== 'production';
 
 export function isFloatingZetRoleSwitcherEnabled(): boolean {
   const raw = process.env.NEXT_PUBLIC_ENABLE_ZET_ROLE_SWITCHER;
   if (raw !== undefined && raw !== '') {
-    return raw.toLowerCase() === 'true' || raw === '1';
+    return raw.toLowerCase() === 'true';
   }
   return ENABLE_FLOATING_ZET_ROLE_SWITCHER;
 }
