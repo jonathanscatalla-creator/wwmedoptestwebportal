@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!ALLOWED_ROLES.has(caller.role)) {
+  if (!caller.role || !ALLOWED_ROLES.has(caller.role)) {
     console.error('[POST /api/sheets/weekend-admin-report] status=403 reason=forbidden_role');
     return NextResponse.json(
       { ok: false, reason: 'forbidden_role', error: 'Insufficient permissions.' },
@@ -117,7 +117,7 @@ export async function POST(request: Request) {
       {
         ...report,
         status: action === 'submit' ? 'submitted' : report.status || 'draft',
-        updatedBy: report.updatedBy || caller.email || caller.role,
+        updatedBy: report.updatedBy || caller.email || caller.role || 'portal-user',
       },
       accessToken
     );

@@ -257,14 +257,14 @@ function WeekendAdminReportBuilderInner({
   // Subscribe to real-time Firestore draft updates for this Weekend
   useEffect(() => {
     const unsub = subscribeWeekendAdminReportBuilder(weekend.id, (remoteDraft) => {
-      if (remoteDraft.officialReport && remoteDraft.officialReport.weekendId === weekend.id) {
+      const remoteOfficial = remoteDraft.officialReport;
+      if (remoteOfficial && remoteOfficial.weekendId === weekend.id) {
         setReport((prev) => ({
           ...prev,
-          ...remoteDraft.officialReport,
+          ...remoteOfficial,
           participants: {
             start: prev.participants.start,
-            completed:
-              remoteDraft.officialReport?.participants?.completed ?? prev.participants.completed,
+            completed: remoteOfficial.participants?.completed ?? prev.participants.completed,
           },
         }));
       }

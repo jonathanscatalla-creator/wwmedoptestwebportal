@@ -2810,7 +2810,7 @@ export async function syncWeekendAdminReportToSheet(
     report.weekendId,
     token
   );
-  if (existingSummaryRow) {
+  if (existingSummaryRow >= 2) {
     const res = await sheetsFetch(
       `/values/${encodeURIComponent(`Weekend_Admin_Reports!A${existingSummaryRow}:Z${existingSummaryRow}`)}?valueInputOption=USER_ENTERED`,
       {
@@ -2836,7 +2836,7 @@ export async function syncWeekendAdminReportToSheet(
   let syncedPreTeamRows = 0;
   for (const row of preTeamRows) {
     const existingRow = await findRowByIdInTab('PreTeam_Candidates', row.candidateKey, token);
-    if (existingRow) {
+    if (existingRow >= 2) {
       const res = await sheetsFetch(
         `/values/${encodeURIComponent(`PreTeam_Candidates!A${existingRow}:J${existingRow}`)}?valueInputOption=USER_ENTERED`,
         {
