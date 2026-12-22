@@ -3521,5 +3521,33 @@ service cloud.firestore {
         && isValidId(tombstoneId)
         && isZetAdmin();
     }
+
+    // =========================================================================
+    // COLLECTION: /weekendAdminReports/{weekendId}
+    // Official WWME Philippines Weekend Admin Report drafts, submissions & archives.
+    // Accessible to Presenting Teams, Pillar 1, Pillar 2 (Pre-Team discernment), and ZET.
+    // =========================================================================
+    match /weekendAdminReports/{weekendId} {
+      allow get, list: if isVerifiedUser()
+        && (
+          isZetAdmin()
+          || isWeekendPillar()
+          || isTeamsPillar()
+          || isPresentingTeamMember()
+        );
+
+      allow create, update: if isVerifiedUser()
+        && isValidId(weekendId)
+        && incoming().weekendId == weekendId
+        && (
+          isZetAdmin()
+          || isWeekendPillar()
+          || isPresentingTeamMember()
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(weekendId)
+        && isZetAdmin();
+    }
   }
 }

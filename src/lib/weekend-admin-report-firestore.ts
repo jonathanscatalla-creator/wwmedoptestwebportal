@@ -8,6 +8,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { buildAuditHashPayload, sha256Hex, type AuditLogEntry } from '@/lib/audit-chain';
+import type { OfficialWeekendAdminReport } from '@/lib/weekend-admin-report-schema';
 
 export type AdminReportBuilderStatus =
   | 'draft'
@@ -63,6 +64,8 @@ export interface AdminReportBuilderDraft {
   archivedBy?: string;
   updatedAt: string;
   updatedBy: string;
+  /** Official WWME Philippines Weekend Admin Report structured form state */
+  officialReport?: OfficialWeekendAdminReport;
 }
 
 export interface PastWeekendArchiveSummary {
@@ -244,5 +247,71 @@ export async function archiveWeekendAdminReportBuilder(params: {
     return { ok: true, persistedToFirestore: true, auditEntry };
   } catch {
     return { ok: true, persistedToFirestore: false, auditEntry };
+  }
+}
+
+/**
+ * Records a strictly zero-PII SHA-256 hash-chained audit entry in `/auditLogs`
+ * for ZET override-unlocks or final Weekend Admin Report submissions (never stores candidate PII).
+ */
+export async function logAdminReportAuditEvent(params: {
+  weekendId: string;
+  eventType: 'zet_override_unlock' | 'report_submitted';
+  actorLabel: string;
+  actorRole: string;
+  reason?: string;
+  prevAuditLog?: AuditLogEntry | null;
+}): Promise<{ auditEntry: AuditLogEntry; persistedToFirestore: boolean }> {
+  const nowIso = new Date().toISOString();
+  const sequenceNum = (params.prevAuditLog?.sequence_num ?? 0) + 1;
+  const prevHash = params.prevAuditLog?.record_hash ?? 'GENESIS';
+  const entryId = `war-${params.weekendId}`;
+
+  // Strictly zero-PII metadata only
+  const newData: Record<string, unknown> = {
+    weekendId: params.weekendId,
+    eventType: params.eventType,
+    actorRole: params.actorRole,
+    reason: (params.reason ?? '').trim().slice(0, 160),
+    recordedAt: nowIso,
+  };
+
+  const recordHash = sha256Hex(
+    buildAuditHashPayload({
+      sequence_num: sequenceNum,
+      tab_name: 'weekendAdminReports',
+      entity_type: 'weekend_admin_report',
+      entry_id: entryId,
+      parent_record_id: params.weekendId,
+      action: 'UPDATE',
+      changed_by: params.actorLabel,
+      changed_at: nowIso,
+      old_data: null,
+      new_data: newData,
+      prev_hash: prevHash,
+    })
+  );
+
+  const auditEntry: AuditLogEntry = {
+    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    sequence_num: sequenceNum,
+    entity_type: 'weekend_admin_report',
+    tab_name: 'weekendAdminReports',
+    entry_id: entryId,
+    parent_record_id: params.weekendId,
+    action: 'UPDATE',
+    changed_by: params.actorLabel,
+    changed_at: nowIso,
+    old_data: null,
+    new_data: newData,
+    prev_hash: prevHash,
+    record_hash: recordHash,
+  };
+
+  try {
+    await setDoc(doc(db, 'auditLogs', auditEntry.id), auditEntry);
+    return { auditEntry, persistedToFirestore: true };
+  } catch {
+    return { auditEntry, persistedToFirestore: false };
   }
 }

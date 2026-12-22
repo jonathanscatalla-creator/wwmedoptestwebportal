@@ -8,6 +8,12 @@ import {
 } from '@/lib/audit-chain';
 import { formatCoupleName } from '@/lib/formatters';
 import { getSessionFromRequest } from '@/lib/server/portal-session';
+import {
+  computeParticipantTotal,
+  countDiscernedPreTeamCandidates,
+  formatModalitySummary,
+  type OfficialWeekendAdminReport,
+} from '@/lib/weekend-admin-report-schema';
 
 export const DEFAULT_SPREADSHEET_ID = '1tC1xQafdNBzkeD7PRVjUK5OjXYob3QVsbBBuv4rfCM8';
 // Portal sign-ups sync into the "Form responses 1" tab of the WWME DOP Master Directory
@@ -120,6 +126,46 @@ export const REQUIRED_TABS: Record<string, string[]> = {
     'supported_modes',
     'overnight_rooms',
     'notes',
+  ],
+  Weekend_Admin_Reports: [
+    'weekend_id',
+    'weekend_schedule',
+    'hosting_unit',
+    'venue_name',
+    'modality',
+    'team_priest',
+    'setter_3',
+    'setter_2',
+    'setter_1',
+    'start_couples',
+    'start_priests',
+    'start_religious',
+    'start_total',
+    'completed_couples',
+    'completed_priests',
+    'completed_religious',
+    'completed_total',
+    'discerned_pre_team_count',
+    'rookie_reunion_schedule',
+    'rookie_reunion_venue',
+    'compliance_status',
+    'salubong_held',
+    'report_status',
+    'zet_override_unlock',
+    'updated_at',
+    'updated_by',
+  ],
+  PreTeam_Candidates: [
+    'candidate_key',
+    'weekend_id',
+    'weekend_schedule',
+    'row_num',
+    'couple_names',
+    'residence_area',
+    'contact_no',
+    'email_address',
+    'report_status',
+    'updated_at',
   ],
 };
 
@@ -2665,4 +2711,153 @@ export async function diagnoseFormsSheetSync(): Promise<Record<string, unknown>>
     out.problem = `Tab "${FORMS_REGISTRATIONS_TAB_TITLE}" not found; using "${read.firstTabTitle}".`;
   }
   return out;
+}
+
+/**
+ * Pure formatter producing exact row payloads for `Weekend_Admin_Reports` (A:Z)
+ * and `PreTeam_Candidates` (A:J) tabs in the WWME DOP Master Directory Google Sheet.
+ */
+export function buildWeekendAdminReportSheetPayload(report: OfficialWeekendAdminReport): {
+  summaryRow: string[];
+  preTeamRows: Array<{ candidateKey: string; values: string[] }>;
+} {
+  const startTotal = computeParticipantTotal(report.participants.start);
+  const completedTotal = computeParticipantTotal(report.participants.completed);
+  const discernedCount = countDiscernedPreTeamCandidates(report.preTeamCandidates);
+  const nowIso = report.updatedAt || new Date().toISOString();
+
+  const summaryRow = [
+    report.weekendId,
+    report.weekendSchedule || `${report.startDate} – ${report.endDate}`,
+    report.hostingUnit || 'Diocese of Parañaque',
+    report.venueName || '',
+    formatModalitySummary(report.modality),
+    report.presentingTeams.teamPriest || '',
+    report.presentingTeams.setter3 || '',
+    report.presentingTeams.setter2 || '',
+    report.presentingTeams.setter1 || '',
+    String(report.participants.start.couples ?? 0),
+    String(report.participants.start.priests ?? 0),
+    String(report.participants.start.religious ?? 0),
+    String(startTotal),
+    String(report.participants.completed.couples ?? 0),
+    String(report.participants.completed.priests ?? 0),
+    String(report.participants.completed.religious ?? 0),
+    String(completedTotal),
+    String(discernedCount),
+    report.rookieReunion.schedule || '',
+    report.rookieReunion.venue || '',
+    report.observations.compliantWithGuidelines || '',
+    report.observations.salubongHeld || '',
+    report.status === 'submitted'
+      ? 'Submitted'
+      : report.status === 'archived'
+        ? 'Archived'
+        : 'Draft',
+    report.zetOverrideUnlock ? 'Yes' : 'No',
+    nowIso,
+    report.updatedBy || '',
+  ];
+
+  const preTeamRows: Array<{ candidateKey: string; values: string[] }> = [];
+  report.preTeamCandidates.slice(0, 7).forEach((cand, idx) => {
+    const cleanCouple = cand.coupleNames.trim();
+    if (!cleanCouple) return;
+    const candidateKey = `${report.weekendId}::row-${idx + 1}`;
+    preTeamRows.push({
+      candidateKey,
+      values: [
+        candidateKey,
+        report.weekendId,
+        report.weekendSchedule || `${report.startDate} – ${report.endDate}`,
+        String(idx + 1),
+        formatCoupleName(cleanCouple),
+        cand.residenceArea.trim(),
+        cand.contactNo.trim(),
+        cand.emailAddress.trim(),
+        report.status === 'submitted' ? 'Submitted' : 'Draft',
+        nowIso,
+      ],
+    });
+  });
+
+  return { summaryRow, preTeamRows };
+}
+
+/**
+ * Upserts the Weekend Admin Report summary into `Weekend_Admin_Reports`
+ * and non-empty Pre-Team Candidates into `PreTeam_Candidates` on the WWME DOP Master Directory.
+ */
+export async function syncWeekendAdminReportToSheet(
+  report: OfficialWeekendAdminReport,
+  accessToken?: string | null
+): Promise<{ ok: boolean; syncedPreTeamRows: number; reason?: string }> {
+  const token = accessToken || (await getGoogleAccessToken());
+  if (!token) {
+    return { ok: false, syncedPreTeamRows: 0, reason: 'sheets_not_configured' };
+  }
+
+  const ensured = await ensureRequiredSheetTabs(token);
+  if (!ensured.ok) {
+    return { ok: false, syncedPreTeamRows: 0, reason: 'ensure_tabs_failed' };
+  }
+
+  const { summaryRow, preTeamRows } = buildWeekendAdminReportSheetPayload(report);
+
+  // 1. Upsert summary row in Weekend_Admin_Reports (A:Z)
+  const existingSummaryRow = await findRowByIdInTab(
+    'Weekend_Admin_Reports',
+    report.weekendId,
+    token
+  );
+  if (existingSummaryRow) {
+    const res = await sheetsFetch(
+      `/values/${encodeURIComponent(`Weekend_Admin_Reports!A${existingSummaryRow}:Z${existingSummaryRow}`)}?valueInputOption=USER_ENTERED`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ values: [summaryRow] }),
+      },
+      token
+    );
+    if (!res) return { ok: false, syncedPreTeamRows: 0, reason: 'summary_update_failed' };
+  } else {
+    const res = await sheetsFetch(
+      `/values/${encodeURIComponent('Weekend_Admin_Reports!A:Z')}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ values: [summaryRow] }),
+      },
+      token
+    );
+    if (!res) return { ok: false, syncedPreTeamRows: 0, reason: 'summary_append_failed' };
+  }
+
+  // 2. Upsert non-empty Pre-Team Candidate rows into PreTeam_Candidates (A:J)
+  let syncedPreTeamRows = 0;
+  for (const row of preTeamRows) {
+    const existingRow = await findRowByIdInTab('PreTeam_Candidates', row.candidateKey, token);
+    if (existingRow) {
+      const res = await sheetsFetch(
+        `/values/${encodeURIComponent(`PreTeam_Candidates!A${existingRow}:J${existingRow}`)}?valueInputOption=USER_ENTERED`,
+        {
+          method: 'PUT',
+          body: JSON.stringify({ values: [row.values] }),
+        },
+        token
+      );
+      if (res) syncedPreTeamRows++;
+    } else {
+      const res = await sheetsFetch(
+        `/values/${encodeURIComponent('PreTeam_Candidates!A:J')}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ values: [row.values] }),
+        },
+        token
+      );
+      if (res) syncedPreTeamRows++;
+    }
+  }
+
+  return { ok: true, syncedPreTeamRows };
 }
