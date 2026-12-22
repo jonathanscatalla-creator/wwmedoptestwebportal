@@ -520,7 +520,7 @@ export function CrossPillarHandoffs({
       return [
         {
           id: 'p2-from-p1',
-          sourcePillarLabel: 'From Pillar 1 · The Weekend',
+          sourcePillarLabel: 'From Pillar 1 · The Encounter',
           sourceOwnerNote:
             'Stewarded by Pillar 1 & Presenting Team — Pillar 2 cannot alter Sunday discernment status.',
           title: 'Previous Weekend Attendees & Sunday Discernment',
@@ -714,7 +714,7 @@ export function CrossPillarHandoffs({
       return [
         {
           id: 'p3-from-p1',
-          sourcePillarLabel: 'From Pillar 1 · The Weekend',
+          sourcePillarLabel: 'From Pillar 1 · The Encounter',
           sourceOwnerNote: 'Stewarded by Pillar 1 (The Weekend) — view-only here.',
           title: 'New Weekend Graduates Ready to Welcome',
           headlineMetric: `${handoffData.fallbackGraduates.length} graduates`,
@@ -903,7 +903,7 @@ export function CrossPillarHandoffs({
     return [
       {
         id: 'p4-from-p1',
-        sourcePillarLabel: 'From Pillar 1 · The Weekend',
+        sourcePillarLabel: 'From Pillar 1 · The Encounter',
         sourceOwnerNote: 'Stewarded by Pillar 1 (The Weekend) — view-only here.',
         title: 'Weekend Schedule, Recruits & Admin Reports',
         headlineMetric: `${handoffData.confirmedCandidatesCount} confirmed`,

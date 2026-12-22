@@ -674,6 +674,83 @@ html[data-view-mode="phone"][data-orientation="portrait"][data-text-scale="xl"] 
   grid-template-rows: minmax(6rem, auto) minmax(12rem, auto) minmax(13rem, auto) !important;
 }
 
+/* Tablet Portrait (iPad, Huawei MatePad, 14.6" Galaxy Tab S11 Ultra):
+   Same 5×2 Bento proportions (3fr + minmax(44px, 1fr) + 4fr + 4fr + 8fr) filling the
+   portrait viewport cleanly so lower cards sit below the fold via natural page scrolling. */
+@media (min-width: 640px) and (max-width: 1199px) and (orientation: portrait) {
+  html:not([data-view-mode="desktop"]) .phone-bento-stage {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: 3fr minmax(44px, 1fr) 4fr 4fr 8fr !important;
+    gap: 0.75rem !important;
+    height: clamp(
+      680px,
+      calc(100svh - var(--top-bar-h) - env(safe-area-inset-top) - 1rem),
+      1320px
+    );
+  }
+
+  html:not([data-view-mode="desktop"]) .phone-bento-stage.phone-bento-stage--member {
+    grid-template-rows: 4fr 8fr 8fr !important;
+  }
+
+  html[data-text-scale="xl"]:not([data-view-mode="desktop"]) .phone-bento-stage {
+    height: auto !important;
+    min-height: clamp(
+      680px,
+      calc(100svh - var(--top-bar-h) - env(safe-area-inset-top) - 1rem),
+      1320px
+    );
+    grid-template-rows: minmax(7rem, auto) minmax(44px, auto) minmax(10.5rem, auto) minmax(10.5rem, auto) minmax(18rem, auto) !important;
+  }
+
+  html[data-text-scale="xl"]:not([data-view-mode="desktop"]) .phone-bento-stage.phone-bento-stage--member {
+    grid-template-rows: minmax(8rem, auto) minmax(16rem, auto) minmax(18rem, auto) !important;
+  }
+}
+
+html[data-view-mode="tablet"][data-orientation="portrait"] .phone-bento-stage {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-rows: 3fr minmax(44px, 1fr) 4fr 4fr 8fr !important;
+  gap: 0.75rem !important;
+  height: clamp(
+    680px,
+    calc(100svh - var(--top-bar-h) - env(safe-area-inset-top) - 1rem),
+    1320px
+  );
+}
+
+html[data-view-mode="tablet"][data-orientation="portrait"] .phone-bento-stage.phone-bento-stage--member {
+  grid-template-rows: 4fr 8fr 8fr !important;
+}
+
+html[data-view-mode="tablet"][data-orientation="portrait"][data-text-scale="xl"] .phone-bento-stage {
+  height: auto !important;
+  min-height: clamp(
+    680px,
+    calc(100svh - var(--top-bar-h) - env(safe-area-inset-top) - 1rem),
+    1320px
+  );
+  grid-template-rows: minmax(7rem, auto) minmax(44px, auto) minmax(10.5rem, auto) minmax(10.5rem, auto) minmax(18rem, auto) !important;
+}
+
+html[data-view-mode="tablet"][data-orientation="portrait"][data-text-scale="xl"] .phone-bento-stage.phone-bento-stage--member {
+  grid-template-rows: minmax(8rem, auto) minmax(16rem, auto) minmax(18rem, auto) !important;
+}
+
+@media (max-height: 920px) {
+  html[data-view-mode="tablet"][data-orientation="portrait"][data-text-scale="lg"] .phone-bento-stage {
+    height: auto !important;
+    min-height: clamp(
+      640px,
+      calc(100svh - var(--top-bar-h) - env(safe-area-inset-top) - 1rem),
+      920px
+    );
+    grid-template-rows: minmax(6.5rem, auto) minmax(44px, auto) minmax(9.5rem, auto) minmax(9.5rem, auto) minmax(16rem, auto) !important;
+  }
+}
+
 @media print {
   body * {
     visibility: hidden;

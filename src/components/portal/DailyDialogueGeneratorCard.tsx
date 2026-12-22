@@ -346,17 +346,19 @@ export function DailyDialogueGeneratorCard({
             </p>
           </div>
 
-          {/* Immediate Dialogue Question Display (clamped to 4 lines on Phone Portrait 2x2 track) */}
+          {/* Immediate Dialogue Question Display (clamped to 4 lines on Phone Portrait, vertically balanced on Tablet Portrait) */}
           <div
-            className={`rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/65 px-3 py-2.5 sm:p-3.5 ${
+            className={`rounded-xl border border-[#F0B323]/45 bg-gradient-to-br from-[#FFFDF7] to-[#FFF7E0]/65 px-3 py-2.5 sm:p-5 ${
               fillPhoneBentoCell
-                ? 'flex min-h-0 flex-1 flex-col justify-between gap-1.5 overflow-hidden'
+                ? 'flex min-h-0 flex-1 flex-col justify-between gap-2 sm:gap-4 overflow-hidden'
                 : 'space-y-1.5'
             }`}
           >
-            <blockquote className="font-heading text-sm sm:text-base font-medium leading-snug text-[#1A1C1E] break-words line-clamp-4 sm:line-clamp-none">
-              &ldquo;{activePromptText}&rdquo;
-            </blockquote>
+            <div className={fillPhoneBentoCell ? 'flex min-h-0 flex-1 items-center' : ''}>
+              <blockquote className="font-heading text-sm sm:text-lg md:text-xl font-medium leading-snug sm:leading-relaxed text-[#1A1C1E] break-words line-clamp-4 sm:line-clamp-none">
+                &ldquo;{activePromptText}&rdquo;
+              </blockquote>
+            </div>
             <p className="shrink-0 truncate text-xs sm:text-sm font-semibold text-[#CB333B]">
               Tap for 3 modes, dialect &amp; 10/10 timer →
             </p>

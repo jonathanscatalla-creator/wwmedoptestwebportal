@@ -584,9 +584,22 @@ export default function WeekendPillarWorkspacePage() {
     });
   }, [registrations, searchQuery, statusFilter, feeFilter]);
 
-  const confirmedCount = useMemo(
-    () => registrations.filter((r) => r.status === 'confirmed').length,
+  const activeRegistrations = useMemo(
+    () => registrations.filter((r) => r.status !== 'cancelled'),
     [registrations]
+  );
+
+  const confirmedCount = useMemo(
+    () => activeRegistrations.filter((r) => r.status === 'confirmed').length,
+    [activeRegistrations]
+  );
+
+  const pendingCount = useMemo(
+    () =>
+      activeRegistrations.filter(
+        (r) => r.status === 'pending_reservation' || r.status === 'inquiry'
+      ).length,
+    [activeRegistrations]
   );
 
   const crossChecks = useMemo(
@@ -648,7 +661,7 @@ export default function WeekendPillarWorkspacePage() {
 
   // Live Weekend Readiness Score (0–100%): sign-ups (40), tasks (30), venue (15), team/priest (15)
   const weekendReadinessScore = useMemo(() => {
-    const signupPts = Math.min(40, Math.round((registrations.length / TARGET_COUPLES_CAPACITY) * 40));
+    const signupPts = Math.min(40, Math.round((activeRegistrations.length / TARGET_COUPLES_CAPACITY) * 40));
     const taskPts =
       tasks.length > 0 ? Math.round((completedTasksCount / tasks.length) * 30) : 15;
     const venuePts = activeWeekend.venueName?.trim() ? 15 : 0;
@@ -656,7 +669,7 @@ export default function WeekendPillarWorkspacePage() {
       resolvedTeam.presentingPriest.trim() && resolvedTeam.presentingCouple1.trim() ? 15 : 5;
     return Math.min(100, signupPts + taskPts + venuePts + teamPts);
   }, [
-    registrations.length,
+    activeRegistrations.length,
     tasks.length,
     completedTasksCount,
     activeWeekend.venueName,
@@ -1571,8 +1584,8 @@ export default function WeekendPillarWorkspacePage() {
 
       <AdaptiveWidgetCard
             title={`preparing the weekend — ${activeTitleName}`}
-            category="Pillar 1 · The Weekend"
-            subtitle={`${confirmedCount} Confirmed · ${registrations.filter((r) => r.status === 'pending_reservation').length} Pending · ${activeWeekend.venueName}`}
+            category="Pillar 1 · The Encounter"
+            subtitle={`${confirmedCount} Confirmed · ${pendingCount} Pending · ${activeWeekend.venueName}`}
             icon={<CalendarDays className="h-5 w-5" />}
             iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
             accent="gold"
@@ -1592,7 +1605,7 @@ export default function WeekendPillarWorkspacePage() {
                       : 'Now',
                 tone: 'red',
               },
-              { value: registrations.length, label: 'Sign-Ups', tone: 'gold' },
+              { value: activeRegistrations.length, label: 'Sign-Ups', tone: 'gold' },
               {
                 value: `${weekendReadinessScore}%`,
                 label: 'Ready',
@@ -1656,7 +1669,7 @@ export default function WeekendPillarWorkspacePage() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
-                      Pillar 1 · The Weekend
+                      Pillar 1 · The Encounter
                     </p>
                     <h2 className="mt-0.5 font-heading text-xl font-medium tracking-tight text-[#53565A] lowercase sm:text-2xl">
                       preparing the weekend
@@ -1688,7 +1701,7 @@ export default function WeekendPillarWorkspacePage() {
                       Sign-Ups
                     </p>
                     <p className="mt-0.5 font-heading text-sm sm:text-base font-bold text-[#53565A] tabular-nums">
-                      {registrations.length}
+                      {activeRegistrations.length}
                       <span className="text-xs font-normal text-[#53565A]/65">
                         {' '}
                         ({confirmedCount} conf.)
