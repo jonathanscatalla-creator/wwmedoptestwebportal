@@ -1431,19 +1431,21 @@ function WeekendAdminReportBuilderInner({
                   />
                 </td>
                 <td className="px-2 py-1.5">
-                  {role.hasExp ? (
+                  {role.key !== 'teamPriest' ? (
                     <select
                       disabled={postWeekendLocked}
                       value={report.setterExperience[role.key]}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const setterKey = role.key;
+                        if (setterKey === 'teamPriest') return;
                         setReport((p) => ({
                           ...p,
                           setterExperience: {
                             ...p.setterExperience,
-                            [role.key]: e.target.value as SetterExperienceLevel,
+                            [setterKey]: e.target.value as SetterExperienceLevel,
                           },
-                        }))
-                      }
+                        }));
+                      }}
                       className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-xs disabled:bg-gray-100"
                     >
                       <option value="">Select…</option>

@@ -2798,7 +2798,7 @@ export async function syncWeekendAdminReportToSheet(
   }
 
   const ensured = await ensureRequiredSheetTabs(token);
-  if (!ensured.ok) {
+  if (!ensured.synced) {
     return { ok: false, syncedPreTeamRows: 0, reason: 'ensure_tabs_failed' };
   }
 
