@@ -143,7 +143,8 @@ export function buildCandidateDedupeKeys(input: {
       keys.push(`clergy:${wkId}:${fullClergy}`);
     }
     const coreClergy = stripClergyHonorifics(hName);
-    if (coreClergy && coreClergy.length >= 5) {
+    const hadHonorific = coreClergy !== fullClergy;
+    if (coreClergy && (hadHonorific ? coreClergy.length >= 2 : coreClergy.length >= 5)) {
       keys.push(`clergy_core:${wkId}:${coreClergy}`);
     }
   } else {
@@ -171,13 +172,40 @@ export function buildCandidateDedupeKeys(input: {
   return keys;
 }
 
-/**
- * Generates strictly zero-PII hashed tombstone keys (`tombkey:<sha256>`) safe to store
- * in Cloud Firestore `/deletedRegistrationTombstones` (no plaintext names, emails, phones, or addresses).
- */
-export function buildNonPiiTombstoneKeys(input: {
+const WEEKEND_ID_MONTH_MAP: Record<string, string> = {
+  jan: '01',
+  feb: '02',
+  mar: '03',
+  apr: '04',
+  may: '05',
+  jun: '06',
+  jul: '07',
+  aug: '08',
+  sep: '09',
+  oct: '10',
+  nov: '11',
+  dec: '12',
+};
+
+function deriveScheduleYearMonth(
+  weekendId?: string | null,
+  explicitYearMonth?: string | null
+): string {
+  const explicit = (explicitYearMonth ?? '').trim();
+  if (/^\d{4}-\d{2}$/.test(explicit)) return explicit;
+  const wk = (weekendId ?? '').trim().toLowerCase();
+  const wkMatch = wk.match(/wknd-([a-z]{3})-(\d{2})/);
+  if (wkMatch) {
+    const mm = WEEKEND_ID_MONTH_MAP[wkMatch[1]];
+    if (mm) return `20${wkMatch[2]}-${mm}`;
+  }
+  return '';
+}
+
+function buildRawTombstoneKeys(input: {
   id?: string;
   weekendId: string;
+  scheduleYearMonth?: string | null;
   applicantType?: 'couple' | 'priest' | 'religious';
   husbandName?: string;
   wifeName?: string;
@@ -188,14 +216,57 @@ export function buildNonPiiTombstoneKeys(input: {
     applicantType: input.applicantType,
     husbandName: input.husbandName,
     wifeName: input.wifeName,
+  }).filter((k) => !k.startsWith('email:'));
+
+  const hName = (input.husbandName ?? '').trim();
+  const wName = (input.wifeName ?? '').trim();
+  const ym = deriveScheduleYearMonth(input.weekendId, input.scheduleYearMonth);
+  const clergy = isClergyCandidateLike({
+    applicantType: input.applicantType,
+    husbandName: hName,
+    wifeName: wName,
   });
+
+  // Fallback keys for missing/drifted weekendId (e.g. Form responses 1 row with unparseable
+  // preferredSchedule or after the upcoming Weekend advances). All keys are SHA-256 hashed below.
+  if (clergy) {
+    const fullClergy = normalizeToken(hName);
+    const coreClergy = stripClergyHonorifics(hName);
+    const hadHonorific = coreClergy !== fullClergy;
+    if (fullClergy) {
+      if (ym) raw.push(`clergy_ym:${ym}:${fullClergy}`);
+      raw.push(`clergy_any:${fullClergy}`);
+    }
+    if (coreClergy && (hadHonorific ? coreClergy.length >= 2 : coreClergy.length >= 5)) {
+      raw.push(`clergy_core_any:${coreClergy}`);
+    }
+  } else {
+    const formatted = formatCoupleName(hName, wName);
+    const normFormatted = normalizeToken(formatted);
+    if (normFormatted) {
+      if (ym) raw.push(`couple_ym:${ym}:${normFormatted}`);
+      raw.push(`couple_any:${normFormatted}`);
+    }
+  }
+
+  return raw;
+}
+
+/**
+ * Generates strictly zero-PII hashed tombstone keys (`tombkey:<sha256>`) safe to store
+ * in Cloud Firestore `/deletedRegistrationTombstones` (no plaintext names, emails, phones, or addresses).
+ */
+export function buildNonPiiTombstoneKeys(input: {
+  id?: string;
+  weekendId: string;
+  scheduleYearMonth?: string | null;
+  applicantType?: 'couple' | 'priest' | 'religious';
+  husbandName?: string;
+  wifeName?: string;
+}): string[] {
+  const raw = buildRawTombstoneKeys(input);
   return Array.from(
-    new Set(
-      raw
-        .filter((k) => !k.startsWith('email:'))
-        .map((k) => hashTombstoneKey(k.slice(0, 200)))
-        .filter(Boolean)
-    )
+    new Set(raw.map((k) => hashTombstoneKey(k.slice(0, 200))).filter(Boolean))
   ).slice(0, 10);
 }
 
@@ -207,6 +278,7 @@ export function matchesTombstone(
   input: {
     id?: string;
     weekendId: string;
+    scheduleYearMonth?: string | null;
     applicantType?: 'couple' | 'priest' | 'religious';
     husbandName?: string;
     wifeName?: string;
@@ -214,13 +286,7 @@ export function matchesTombstone(
   tombstoneKeySet: ReadonlySet<string>
 ): boolean {
   if (tombstoneKeySet.size === 0) return false;
-  const raw = buildCandidateDedupeKeys({
-    id: input.id,
-    weekendId: input.weekendId,
-    applicantType: input.applicantType,
-    husbandName: input.husbandName,
-    wifeName: input.wifeName,
-  }).filter((k) => !k.startsWith('email:'));
+  const raw = buildRawTombstoneKeys(input);
   return raw.some((k) => {
     const trimmed = k.slice(0, 200);
     return tombstoneKeySet.has(hashTombstoneKey(trimmed)) || tombstoneKeySet.has(trimmed);

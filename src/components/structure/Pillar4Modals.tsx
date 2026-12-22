@@ -30,6 +30,7 @@ import { formatPHP, formatWeekendName } from '@/lib/utils';
 import { resolveWeekendVenueMapsUrl } from '@/lib/venues';
 import { canAccessConfidentialVault } from '@/lib/rbac';
 import { verifyAuditChain, type AuditLogEntry } from '@/lib/audit-chain';
+import { savePillar4Document } from '@/lib/pillar4-structure-firestore';
 import {
   resolveActiveViewportState,
   VIEWPORT_MODE_EVENT,
@@ -229,7 +230,7 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
     if (!canSeeFinance) return;
     const amt = Number(txAmount);
     if (!amt || amt <= 0 || !txDesc.trim()) return;
-    addLedgerEntry({
+    const newEntry = {
       weekendId: txWeekendId || weekends[0]?.id || 'diocesan-general',
       entryType: txType,
       category: txCategory,
@@ -237,8 +238,15 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
       amount: amt,
       recordedAt: new Date().toISOString().slice(0, 10),
       paymentMethod: txMethod,
-      status: 'active',
-    });
+      status: 'active' as const,
+    };
+    addLedgerEntry(newEntry);
+    const createdEntry = useCommunioStore.getState().ledgerEntries[0];
+    if (createdEntry) {
+      void savePillar4Document('ledgerEntries', createdEntry.id, {
+        ...createdEntry,
+      } as unknown as Record<string, unknown>);
+    }
     setTxAmount('');
     setTxDesc('');
     setShowNewTx(false);
@@ -248,13 +256,27 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
   const handleAddBoardAction = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newActionDesc.trim()) return;
+    const dueDate = new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10);
+    const meetingId = boardMeetings[0]?.id ?? 'bm-latest';
     addActionItem({
-      meetingId: boardMeetings[0]?.id ?? 'bm-latest',
+      meetingId,
       description: newActionDesc.trim(),
       ownerPillar: newActionOwner,
-      dueDate: new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10),
+      dueDate,
       completed: false,
     });
+    const createdAction = useCommunioStore.getState().actionItems[0];
+    if (createdAction) {
+      void savePillar4Document('secretariatMinutes', `action-${createdAction.id}`, {
+        meetingId,
+        meetingDate: dueDate,
+        description: createdAction.description,
+        ownerPillar: createdAction.ownerPillar,
+        dueDate: createdAction.dueDate,
+        completed: createdAction.completed,
+        recordKind: 'action_item',
+      });
+    }
     setNewActionDesc('');
     setShowNewAction(false);
     notify('Action item logged for Secretariat follow-up.');
@@ -885,7 +907,18 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                             <button
                               key={item.id}
                               type="button"
-                              onClick={() => toggleActionItem(item.id)}
+                              onClick={() => {
+                                toggleActionItem(item.id);
+                                void savePillar4Document('secretariatMinutes', `action-${item.id}`, {
+                                  meetingId: item.meetingId,
+                                  meetingDate: item.dueDate,
+                                  description: item.description,
+                                  ownerPillar: item.ownerPillar,
+                                  dueDate: item.dueDate,
+                                  completed: !item.completed,
+                                  recordKind: 'action_item',
+                                });
+                              }}
                               className="w-full text-left rounded-xl border border-gray-200 bg-white p-2.5 text-xs flex items-start gap-2 cursor-pointer hover:bg-gray-50"
                             >
                               <CheckCircle2
@@ -983,6 +1016,12 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                           onClick={(e) => {
                             e.stopPropagation();
                             toggleAuditCompliance(item.id, actorLabel);
+                            void savePillar4Document('governanceCompliance', item.id, {
+                              isCompliant: !item.isCompliant,
+                              verifiedBy: actorLabel,
+                              nextReviewDate: new Date().toISOString().slice(0, 10),
+                              recordKind: 'safeguarding_audit',
+                            });
                             notify('Safeguarding verification updated.');
                           }}
                           className={`min-h-[36px] shrink-0 cursor-pointer rounded-full px-3 text-xs font-semibold ${

@@ -67,6 +67,7 @@ import {
   mapWeekendRegistrationToCandidate,
   mergeLiveCandidatesIntoStore,
 } from '@/lib/weekend-registration-merge';
+import { subscribePillar4Collections } from '@/lib/pillar4-structure-firestore';
 import {
   clampDqJourneyDay,
   readLocalDqJourneyDay,
@@ -239,6 +240,8 @@ interface FirebaseAuthContextValue {
   signOutFirebase: () => Promise<void>;
   refreshPortalUser: () => Promise<PortalUserRecord | null>;
   publicAppsSyncNotice: string | null;
+  writeSyncNotice: string | null;
+  dismissWriteSyncNotice: () => void;
   hasLiveRegistrationsSync: boolean;
 }
 
@@ -270,6 +273,8 @@ const FirebaseAuthContext = createContext<FirebaseAuthContextValue>({
   signOutFirebase: async () => {},
   refreshPortalUser: async () => null,
   publicAppsSyncNotice: null,
+  writeSyncNotice: null,
+  dismissWriteSyncNotice: () => {},
   hasLiveRegistrationsSync: false,
 });
 
@@ -304,6 +309,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   // Strictly in-memory Google OAuth access token for Google Sheets API (NEVER stored in localStorage/sessionStorage)
   const [googleAccessToken, setGoogleAccessToken] = useState<string | null>(null);
   const [publicAppsSyncNotice, setPublicAppsSyncNotice] = useState<string | null>(null);
+  const [writeSyncNotice, setWriteSyncNotice] = useState<string | null>(null);
   const [hasLiveRegistrationsSync, setHasLiveRegistrationsSync] = useState(false);
 
   const isApplyingRemoteRef = useRef(false);
@@ -927,16 +933,11 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
           unsubscribes.push(
             subscribeDeletedRegistrationTombstones((remoteTombstoneKeys) => {
-              if (!active || remoteTombstoneKeys.length === 0) return;
+              if (!active) return;
               isApplyingRemoteRef.current = true;
               try {
                 useCommunioStore.setState((prev) => {
-                  const nextTombstones = Array.from(
-                    new Set([
-                      ...(prev.deletedRegistrationTombstones ?? []),
-                      ...remoteTombstoneKeys,
-                    ])
-                  );
+                  const nextTombstones = Array.from(new Set(remoteTombstoneKeys));
                   const merged = mergeLiveCandidatesIntoStore(prev.candidates, [], prev.weekends, {
                     stripUpcomingSeeds: true,
                     tombstoneKeys: nextTombstones,
@@ -1049,7 +1050,73 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           }
         }
 
+        // F4. Pillar 4 Structure Collections (Audit Logs & Financial Handoffs) — Pillar 4 & ZET
+        const canSeeStructure =
+          isZet ||
+          record.role === 'pillar_structure' ||
+          record.role === 'pillar_structure_secretariat' ||
+          record.role === 'pillar_structure_finance' ||
+          record.role === 'pillar_structure_governance';
+
+        if (canSeeStructure) {
+          unsubscribes.push(
+            subscribePillar4Collections({
+              canSeeFinance: canSeeTreasury,
+              canSeeStructure,
+              onAuditLogs: (remoteLogs) => {
+                if (!active || remoteLogs.length === 0) return;
+                isApplyingRemoteRef.current = true;
+                try {
+                  useCommunioStore.setState((prev) => {
+                    const byId = new Map(prev.auditLogs.map((l) => [l.id, l]));
+                    for (const entry of remoteLogs) {
+                      byId.set(entry.id, entry);
+                    }
+                    return {
+                      auditLogs: Array.from(byId.values()).sort(
+                        (a, b) => a.sequence_num - b.sequence_num
+                      ),
+                    };
+                  });
+                } finally {
+                  isApplyingRemoteRef.current = false;
+                }
+              },
+            })
+          );
+        }
+
         // G. Debounced per-document diff writer for local edits -> Firestore
+        // Commits cache snapshot ONLY AFTER await sync*ToFirestore(...) succeeds so failed writes remain retryable.
+        const commitSyncedDoc = async (
+          cache: Map<string, string>,
+          id: string,
+          serialized: string,
+          collectionLabel: string,
+          writeFn: () => Promise<void>
+        ) => {
+          try {
+            await writeFn();
+            cache.set(id, serialized);
+          } catch (err) {
+            const code = String((err as { code?: string })?.code ?? '').toLowerCase();
+            const message = err instanceof Error ? err.message : String(err);
+            console.warn(
+              `[FirebaseProvider] Sync failed for ${collectionLabel} (${code || 'error'}):`,
+              message
+            );
+            if (
+              code.includes('permission-denied') ||
+              message.toLowerCase().includes('permission-denied') ||
+              message.toLowerCase().includes('missing or insufficient permissions')
+            ) {
+              setWriteSyncNotice(
+                `Cloud sync blocked for ${collectionLabel} (permission denied). Role Switcher previews do not bypass Firestore rules — sign in with an authorized account to persist changes.`
+              );
+            }
+          }
+        };
+
         storeUnsub = useCommunioStore.subscribe(() => {
           if (isApplyingRemoteRef.current) return;
           if (syncTimer) clearTimeout(syncTimer);
@@ -1061,14 +1128,15 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
             for (const p of state.communityProfiles) {
               const serialized = JSON.stringify(p);
               if (prev.profiles.get(p.id) !== serialized) {
-                prev.profiles.set(p.id, serialized);
                 const isOwn = p.id === record.profileId;
                 if (isOwn || isContinuity) {
-                  await syncProfileToFirestore(p, user.uid, {
-                    isZetOrContinuity: isContinuity,
-                    isZet,
-                    ownerUid: isOwn ? user.uid : undefined,
-                  }).catch(() => {});
+                  await commitSyncedDoc(prev.profiles, p.id, serialized, 'communityProfiles', () =>
+                    syncProfileToFirestore(p, user.uid, {
+                      isZetOrContinuity: isContinuity,
+                      isZet,
+                      ownerUid: isOwn ? user.uid : undefined,
+                    })
+                  );
                 }
               }
             }
@@ -1078,8 +1146,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
               for (const w of state.weekends) {
                 const serialized = JSON.stringify(w);
                 if (prev.weekends.get(w.id) !== serialized) {
-                  prev.weekends.set(w.id, serialized);
-                  await syncWeekendToFirestore(w as WeekendBatch, user.uid).catch(() => {});
+                  await commitSyncedDoc(prev.weekends, w.id, serialized, 'weekends', () =>
+                    syncWeekendToFirestore(w as WeekendBatch, user.uid)
+                  );
                 }
               }
             }
@@ -1089,13 +1158,20 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
               for (const r of state.weekendFinancialReports) {
                 const serialized = JSON.stringify(r);
                 if (prev.financialReports.get(r.id) !== serialized) {
-                  prev.financialReports.set(r.id, serialized);
-                  // Ensure parent weekend doc exists first (Master Consistency Invariant)
-                  const parentWknd = state.weekends.find((w) => w.id === r.weekendId);
-                  if (parentWknd && isWeekend) {
-                    await syncWeekendToFirestore(parentWknd, user.uid).catch(() => {});
-                  }
-                  await syncFinancialReportToFirestore(r, user.uid, [user.uid]).catch(() => {});
+                  await commitSyncedDoc(
+                    prev.financialReports,
+                    r.id,
+                    serialized,
+                    'weekendFinancialReports',
+                    async () => {
+                      // Ensure parent weekend doc exists first (Master Consistency Invariant)
+                      const parentWknd = state.weekends.find((w) => w.id === r.weekendId);
+                      if (parentWknd && isWeekend) {
+                        await syncWeekendToFirestore(parentWknd, user.uid);
+                      }
+                      await syncFinancialReportToFirestore(r, user.uid, [user.uid]);
+                    }
+                  );
                 }
               }
             }
@@ -1105,10 +1181,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
               for (const l of state.ledgerEntries) {
                 const serialized = JSON.stringify(l);
                 if (prev.ledgerEntries.get(l.id) !== serialized) {
-                  prev.ledgerEntries.set(l.id, serialized);
-                  await syncLedgerEntryToFirestore(l as WeekendLedgerEntry, user.uid, [
-                    user.uid,
-                  ]).catch(() => {});
+                  await commitSyncedDoc(
+                    prev.ledgerEntries,
+                    l.id,
+                    serialized,
+                    'ledgerEntries',
+                    () => syncLedgerEntryToFirestore(l as WeekendLedgerEntry, user.uid, [user.uid])
+                  );
                 }
               }
             }
@@ -1118,8 +1197,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
               for (const c of state.loveCircles) {
                 const serialized = JSON.stringify(c);
                 if (prev.loveCircles.get(c.id) !== serialized) {
-                  prev.loveCircles.set(c.id, serialized);
-                  await syncLoveCircleToFirestore(c as LoveCircle).catch(() => {});
+                  await commitSyncedDoc(prev.loveCircles, c.id, serialized, 'loveCircles', () =>
+                    syncLoveCircleToFirestore(c as LoveCircle)
+                  );
                 }
               }
             }
@@ -1129,9 +1209,12 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
               for (const e of state.communityEvents) {
                 const serialized = JSON.stringify(e);
                 if (prev.communityEvents.get(e.id) !== serialized) {
-                  prev.communityEvents.set(e.id, serialized);
-                  await syncCommunityEventToFirestore(e as CommunityEvent, user.uid).catch(
-                    () => {}
+                  await commitSyncedDoc(
+                    prev.communityEvents,
+                    e.id,
+                    serialized,
+                    'communityEvents',
+                    () => syncCommunityEventToFirestore(e as CommunityEvent, user.uid)
                   );
                 }
               }
@@ -1141,9 +1224,12 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
             for (const slot of state.prayerVigilSlots) {
               const serialized = JSON.stringify(slot);
               if (prev.prayerVigilSlots.get(slot.id) !== serialized) {
-                prev.prayerVigilSlots.set(slot.id, serialized);
-                await syncPrayerVigilSlotToFirestore(slot as PrayerVigilSlot, user.uid).catch(
-                  () => {}
+                await commitSyncedDoc(
+                  prev.prayerVigilSlots,
+                  slot.id,
+                  serialized,
+                  'prayerVigilSlots',
+                  () => syncPrayerVigilSlotToFirestore(slot as PrayerVigilSlot, user.uid)
                 );
               }
             }
@@ -1771,8 +1857,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     setGoogleAccessToken(null);
   }, []);
 
+  const dismissWriteSyncNotice = useCallback(() => {
+    setWriteSyncNotice(null);
+  }, []);
+
   const signOutFirebase = useCallback(async () => {
     setGoogleAccessToken(null);
+    setWriteSyncNotice(null);
     await signOut(auth).catch(() => {});
     setFirebaseUser(null);
     setPortalUser(null);
@@ -1805,10 +1896,27 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         signOutFirebase,
         refreshPortalUser,
         publicAppsSyncNotice,
+        writeSyncNotice,
+        dismissWriteSyncNotice,
         hasLiveRegistrationsSync,
       }}
     >
       {children}
+      {writeSyncNotice && (
+        <div
+          role="alert"
+          className="fixed bottom-4 right-4 z-[90] max-w-md rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 shadow-lg flex items-start gap-3"
+        >
+          <p className="flex-1 leading-relaxed">{writeSyncNotice}</p>
+          <button
+            type="button"
+            onClick={dismissWriteSyncNotice}
+            className="shrink-0 rounded-md border border-amber-300 bg-white px-2 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
     </FirebaseAuthContext.Provider>
   );
 }

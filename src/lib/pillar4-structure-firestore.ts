@@ -604,7 +604,9 @@ export async function appendChainedPillar4AuditLog(params: {
       createdAt: serverTimestamp(),
     });
     return { auditEntry, persistedToFirestore: true };
-  } catch {
+  } catch (err) {
+    const code = String((err as { code?: string })?.code ?? 'error');
+    console.warn(`[Pillar4] appendPillar4AuditLog failed (${code}).`);
     return { auditEntry, persistedToFirestore: false };
   }
 }
@@ -624,12 +626,20 @@ export function subscribePillar4Collections(params: {
   onGovernanceChecks?: (items: GovernanceComplianceRecord[]) => void;
   onAuditLogs?: (items: AuditLogEntry[]) => void;
   onArchives?: (items: InstitutionalArchiveRecord[]) => void;
+  onError?: (collectionName: string, err: Error & { code?: string }) => void;
 }): Unsubscribe {
   if (!auth.currentUser?.emailVerified || !params.canSeeStructure) {
     return () => {};
   }
 
   const unsubs: Unsubscribe[] = [];
+  const handleSubError = (col: string) => (err: Error & { code?: string }) => {
+    const code = String(err?.code ?? 'error');
+    if (!code.toLowerCase().includes('permission-denied')) {
+      console.warn(`[Pillar4] Listener paused for ${col} (${code}).`);
+    }
+    params.onError?.(col, err);
+  };
 
   try {
     if (params.canSeeFinance && params.onHandoffs) {
@@ -644,7 +654,7 @@ export function subscribePillar4Collections(params: {
             }));
             params.onHandoffs?.(rows);
           },
-          () => {}
+          handleSubError('weekendFinancialHandoffs')
         )
       );
     }
@@ -661,7 +671,7 @@ export function subscribePillar4Collections(params: {
             }));
             params.onMinutes?.(rows);
           },
-          () => {}
+          handleSubError('secretariatMinutes')
         )
       );
     }
@@ -678,7 +688,7 @@ export function subscribePillar4Collections(params: {
             }));
             params.onClaims?.(rows);
           },
-          () => {}
+          handleSubError('expenseClaims')
         )
       );
     }
@@ -695,7 +705,7 @@ export function subscribePillar4Collections(params: {
             }));
             params.onClearances?.(rows);
           },
-          () => {}
+          handleSubError('safeEnvironmentRecords')
         )
       );
     }
@@ -712,7 +722,7 @@ export function subscribePillar4Collections(params: {
             }));
             params.onGovernanceChecks?.(rows);
           },
-          () => {}
+          handleSubError('governanceCompliance')
         )
       );
     }
@@ -728,7 +738,7 @@ export function subscribePillar4Collections(params: {
               .sort((a, b) => a.sequence_num - b.sequence_num);
             params.onAuditLogs?.(rows);
           },
-          () => {}
+          handleSubError('auditLogs')
         )
       );
     }
@@ -770,12 +780,13 @@ export function subscribePillar4Collections(params: {
             });
             params.onArchives?.(rows);
           },
-          () => {}
+          handleSubError('pastWeekends')
         )
       );
     }
-  } catch {
-    // Offline fallback
+  } catch (err) {
+    const code = String((err as { code?: string })?.code ?? 'error');
+    console.warn(`[Pillar4] Failed to attach Firestore listeners (${code}).`);
   }
 
   return () => {
@@ -815,7 +826,9 @@ export async function savePillar4Document(
       { merge: true }
     );
     return true;
-  } catch {
+  } catch (err) {
+    const code = String((err as { code?: string })?.code ?? 'error');
+    console.warn(`[Pillar4] savePillar4Document(${collectionName}) failed (${code}).`);
     return false;
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -39,6 +39,10 @@ import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { formatCoupleName } from '@/lib/formatters';
 import { isMandateCurrentlyActive } from '@/lib/leadership-seed';
+import {
+  savePillar4Document,
+  subscribePillar4Collections,
+} from '@/lib/pillar4-structure-firestore';
 import { cn } from '@/lib/utils';
 import type {
   StructurePortfolio,
@@ -250,16 +254,64 @@ export default function PillarStructurePage() {
     setActivePillar4Modal('pillar4_quiet_service');
   };
 
+  // Hydrate live Pillar 4 collections from Firestore with clean listener teardown
+  useEffect(() => {
+    const canSeeStructure =
+      isZET ||
+      role === 'pillar_structure' ||
+      role === 'pillar_structure_secretariat' ||
+      role === 'pillar_structure_finance' ||
+      role === 'pillar_structure_governance';
+    if (!canSeeStructure) return;
+
+    const unsub = subscribePillar4Collections({
+      canSeeFinance: canEditFinance || isZET,
+      canSeeStructure,
+      onAuditLogs: (remoteLogs) => {
+        if (remoteLogs.length === 0) return;
+        useCommunioStore.setState((prev) => {
+          const byId = new Map(prev.auditLogs.map((l) => [l.id, l]));
+          for (const entry of remoteLogs) {
+            byId.set(entry.id, entry);
+          }
+          return {
+            auditLogs: Array.from(byId.values()).sort(
+              (a, b) => a.sequence_num - b.sequence_num
+            ),
+          };
+        });
+      },
+    });
+
+    return () => {
+      unsub();
+    };
+  }, [isZET, role, canEditFinance]);
+
   const handleAddActionItem = (e: FormEvent) => {
     e.preventDefault();
     if (!canEditSecretariat || !newActionText.trim()) return;
+    const dueDate = new Date().toISOString().slice(0, 10);
+    const meetingId = metrics.latestMeeting?.id ?? 'bm-1';
     addActionItem({
-      meetingId: metrics.latestMeeting?.id ?? 'bm-1',
+      meetingId,
       description: newActionText.trim(),
       ownerPillar: newActionOwner.trim() || 'Secretariat',
-      dueDate: new Date().toISOString().slice(0, 10),
+      dueDate,
       completed: false,
     });
+    const createdAction = useCommunioStore.getState().actionItems[0];
+    if (createdAction) {
+      void savePillar4Document('secretariatMinutes', `action-${createdAction.id}`, {
+        meetingId,
+        meetingDate: dueDate,
+        description: createdAction.description,
+        ownerPillar: createdAction.ownerPillar,
+        dueDate: createdAction.dueDate,
+        completed: createdAction.completed,
+        recordKind: 'action_item',
+      });
+    }
     setNewActionText('');
     setNewActionOwner('');
     showToast('Board follow-up item added.');
@@ -268,16 +320,19 @@ export default function PillarStructurePage() {
   const handleAddCommittee = (e: FormEvent) => {
     e.preventDefault();
     if (!canEditGovernance || !commName.trim()) return;
-    setAdHocCommittees((prev) => [
-      {
-        id: `adhoc-${Date.now()}`,
-        name: commName.trim(),
-        leadCouple: commLead.trim() || 'Discerning Couple',
-        purpose: commPurpose.trim() || 'Supporting diocesan mission and pastoral care.',
-        status: 'Active',
-      },
-      ...prev,
-    ]);
+    const newCommittee: AdHocCommittee = {
+      id: `adhoc-${Date.now()}`,
+      name: commName.trim(),
+      leadCouple: commLead.trim() || 'Discerning Couple',
+      purpose: commPurpose.trim() || 'Supporting diocesan mission and pastoral care.',
+      status: 'Active',
+    };
+    setAdHocCommittees((prev) => [newCommittee, ...prev]);
+    void savePillar4Document('governanceCompliance', newCommittee.id, {
+      ...newCommittee,
+      nextReviewDate: new Date().toISOString().slice(0, 10),
+      recordKind: 'adhoc_committee',
+    });
     setCommName('');
     setCommLead('');
     setCommPurpose('');
@@ -288,16 +343,19 @@ export default function PillarStructurePage() {
   const handleAddLiaisonLog = (e: FormEvent) => {
     e.preventDefault();
     if (!canEditGovernance || !liaisonSubject.trim()) return;
-    setBishopLogs((prev) => [
-      {
-        id: `liaison-${Date.now()}`,
-        date: liaisonDate,
-        subject: liaisonSubject.trim(),
-        contactOffice: liaisonOffice.trim() || 'Diocese of Parañaque Chancery',
-        summary: liaisonSummary.trim(),
-      },
-      ...prev,
-    ]);
+    const newNote: BishopLiaisonNote = {
+      id: `liaison-${Date.now()}`,
+      date: liaisonDate,
+      subject: liaisonSubject.trim(),
+      contactOffice: liaisonOffice.trim() || 'Diocese of Parañaque Chancery',
+      summary: liaisonSummary.trim(),
+    };
+    setBishopLogs((prev) => [newNote, ...prev]);
+    void savePillar4Document('secretariatMinutes', newNote.id, {
+      ...newNote,
+      meetingDate: liaisonDate,
+      recordKind: 'bishop_liaison',
+    });
     setLiaisonSubject('');
     setLiaisonSummary('');
     setLiaisonModalOpen(false);
@@ -308,15 +366,25 @@ export default function PillarStructurePage() {
     e.preventDefault();
     if (!canEditGovernance || !canAccessConfidentialVault || !incTitle.trim()) return;
     const summaryText = `${incTitle.trim()} — ${incSummary.trim()}`;
+    const caseReference = `SG-${new Date().getFullYear()}-${String(safeguardingIncidents.length + 1).padStart(3, '0')}`;
+    const reportedDate = new Date().toISOString().slice(0, 10);
     addSafeguardingIncident({
-      caseReference: `SG-${new Date().getFullYear()}-${String(safeguardingIncidents.length + 1).padStart(3, '0')}`,
-      reportedDate: new Date().toISOString().slice(0, 10),
+      caseReference,
+      reportedDate,
       reportedBy: profile.coupleNickname || 'Governance & Care Couple',
       severity: incSeverity,
       encryptedPayload: btoa(unescape(encodeURIComponent(summaryText))),
       encryptionIv: 'wwme-dop-care-iv',
       decryptedPreview: summaryText,
       status: 'open_triage',
+    });
+    void savePillar4Document('safeEnvironmentRecords', `sg-${caseReference.toLowerCase()}`, {
+      caseReference,
+      reportedDate,
+      severity: incSeverity,
+      status: 'open_triage',
+      expiryDate: reportedDate,
+      recordKind: 'safeguarding_triage',
     });
     setIncTitle('');
     setIncSummary('');

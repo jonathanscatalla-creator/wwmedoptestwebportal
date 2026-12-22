@@ -2312,14 +2312,23 @@ const MONTH_NAME_MAP: Record<string, string> = {
 };
 
 function extractScheduleYearMonth(schedule: string): string | null {
-  const yearMatch = schedule.match(/(?:^|\D)(202\d|203\d)(?=\D|$)/);
-  if (!yearMatch) return null;
+  const isoYm = schedule.match(/(?:^|\D)(202\d|203\d)-(0[1-9]|1[0-2])(?=\D|$)/);
+  if (isoYm) return `${isoYm[1]}-${isoYm[2]}`;
+
   const monthMatch = schedule.match(
     /\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)\b/i
   );
   if (!monthMatch) return null;
   const mm = MONTH_NAME_MAP[monthMatch[1].toLowerCase()];
-  return mm ? `${yearMatch[1]}-${mm}` : null;
+  if (!mm) return null;
+
+  const yearMatch = schedule.match(/(?:^|\D)(202\d|203\d)(?=\D|$)/);
+  if (yearMatch) return `${yearMatch[1]}-${mm}`;
+
+  const shortYearMatch = schedule.match(/['’](2\d|3\d)\b/);
+  if (shortYearMatch) return `20${shortYearMatch[1]}-${mm}`;
+
+  return null;
 }
 
 function classifyGoogleFormsApplicantType(
