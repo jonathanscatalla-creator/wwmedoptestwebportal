@@ -6,7 +6,7 @@
   "display": "standalone",
   "background_color": "#FAFAF8",
   "theme_color": "#CB333B",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "icons": [
     {
       "src": "/logos/WWME_Vertical_Logo_RGB_English.png",

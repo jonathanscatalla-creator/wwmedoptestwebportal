@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wwme-ph-portal-v3';
+const CACHE_NAME = 'wwme-ph-portal-v4';
 const OFFLINE_URLS = ['/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

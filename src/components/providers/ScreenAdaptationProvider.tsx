@@ -410,9 +410,11 @@ export function ScreenAdaptationProvider() {
     const pointerMq = window.matchMedia('(pointer: coarse)');
     const anyPointerMq = window.matchMedia('(any-pointer: coarse)');
     const dualSegmentMq = window.matchMedia('(horizontal-viewport-segments: 2)');
+    const orientationMq = window.matchMedia('(orientation: landscape)');
     pointerMq.addEventListener('change', apply);
     anyPointerMq.addEventListener('change', apply);
     dualSegmentMq.addEventListener('change', apply);
+    orientationMq.addEventListener('change', apply);
 
     return () => {
       if (resizeTimer !== null) window.clearTimeout(resizeTimer);
@@ -422,6 +424,7 @@ export function ScreenAdaptationProvider() {
       pointerMq.removeEventListener('change', apply);
       anyPointerMq.removeEventListener('change', apply);
       dualSegmentMq.removeEventListener('change', apply);
+      orientationMq.removeEventListener('change', apply);
     };
   }, []);
 
