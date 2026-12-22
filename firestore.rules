@@ -353,7 +353,7 @@ service cloud.firestore {
     function isValidWeekendBatch(data) {
       return data.keys().hasAll(['id', 'batchNumber', 'title', 'status', 'visibility', 'createdByUid', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
-          'id', 'batchNumber', 'title', 'formatMode', 'venueName', 'venueAddress',
+          'id', 'batchNumber', 'title', 'formatMode', 'venueName', 'venueAddress', 'venueMapsUrl',
           'startDate', 'endDate', 'status', 'visibility',
           'presentingCouple1', 'presentingCouple2', 'presentingCouple3',
           'presentingPriest', 'adminCouple', 'pillar2Synced',
@@ -368,6 +368,7 @@ service cloud.firestore {
         ])
         && (!('venueName' in data) || (data.venueName is string && data.venueName.size() <= 160))
         && (!('venueAddress' in data) || (data.venueAddress is string && data.venueAddress.size() <= 240))
+        && (!('venueMapsUrl' in data) || (data.venueMapsUrl is string && data.venueMapsUrl.size() <= 500))
         && (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 40))
         && (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 40))
         && data.status in ['planning', 'open', 'in_progress', 'completed', 'archived']
@@ -1502,7 +1503,7 @@ service cloud.firestore {
             isWeekendPillar()
             && existing().status != 'archived'
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'title', 'formatMode', 'venueName', 'venueAddress', 'startDate', 'endDate',
+              'title', 'formatMode', 'venueName', 'venueAddress', 'venueMapsUrl', 'startDate', 'endDate',
               'status', 'visibility',
               'presentingCouple1', 'presentingCouple2', 'presentingCouple3',
               'presentingPriest', 'adminCouple', 'pillar2Synced',

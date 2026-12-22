@@ -11,6 +11,7 @@ interface VenueSelectProps {
   value: string;
   mode?: WeekendMode;
   disabled?: boolean;
+  includeHistorical?: boolean;
   onSelectVenue: (venue: WeekendVenueOption | null) => void;
   className?: string;
 }
@@ -19,22 +20,29 @@ export function VenueSelect({
   value,
   mode,
   disabled = false,
+  includeHistorical = false,
   onSelectVenue,
   className = '',
 }: VenueSelectProps) {
   const matched = findWeekendVenueOption(value);
-  const selectValue = matched ? matched.id : '__custom__';
+  const selectableVenues = WWME_DOP_VENUES.filter(
+    (v) => includeHistorical || !v.historicalOnly || v.id === matched?.id
+  );
+  const selectValue =
+    matched && selectableVenues.some((v) => v.id === matched.id)
+      ? matched.id
+      : '__custom__';
 
-  const retreatHouses = WWME_DOP_VENUES.filter(
+  const retreatHouses = selectableVenues.filter(
     (v) => v.category === 'Retreat House (Live-In)'
   );
-  const parishHalls = WWME_DOP_VENUES.filter(
+  const parishHalls = selectableVenues.filter(
     (v) => v.category === 'Parish Hall (Live-Out / 3RE)'
   );
 
   const recommendedIds = new Set(
     mode
-      ? WWME_DOP_VENUES.filter((v) => v.supportedModes.includes(mode)).map((v) => v.id)
+      ? selectableVenues.filter((v) => v.supportedModes.includes(mode)).map((v) => v.id)
       : []
   );
 

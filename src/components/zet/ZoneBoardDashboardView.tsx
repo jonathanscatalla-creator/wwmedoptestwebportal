@@ -2277,6 +2277,11 @@ export function ZoneBoardDashboardView() {
                                 Primary
                               </span>
                             )}
+                            {venue.historicalOnly && (
+                              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-[#53565A]">
+                                Historical
+                              </span>
+                            )}
                             {isCurrentActive && (
                               <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
                                 Active Next Weekend
@@ -2325,7 +2330,7 @@ export function ZoneBoardDashboardView() {
                             </button>
                           </>
                         )}
-                        {pulse.nextWeekend && !isCurrentActive && (
+                        {pulse.nextWeekend && !isCurrentActive && !venue.historicalOnly && (
                           <button
                             type="button"
                             onClick={() => {

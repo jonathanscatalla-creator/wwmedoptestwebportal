@@ -650,6 +650,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
                           (data.formatMode as WeekendBatch['formatMode']) ?? existing.formatMode,
                         venueName: String(data.venueName ?? existing.venueName),
                         venueAddress: String(data.venueAddress ?? existing.venueAddress),
+                        venueMapsUrl:
+                          typeof data.venueMapsUrl === 'string'
+                            ? data.venueMapsUrl
+                            : existing.venueMapsUrl,
                         startDate: String(data.startDate ?? existing.startDate),
                         endDate: String(data.endDate ?? existing.endDate),
                         presentingCouple1:

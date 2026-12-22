@@ -289,6 +289,7 @@ export function AddPastWeekendModal({ open, onClose }: AddPastWeekendModalProps)
               </label>
               <VenueSelect
                 value={venueName}
+                includeHistorical
                 onSelectVenue={(venue) => {
                   if (!venue) return;
                   setVenueName(venue.name);

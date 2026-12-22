@@ -26,6 +26,7 @@ import {
   type DefaultEntryMode,
   type DqMode,
 } from '@/lib/entry-mode';
+import { sanitizeGoogleMapsUrl } from '@/lib/venues';
 import type {
   CommunityEvent,
   CommunityProfile,
@@ -752,6 +753,7 @@ export async function syncWeekendToFirestore(
     ),
     venueName: clampString(weekend.venueName || '', BLUEPRINT_LIMITS.venueName),
     venueAddress: clampString(weekend.venueAddress || '', BLUEPRINT_LIMITS.venueAddress),
+    venueMapsUrl: clampString(sanitizeGoogleMapsUrl(weekend.venueMapsUrl), 500),
     startDate: clampString(weekend.startDate || '', BLUEPRINT_LIMITS.dateString),
     endDate: clampString(weekend.endDate || '', BLUEPRINT_LIMITS.dateString),
     status: normalizedStatus,

@@ -11,6 +11,7 @@ export interface WeekendVenueOption {
   supportedModes: WeekendMode[];
   completedWeekendsCount?: number;
   isPrimaryDefault?: boolean;
+  historicalOnly?: boolean;
   defaultRoomCount?: number;
   notes?: string;
 }
@@ -118,8 +119,9 @@ export const WWME_DOP_RETREAT_VENUES: WeekendVenueOption[] = [
     mapsUrl: '',
     supportedModes: ['live_in_3day', 'live_in_2day', 'live_in_weekday'],
     completedWeekendsCount: 1,
+    historicalOnly: true,
     defaultRoomCount: 24,
-    notes: '1 historical Weekend — Mar 2019',
+    notes: '1 historical Weekend — Mar 2019 (archived only)',
   },
 ];
 
@@ -131,6 +133,7 @@ export const WWME_DOP_VENUES: WeekendVenueOption[] = [
     category: 'Parish Hall (Live-Out / 3RE)',
     address: 'Quirino Ave., La Huerta, Parañaque City',
     cityProvince: 'Parañaque City, NCR',
+    mapsUrl: '', // Pending verified Google Maps Place ID
     supportedModes: ['live_out', 'format_3re'],
     notes: 'Diocesan cathedral parish hall',
   },
@@ -140,6 +143,7 @@ export const WWME_DOP_VENUES: WeekendVenueOption[] = [
     category: 'Parish Hall (Live-Out / 3RE)',
     address: 'Aguirre Ave., BF Homes, Parañaque City',
     cityProvince: 'Parañaque City, NCR',
+    mapsUrl: '', // Pending verified Google Maps Place ID
     supportedModes: ['live_out', 'format_3re'],
     notes: 'BF Homes parish hall & Rookie Reunion venue',
   },
@@ -149,6 +153,7 @@ export const WWME_DOP_VENUES: WeekendVenueOption[] = [
     category: 'Parish Hall (Live-Out / 3RE)',
     address: 'Cuenca St., Ayala Alabang Village, Muntinlupa City',
     cityProvince: 'Muntinlupa City, NCR',
+    mapsUrl: '', // Pending verified Google Maps Place ID
     supportedModes: ['live_out', 'format_3re'],
     notes: 'Ayala Alabang parish center',
   },
@@ -158,6 +163,7 @@ export const WWME_DOP_VENUES: WeekendVenueOption[] = [
     category: 'Parish Hall (Live-Out / 3RE)',
     address: 'Apollo III, Moonwalk Village, Talon V, Las Piñas City',
     cityProvince: 'Las Piñas City, NCR',
+    mapsUrl: '', // Pending verified Google Maps Place ID
     supportedModes: ['live_out', 'format_3re'],
     notes: 'Las Piñas parish hall',
   },

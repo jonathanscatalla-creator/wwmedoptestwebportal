@@ -153,7 +153,9 @@ const PIPELINE_STATUS_META: Record<
   waitlisted: { label: 'Rescheduled', dotClass: 'bg-amber-500', textClass: 'text-amber-800' },
 };
 
-const CURATED_WEEKEND_VENUES = WWME_DOP_RETREAT_VENUES.map((v) => v.name);
+const CURATED_WEEKEND_VENUES = WWME_DOP_RETREAT_VENUES.filter((v) => !v.historicalOnly).map(
+  (v) => v.name
+);
 
 function normalizeSignUpStatus(status: RegistrationPipelineStatus): RegistrationPipelineStatus {
   if (status === 'inquiry') return 'pending_reservation';
