@@ -60,9 +60,11 @@ import {
 import {
   subscribeDeletedRegistrationTombstones,
   subscribePublicWeekendApplications,
+  subscribeWeekendRegistrations,
 } from '@/lib/weekend-pillar-sync';
 import {
   mapPublicApplicationToCandidate,
+  mapWeekendRegistrationToCandidate,
   mergeLiveCandidatesIntoStore,
 } from '@/lib/weekend-registration-merge';
 import {
@@ -912,8 +914,14 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           );
         }
 
-        // F2. Live Public Weekend Registrations (/publicWeekendApplications) & Tombstone Suppression — Pillar 1 & ZET Only
+        // F2. Live Weekend Registrations (/weekends/{id}/registrations & /publicWeekendApplications) + Tombstone Suppression
         // Unfiltered by weekendId so all upcoming Weekends (Feb '27, Apr '27, Jun '27, etc.) sync in real time.
+        const canReadWeekendRegistrations =
+          isWeekend ||
+          record.role === 'pillar_teams' ||
+          isContinuity ||
+          record.role === 'pillar_structure_finance';
+
         if (isWeekend) {
           setPublicAppsSyncNotice(null);
 
@@ -930,6 +938,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
                     ])
                   );
                   const merged = mergeLiveCandidatesIntoStore(prev.candidates, [], prev.weekends, {
+                    stripUpcomingSeeds: true,
                     tombstoneKeys: nextTombstones,
                   });
                   return {
@@ -959,7 +968,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
                       liveCandidates,
                       prev.weekends,
                       {
-                        stripUpcomingSeeds: liveCandidates.length > 0,
+                        stripUpcomingSeeds: true,
                         tombstoneKeys: prev.deletedRegistrationTombstones,
                       }
                     );
@@ -987,6 +996,57 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         } else {
           setHasLiveRegistrationsSync(false);
           setPublicAppsSyncNotice(null);
+        }
+
+        // F3. Authoritative Coordinator Registrations (/weekends/{id}/registrations) — Pillar 1, 2, 3, 4 Finance & ZET
+        // Coordinator edits (rooming, confirmed stage, fee status, assistance) override raw /apply snapshots across devices.
+        if (canReadWeekendRegistrations) {
+          const activeUpcomingWeekends = useCommunioStore
+            .getState()
+            .weekends.filter((w) => w.status !== 'completed');
+
+          for (const wk of activeUpcomingWeekends) {
+            unsubscribes.push(
+              subscribeWeekendRegistrations(
+                wk.id,
+                (regs) => {
+                  if (!active) return;
+                  setHasLiveRegistrationsSync(true);
+                  const authoritativeCandidates = regs.map((reg) =>
+                    mapWeekendRegistrationToCandidate(reg)
+                  );
+                  isApplyingRemoteRef.current = true;
+                  try {
+                    useCommunioStore.setState((prev) => {
+                      const merged = mergeLiveCandidatesIntoStore(
+                        prev.candidates,
+                        authoritativeCandidates,
+                        prev.weekends,
+                        {
+                          stripUpcomingSeeds: true,
+                          authoritative: true,
+                          tombstoneKeys: prev.deletedRegistrationTombstones,
+                        }
+                      );
+                      return { candidates: merged.candidates };
+                    });
+                  } finally {
+                    isApplyingRemoteRef.current = false;
+                  }
+                },
+                (err) => {
+                  if (!active) return;
+                  const code = String(err.code || '').toLowerCase();
+                  if (!code.includes('permission-denied')) {
+                    console.warn(
+                      `Weekend registrations listener (${wk.id}) paused:`,
+                      err.message
+                    );
+                  }
+                }
+              )
+            );
+          }
         }
 
         // G. Debounced per-document diff writer for local edits -> Firestore

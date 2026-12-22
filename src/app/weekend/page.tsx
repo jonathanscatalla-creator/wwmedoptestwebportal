@@ -394,9 +394,10 @@ export default function WeekendPillarWorkspacePage() {
       }
     };
 
-    // Show newest live public /apply intake entries first, followed by saved Pillar 1 registrations & local store entries
-    appendUnique(publicApps);
+    // Saved Pillar 1 coordinator registrations (/weekends/{id}/registrations) take precedence
+    // over the raw /apply intake snapshot (/publicWeekendApplications) and local store entries.
     appendUnique(base);
+    appendUnique(publicApps);
     appendUnique(fromStore);
     return merged;
   }, [

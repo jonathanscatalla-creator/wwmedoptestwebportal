@@ -21,7 +21,18 @@ export function hashTombstoneKey(rawKey: string): string {
 export const POST_NOV_30_2026_CUTOFF_ISO = '2026-12-01T00:00:00+08:00';
 export const POST_NOV_30_2026_CUTOFF_MS = Date.parse(POST_NOV_30_2026_CUTOFF_ISO);
 
-const SEED_CANDIDATE_ID_SET = new Set<string>(SEED_CANDIDATES.map((c) => c.id));
+const LEGACY_UPCOMING_SEED_IDS = [
+  'cand-feb27-1',
+  'cand-feb27-2',
+  'cand-feb27-3',
+  'cand-feb27-4',
+  'cand-feb27-5',
+];
+
+const SEED_CANDIDATE_ID_SET = new Set<string>([
+  ...SEED_CANDIDATES.map((c) => c.id),
+  ...LEGACY_UPCOMING_SEED_IDS,
+]);
 
 const CLERGY_PLACEHOLDER_WIFE_RE =
   /^(diocesan priest|religious priest|deacon|religious brother|religious sister|priest\s*\/\s*religious|priest|religious|clergy)$/i;
@@ -359,6 +370,15 @@ export function mapPublicApplicationToCandidate(
   };
 }
 
+export function mapWeekendRegistrationToCandidate(
+  reg: WeekendRegistration
+): CandidateCouple {
+  return {
+    ...mapPublicApplicationToCandidate(reg),
+    source: 'firestore_weekend_reg',
+  };
+}
+
 export function mapGoogleFormsRowToCandidate(
   row: HarvestedSheetRegistrationRow,
   weekendId: string
@@ -422,11 +442,11 @@ export interface MergeLiveCandidatesResult {
 }
 
 /**
- * Merges live Firestore `/publicWeekendApplications` or harvested Google Sheets rows into
+ * Merges live Firestore `/weekends/{id}/registrations`, `/publicWeekendApplications`, or harvested Google Sheets rows into
  * `useCommunioStore.candidates`:
  * 1. Deduplicates both couples (`formatCoupleName`) and single priests/religious by id, normalized name + weekendId, or email + weekendId.
- * 2. Strips fake upcoming `SEED_CANDIDATES` whenever live data is present (preserving completed historical batches).
- * 3. Preserves coordinator-edited fields (rooming, stage, dietary, assistance, palanca) when upgrading an existing entry.
+ * 2. Strips fake upcoming `SEED_CANDIDATES` whenever live data is present or `stripUpcomingSeeds` is true (preserving completed historical batches).
+ * 3. Gives authoritative coordinator edits (`/weekends/{id}/registrations`, `source === 'firestore_weekend_reg'`) precedence over raw `/apply` snapshots.
  * 4. Skips any candidate matching persisted Firestore/Zustand tombstone keys so deleted test/cancelled entries never reappear.
  */
 export function mergeLiveCandidatesIntoStore(
@@ -436,8 +456,10 @@ export function mergeLiveCandidatesIntoStore(
   options?: {
     /** When true, remove fake upcoming SEED_CANDIDATES even if incomingLive is currently empty (e.g., live Firestore listener confirmed live mode). */
     stripUpcomingSeeds?: boolean;
-    /** Persisted tombstone keys (`id:...`, `couple:...`, `clergy:...`) to suppress from re-import. */
+    /** Persisted tombstone keys (`tombkey:...` or legacy keys) to suppress from re-import. */
     tombstoneKeys?: Iterable<string>;
+    /** When true, incoming rows represent authoritative coordinator records (`/weekends/{id}/registrations`) that override raw `/apply` fields. */
+    authoritative?: boolean;
   }
 ): MergeLiveCandidatesResult {
   const tombstoneSet = new Set<string>(options?.tombstoneKeys ?? []);
@@ -451,7 +473,9 @@ export function mergeLiveCandidatesIntoStore(
       (c) =>
         !isSeedCandidate(c) &&
         !completedWeekendIds.has(c.weekendId) &&
-        (c.source === 'firestore_public_apply' || c.source === 'google_sheets')
+        (c.source === 'firestore_public_apply' ||
+          c.source === 'firestore_weekend_reg' ||
+          c.source === 'google_sheets')
     );
 
   // Start with existing candidates, dropping fake upcoming seed rows once live data is present
@@ -501,7 +525,6 @@ export function mergeLiveCandidatesIntoStore(
     const matchIdx = incomingKeys.map((k) => keyToIndex.get(k)).find((i) => i !== undefined);
 
     if (matchIdx === undefined) {
-      // Prepend newest live registrations while maintaining index map accurately
       const idx = result.length;
       result.push(incoming);
       registerKeys(incoming, idx);
@@ -510,11 +533,50 @@ export function mergeLiveCandidatesIntoStore(
     }
 
     const existing = result[matchIdx];
-    const shouldUpgradeFromLocalOrSheet =
-      incoming.source === 'firestore_public_apply' &&
-      existing.source !== 'firestore_public_apply';
+    const isIncomingAuthoritative =
+      Boolean(options?.authoritative) || incoming.source === 'firestore_weekend_reg';
 
-    if (shouldUpgradeFromLocalOrSheet) {
+    if (isIncomingAuthoritative) {
+      // Authoritative coordinator edits from /weekends/{id}/registrations take precedence
+      const isClergy =
+        incoming.applicantType === 'priest' || incoming.applicantType === 'religious';
+      const merged: CandidateCouple = {
+        ...existing,
+        id: incoming.id,
+        weekendId: incoming.weekendId || existing.weekendId,
+        applicantType: incoming.applicantType ?? existing.applicantType,
+        husbandName: incoming.husbandName || existing.husbandName,
+        husbandNickname: incoming.husbandNickname || existing.husbandNickname,
+        wifeName: isClergy ? '' : incoming.wifeName || existing.wifeName,
+        wifeNickname: isClergy ? '' : incoming.wifeNickname || existing.wifeNickname,
+        contactNumber: incoming.contactNumber || existing.contactNumber,
+        homeParish: incoming.homeParish || existing.homeParish,
+        weddingAnniversary: incoming.weddingAnniversary || existing.weddingAnniversary,
+        dietaryRestrictions: incoming.dietaryRestrictions || existing.dietaryRestrictions,
+        medicalMobilityNotes: incoming.medicalMobilityNotes || existing.medicalMobilityNotes,
+        roomNumber:
+          incoming.roomNumber && incoming.roomNumber !== 'TBD'
+            ? incoming.roomNumber
+            : existing.roomNumber || 'TBD',
+        regFeeStatus: incoming.regFeeStatus,
+        amountPaid: incoming.amountPaid,
+        needsFinancialAssistance: Boolean(incoming.needsFinancialAssistance),
+        palancaReceived: Boolean(incoming.palancaReceived),
+        pipelineStage: incoming.pipelineStage,
+        sponsorCouple: incoming.sponsorCouple || existing.sponsorCouple,
+        retainPhonePostWeekend: Boolean(incoming.retainPhonePostWeekend),
+        email: incoming.email || existing.email,
+        submittedAt: incoming.submittedAt || existing.submittedAt,
+        source: 'firestore_weekend_reg',
+      };
+      result[matchIdx] = merged;
+      registerKeys(merged, matchIdx);
+      updatedCount++;
+    } else if (
+      incoming.source === 'firestore_public_apply' &&
+      existing.source !== 'firestore_public_apply' &&
+      existing.source !== 'firestore_weekend_reg'
+    ) {
       const merged: CandidateCouple = {
         ...existing,
         id: incoming.id,
@@ -546,15 +608,14 @@ export function mergeLiveCandidatesIntoStore(
       updatedCount++;
     } else if (
       incoming.source === 'firestore_public_apply' &&
-      existing.source === 'firestore_public_apply' &&
-      existing.id === incoming.id
+      (existing.source === 'firestore_public_apply' || existing.source === 'firestore_weekend_reg')
     ) {
-      // Refresh contact/email/submittedAt from Firestore while keeping coordinator edits
+      // Refresh non-coordinator intake metadata (email/contact/submittedAt) without clobbering coordinator edits
       const refreshed: CandidateCouple = {
         ...existing,
-        email: incoming.email || existing.email,
+        email: existing.email || incoming.email,
         contactNumber: existing.contactNumber || incoming.contactNumber,
-        submittedAt: incoming.submittedAt || existing.submittedAt,
+        submittedAt: existing.submittedAt || incoming.submittedAt,
       };
       result[matchIdx] = refreshed;
       skippedDuplicates++;
@@ -565,8 +626,18 @@ export function mergeLiveCandidatesIntoStore(
 
   // Sort newest live registrations first within upcoming rosters while keeping stable ordering
   result.sort((a, b) => {
-    const aLive = a.source === 'firestore_public_apply' || a.source === 'google_sheets' ? 1 : 0;
-    const bLive = b.source === 'firestore_public_apply' || b.source === 'google_sheets' ? 1 : 0;
+    const aLive =
+      a.source === 'firestore_weekend_reg' ||
+      a.source === 'firestore_public_apply' ||
+      a.source === 'google_sheets'
+        ? 1
+        : 0;
+    const bLive =
+      b.source === 'firestore_weekend_reg' ||
+      b.source === 'firestore_public_apply' ||
+      b.source === 'google_sheets'
+        ? 1
+        : 0;
     if (aLive !== bLive) return bLive - aLive;
     const aMs = parseSheetTimestampMs(a.submittedAt) ?? 0;
     const bMs = parseSheetTimestampMs(b.submittedAt) ?? 0;

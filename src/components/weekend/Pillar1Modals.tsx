@@ -35,7 +35,11 @@ import {
   resolveWeekendVenueMapsUrl,
 } from '@/lib/venues';
 import { readLocalAdminReportDraft } from '@/lib/weekend-admin-report-firestore';
-import { deleteRegistrationAcrossFirestoreAndAudit } from '@/lib/weekend-pillar-sync';
+import {
+  candidateCoupleToWeekendRegistration,
+  deleteRegistrationAcrossFirestoreAndAudit,
+  upsertWeekendRegistrationInFirestore,
+} from '@/lib/weekend-pillar-sync';
 import {
   isAfterNov30_2026,
   mapGoogleFormsRowToCandidate,
@@ -1143,6 +1147,25 @@ export function Pillar1Modals({
   ).length;
   const liveOutCount = Math.max(0, wkCandidates.length - liveInCount);
 
+  const persistCandidateRegistration = async (
+    updatedCand: CandidateCouple,
+    prayerCoupleName?: string
+  ) => {
+    if (!hasRealPillar1FirebaseRole || !firebaseUser?.uid) return;
+    const targetWk = weekendById.get(updatedCand.weekendId) ?? activeWeekend;
+    if (!targetWk) return;
+    try {
+      const reg = candidateCoupleToWeekendRegistration(updatedCand, { prayerCoupleName });
+      await upsertWeekendRegistrationInFirestore(targetWk, reg, firebaseUser.uid);
+    } catch (err) {
+      console.warn('Firestore registration sync failed:', err);
+      notify(
+        setM1StatusMsg,
+        'Saved locally, but Cloud Firestore sync failed. Check Pillar 1 / ZET permissions.'
+      );
+    }
+  };
+
   const handleSaveCandidateAdminEdit = (
     cand: CandidateCouple,
     patch: Partial<Omit<CandidateCouple, 'id' | 'weekendId'>>,
@@ -1155,6 +1178,7 @@ export function Pillar1Modals({
   ) => {
     updateCandidateMinorDetails(cand.id, patch);
 
+    let resolvedPrayerCoupleName: string | undefined;
     if (activeWeekend) {
       const nextFirstNames = firstNamesOnly(
         patch.husbandName ?? cand.husbandName,
@@ -1165,8 +1189,13 @@ export function Pillar1Modals({
 
       if (prayerSelection.mode === 'clear') {
         clearCandidatePrayerMatch(activeWeekend.id, cand.id);
+        resolvedPrayerCoupleName = '';
       } else if (prayerSelection.mode === 'offer' && prayerSelection.offerId) {
         matchPrayerCoupleOffer(prayerSelection.offerId, cand.id, nextFirstNames);
+        const matchedOffer = (prayerCoupleOffers ?? []).find(
+          (o) => o.id === prayerSelection.offerId
+        );
+        resolvedPrayerCoupleName = matchedOffer?.prayerCoupleName;
       } else if (prayerSelection.mode === 'custom' && prayerSelection.customName) {
         const savedOffer = upsertPrayerCoupleOffer({
           weekendId: activeWeekend.id,
@@ -1177,8 +1206,16 @@ export function Pillar1Modals({
           canAttendSalubong: false,
         });
         matchPrayerCoupleOffer(savedOffer.id, cand.id, nextFirstNames);
+        resolvedPrayerCoupleName = savedOffer.prayerCoupleName;
       }
     }
+
+    const mergedCandidate: CandidateCouple = {
+      ...cand,
+      ...patch,
+      source: 'firestore_weekend_reg',
+    };
+    void persistCandidateRegistration(mergedCandidate, resolvedPrayerCoupleName);
 
     const displayLabel =
       (patch.applicantType ?? cand.applicantType) === 'priest' ||
@@ -1248,7 +1285,7 @@ export function Pillar1Modals({
     e.preventDefault();
     const targetWk = rosterTargetWeekend ?? activeWeekend;
     if (!targetWk || !quickHusband.trim() || !quickWife.trim()) return;
-    addCandidate({
+    const newCandidateInput: Omit<CandidateCouple, 'id'> = {
       weekendId: targetWk.id,
       applicantType: 'couple',
       husbandName: quickHusband.trim(),
@@ -1272,7 +1309,12 @@ export function Pillar1Modals({
       roomKeyIssued: false,
       source: 'portal_manual',
       submittedAt: new Date().toISOString(),
-    });
+    };
+    addCandidate(newCandidateInput);
+    const createdInStore = useCommunioStore.getState().candidates[0];
+    if (createdInStore && createdInStore.weekendId === targetWk.id) {
+      void persistCandidateRegistration(createdInStore);
+    }
     setQuickHusband('');
     setQuickWife('');
     setQuickParish('');
@@ -2001,6 +2043,11 @@ export function Pillar1Modals({
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           updateCandidatePipelineStage(c.id, 'confirmed');
+                                          void persistCandidateRegistration({
+                                            ...c,
+                                            pipelineStage: 'confirmed',
+                                            source: 'firestore_weekend_reg',
+                                          });
                                         }}
                                         className="inline-flex h-8 cursor-pointer items-center rounded-lg bg-[#00A3AD] px-2.5 text-xs font-semibold text-white"
                                       >
@@ -3265,6 +3312,13 @@ export function Pillar1Modals({
                                   aria-label={`Room for ${c.husbandName}`}
                                   value={c.roomNumber}
                                   onChange={(e) => updateCandidateRoom(c.id, e.target.value)}
+                                  onBlur={(e) => {
+                                    void persistCandidateRegistration({
+                                      ...c,
+                                      roomNumber: e.target.value,
+                                      source: 'firestore_weekend_reg',
+                                    });
+                                  }}
                                   className="h-8 w-20 rounded-lg border border-gray-200 px-2 text-center text-xs disabled:bg-gray-50"
                                 />
                               </div>

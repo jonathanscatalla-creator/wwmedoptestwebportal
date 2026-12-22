@@ -215,7 +215,7 @@ export interface CandidateCouple {
   retainPhonePostWeekend?: boolean;
   email?: string;
   /** Tracks live Firestore/Sheets provenance so SEED_CANDIDATES are never mixed with live sign-ups */
-  source?: 'seed' | 'firestore_public_apply' | 'google_sheets' | 'portal_manual';
+  source?: 'seed' | 'firestore_public_apply' | 'firestore_weekend_reg' | 'google_sheets' | 'portal_manual';
   submittedAt?: string;
 }
 

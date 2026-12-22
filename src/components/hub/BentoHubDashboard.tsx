@@ -322,7 +322,9 @@ export function BentoHubDashboard({
   // Live Domain Metrics
   const liveMetrics = useMemo(() => {
     const wkId = nextWeekend?.id ?? '';
-    const wkCandidates = candidates.filter((c) => c.weekendId === wkId);
+    const wkCandidates = candidates.filter(
+      (c) => c.weekendId === wkId && c.pipelineStage !== 'cancelled'
+    );
     const wkPrayerOffers = (prayerCoupleOffers ?? []).filter((o) => o.weekendId === wkId);
     const coveredVigilHours = new Set(
       prayerVigilSlots

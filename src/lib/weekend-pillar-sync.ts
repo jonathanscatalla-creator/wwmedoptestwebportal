@@ -318,6 +318,100 @@ export function subscribeWeekendPillarSubcollections(
   };
 }
 
+/**
+ * Lightweight listener for `/weekends/{weekendId}/registrations` used by FirebaseProvider
+ * to hydrate authoritative coordinator edits into `useCommunioStore.candidates`.
+ */
+export function subscribeWeekendRegistrations(
+  weekendId: string,
+  onRegistrations: (items: WeekendRegistration[]) => void,
+  onError?: (err: Error & { code?: string }) => void
+): () => void {
+  const safeWeekendId = sanitizeFirestoreId(weekendId, 'wknd');
+  const regQuery = query(
+    collection(db, 'weekends', safeWeekendId, 'registrations'),
+    limit(200)
+  );
+  return onSnapshot(
+    regQuery,
+    (snap) => {
+      const items = snap.docs.map((d) => mapDocToRegistration(d.id, safeWeekendId, d.data()));
+      onRegistrations(items);
+    },
+    (err) => {
+      if (onError) {
+        onError(err as Error & { code?: string });
+      } else {
+        console.warn('Weekend registrations listener notice:', err.message);
+      }
+    }
+  );
+}
+
+/**
+ * Converts a Zustand `CandidateCouple` into the Firestore `/weekends/{id}/registrations/{regId}` shape
+ * so edits in Pillar1Modals (`Answering the Call`) persist cleanly across Hub, `/weekend`, and devices.
+ */
+export function candidateCoupleToWeekendRegistration(
+  cand: CandidateCouple,
+  options?: { prayerCoupleName?: string }
+): WeekendRegistration {
+  const isClergy = cand.applicantType === 'priest' || cand.applicantType === 'religious';
+  const nowIso = new Date().toISOString();
+  const status: WeekendRegistration['status'] =
+    cand.pipelineStage === 'cancelled'
+      ? 'cancelled'
+      : cand.pipelineStage === 'waitlisted'
+        ? 'waitlisted'
+        : cand.pipelineStage === 'inquired'
+          ? 'inquiry'
+          : 'confirmed';
+
+  const registrationFeeStatus: WeekendRegistration['registrationFeeStatus'] =
+    cand.regFeeStatus === 'paid'
+      ? 'paid'
+      : cand.regFeeStatus === 'partial'
+        ? 'partial'
+        : 'unpaid';
+
+  // Extract phone portion if contactNumber was composed as "phone · Messenger: ... · email"
+  const firstSegment = (cand.contactNumber || '').split('·')[0]?.trim() || '';
+  const messengerMatch = (cand.contactNumber || '').match(/Messenger:\s*([^·]+)/i);
+
+  return {
+    id: cand.id,
+    weekendId: cand.weekendId,
+    registeredBy: cand.sponsorCouple?.trim() || 'Self-registered',
+    applicantType: cand.applicantType ?? (isClergy ? 'priest' : 'couple'),
+    husbandName: cand.husbandName?.trim() || 'Prospective Attendee',
+    husbandNickname: cand.husbandNickname?.trim() || undefined,
+    wifeName: isClergy ? '' : cand.wifeName?.trim() || '',
+    wifeNickname: isClergy ? undefined : cand.wifeNickname?.trim() || undefined,
+    anniversaryDate: cand.weddingAnniversary?.trim() || undefined,
+    homeParish: cand.homeParish?.trim() || undefined,
+    cellphoneNumber: firstSegment,
+    hasWhatsApp: false,
+    hasViber: false,
+    messengerName: messengerMatch?.[1]?.trim() || '',
+    retainPhonePostWeekend: Boolean(cand.retainPhonePostWeekend),
+    registrationFeeStatus,
+    amountPaid: Math.max(0, Number(cand.amountPaid ?? 0)),
+    needsFinancialAssistance: Boolean(cand.needsFinancialAssistance),
+    prayerCoupleName: options?.prayerCoupleName?.trim() || '',
+    palancaReady: Boolean(cand.palancaReceived),
+    dietaryRestrictions: cand.dietaryRestrictions?.trim() || undefined,
+    medicalMobilityNotes: cand.medicalMobilityNotes?.trim() || undefined,
+    roomAssignment:
+      cand.roomNumber && cand.roomNumber.trim() && cand.roomNumber.trim().toUpperCase() !== 'TBD'
+        ? cand.roomNumber.trim()
+        : undefined,
+    status,
+    remarks: cand.email?.trim() || '',
+    createdAt: cand.submittedAt || nowIso,
+    updatedAt: nowIso,
+  };
+}
+
 async function ensureParentWeekendExists(weekend: WeekendBatch, actorUid: string): Promise<string> {
   const safeWeekendId = sanitizeFirestoreId(weekend.id, 'wknd');
   const parentRef = doc(db, 'weekends', safeWeekendId);

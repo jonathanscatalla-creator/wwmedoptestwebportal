@@ -1082,7 +1082,7 @@ service cloud.firestore {
         && isValidId(uid)
         && (request.auth.uid == uid || isZetAdmin());
 
-      allow list: if isBootstrappedZet();
+      allow list: if isVerifiedUser() && isZetAdmin();
 
       allow create: if isValidId(uid)
         && isValidPortalUser(incoming())
@@ -1471,7 +1471,14 @@ service cloud.firestore {
         && (existing().visibility == 'community' || isWeekendTeam() || isTeamsPillar() || isContinuityPillar() || isStructurePillar() || isZetAdmin());
 
       allow list: if isVerifiedUser()
-        && (resource.data.visibility == 'community' || isBootstrappedZet());
+        && (
+          resource.data.visibility == 'community'
+          || isZetAdmin()
+          || isWeekendTeam()
+          || isTeamsPillar()
+          || isContinuityPillar()
+          || isStructurePillar()
+        );
 
       allow create: if isVerifiedUser()
         && isValidId(weekendId)
@@ -1534,6 +1541,9 @@ service cloud.firestore {
             resource.data.createdByUid == request.auth.uid
             || request.auth.uid in resource.data.authorizedUids
             || isWeekendPillar()
+            || isTeamsPillar()
+            || isContinuityPillar()
+            || isStructureFinance()
             || isZetAdmin()
           );
 

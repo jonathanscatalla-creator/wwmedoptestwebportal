@@ -284,7 +284,9 @@ export function ZoneBoardDashboardView() {
     const nextWeekend = getNextUpcomingWeekend(weekends) ?? weekends[0] ?? null;
     const daysToNextWeekend = nextWeekend ? getDaysUntilWeekend(nextWeekend.startDate) : null;
     const nextWeekendCandidates = nextWeekend
-      ? candidates.filter((c) => c.weekendId === nextWeekend.id)
+      ? candidates.filter(
+          (c) => c.weekendId === nextWeekend.id && c.pipelineStage !== 'cancelled'
+        )
       : [];
     const confirmedNextWeekend = nextWeekendCandidates.filter(
       (c) =>
@@ -936,14 +938,14 @@ export function ZoneBoardDashboardView() {
                 <div className="flex items-center justify-between">
                   <span className="text-[#53565A]/75">Signed up / Target</span>
                   <span className="font-heading font-bold text-[#53565A] tabular-nums">
-                    {pulse.confirmedNextWeekend} / 15
+                    {pulse.nextWeekendCandidates.length} / 15
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-200">
                   <div
                     className="h-full rounded-full bg-[#CB333B]"
                     style={{
-                      width: `${Math.min(100, Math.round((pulse.confirmedNextWeekend / 15) * 100))}%`,
+                      width: `${Math.min(100, Math.round((pulse.nextWeekendCandidates.length / 15) * 100))}%`,
                     }}
                   />
                 </div>
