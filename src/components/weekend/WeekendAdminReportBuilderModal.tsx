@@ -1437,7 +1437,6 @@ function WeekendAdminReportBuilderInner({
                       value={report.setterExperience[role.key]}
                       onChange={(e) => {
                         const setterKey = role.key;
-                        if (setterKey === 'teamPriest') return;
                         setReport((p) => ({
                           ...p,
                           setterExperience: {
