@@ -1311,7 +1311,7 @@ service cloud.firestore {
           );
 
         allow list: if isVerifiedUser()
-          && (resource.data.ownerUid == request.auth.uid || isBootstrappedZet());
+          && (resource.data.ownerUid == request.auth.uid || isZetAdmin());
 
         allow create: if isSignedIn()
           && isValidId(profileId)
@@ -1590,7 +1590,7 @@ service cloud.firestore {
           && (
             resource.data.createdByUid == request.auth.uid
             || request.auth.uid in resource.data.authorizedUids
-            || isBootstrappedZet()
+            || isZetAdmin()
           );
 
         allow create: if isVerifiedUser()
@@ -1635,7 +1635,7 @@ service cloud.firestore {
           && (
             resource.data.createdByUid == request.auth.uid
             || request.auth.uid in resource.data.authorizedUids
-            || isBootstrappedZet()
+            || isZetAdmin()
           );
 
         allow create: if isVerifiedUser()
@@ -1691,7 +1691,7 @@ service cloud.firestore {
         && (
           resource.data.createdByUid == request.auth.uid
           || request.auth.uid in resource.data.authorizedUids
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -1755,7 +1755,7 @@ service cloud.firestore {
         && (
           resource.data.createdByUid == request.auth.uid
           || request.auth.uid in resource.data.authorizedUids
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -1805,7 +1805,7 @@ service cloud.firestore {
         && (
           resource.data.reportedByUid == request.auth.uid
           || request.auth.uid in resource.data.stewardUids
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -1850,7 +1850,7 @@ service cloud.firestore {
         && (
           resource.data.isActive == true
           || resource.data.leaderUid == request.auth.uid
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -1901,7 +1901,7 @@ service cloud.firestore {
         && (existing().visibility == 'community' || isZetAdmin() || isContinuityPillar() || isWeekendPillar());
 
       allow list: if isVerifiedUser()
-        && (resource.data.visibility == 'community' || isBootstrappedZet());
+        && (resource.data.visibility == 'community' || isZetAdmin());
 
       allow create: if isVerifiedUser()
         && isValidId(eventId)
@@ -1940,7 +1940,7 @@ service cloud.firestore {
           && (existing().userUid == request.auth.uid || isZetAdmin() || isContinuityPillar() || isWeekendPillar());
 
         allow list: if isVerifiedUser()
-          && (resource.data.userUid == request.auth.uid || isBootstrappedZet());
+          && (resource.data.userUid == request.auth.uid || isZetAdmin());
 
         allow create: if isVerifiedUser()
           && isValidId(eventId)
@@ -1991,7 +1991,7 @@ service cloud.firestore {
         && (
           resource.data.confirmed == true
           || resource.data.userUid == request.auth.uid
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -2048,7 +2048,7 @@ service cloud.firestore {
         && (
           resource.data.userUid == request.auth.uid
           || request.auth.uid in resource.data.authorizedUids
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       // Verified members can create their own offer, but CANNOT self-assign candidate matches.
@@ -2119,7 +2119,7 @@ service cloud.firestore {
         && (
           resource.data.attending == true
           || resource.data.userUid == request.auth.uid
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -2173,7 +2173,7 @@ service cloud.firestore {
         && (
           resource.data.userUid == request.auth.uid
           || request.auth.uid in resource.data.authorizedUids
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -2247,7 +2247,7 @@ service cloud.firestore {
       allow list: if isVerifiedUser()
         && (
           resource.data.userUid == request.auth.uid
-          || isBootstrappedZet()
+          || isZetAdmin()
           || (resource.data.isAnonymous == false && request.auth.uid in resource.data.authorizedUids)
         );
 
@@ -2319,7 +2319,7 @@ service cloud.firestore {
         && (isZetAdmin() || isStructureFinance() || isWeekendPillar());
 
       allow list: if isVerifiedUser()
-        && (request.auth.uid in resource.data.authorizedUids || isBootstrappedZet());
+        && (request.auth.uid in resource.data.authorizedUids || isZetAdmin());
 
       allow create: if isVerifiedUser()
         && isValidId(summaryId)
@@ -2364,7 +2364,7 @@ service cloud.firestore {
         && (
           resource.data.visibilityTier == 'community'
           || request.auth.uid in resource.data.authorizedUids
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -2417,7 +2417,7 @@ service cloud.firestore {
         && (
           resource.data.createdByUid == request.auth.uid
           || request.auth.uid in resource.data.authorizedUids
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -2468,7 +2468,7 @@ service cloud.firestore {
         && (
           resource.data.createdByUid == request.auth.uid
           || request.auth.uid in resource.data.authorizedUids
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -2522,7 +2522,7 @@ service cloud.firestore {
           resource.data.createdByUid == request.auth.uid
           || request.auth.uid in resource.data.authorizedUids
           || ('workshopperUid' in resource.data && resource.data.workshopperUid == request.auth.uid)
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       // Strictly Pillar 2 & ZET only (no workshopper self-volunteering)
@@ -2589,7 +2589,7 @@ service cloud.firestore {
           && (
             resource.data.loggedByUid == request.auth.uid
             || request.auth.uid in resource.data.authorizedUids
-            || isBootstrappedZet()
+            || isZetAdmin()
           );
 
         allow create: if isVerifiedUser()
@@ -2654,7 +2654,7 @@ service cloud.firestore {
         && (
           resource.data.createdByUid == request.auth.uid
           || request.auth.uid in resource.data.authorizedUids
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -2701,7 +2701,7 @@ service cloud.firestore {
         && (
           resource.data.createdByUid == request.auth.uid
           || request.auth.uid in resource.data.authorizedUids
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -2757,7 +2757,7 @@ service cloud.firestore {
           resource.data.confirmed == true
           || resource.data.createdByUid == request.auth.uid
           || request.auth.uid in resource.data.authorizedUids
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()
@@ -2821,7 +2821,7 @@ service cloud.firestore {
         && (
           resource.data.createdByUid == request.auth.uid
           || request.auth.uid in resource.data.authorizedUids
-          || isBootstrappedZet()
+          || isZetAdmin()
         );
 
       allow create: if isVerifiedUser()

@@ -432,7 +432,7 @@ export function buildPrefilledOfficialAdminReport(params: {
       },
       acknowledgedBy: {
         zetCouple: formatCoupleName(params.zetCoupleName || 'Jonathan & Eden Catalla'),
-        zetPriest: params.zetPriestName || 'Fr. Edgar Moron',
+        zetPriest: params.zetPriestName || '',
       },
     },
     status: 'draft',

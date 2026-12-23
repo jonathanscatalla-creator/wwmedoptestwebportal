@@ -2501,8 +2501,8 @@ export function Pillar1Modals({
                                           {slot.name
                                             ? `Assigned: ${isCoupleSlot ? formatCoupleName(slot.name) : slot.name}`
                                             : isCoupleSlot
-                                              ? 'Assign Couple from Roster…'
-                                              : 'Assign Priest from Roster…'}
+                                              ? 'Select Couple or Type Name…'
+                                              : 'Select Priest or Type Name…'}
                                         </option>
                                         {isCoupleSlot ? (
                                           <>

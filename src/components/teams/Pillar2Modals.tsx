@@ -1869,7 +1869,7 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                           type="submit"
                           className="h-9 cursor-pointer rounded-lg bg-[#E06D5E] px-3 text-xs font-semibold text-white"
                         >
-                          Add to Roster
+                          Add Active Team
                         </button>
                       </form>
                     )}
@@ -1878,7 +1878,7 @@ export function Pillar2Modals({ modalKey, onClose }: Pillar2ModalsProps) {
                       <div className={isPortrait ? 'space-y-2' : 'col-span-7 space-y-2'}>
                         {filteredTeams.length === 0 ? (
                           <p className="rounded-xl border border-dashed border-gray-200 p-4 text-center text-xs text-[#53565A]">
-                            No presenting teams match this filter.
+                            No Presenting Teams yet — use + Add Presenter above to add your first couple or priest.
                           </p>
                         ) : (
                           filteredTeams.slice(0, 40).map((p) => {

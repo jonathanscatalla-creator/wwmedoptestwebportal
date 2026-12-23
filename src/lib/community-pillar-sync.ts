@@ -261,43 +261,8 @@ export function buildInitialGraduatesForCommunity(params: {
   return derived;
 }
 
-export function buildInitialVolunteerSignups(weekendId: string): WeekendVolunteerSignup[] {
-  const nowIso = new Date().toISOString();
-  return [
-    {
-      id: `vol-seed-hosp-${weekendId}`,
-      weekendId,
-      profileId: 'ec-1',
-      coupleName: 'Benjie❤️Chita Datoc',
-      area: 'hospitality',
-      notes: 'Bringing welcome coffee, nametags, and merienda table care for Friday check-in.',
-      confirmed: true,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-    {
-      id: `vol-seed-trans-${weekendId}`,
-      weekendId,
-      profileId: 'ec-2',
-      coupleName: 'Noy❤️Rona Tobias',
-      area: 'transportation',
-      notes: 'Can offer a 4-seat carpool from St. Andrew Cathedral to Tagaytay.',
-      confirmed: true,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-    {
-      id: `vol-seed-parish-${weekendId}`,
-      weekendId,
-      profileId: 'ec-3',
-      coupleName: 'Rolly❤️Joyce Delos Reyes',
-      area: 'parish_sharing',
-      notes: 'Scheduled for Sunday Mass pulpit invitation at San Antonio de Padua Parish.',
-      confirmed: false,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-  ];
+export function buildInitialVolunteerSignups(_weekendId: string): WeekendVolunteerSignup[] {
+  return [];
 }
 
 export function buildInitialPastoralCareNotes(params: {

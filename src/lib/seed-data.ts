@@ -212,115 +212,35 @@ export const SEED_WEEKENDS: WeekendBatch[] = [
   ...MASTER_DIRECTORY_HISTORICAL_WEEKENDS,
 ];
 
-export const SEED_WEEKEND_TEAMS: WeekendTeamAssignment[] = [
-  // WWME DOP Feb '27 (Upcoming)
-  { id: 'tm-1', weekendId: 'wknd-feb-27', roleType: 'set_1', coupleOrPriestName: 'Jonathan❤️Eden Catalla', contactPhone: '+63 917 512 8841' },
-  { id: 'tm-2', weekendId: 'wknd-feb-27', roleType: 'set_2', coupleOrPriestName: 'Jay❤️Ana', contactPhone: '+63 917 302 5541' },
-  { id: 'tm-3', weekendId: 'wknd-feb-27', roleType: 'set_3_mentor', coupleOrPriestName: 'Enjie❤️Edna Vargas', contactPhone: '+63 917 654 3310' },
-  { id: 'tm-4', weekendId: 'wknd-feb-27', roleType: 'presenting_priest', coupleOrPriestName: 'Fr. Edgar Moron', contactPhone: '+63 917 801 2219' },
-  { id: 'tm-5', weekendId: 'wknd-feb-27', roleType: 'coordinators', coupleOrPriestName: 'Dado❤️Cory Hipolito', contactPhone: '+63 918 441 9023' },
-  { id: 'tm-6', weekendId: 'wknd-feb-27', roleType: 'bell_ringer', coupleOrPriestName: 'Rhy❤️Cla', contactPhone: '+63 917 992 1408' },
-  { id: 'tm-7', weekendId: 'wknd-feb-27', roleType: 'sacristan', coupleOrPriestName: 'Eric❤️Judy Saclamitao', contactPhone: '+63 917 443 2190' },
-  { id: 'tm-8', weekendId: 'wknd-feb-27', roleType: 'registration_team', coupleOrPriestName: 'Benjie❤️Chita Datoc', contactPhone: '+63 917 501 1122' },
+export const SEED_WEEKEND_TEAMS: WeekendTeamAssignment[] = [];
 
-  // WWME DOP Aug '26 (Completed Historical Batch)
-  { id: 'tm-aug-1', weekendId: 'wknd-aug-26', roleType: 'set_1', coupleOrPriestName: 'Dado❤️Cory Hipolito', contactPhone: '+63 918 441 9023' },
-  { id: 'tm-aug-2', weekendId: 'wknd-aug-26', roleType: 'set_2', coupleOrPriestName: 'Billy❤️Malou Malaiba', contactPhone: '+63 917 440 2231' },
-  { id: 'tm-aug-3', weekendId: 'wknd-aug-26', roleType: 'set_3_mentor', coupleOrPriestName: 'Jonathan❤️Eden Catalla', contactPhone: '+63 917 512 8841' },
-  { id: 'tm-aug-4', weekendId: 'wknd-aug-26', roleType: 'presenting_priest', coupleOrPriestName: 'Fr. Ricky Bermas', contactPhone: '+63 917 608 7731' },
-  { id: 'tm-aug-5', weekendId: 'wknd-aug-26', roleType: 'coordinators', coupleOrPriestName: 'Noy❤️Rona Tobias', contactPhone: '+63 918 773 8899' },
-
-  // WWME DOP Mar '19 (Completed Historical Batch — Home Weekend of Current ZET Couple)
-  { id: 'tm-mar19-1', weekendId: 'wknd-mar-19', roleType: 'set_1', coupleOrPriestName: 'Enjie❤️Edna Vargas', contactPhone: '+63 917 654 3310' },
-  { id: 'tm-mar19-2', weekendId: 'wknd-mar-19', roleType: 'set_2', coupleOrPriestName: 'Jay❤️Ana', contactPhone: '+63 917 302 5541' },
-  { id: 'tm-mar19-3', weekendId: 'wknd-mar-19', roleType: 'set_3_mentor', coupleOrPriestName: 'Benjie❤️Chita Datoc', contactPhone: '+63 917 501 1122' },
-  { id: 'tm-mar19-4', weekendId: 'wknd-mar-19', roleType: 'presenting_priest', coupleOrPriestName: 'Fr. Edgar Moron', contactPhone: '+63 917 801 2219' },
-  { id: 'tm-mar19-5', weekendId: 'wknd-mar-19', roleType: 'coordinators', coupleOrPriestName: 'Rhy❤️Cla', contactPhone: '+63 917 992 1408' },
-
-  // WWME DOP Apr '27 (Planning)
-  { id: 'tm-apr-1', weekendId: 'wknd-apr-27', roleType: 'set_1', coupleOrPriestName: 'Chino❤️Inca Oliva', contactPhone: '+63 917 889 0041' },
-  { id: 'tm-apr-2', weekendId: 'wknd-apr-27', roleType: 'set_2', coupleOrPriestName: 'Jay❤️Ana', contactPhone: '+63 917 302 5541' },
-  { id: 'tm-apr-3', weekendId: 'wknd-apr-27', roleType: 'set_3_mentor', coupleOrPriestName: 'Enjie❤️Edna Vargas', contactPhone: '+63 917 654 3310' },
-  { id: 'tm-apr-4', weekendId: 'wknd-apr-27', roleType: 'presenting_priest', coupleOrPriestName: 'Fr. Edgar Moron', contactPhone: '+63 917 801 2219' },
-];
-
-export const SEED_CANDIDATES: CandidateCouple[] = [
-  // WWME DOP Aug '26 (Completed Batch Couples — upcoming batches load live from Firestore)
-  {
-    id: 'cand-aug-1',
-    weekendId: 'wknd-aug-26',
-    husbandName: 'Peter Mangussad',
-    husbandNickname: 'Raffy',
-    wifeName: 'Gaby Mangussad',
-    wifeNickname: 'Cel',
-    contactNumber: '+63 917 412 8801',
-    homeParish: 'Presentation of the Child Jesus, BF Homes',
-    weddingAnniversary: '2016-06-12',
-    dietaryRestrictions: 'None',
-    medicalMobilityNotes: 'None',
-    roomNumber: '101',
-    regFeeStatus: 'paid',
-    amountPaid: 12000,
-    palancaReceived: true,
-    pipelineStage: 'ready',
-    sponsorCouple: 'Noy❤️Rona Tobias',
-    loveLetterCount: 8,
-    checkedIn: true,
-    nametagIssued: true,
-    roomKeyIssued: true,
-    graduatedToDirectory: true,
-  },
-  {
-    id: 'cand-aug-2',
-    weekendId: 'wknd-aug-26',
-    husbandName: 'Edwin Sajorda',
-    husbandNickname: 'Jigs',
-    wifeName: 'Angeli Sajorda',
-    wifeNickname: 'Mille',
-    contactNumber: '+63 917 778 2310',
-    homeParish: "St. Andrew's Cathedral, Parañaque",
-    weddingAnniversary: '2019-10-05',
-    dietaryRestrictions: 'No peanuts',
-    medicalMobilityNotes: 'None',
-    roomNumber: '103',
-    regFeeStatus: 'paid',
-    amountPaid: 12000,
-    palancaReceived: true,
-    pipelineStage: 'ready',
-    sponsorCouple: 'Benjie❤️Chita Datoc',
-    loveLetterCount: 6,
-    checkedIn: true,
-    nametagIssued: true,
-    roomKeyIssued: true,
-    graduatedToDirectory: true,
-  },
-];
+export const SEED_CANDIDATES: CandidateCouple[] = [];
 
 export const SEED_LITURGY_CHECKLIST: LiturgyChecklistItem[] = [
-  { id: 'lit-1', weekendId: 'wknd-feb-27', category: 'Sacristy', item: 'Chasuble, alb, cincture, and white/gold stoles prepared for the Presenting Priest', ready: true },
-  { id: 'lit-2', weekendId: 'wknd-feb-27', category: 'Eucharist', item: 'Altar breads (concelebration + 40 hosts), Mass wine, water cruets, and chalice verified', ready: true },
-  { id: 'lit-3', weekendId: 'wknd-feb-27', category: 'Eucharist', item: 'Roman Missal, Lectionary (Sunday readings), and Renewal of Vows rite sheets printed', ready: true },
+  { id: 'lit-1', weekendId: 'wknd-feb-27', category: 'Sacristy', item: 'Chasuble, alb, cincture, and white/gold stoles prepared for the Presenting Priest', ready: false },
+  { id: 'lit-2', weekendId: 'wknd-feb-27', category: 'Eucharist', item: 'Altar breads (concelebration + 40 hosts), Mass wine, water cruets, and chalice verified', ready: false },
+  { id: 'lit-3', weekendId: 'wknd-feb-27', category: 'Eucharist', item: 'Roman Missal, Lectionary (Sunday readings), and Renewal of Vows rite sheets printed', ready: false },
   { id: 'lit-4', weekendId: 'wknd-feb-27', category: 'Reconciliation', item: 'Quiet reconciliation room (glass-panel sightlines per Safeguarding) arranged with crucifix & chairs', ready: false },
 ];
 
 export const SEED_SALUBONG_TASKS: SalubongTask[] = [
-  { id: 'sal-1', weekendId: 'wknd-feb-27', area: 'Holding Room', task: 'Community Salubong holding hall reserved at St. Joseph Friary Pavilion (2:30 PM Sunday)', assignedTo: 'Dado❤️Cory Hipolito', completed: true },
-  { id: 'sal-2', weekendId: 'wknd-feb-27', area: 'Family Flowers', task: 'Confirm family flower bouquets & children welcome notes with Sponsoring Couples', assignedTo: 'Benjie❤️Chita Datoc', completed: true },
-  { id: 'sal-3', weekendId: 'wknd-feb-27', area: 'Banners & Choir', task: 'Set up WWME Welcome Home banner, choir guitars, and songbooks for Closing Mass', assignedTo: 'Eric❤️Judy Saclamitao', completed: false },
-  { id: 'sal-4', weekendId: 'wknd-feb-27', area: '4th-Night Reunion', task: 'Schedule 1st Reunion / 4th-Night gathering & distribute Gifted to Give LCDJ calendar', assignedTo: 'Jay❤️Ana', completed: false },
+  { id: 'sal-1', weekendId: 'wknd-feb-27', area: 'Holding Room', task: 'Community Salubong holding hall reserved at St. Joseph Friary Pavilion (2:30 PM Sunday)', assignedTo: '', completed: false },
+  { id: 'sal-2', weekendId: 'wknd-feb-27', area: 'Family Flowers', task: 'Confirm family flower bouquets & children welcome notes with Sponsoring Couples', assignedTo: '', completed: false },
+  { id: 'sal-3', weekendId: 'wknd-feb-27', area: 'Banners & Choir', task: 'Set up WWME Welcome Home banner, choir guitars, and songbooks for Closing Mass', assignedTo: '', completed: false },
+  { id: 'sal-4', weekendId: 'wknd-feb-27', area: '4th-Night Reunion', task: 'Schedule 1st Reunion / 4th-Night gathering & distribute Gifted to Give LCDJ calendar', assignedTo: '', completed: false },
 ];
 
 // Official AO2019 12-Talk Weekend Structure (Friday Welcome through Sunday Closing)
 export const SEED_SCHEDULE: ScheduleItem[] = [
   // Day 1 - Friday
-  { id: 'sch-1', weekendId: 'wknd-feb-27', sortOrder: 1, dayNumber: 1, scheduledTime: '18:30', activityTitle: 'Arrival, Registration & Welcome Hospitality', presenterRole: 'coordinators', status: 'done', dialogueMinutes: 0 },
-  { id: 'sch-2', weekendId: 'wknd-feb-27', sortOrder: 2, dayNumber: 1, scheduledTime: '20:00', activityTitle: 'Talk 1: Encounter with Self (Introduction & Expectations)', talkCode: 'T1', presenterRole: 'set_1', status: 'done', dialogueMinutes: 20 },
-  { id: 'sch-3', weekendId: 'wknd-feb-27', sortOrder: 3, dayNumber: 1, scheduledTime: '21:15', activityTitle: 'Talk 2: Exploration of Our Relationship', talkCode: 'T2', presenterRole: 'set_2', status: 'done', dialogueMinutes: 20 },
+  { id: 'sch-1', weekendId: 'wknd-feb-27', sortOrder: 1, dayNumber: 1, scheduledTime: '18:30', activityTitle: 'Arrival, Registration & Welcome Hospitality', presenterRole: 'coordinators', status: 'upcoming', dialogueMinutes: 0 },
+  { id: 'sch-2', weekendId: 'wknd-feb-27', sortOrder: 2, dayNumber: 1, scheduledTime: '20:00', activityTitle: 'Talk 1: Encounter with Self (Introduction & Expectations)', talkCode: 'T1', presenterRole: 'set_1', status: 'upcoming', dialogueMinutes: 20 },
+  { id: 'sch-3', weekendId: 'wknd-feb-27', sortOrder: 3, dayNumber: 1, scheduledTime: '21:15', activityTitle: 'Talk 2: Exploration of Our Relationship', talkCode: 'T2', presenterRole: 'set_2', status: 'upcoming', dialogueMinutes: 20 },
 
   // Day 2 - Saturday
-  { id: 'sch-4', weekendId: 'wknd-feb-27', sortOrder: 4, dayNumber: 2, scheduledTime: '08:00', activityTitle: 'Morning Prayer & Breakfast', presenterRole: 'priest', status: 'done', dialogueMinutes: 0 },
-  { id: 'sch-5', weekendId: 'wknd-feb-27', sortOrder: 5, dayNumber: 2, scheduledTime: '09:00', activityTitle: 'Talk 3: Marriage in Today\'s World & Masks', talkCode: 'T3', presenterRole: 'set_3', status: 'done', dialogueMinutes: 20 },
-  { id: 'sch-6', weekendId: 'wknd-feb-27', sortOrder: 6, dayNumber: 2, scheduledTime: '10:30', activityTitle: 'Talk 4: Feelings & Understanding Our Emotions', talkCode: 'T4', presenterRole: 'set_1', status: 'dialogue_active', dialogueMinutes: 20 },
+  { id: 'sch-4', weekendId: 'wknd-feb-27', sortOrder: 4, dayNumber: 2, scheduledTime: '08:00', activityTitle: 'Morning Prayer & Breakfast', presenterRole: 'priest', status: 'upcoming', dialogueMinutes: 0 },
+  { id: 'sch-5', weekendId: 'wknd-feb-27', sortOrder: 5, dayNumber: 2, scheduledTime: '09:00', activityTitle: 'Talk 3: Marriage in Today\'s World & Masks', talkCode: 'T3', presenterRole: 'set_3', status: 'upcoming', dialogueMinutes: 20 },
+  { id: 'sch-6', weekendId: 'wknd-feb-27', sortOrder: 6, dayNumber: 2, scheduledTime: '10:30', activityTitle: 'Talk 4: Feelings & Understanding Our Emotions', talkCode: 'T4', presenterRole: 'set_1', status: 'upcoming', dialogueMinutes: 20 },
   { id: 'sch-7', weekendId: 'wknd-feb-27', sortOrder: 7, dayNumber: 2, scheduledTime: '13:30', activityTitle: 'Talk 5: Dialogue Technique (10/10 Letter Writing & Sharing)', talkCode: 'T5', presenterRole: 'set_2', status: 'upcoming', dialogueMinutes: 20 },
   { id: 'sch-8', weekendId: 'wknd-feb-27', sortOrder: 8, dayNumber: 2, scheduledTime: '15:15', activityTitle: 'Talk 6: Listening & Openness in Communication', talkCode: 'T6', presenterRole: 'set_3', status: 'upcoming', dialogueMinutes: 20 },
   { id: 'sch-9', weekendId: 'wknd-feb-27', sortOrder: 9, dayNumber: 2, scheduledTime: '17:00', activityTitle: 'Talk 7: God\'s Desire for Us & Sacramental Grace', talkCode: 'T7', presenterRole: 'priest', status: 'upcoming', dialogueMinutes: 20 },
@@ -334,309 +254,23 @@ export const SEED_SCHEDULE: ScheduleItem[] = [
   { id: 'sch-15', weekendId: 'wknd-feb-27', sortOrder: 15, dayNumber: 3, scheduledTime: '16:30', activityTitle: 'Closing Eucharistic Celebration & Renewal of Vows', presenterRole: 'priest', status: 'upcoming', dialogueMinutes: 0 },
 ];
 
-export const SEED_PRAYER_VIGIL: PrayerVigilSlot[] = [
-  { id: 'pv-1', weekendId: 'wknd-feb-27', dayLabel: 'Friday Night', timeSlot: '20:00 - 22:00', volunteerCouple: 'Benjie❤️Chita Datoc', parishOrCircle: 'BF Homes Love Circle', confirmed: true },
-  { id: 'pv-2', weekendId: 'wknd-feb-27', dayLabel: 'Friday Night', timeSlot: '22:00 - 00:00', volunteerCouple: 'Rolly❤️Joyce Delos Reyes', parishOrCircle: 'Better Living Spiral', confirmed: true },
-  { id: 'pv-3', weekendId: 'wknd-feb-27', dayLabel: 'Saturday', timeSlot: '00:00 - 03:00', volunteerCouple: 'Noy❤️Rona Tobias', parishOrCircle: 'Cathedral Circle', confirmed: true },
-  { id: 'pv-4', weekendId: 'wknd-feb-27', dayLabel: 'Saturday', timeSlot: '03:00 - 06:00', volunteerCouple: 'Open Slot — Needs Volunteer', parishOrCircle: 'Unassigned', confirmed: false },
-  { id: 'pv-5', weekendId: 'wknd-feb-27', dayLabel: 'Saturday', timeSlot: '06:00 - 09:00', volunteerCouple: 'Billy❤️Malou Malaiba', parishOrCircle: 'Las Piñas East Circle', confirmed: true },
-  { id: 'pv-6', weekendId: 'wknd-feb-27', dayLabel: 'Saturday', timeSlot: '09:00 - 12:00', volunteerCouple: 'Tony❤️Yolly Tuboro', parishOrCircle: 'Muntinlupa Circle', confirmed: true },
-  { id: 'pv-7', weekendId: 'wknd-feb-27', dayLabel: 'Saturday', timeSlot: '12:00 - 15:00', volunteerCouple: 'Vic❤️Marivic Aquino', parishOrCircle: 'BF Homes Love Circle', confirmed: true },
-  { id: 'pv-8', weekendId: 'wknd-feb-27', dayLabel: 'Saturday', timeSlot: '15:00 - 18:00', volunteerCouple: 'Open Slot — Needs Volunteer', parishOrCircle: 'Unassigned', confirmed: false },
-  { id: 'pv-9', weekendId: 'wknd-feb-27', dayLabel: 'Sunday', timeSlot: '08:00 - 12:00', volunteerCouple: 'Chino❤️Inca Oliva', parishOrCircle: 'San Antonio Circle', confirmed: true },
-  { id: 'pv-10', weekendId: 'wknd-feb-27', dayLabel: 'Sunday', timeSlot: '12:00 - 17:00', volunteerCouple: 'DOP Community Intercessors', parishOrCircle: 'All Love Circles', confirmed: true },
-];
+export const SEED_PRAYER_VIGIL: PrayerVigilSlot[] = [];
 
-export const SEED_LOVE_CIRCLES: LoveCircle[] = [
-  {
-    id: 'lc-1',
-    name: 'BF Homes Sacred Heart Love Circle',
-    leaderCouple: 'Benjie❤️Chita Datoc',
-    parishCluster: 'Presentation of the Child Jesus / Resurrection',
-    meetingCadence: 'Every 2nd Saturday, 4:00 PM',
-    currentLcdjTopic: 'LCDJ Module 4: Deepening Sacramental Listening',
-    memberCount: 14,
-  },
-  {
-    id: 'lc-2',
-    name: 'Cathedral San Andres Spiral',
-    leaderCouple: 'Noy❤️Rona Tobias',
-    parishCluster: "St. Andrew's Cathedral / San Dionisio",
-    meetingCadence: 'Every 3rd Sunday, 2:30 PM',
-    currentLcdjTopic: 'LCDJ Module 7: Navigating Empty Nest & Seasons of Grace',
-    memberCount: 11,
-  },
-  {
-    id: 'lc-3',
-    name: 'Better Living & Merville Circle',
-    leaderCouple: 'Rolly❤️Joyce Delos Reyes',
-    parishCluster: 'San Antonio de Padua / Our Lady of the Beautiful Love',
-    meetingCadence: 'Every 1st Friday, 7:30 PM',
-    currentLcdjTopic: 'LCDJ Module 2: Keeping the 10/10 Habit Alive',
-    memberCount: 9,
-  },
-  {
-    id: 'lc-4',
-    name: 'Las Piñas St. Joseph Circle',
-    leaderCouple: 'Billy❤️Malou Malaiba',
-    parishCluster: 'St. Joseph Bamboo Organ / Christ the King',
-    meetingCadence: 'Every 4th Saturday, 5:00 PM',
-    currentLcdjTopic: 'LCDJ Module 5: Forgiveness & Emotional Intimacy',
-    memberCount: 12,
-  },
-];
+export const SEED_LOVE_CIRCLES: LoveCircle[] = [];
 
-export const SEED_ENCOUNTERED_COUPLES: EncounteredCouple[] = [
-  {
-    id: 'ec-1',
-    husbandName: 'Benjie Datoc',
-    wifeName: 'Chita Datoc',
-    coupleNickname: 'Benjie❤️Chita',
-    weekendBatch: 84,
-    weekendYear: 2004,
-    homeParish: 'Presentation of the Child Jesus, BF Homes',
-    loveCircleId: 'lc-1',
-    weddingDate: '1976-12-18', // Golden 50th!
-    contactPhone: '+63 917 501 1122',
-    email: 'art.nida@example.ph',
-    isActive: true,
-  },
-  {
-    id: 'ec-2',
-    husbandName: 'Rolly Delos Reyes',
-    wifeName: 'Joyce Delos Reyes',
-    coupleNickname: 'Rolly❤️Joyce',
-    weekendBatch: 112,
-    weekendYear: 2012,
-    homeParish: 'San Antonio de Padua, Better Living',
-    loveCircleId: 'lc-3',
-    weddingDate: '2001-12-15', // Silver 25th!
-    contactPhone: '+63 917 612 3344',
-    email: 'rey.beth@example.ph',
-    isActive: true,
-  },
-  {
-    id: 'ec-3',
-    husbandName: 'Noy Tobias',
-    wifeName: 'Rona Tobias',
-    coupleNickname: 'Noy❤️Rona',
-    weekendBatch: 96,
-    weekendYear: 2007,
-    homeParish: "St. Andrew's Cathedral, Parañaque",
-    loveCircleId: 'lc-2',
-    weddingDate: '1986-11-30', // Ruby 40th!
-    contactPhone: '+63 918 773 8899',
-    email: 'lito.cora@example.ph',
-    isActive: true,
-  },
-  {
-    id: 'ec-4',
-    husbandName: 'Billy Malaiba',
-    wifeName: 'Malou Malaiba',
-    coupleNickname: 'Billy❤️Malou',
-    weekendBatch: 135,
-    weekendYear: 2021,
-    homeParish: 'St. Joseph Parish, Las Piñas',
-    loveCircleId: 'lc-4',
-    weddingDate: '2011-04-22',
-    contactPhone: '+63 917 440 2231',
-    email: 'ernie.gina@example.ph',
-    isActive: true,
-  },
-  {
-    id: 'ec-5',
-    husbandName: 'Benjamin Lim',
-    wifeName: 'Susana Lim',
-    coupleNickname: 'Chino❤️Inca',
-    weekendBatch: 142,
-    weekendYear: 2024,
-    homeParish: 'Resurrection of Our Lord, BF Homes',
-    loveCircleId: 'lc-1',
-    weddingDate: '2015-08-09',
-    contactPhone: '+63 917 889 0041',
-    email: 'benjie.susan@example.ph',
-    isActive: true,
-  },
-  {
-    id: 'ec-6',
-    husbandName: 'Victor Aquino',
-    wifeName: 'Maria Victoria Aquino',
-    coupleNickname: 'Vic❤️Marivic',
-    weekendBatch: 146,
-    weekendYear: 2025,
-    homeParish: 'Our Lady of Peace, San Dionisio',
-    loveCircleId: 'lc-2',
-    weddingDate: '2002-01-19', // Upcoming Silver 25th!
-    contactPhone: '+63 917 319 6670',
-    email: 'vic.marivic@example.ph',
-    isActive: true,
-  },
-];
+export const SEED_ENCOUNTERED_COUPLES: EncounteredCouple[] = [];
 
-export const SEED_FORMATION_PIPELINE: FormationCandidate[] = [
-  {
-    id: 'fp-1',
-    coupleName: 'Chino❤️Inca Oliva',
-    stage: 'deeper_weekend_attended',
-    mentorCouple: 'Jonathan❤️Eden Catalla',
-    ao2019ManuscriptApproved: false,
-    talkOutlineVerified: false,
-    priestTheologyReview: false,
-    targetBatch: 150,
-    notes: 'Completed Deeper Weekend Oct 2026; enthusiastic for Set 1 discernment.',
-  },
-  {
-    id: 'fp-2',
-    coupleName: 'Billy❤️Malou Malaiba',
-    stage: 'talk_writing_workshopping',
-    mentorCouple: 'Jay❤️Ana',
-    ao2019ManuscriptApproved: false,
-    talkOutlineVerified: true,
-    priestTheologyReview: false,
-    targetBatch: 149,
-    notes: 'Drafting Talk 1 & Talk 4 per AO2019 outline; workshop scheduled Dec 12.',
-  },
-  {
-    id: 'fp-3',
-    coupleName: 'Dado❤️Cory Hipolito',
-    stage: 'rookie_1st_setting',
-    mentorCouple: 'Enjie❤️Edna Vargas',
-    ao2019ManuscriptApproved: true,
-    talkOutlineVerified: true,
-    priestTheologyReview: true,
-    targetBatch: 149,
-    notes: "Cleared by Fr. Edgar; ready for Rookie 1st Set debut in WWME DOP FEB '27.",
-  },
-  {
-    id: 'fp-4',
-    coupleName: 'Jay❤️Ana',
-    stage: 'experienced_presenter',
-    mentorCouple: 'Jonathan❤️Eden Catalla',
-    ao2019ManuscriptApproved: true,
-    talkOutlineVerified: true,
-    priestTheologyReview: true,
-    targetBatch: 148,
-    notes: 'Seasoned Set 2 team; mentoring two rookie couples for 2027.',
-  },
-];
+export const SEED_FORMATION_PIPELINE: FormationCandidate[] = [];
 
-export const SEED_LEDGER_ENTRIES: WeekendLedgerEntry[] = [
-  { id: 'led-1', weekendId: 'wknd-feb-27', entryType: 'income', category: 'candidate_fees', description: 'Candidate Registration Fees (6 Couples - Partial/Full)', amount: 50000, recordedAt: '2026-11-24' },
-  { id: 'led-2', weekendId: 'wknd-feb-27', entryType: 'income', category: 'love_offering', description: 'Community Love Offering & Sponsor Support', amount: 32500, recordedAt: '2026-11-25' },
-  { id: 'led-3', weekendId: 'wknd-feb-27', entryType: 'expense', category: 'hotel_venue', description: 'St. Joseph Friary / Retreat and Spirituality Center Full Board (Rooms & Meals)', amount: 58000, recordedAt: '2026-11-22' },
-  { id: 'led-4', weekendId: 'wknd-feb-27', entryType: 'expense', category: 'supplies', description: 'AO2019 Notebooks, Nametags, Candles & Palanca Kits', amount: 8400, recordedAt: '2026-11-24' },
-  { id: 'led-5', weekendId: 'wknd-feb-27', entryType: 'expense', category: 'liturgy', description: 'Altar Flowers, Mass Stipend & Choir Stipend', amount: 4500, recordedAt: '2026-11-25' },
-];
+export const SEED_LEDGER_ENTRIES: WeekendLedgerEntry[] = [];
 
-export const SEED_TICKET_CAMPAIGNS: TicketCampaign[] = [
-  {
-    id: 'camp-cebu-50',
-    title: 'WWME 50th Anniversary Golden Jubilee Cebu Raffle',
-    pricePerTicket: 1000,
-    rebatePercentage: 0.15,
-    isActive: true,
-  },
-];
+export const SEED_TICKET_CAMPAIGNS: TicketCampaign[] = [];
 
-export const SEED_TICKET_ASSIGNMENTS: TicketAssignment[] = [
-  {
-    id: 'ta-1',
-    campaignId: 'camp-cebu-50',
-    assignedToName: 'Jonathan❤️Eden Catalla',
-    assignedGroup: 'Board Member',
-    bookletNumber: 'DOP-001',
-    startTicketNo: '0001',
-    endTicketNo: '0010',
-    ticketsCount: 10,
-    amountPaid: 10000,
-    paymentMethod: 'gcash',
-    paymentReference: 'GC-9084122391',
-    proofFileName: 'gcash_receipt_dop001.jpg',
-    settled: true,
-    updatedAt: '2026-11-20',
-  },
-  {
-    id: 'ta-2',
-    campaignId: 'camp-cebu-50',
-    assignedToName: 'BF Homes Sacred Heart Love Circle',
-    assignedGroup: 'Love Circle',
-    bookletNumber: 'DOP-002',
-    startTicketNo: '0011',
-    endTicketNo: '0030',
-    ticketsCount: 20,
-    amountPaid: 20000,
-    paymentMethod: 'bank_transfer',
-    paymentReference: 'BPI-20261122-4418',
-    proofFileName: 'bpi_transfer_bfhomes.pdf',
-    settled: true,
-    updatedAt: '2026-11-22',
-  },
-  {
-    id: 'ta-3',
-    campaignId: 'camp-cebu-50',
-    assignedToName: 'Dado❤️Cory Hipolito',
-    assignedGroup: 'Board Member',
-    bookletNumber: 'DOP-003',
-    startTicketNo: '0031',
-    endTicketNo: '0040',
-    ticketsCount: 10,
-    amountPaid: 6000,
-    paymentMethod: 'gcash',
-    paymentReference: 'GC-9091204410',
-    proofFileName: 'gcash_partial_dop003.jpg',
-    settled: false,
-    updatedAt: '2026-11-25',
-  },
-  {
-    id: 'ta-4',
-    campaignId: 'camp-cebu-50',
-    assignedToName: 'Cathedral San Andres Spiral',
-    assignedGroup: 'Love Circle',
-    bookletNumber: 'DOP-004',
-    startTicketNo: '0041',
-    endTicketNo: '0055',
-    ticketsCount: 15,
-    amountPaid: 15000,
-    paymentMethod: 'direct_hotel',
-    paymentReference: 'ZET-OR-0412',
-    proofFileName: 'zet_receipt_0412.jpg',
-    settled: true,
-    updatedAt: '2026-11-24',
-  },
-  {
-    id: 'ta-5',
-    campaignId: 'camp-cebu-50',
-    assignedToName: 'Las Piñas St. Joseph Circle',
-    assignedGroup: 'Love Circle',
-    bookletNumber: 'DOP-005',
-    startTicketNo: '0056',
-    endTicketNo: '0065',
-    ticketsCount: 10,
-    amountPaid: 0,
-    settled: false,
-    updatedAt: '2026-11-26',
-  },
-];
+export const SEED_TICKET_ASSIGNMENTS: TicketAssignment[] = [];
 
-export const SEED_BOARD_MEETINGS: BoardMeeting[] = [
-  {
-    id: 'mtg-dec-2026',
-    title: "Monthly Board Meeting & WWME DOP FEB '27 Weekend Sharing",
-    meetingDate: '2026-12-13T14:00:00+08:00',
-    venue: 'Diocesan Pastoral Center (Parañaque)',
-    agenda: "1. Opening Prayer & Gospel Reflection (Fr. Edgar)\n2. WWME DOP FEB '27 Weekend Journey & Love Offering Report\n3. Quarterly Financial Stewardship Review\n4. WWME DOP FEB '27 Presenting Team & Venue Confirmation\n5. Q1 2027 Love Circle Joint Deepening (LCDJ) Calendar",
-    minutesUrl: 'https://drive.google.com/drive/folders/DOP_WWME_Board_Minutes_2026',
-    driveSyncStatus: 'synced',
-    attendees: ['Jonathan❤️Eden', 'Fr. Edgar', 'Dado❤️Cory', 'Jay❤️Ana', 'Enjie❤️Edna', 'Rhy❤️Cla', 'Noel❤️Grace'],
-  },
-];
+export const SEED_BOARD_MEETINGS: BoardMeeting[] = [];
 
-export const SEED_ACTION_ITEMS: BoardActionItem[] = [
-  { id: 'act-1', meetingId: 'mtg-dec-2026', description: 'Finalize St. Joseph Friary dietary list and CPAP room assignment for Mon❤️Lyn', ownerPillar: 'Pre-Weekend / Weekend', dueDate: '2026-12-02', completed: true },
-  { id: 'act-2', meetingId: 'mtg-dec-2026', description: "Finalize WWME DOP FEB '27 Weekend Stewardship reconciliation & Love Offering summary", ownerPillar: 'Finance', dueDate: '2026-12-10', completed: false },
-  { id: 'act-3', meetingId: 'mtg-dec-2026', description: "Upload WWME DOP FEB '27 nametag CSV and AO2019 Weekend Program PDF to Google Drive", ownerPillar: 'Secretariat', dueDate: '2026-12-03', completed: true },
-  { id: 'act-4', meetingId: 'mtg-dec-2026', description: 'Complete Vatican Dicastery venue privacy review before Friday arrival', ownerPillar: 'Safeguarding', dueDate: '2026-12-04', completed: false },
-];
+export const SEED_ACTION_ITEMS: BoardActionItem[] = [];
 
 export const SEED_POTLUCK_ITEMS: PotluckItem[] = [];
 
@@ -674,9 +308,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
     venueName: DEFAULT_WEEKEND_VENUE_NAME,
     checklistItem: 'Private couple rooms verified with functional interior locks and unobstructed exits',
     standardRef: 'Vatican Dicastery',
-    isCompliant: true,
-    verifiedBy: 'Noel❤️Grace Cruz',
-    verifiedAt: '2026-11-24',
+    isCompliant: false
   },
   {
     id: 'sg-2',
@@ -684,9 +316,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
     venueName: DEFAULT_WEEKEND_VENUE_NAME,
     checklistItem: 'Clear sightlines and glass-panel doors in counseling/reconciliation rooms for pastoral safety',
     standardRef: 'Vatican Dicastery',
-    isCompliant: true,
-    verifiedBy: 'ZET Ecclesial Priest',
-    verifiedAt: '2026-11-25',
+    isCompliant: false
   },
   {
     id: 'sg-3',
@@ -694,9 +324,7 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
     venueName: DEFAULT_WEEKEND_VENUE_NAME,
     checklistItem: 'Emergency medical kit, nearest hospital route (Tagaytay Medical Center), and 24/7 duty contact posted',
     standardRef: 'Asian Secretariat',
-    isCompliant: true,
-    verifiedBy: 'Noel❤️Grace Cruz',
-    verifiedAt: '2026-11-25',
+    isCompliant: false
   },
   {
     id: 'sg-4',
@@ -712,22 +340,8 @@ export const SEED_SAFEGUARDING_AUDITS: SafeguardingAuditItem[] = [
     venueName: DEFAULT_WEEKEND_VENUE_NAME,
     checklistItem: 'Confidentiality & Data Privacy notice briefed to Secretariat and Bell Ringer support staff',
     standardRef: 'Vatican Dicastery',
-    isCompliant: true,
-    verifiedBy: 'Noel❤️Grace Cruz',
-    verifiedAt: '2026-11-26',
+    isCompliant: false
   },
 ];
 
-export const SEED_SAFEGUARDING_INCIDENTS: SafeguardingIncident[] = [
-  {
-    id: 'inc-1',
-    caseReference: 'DOP-SG-2026-001',
-    reportedDate: '2026-10-18',
-    severity: 'advisory',
-    encryptedPayload: 'U2FsdGVkX19k39sA8xK2pL0mN4qR7vT9wZ1bC5eF8hJ2kM4nP6qS8uV0xY2zA4cE6gI8kM0oQ2sU4wY6=',
-    encryptionIv: 'v8K2mP9qL1nR4tX7',
-    decryptedPreview: "Advisory note: Venue hallway lighting near Wing B needed repair during WWME DOP FEB '26; resolved with retreat house admin prior to WWME DOP AUG '26.",
-    status: 'resolved_archived',
-    reportedBy: 'Noel❤️Grace Cruz',
-  },
-];
+export const SEED_SAFEGUARDING_INCIDENTS: SafeguardingIncident[] = [];
