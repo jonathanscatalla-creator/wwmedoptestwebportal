@@ -79,7 +79,7 @@ const MODAL_META: Record<
   pillar4_quiet_service: {
     title: 'accountable leadership',
     badge: 'Pillar 4 · Faithful Stewardship',
-    subtitle: 'Board Roster, Policies, Secretariat Claims & Audit Oversight',
+    subtitle: 'Secretariat Minutes, Action Items & Board Account Claims',
     accentText: 'text-[#8C6400]',
   },
   pillar4_sacred_trust: {
