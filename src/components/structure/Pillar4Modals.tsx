@@ -79,19 +79,19 @@ const MODAL_META: Record<
   pillar4_quiet_service: {
     title: 'accountable leadership',
     badge: 'Pillar 4 · Faithful Stewardship',
-    subtitle: 'Secretariat Minutes, Action Items & Board Account Claims',
+    subtitle: 'Gathering Notes, Next Steps & Requests for Review',
     accentText: 'text-[#8C6400]',
   },
   pillar4_sacred_trust: {
     title: 'safe & sound',
     badge: 'Pillar 4 · Faithful Stewardship',
-    subtitle: 'Safe Environment Compliance, R.A. 10173 Privacy & Clearances',
+    subtitle: 'Safe Environment Care Checks, R.A. 10173 Privacy & Clearances',
     accentText: 'text-[#B54638]',
   },
   pillar4_living_record: {
     title: 'living record',
     badge: 'Pillar 4 · Faithful Stewardship',
-    subtitle: 'Historical Weekends, Venue Archives with Maps Pins & Audit Trail',
+    subtitle: 'Historical Weekends, Venue Archives & History of Changes',
     accentText: 'text-[#CB333B]',
   },
 };
@@ -697,13 +697,13 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
               <>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 keep-cols">
                   <div className="min-w-0 rounded-xl border border-[#F0B323]/40 bg-[#FFFDF4] p-2.5 sm:p-3">
-                    <p className="truncate text-xs font-medium text-[#8C6400]">Minutes</p>
+                    <p className="truncate text-xs font-medium text-[#8C6400]">Notes</p>
                     <p className="truncate text-base sm:text-lg font-semibold tabular-nums">
                       {boardMeetings.length}
                     </p>
                   </div>
                   <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 sm:p-3">
-                    <p className="truncate text-xs font-medium text-amber-800">Claims</p>
+                    <p className="truncate text-xs font-medium text-amber-800">Requests</p>
                     <p className="truncate text-base sm:text-lg font-semibold tabular-nums">
                       {pendingClaims.length}
                     </p>
@@ -740,19 +740,19 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search claims / minutes..."
+                      placeholder="Search requests / gathering notes..."
                       className="h-9 w-full min-w-0 rounded-xl border border-gray-200 bg-white pl-8 pr-2.5 text-xs"
                     />
                   </div>
                   <select
-                    aria-label="Filter secretariat"
+                    aria-label="Filter gathering notes and requests"
                     value={filterKey}
                     onChange={(e) => setFilterKey(e.target.value)}
                     className="h-9 max-w-[96px] sm:max-w-none shrink-0 rounded-xl border border-gray-200 bg-white px-2 text-xs font-medium"
                   >
                     <option value="all">All</option>
-                    <option value="pending">Pending</option>
-                    <option value="minutes">Minutes</option>
+                    <option value="pending">Waiting</option>
+                    <option value="minutes">Notes</option>
                   </select>
                   <button
                     type="button"
@@ -760,7 +760,7 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                     className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#F0B323] px-2.5 sm:px-3 text-xs font-medium text-[#1A1C1E] hover:bg-[#dfa419]"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    <span>{isPortrait ? 'Log' : 'Log Item'}</span>
+                    <span>{isPortrait ? 'Add' : 'Add Step'}</span>
                   </button>
                 </div>
 
@@ -852,7 +852,7 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                     <div className="col-span-5 space-y-3">
                       <div className="rounded-2xl border border-gray-200 bg-[#FAF9F6] p-4 space-y-3">
                         <p className="text-xs font-semibold uppercase tracking-wide text-[#8C6400]">
-                          Claim Review &amp; Action Items
+                          Requests for Review &amp; Next Steps
                         </p>
                         {selectedClaim ? (
                           <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-2 text-xs">
@@ -868,10 +868,10 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                                     reviewBoardAccountClaim(
                                       selectedClaim.id,
                                       'approved',
-                                      'Verified in Quiet Service',
+                                      'Verified in Accountable Leadership',
                                       actorLabel
                                     );
-                                    notify('Claim approved.');
+                                    notify('Request approved.');
                                   }}
                                   className="min-h-[36px] flex-1 cursor-pointer rounded-lg bg-emerald-600 px-3 text-xs font-medium text-white"
                                 >
@@ -886,7 +886,7 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                                       'Returned for verification',
                                       actorLabel
                                     );
-                                    notify('Claim returned.');
+                                    notify('Request returned.');
                                   }}
                                   className="min-h-[36px] flex-1 cursor-pointer rounded-lg border border-gray-200 bg-white px-3 text-xs font-medium text-[#53565A]"
                                 >
@@ -896,12 +896,12 @@ export function Pillar4Modals({ modalKey, onClose }: Pillar4ModalsProps) {
                             )}
                           </div>
                         ) : (
-                          <p className="text-xs text-[#53565A]">No board claims selected.</p>
+                          <p className="text-xs text-[#53565A]">No requests selected.</p>
                         )}
 
                         <div className="space-y-1.5">
                           <p className="text-xs font-semibold text-[#53565A]">
-                            Board Action Items ({actionItems.length})
+                            Shared Next Steps ({actionItems.length})
                           </p>
                           {actionItems.slice(0, 4).map((item) => (
                             <button

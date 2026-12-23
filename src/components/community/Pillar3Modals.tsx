@@ -77,19 +77,19 @@ const P3_META: Record<
   pillar3_kindling_the_flame: {
     title: 'kindling the flame',
     badge: 'Pillar 3 · Hearts Burning',
-    subtitle: '4th-Night & Graduate Bridging',
+    subtitle: '4th-Night & Graduate Welcome',
     accentText: 'text-[#8C6400]',
   },
   pillar3_warmth_of_community: {
     title: 'warmth of community',
     badge: 'Pillar 3 · Hearts Burning',
-    subtitle: 'Pastoral Care & Gatherings • Prayer Chain, Visits & Fellowship Events',
+    subtitle: 'Care, Prayers & Gatherings • Prayer Chain, Visits & Fellowship',
     accentText: 'text-[#B54638]',
   },
   pillar3_living_memory: {
     title: 'living memory',
     badge: 'Pillar 3 · Hearts Burning',
-    subtitle: 'Master Directory & Photo Albums • Couples, Clergy & Shared Memories',
+    subtitle: 'Community List & Photo Albums • Couples, Clergy & Shared Memories',
     accentText: 'text-[#CB333B]',
   },
 };

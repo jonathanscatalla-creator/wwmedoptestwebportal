@@ -78,7 +78,7 @@ const P2_META: Record<
   pillar2_team_heartbeat: {
     title: 'standing together',
     badge: 'Pillar 2 · Commissioning',
-    subtitle: 'Active Roster, Qualified Sets & Pastoral Care Check-Ins',
+    subtitle: 'Active Teams, Qualified Sets & Care Check-Ins',
     accentText: 'text-[#B54638]',
   },
   pillar2_heart_of_the_weekend: {
@@ -108,7 +108,7 @@ const PRE_TEAM_MILESTONE_LABELS: Record<PreTeamStatus, string> = {
   writing_set_2: 'Workshopping · Set 2',
   writing_set_3: 'Workshopping · Set 3',
   active_presenter: 'Commissioned Presenter',
-  on_leave: 'Sabbatical / Rest',
+  on_leave: 'Season of Rest & Renewal',
   de_teamed: 'Inactive / De-Teamed',
 };
 
@@ -611,7 +611,7 @@ function TeamHeartbeatEditor({
               : 'bg-emerald-50 text-emerald-800'
           }`}
         >
-          {availability === 'non_active' ? 'Sabbatical / Rest' : 'Active'}
+          {availability === 'non_active' ? 'Season of Rest & Renewal' : 'Active'}
         </span>
       </div>
 
@@ -653,7 +653,7 @@ function TeamHeartbeatEditor({
           >
             <option value="active_dop">Active · Available (DOP)</option>
             <option value="active_bicol">Available · Guest / Mission</option>
-            <option value="non_active">Sabbatical / Renewal Rest</option>
+            <option value="non_active">Season of Rest &amp; Renewal</option>
           </select>
         </div>
         <div className="space-y-1">

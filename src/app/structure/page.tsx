@@ -472,28 +472,28 @@ export default function PillarStructurePage() {
             )}
           >
             <div>
-              <p className="text-[11px] text-[#53565A]/70">Last Approved Board Minutes</p>
+              <p className="text-[11px] text-[#53565A]/70">Latest ZET Gathering Notes</p>
               <p className="mt-1 font-heading text-base font-bold text-[#53565A] tabular-nums">
                 {metrics.latestMeeting?.meetingDate || 'Current quarter'}
               </p>
               <p className="mt-0.5 text-[11px] text-[#53565A]/70 truncate">
-                {metrics.latestMeeting?.title || 'Zone Board Meeting'}
+                {metrics.latestMeeting?.title || 'ZET Gathering'}
               </p>
             </div>
             <div>
               <p className="text-[11px] text-[#53565A]/70">Semiannual NET Report</p>
               <p className="mt-1 font-heading text-base font-bold text-emerald-700">
-                Ready for collation
+                Ready for sharing
               </p>
               <p className="mt-0.5 text-[11px] text-[#53565A]/70">
-                {metrics.openActionCount} open Board follow-ups
+                {metrics.openActionCount} shared next steps
               </p>
             </div>
             <div className="flex flex-col justify-between">
               <div>
-                <p className="text-[11px] text-[#53565A]/70">Unclaimed Profiles (7-Day Links)</p>
+                <p className="text-[11px] text-[#53565A]/70">Unclaimed Profiles (7-Day Invites)</p>
                 <p className="mt-1 font-heading text-base font-bold text-amber-800 tabular-nums">
-                  {metrics.unclaimedProfilesCount} awaiting link
+                  {metrics.unclaimedProfilesCount} awaiting invite
                 </p>
               </div>
               <div className="mt-2 flex justify-end">
@@ -511,14 +511,14 @@ export default function PillarStructurePage() {
       <AdaptiveWidgetCard
         key="secretariat"
         id="portfolio-secretariat"
-        title="board minutes, net reports, roster & archives"
+        title="gathering notes, net reports, community list & archives"
         category="Pillar 4 · Secretariat Stewardship"
-        subtitle="Zone Board agendas & minutes, Semiannual NET reports, and diocesan archives"
+        subtitle="ZET agendas & gathering notes, Semiannual NET reports, and diocesan archives"
         icon={<ScrollText className="h-5 w-5" />}
         iconContainerClass="bg-[#F0B323]/20 text-[#8C6400]"
         accent="gold"
         metrics={[
-          { value: boardMeetings.length, label: 'Minutes', tone: 'gold' },
+          { value: boardMeetings.length, label: 'Notes', tone: 'gold' },
           { value: metrics.activeMandates.length, label: 'Active Roles', tone: 'teal' },
         ]}
         modalMaxWidthClass="sm:max-w-3xl"
@@ -537,11 +537,11 @@ export default function PillarStructurePage() {
               Pillar 4 · Secretariat Stewardship
             </p>
             <h2 className="font-heading text-xl font-medium lowercase text-[#53565A]">
-              board minutes, net reports, roster &amp; archives
+              gathering notes, net reports, community list &amp; archives
             </h2>
             <p className="text-xs text-[#53565A]/75">
-              Keeping our diocesan memory faithful—Zone Board agendas &amp; minutes, Semiannual
-              Zone Reports to the NET, Master Roster 7-day Claim Links, and Outlines/Archives.
+              Keeping our diocesan memory faithful—ZET agendas &amp; gathering notes, Semiannual
+              Zone Reports to the NET, Community List 7-day invitations, and Outlines/Archives.
             </p>
           </div>
           {renderPortfolioBadge(true)}
@@ -554,7 +554,7 @@ export default function PillarStructurePage() {
             <div className="flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 font-heading text-sm font-semibold text-[#53565A]">
                 <ScrollText className="h-4 w-4 text-amber-700" />
-                Zone Board Agendas &amp; Minutes
+                ZET Agendas &amp; Gathering Notes
               </h3>
               <span className="text-[11px] font-semibold text-[#53565A]/70 tabular-nums">
                 {boardMeetings.length} recorded

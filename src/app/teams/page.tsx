@@ -1140,24 +1140,24 @@ export default function PillarTeamsPage() {
           {/* Pre-Team Pipeline Table */}
           <div className="xl:col-span-7 min-w-0">
             <AdaptiveWidgetCard
-              title="Pre-Team Discernment Pipeline"
+              title="Pre-Team Discernment Journey"
               category="Pillar 2 · Growing New Teams"
-              subtitle="Update Kick-Off dates, eligibility checkpoints, and ZET endorsement"
+              subtitle="Update Kick-Off dates, discernment checkpoints, and ZET blessing"
               icon={<Sparkles className="h-5 w-5" />}
               iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
               accent="gold"
-              metrics={[{ value: preTeamCandidates.length, label: 'Candidates', tone: 'gold' }]}
+              metrics={[{ value: preTeamCandidates.length, label: 'Pre-Teams', tone: 'gold' }]}
               modalMaxWidthClass="sm:max-w-3xl"
               inlineClassName="overflow-hidden"
             >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
               <div>
                 <h4 className="font-heading text-base font-semibold text-[#53565A]">
-                  Pre-Team Discernment Pipeline
+                  Pre-Team Discernment Journey
                 </h4>
                 <p className="text-xs text-[#53565A]/70">
-                  Click any couple or priest to update Kick-Off dates, eligibility checkpoints, and
-                  ZET endorsement.
+                  Click any couple or priest to update Kick-Off dates, discernment checkpoints, and
+                  ZET blessing.
                 </p>
               </div>
               {canManage && (

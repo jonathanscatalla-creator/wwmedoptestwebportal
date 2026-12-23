@@ -845,34 +845,34 @@ export default function PillarCommunityHomePage() {
       {/* ================================================================= */}
       <AdaptiveWidgetCard
         id="welcoming-graduates"
-        title="welcoming new graduates"
-        category="Pillar 3 · First-Year Bridging"
-        subtitle="Walking alongside recent graduates into their home Love Circle"
+        title="welcoming newly encountered"
+        category="Pillar 3 · Welcoming Home"
+        subtitle="Walking alongside newly encountered couples into their home Love Circle"
         icon={<HeartHandshake className="h-5 w-5" />}
         iconContainerClass="bg-[#CB333B]/10 text-[#CB333B]"
         accent="red"
         metrics={[
-          { value: graduatesNeedingWelcomeCount, label: 'Bridging', tone: 'gold' },
-          { value: graduates.length, label: 'Graduates', tone: 'teal' },
+          { value: graduatesNeedingWelcomeCount, label: 'Welcoming', tone: 'gold' },
+          { value: graduates.length, label: 'Newly Encountered', tone: 'teal' },
         ]}
         modalMaxWidthClass="sm:max-w-3xl"
         inlineClassName="border-0 bg-transparent shadow-none"
       >
       <Card
-        aria-label="Welcoming New Graduates"
+        aria-label="Welcoming Newly Encountered"
         className="rounded-2xl border border-gray-200 bg-white overflow-hidden"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
           <div className="space-y-0.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CB333B]">
-              Section 1 · First-Year Bridging
+              Section 1 · Welcoming Home
             </p>
             <h2 className="font-heading text-lg font-medium lowercase text-[#53565A]">
-              welcoming new graduates
+              welcoming newly encountered
             </h2>
             <p className="text-xs text-[#53565A]/75">
-              Walking gently beside every recent couple, priest, and religious from Sunday Graduation
-              to Weekend Reunion and into a neighborhood Love Circle.
+              Walking gently beside every newly encountered couple, priest, and religious from Sunday Salubong
+              to 4th-Night Welcome and into a neighborhood Love Circle.
             </p>
           </div>
           {canManage && (

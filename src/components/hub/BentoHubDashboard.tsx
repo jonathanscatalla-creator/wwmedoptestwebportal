@@ -55,6 +55,9 @@ import {
 } from '@/lib/utils';
 import { resolveWeekendVenueMapsUrl } from '@/lib/venues';
 import { resolveWeekendMode, WEEKEND_MODE_META } from '@/lib/weekend-modes';
+import { verifyAuditChain } from '@/lib/audit-chain';
+import { readLocalAdminReportDraft } from '@/lib/weekend-admin-report-firestore';
+import { computePostWeekendLockState } from '@/lib/weekend-admin-report-schema';
 import type { WeekendBatch } from '@/types/communio';
 
 export type RoleWorkspaceKind =
@@ -198,6 +201,7 @@ export function BentoHubDashboard({
   const boardAccountClaims = useCommunioStore((s) => s.boardAccountClaims);
   const pillarInvitations = useCommunioStore((s) => s.pillarInvitations);
   const auditLogs = useCommunioStore((s) => s.auditLogs);
+  const weekendFeeHandoffSummaries = useCommunioStore((s) => s.weekendFeeHandoffSummaries);
   const salubongRsvps = useCommunioStore((s) => s.salubongRsvps);
   const sundayCommunityRsvps = useCommunioStore((s) => s.sundayCommunityRsvps);
 
@@ -343,8 +347,14 @@ export function BentoHubDashboard({
     const activePresenters = presentingTeamsManifest.filter(
       (m) => m.status === 'active_presenter'
     ).length;
+    const renewalRestCount = presentingTeamsManifest.filter(
+      (m) => m.status === 'on_leave'
+    ).length;
     const preTeamsCount = presentingTeamsManifest.filter(
-      (m) => m.status !== 'active_presenter' && m.status !== 'de_teamed'
+      (m) =>
+        m.status !== 'active_presenter' &&
+        m.status !== 'de_teamed' &&
+        m.status !== 'on_leave'
     ).length;
     const workshoppingCount = presentingTeamsManifest.filter(
       (m) =>
@@ -360,6 +370,9 @@ export function BentoHubDashboard({
     const bridgedGraduates = weekendGraduates.filter(
       (g) => g.bridgeStatus === 'in_love_circle'
     ).length;
+    const awaitingWelcomeGraduates = weekendGraduates.filter(
+      (g) => g.bridgeStatus !== 'in_love_circle'
+    ).length;
     const fourthNightAttended = weekendGraduates.filter((g) => g.reunionAttended).length;
 
     const pendingClaims = boardAccountClaims.filter((c) => c.status === 'pending').length;
@@ -367,10 +380,52 @@ export function BentoHubDashboard({
       (i) => i.status === 'pending'
     ).length;
     const compliantSafeguarding = safeguardingAudits.filter((s) => s.isCompliant).length;
+    const auditChainIntact = verifyAuditChain(auditLogs).isIntact;
 
     const treasuryBalance = ledgerEntries
       .filter((e) => e.status !== 'voided')
       .reduce((acc, e) => acc + (e.entryType === 'income' ? e.amount : -e.amount), 0);
+
+    const sharedFeeSummariesCount = Object.values(weekendFeeHandoffSummaries ?? {}).filter(
+      (h) =>
+        h &&
+        (h.activeRegistrationsCount > 0 ||
+          h.reservationFeesCollectedPhp > 0 ||
+          h.assistanceFlaggedCount > 0)
+    ).length;
+
+    // Weekend Admin Report status + Sheet retry signal for ZET
+    const activeDraft = wkId ? readLocalAdminReportDraft(wkId) : null;
+    const lockState = computePostWeekendLockState(nextWeekend?.endDate, '17:00');
+    let adminReportChip: 'Locked' | 'Draft' | 'Submitted' | 'Awaiting ZET Sign-Off' = 'Draft';
+    if (
+      activeDraft?.status === 'submitted_by_admin_couple' ||
+      activeDraft?.officialReport?.status === 'submitted'
+    ) {
+      adminReportChip = 'Awaiting ZET Sign-Off';
+    } else if (
+      activeDraft?.status === 'archived' ||
+      activeDraft?.officialReport?.status === 'archived'
+    ) {
+      adminReportChip = 'Submitted';
+    } else if (activeDraft?.officialReport) {
+      adminReportChip = 'Draft';
+    } else if (lockState.isLocked) {
+      adminReportChip = 'Locked';
+    }
+
+    let reportsAwaitingZet = 0;
+    let sheetSyncNeedsRetry = 0;
+    mergedWeekends.forEach((w) => {
+      const d = readLocalAdminReportDraft(w.id);
+      if (!d) return;
+      if (d.status === 'submitted_by_admin_couple' || d.officialReport?.status === 'submitted') {
+        reportsAwaitingZet += 1;
+      }
+      if (d.officialReport?.sheetSyncStatus === 'failed') {
+        sheetSyncNeedsRetry += 1;
+      }
+    });
 
     const salubongFamilies = new Set<string>([
       ...sundayCommunityRsvps
@@ -389,17 +444,24 @@ export function BentoHubDashboard({
       coveredVigilHours,
       assignedTeamSlots,
       activePresenters,
+      renewalRestCount,
       preTeamsCount,
       workshoppingCount,
       priestPresenters,
       unresolvedCareAlerts,
       bridgedGraduates,
+      awaitingWelcomeGraduates,
       fourthNightAttended,
       pendingClaims,
       activeClaimLinks,
       compliantSafeguarding,
       totalSafeguarding: safeguardingAudits.length,
+      auditChainIntact,
       treasuryBalance,
+      sharedFeeSummariesCount,
+      adminReportChip,
+      reportsAwaitingZet,
+      sheetSyncNeedsRetry,
       salubongFamilies,
       daysUntil,
       upcomingWeekendsCount: mergedWeekends.filter((w) => w.status !== 'completed').length,
@@ -415,7 +477,9 @@ export function BentoHubDashboard({
     boardAccountClaims,
     pillarInvitations,
     safeguardingAudits,
+    auditLogs,
     ledgerEntries,
+    weekendFeeHandoffSummaries,
     sundayCommunityRsvps,
     salubongRsvps,
     mergedWeekends,
@@ -451,6 +515,10 @@ export function BentoHubDashboard({
   // =========================================================================
   const matrixCards: MatrixUnitCard[] = useMemo(() => {
     if (workspaceKind === 'zet') {
+      const shortReportLabel =
+        liveMetrics.adminReportChip === 'Awaiting ZET Sign-Off'
+          ? 'Report: Sign-Off'
+          : `Report: ${liveMetrics.adminReportChip}`;
       return [
         {
           id: 'zet-p1',
@@ -460,8 +528,8 @@ export function BentoHubDashboard({
           metric: `${liveMetrics.wkCandidatesCount}/15 Couples`,
           shortMetric: `${liveMetrics.wkCandidatesCount}/15`,
           meta: `Team ${liveMetrics.assignedTeamSlots}/4 · Vigil ${liveMetrics.coveredVigilHours}/24h`,
-          shortMeta: `Team ${liveMetrics.assignedTeamSlots}/4 · ${liveMetrics.coveredVigilHours}/24h`,
-          statusPill: 'P1 • Encounter',
+          shortMeta: `Team ${liveMetrics.assignedTeamSlots}/4 · ${shortReportLabel}`,
+          statusPill: shortReportLabel,
           icon: <CalendarHeart className="h-4 w-4" />,
           modalKey: 'zet_pillar_1',
         },
@@ -472,8 +540,8 @@ export function BentoHubDashboard({
           shortTitle: 'Commissioning',
           metric: `${liveMetrics.activePresenters} Active`,
           shortMetric: `${liveMetrics.activePresenters} Active`,
-          meta: `${liveMetrics.preTeamsCount} Pre-Teams · ${liveMetrics.priestPresenters} Priests`,
-          shortMeta: `${liveMetrics.preTeamsCount} Pre-T · ${liveMetrics.priestPresenters} Priests`,
+          meta: `${liveMetrics.preTeamsCount} Pre-Teams · ${liveMetrics.renewalRestCount} Resting`,
+          shortMeta: `${liveMetrics.preTeamsCount} Pre-T · ${liveMetrics.renewalRestCount} Rest`,
           statusPill: 'P2 • Commissioning',
           icon: <Flame className="h-4 w-4" />,
           modalKey: 'zet_pillar_2',
@@ -483,10 +551,10 @@ export function BentoHubDashboard({
           slot: 'coral',
           title: 'Hearts Burning',
           shortTitle: 'Hearts Burning',
-          metric: `${loveCircles.length} Circles`,
-          shortMetric: `${loveCircles.length} Circles`,
-          meta: `${liveMetrics.bridgedGraduates} Bridged · ${liveMetrics.unresolvedCareAlerts} Care`,
-          shortMeta: `${liveMetrics.bridgedGraduates} Bridged · ${liveMetrics.unresolvedCareAlerts} Care`,
+          metric: `${liveMetrics.unresolvedCareAlerts} Care · ${liveMetrics.awaitingWelcomeGraduates} New`,
+          shortMetric: `${liveMetrics.unresolvedCareAlerts} Care · ${liveMetrics.awaitingWelcomeGraduates} New`,
+          meta: `${liveMetrics.awaitingWelcomeGraduates} awaiting 4th-Night / Circle`,
+          shortMeta: `${liveMetrics.awaitingWelcomeGraduates} awaiting welcome`,
           statusPill: 'P3 • Hearts Burning',
           icon: <HeartHandshake className="h-4 w-4" />,
           modalKey: 'zet_pillar_3',
@@ -496,11 +564,13 @@ export function BentoHubDashboard({
           slot: 'red',
           title: 'Faithful Stewardship',
           shortTitle: 'Faithful Stewardship',
-          metric: canSeeFinance ? formatPHP(liveMetrics.treasuryBalance) : `${liveMetrics.pendingClaims} Claims`,
-          shortMetric: canSeeFinance ? formatPHP(liveMetrics.treasuryBalance) : `${liveMetrics.pendingClaims} Claims`,
-          meta: `${auditLogs.length} Audit · ${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding} Safe`,
-          shortMeta: `${auditLogs.length} Logs · ${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding} Safe`,
-          statusPill: 'P4 • Stewardship',
+          metric: `${liveMetrics.pendingClaims} Waiting`,
+          shortMetric: `${liveMetrics.pendingClaims} Waiting`,
+          meta: canSeeFinance
+            ? `${formatPHP(liveMetrics.treasuryBalance)} · ${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding} Safe`
+            : `${liveMetrics.compliantSafeguarding}/${liveMetrics.totalSafeguarding} Safe Env`,
+          shortMeta: liveMetrics.auditChainIntact ? 'Records: Intact ✓' : 'Records: Needs Check',
+          statusPill: liveMetrics.auditChainIntact ? 'Records: Intact ✓' : 'Needs Check',
           icon: <Landmark className="h-4 w-4" />,
           modalKey: 'zet_pillar_4',
         },
@@ -514,7 +584,7 @@ export function BentoHubDashboard({
           slot: 'teal',
           title: 'Answering the Call',
           metric: `${liveMetrics.wkCandidatesCount}/15`,
-          meta: 'Registration & Intake',
+          meta: 'Welcome Path & Sign-Ups',
           statusPill: 'Open',
           icon: <Users className="h-4 w-4" />,
           modalKey: 'pillar1_candidates_roster',
@@ -524,7 +594,7 @@ export function BentoHubDashboard({
           slot: 'gold',
           title: 'Guiding the Journey',
           metric: `${liveMetrics.assignedTeamSlots}/4 Slots`,
-          meta: 'Prep & Pre-Weekend',
+          meta: 'Presenting Team & Prep',
           statusPill: liveMetrics.assignedTeamSlots >= 4 ? 'Complete' : 'Filling',
           icon: <Flame className="h-4 w-4" />,
           modalKey: 'pillar1_presenting_team',
@@ -544,7 +614,7 @@ export function BentoHubDashboard({
           slot: 'red',
           title: 'Sending Forth',
           metric: `${liveMetrics.upcomingWeekendsCount} Batches`,
-          meta: nextWeekend ? formatWeekendName(nextWeekend.startDate) : 'Logistics & Venues',
+          meta: nextWeekend ? formatWeekendName(nextWeekend.startDate) : 'Venues & Staging',
           statusPill: 'Live',
           icon: <CalendarDays className="h-4 w-4" />,
           modalKey: 'pillar1_weekend_staging',
@@ -579,7 +649,7 @@ export function BentoHubDashboard({
           slot: 'coral',
           title: 'Standing Together',
           metric: `${liveMetrics.activePresenters} Teams`,
-          meta: 'Roster, Sets & Care',
+          meta: 'Teams, Sets & Care',
           statusPill: 'Active',
           icon: <HeartHandshake className="h-4 w-4" />,
           modalKey: 'pillar2_team_heartbeat',
@@ -613,9 +683,9 @@ export function BentoHubDashboard({
           id: 'p3-2',
           slot: 'gold',
           title: 'Kindling the Flame',
-          metric: `${weekendGraduates.length} Grads`,
-          meta: '4th-Night & Graduate Bridging',
-          statusPill: 'Bridging',
+          metric: `${weekendGraduates.length} New`,
+          meta: '4th-Night & Graduate Welcome',
+          statusPill: 'Welcoming',
           icon: <CalendarDays className="h-4 w-4" />,
           modalKey: 'pillar3_kindling_the_flame',
         },
@@ -623,9 +693,9 @@ export function BentoHubDashboard({
           id: 'p3-3',
           slot: 'coral',
           title: 'Warmth of Community',
-          metric: `${liveMetrics.unresolvedCareAlerts} Open`,
-          meta: 'Pastoral Care & Gatherings',
-          statusPill: liveMetrics.unresolvedCareAlerts > 0 ? 'Care Due' : 'Peaceful',
+          metric: `${liveMetrics.unresolvedCareAlerts} Care`,
+          meta: 'Care, Prayers & Gatherings',
+          statusPill: liveMetrics.unresolvedCareAlerts > 0 ? 'Needs Care' : 'Peaceful',
           icon: <HeartHandshake className="h-4 w-4" />,
           modalKey: 'pillar3_warmth_of_community',
         },
@@ -634,7 +704,7 @@ export function BentoHubDashboard({
           slot: 'red',
           title: 'Living Memory',
           metric: `${communityProfiles.length} Profiles`,
-          meta: `${eventPhotos.length} Photos · Directory`,
+          meta: `${eventPhotos.length} Photos · Community List`,
           statusPill: 'Archive',
           icon: <Camera className="h-4 w-4" />,
           modalKey: 'pillar3_living_memory',
@@ -669,8 +739,8 @@ export function BentoHubDashboard({
         slot: 'coral',
         title: 'Living Record',
         metric: `${mergedWeekends.filter((w) => w.status === 'completed').length} Archives`,
-        meta: `${auditLogs.length} Logs · Archives & Pins`,
-        statusPill: 'Intact ✓',
+        meta: `${auditLogs.length} Changes · Venue Pins`,
+        statusPill: liveMetrics.auditChainIntact ? 'Records: Intact ✓' : 'Needs Check',
         icon: <History className="h-4 w-4" />,
         modalKey: 'pillar4_living_record',
       },
@@ -678,9 +748,9 @@ export function BentoHubDashboard({
         id: 'p4-4',
         slot: 'red',
         title: 'Accountable Leadership',
-        metric: `${liveMetrics.pendingClaims} Pending`,
-        meta: 'Claims, Minutes & Actions',
-        statusPill: liveMetrics.pendingClaims > 0 ? 'Review Due' : 'Accountable',
+        metric: `${liveMetrics.pendingClaims} Waiting`,
+        meta: 'Requests, Notes & Next Steps',
+        statusPill: liveMetrics.pendingClaims > 0 ? 'Needs Review' : 'Up to Date',
         icon: <ClipboardCheck className="h-4 w-4" />,
         modalKey: 'pillar4_quiet_service',
       },
@@ -783,13 +853,13 @@ export function BentoHubDashboard({
 
     if (workspaceKind === 'pillar_2') {
       return {
-        title: 'presenting teams roster',
-        subtitle: 'Active Presenters, Assignments & Priest Pipeline',
+        title: 'active presenting teams',
+        subtitle: 'Commissioned Couples, Priests & Pre-Team Journey',
         badge: 'Formation',
         modalKey: 'p2_roster',
         stats: [
           {
-            label: 'Active Presenters',
+            label: 'Active Teams',
             value: `${liveMetrics.activePresenters}`,
             sub: 'Commissioned',
           },
@@ -799,7 +869,7 @@ export function BentoHubDashboard({
             sub: nextName,
           },
           {
-            label: 'Rookie & Priests',
+            label: 'Pre-Teams & Priests',
             value: `${liveMetrics.preTeamsCount + liveMetrics.priestPresenters}`,
             sub: `${liveMetrics.priestPresenters} Priests`,
           },
@@ -809,18 +879,18 @@ export function BentoHubDashboard({
 
     if (workspaceKind === 'pillar_3') {
       return {
-        title: 'bridging & community pulse',
-        subtitle: 'New Graduates, 4th-Night Reunion & Parish Welcoming',
+        title: 'welcoming home & community life',
+        subtitle: 'Newly Encountered, 4th-Night Welcome & Love Circles',
         badge: 'Community',
         modalKey: 'p3_community_pulse',
         stats: [
           {
-            label: 'New Graduates',
+            label: 'Newly Encountered',
             value: `${weekendGraduates.length}`,
-            sub: `${liveMetrics.bridgedGraduates} Bridged`,
+            sub: `${liveMetrics.bridgedGraduates} Welcomed`,
           },
           {
-            label: '4th-Night Reunion',
+            label: '4th-Night Welcome',
             value: `${liveMetrics.fourthNightAttended}`,
             sub: 'Attended',
           },
@@ -835,9 +905,9 @@ export function BentoHubDashboard({
 
     if (workspaceKind === 'pillar_4') {
       return {
-        title: 'financial ledger & claims queue',
-        subtitle: 'Reconciled Balance, Pending Claims & 7-Day Claim Links',
-        badge: 'Structure',
+        title: 'treasury & requests for review',
+        subtitle: 'Reconciled Balance, Waiting Requests & Invitations',
+        badge: 'Stewardship',
         modalKey: 'p4_ledger_claims_overview',
         stats: [
           {
@@ -846,14 +916,14 @@ export function BentoHubDashboard({
             sub: 'Diocesan Net',
           },
           {
-            label: 'Pending Claims',
+            label: 'Waiting Requests',
             value: `${liveMetrics.pendingClaims}`,
-            sub: 'Awaiting Review',
+            sub: 'For Review',
           },
           {
-            label: '7-Day Claim Links',
+            label: '7-Day Invitations',
             value: `${liveMetrics.activeClaimLinks}`,
-            sub: 'Active Invites',
+            sub: 'Active Links',
           },
         ],
       };
@@ -942,10 +1012,74 @@ export function BentoHubDashboard({
     return [
       { id: 'qa-m1', label: '10/10 Sacred Space', icon: <Sparkles className="h-3.5 w-3.5" />, href: '/dialogue' },
       { id: 'qa-m2', label: 'AO2019 Library', icon: <BookOpen className="h-3.5 w-3.5" />, href: '/library' },
-      { id: 'qa-m3', label: 'Community Roster', icon: <Users className="h-3.5 w-3.5" />, href: '/roster' },
+      { id: 'qa-m3', label: 'Community List', icon: <Users className="h-3.5 w-3.5" />, href: '/roster' },
       { id: 'qa-m4', label: 'Photo Gallery', icon: <Camera className="h-3.5 w-3.5" />, href: '/photos' },
     ];
   }, [workspaceKind]);
+
+  // Compact "Waiting on ZET" items — automatically hidden when all counts are 0
+  const waitingOnZetItems = useMemo<
+    Array<{
+      id: string;
+      label: string;
+      count: number;
+      modalKey: BentoWorkspaceModalKey;
+      tone: string;
+    }>
+  >(() => {
+    if (workspaceKind !== 'zet') return [];
+    const items: Array<{
+      id: string;
+      label: string;
+      count: number;
+      modalKey: BentoWorkspaceModalKey;
+      tone: string;
+    }> = [];
+    if (liveMetrics.reportsAwaitingZet > 0) {
+      items.push({
+        id: 'zet-wait-reports',
+        label: 'Weekend Admin Reports',
+        count: liveMetrics.reportsAwaitingZet,
+        modalKey: 'pillar1_weekend_staging',
+        tone: 'border-[#CB333B]/35 bg-[#FFF5F5] text-[#CB333B]',
+      });
+    }
+    if (liveMetrics.pendingClaims > 0) {
+      items.push({
+        id: 'zet-wait-requests',
+        label: 'Requests for Review',
+        count: liveMetrics.pendingClaims,
+        modalKey: 'pillar4_quiet_service',
+        tone: 'border-[#F0B323]/55 bg-[#FFFDF4] text-[#8C6400]',
+      });
+    }
+    if (liveMetrics.sheetSyncNeedsRetry > 0) {
+      items.push({
+        id: 'zet-wait-sheets',
+        label: 'Sheet Sync Retries',
+        count: liveMetrics.sheetSyncNeedsRetry,
+        modalKey: 'pillar1_weekend_staging',
+        tone: 'border-[#E06D5E]/45 bg-[#FFF6F4] text-[#B84A39]',
+      });
+    }
+    if (canSeeFinance && liveMetrics.sharedFeeSummariesCount > 0) {
+      items.push({
+        id: 'zet-wait-fees',
+        label: 'Shared Fee Summaries',
+        count: liveMetrics.sharedFeeSummariesCount,
+        modalKey: 'pillar4_faithful_stewardship',
+        tone: 'border-[#00A3AD]/40 bg-[#F2FBFB] text-[#007a82]',
+      });
+    }
+    return items;
+  }, [
+    workspaceKind,
+    canSeeFinance,
+    liveMetrics.reportsAwaitingZet,
+    liveMetrics.pendingClaims,
+    liveMetrics.sheetSyncNeedsRetry,
+    liveMetrics.sharedFeeSummariesCount,
+  ]);
 
   return (
     <div className="min-w-0 overflow-x-clip">
@@ -1041,6 +1175,35 @@ export function BentoHubDashboard({
             </Link>
           </div>
         </section>
+
+        {/* Compact "Waiting on ZET" Strip (hidden automatically when all counts are 0) */}
+        {workspaceKind === 'zet' && waitingOnZetItems.length > 0 && (
+          <section
+            aria-label="Waiting on ZET"
+            className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#F0B323]/45 bg-[#FFFDF4] px-3.5 py-2 shadow-2xs"
+          >
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#8C6400]">
+              <Crown className="h-3.5 w-3.5 text-[#CB333B]" />
+              Waiting on ZET:
+            </span>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              {waitingOnZetItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveModalKey(item.modalKey)}
+                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all hover:shadow-xs active:scale-[0.98] ${item.tone}`}
+                >
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white/85 px-1.5 text-[11px] font-bold tabular-nums">
+                    {item.count}
+                  </span>
+                  <span className="break-words text-left">{item.label}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Strict 6×2 Bento Grid (fits cleanly above the fold on 1440×900 & 1024×768) */}
         <section
@@ -1194,6 +1357,32 @@ export function BentoHubDashboard({
       {/* ================================================================= */}
       <div className="bento-v2-portrait-only block lg:hidden">
         <div className="mx-auto w-full max-w-3xl md:px-2">
+          {/* Compact "Waiting on ZET" Strip on Phone & Tablet Portrait (hidden when all counts are 0) */}
+          {workspaceKind === 'zet' && waitingOnZetItems.length > 0 && (
+            <section
+              aria-label="Waiting on ZET"
+              className="mb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl border border-[#F0B323]/45 bg-[#FFFDF4] px-2.5 py-1.5 shadow-2xs"
+            >
+              <span className="inline-flex shrink-0 items-center gap-1 text-[0.72rem] font-semibold text-[#8C6400] whitespace-nowrap">
+                <Crown className="h-3.5 w-3.5 text-[#CB333B]" />
+                Waiting:
+              </span>
+              {waitingOnZetItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveModalKey(item.modalKey)}
+                  className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-semibold whitespace-nowrap active:scale-[0.98] ${item.tone}`}
+                >
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white/85 px-1.5 text-[11px] font-bold tabular-nums">
+                    {item.count}
+                  </span>
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </section>
+          )}
+
           {/* PRIMARY 5-UNIT × 2-UNIT PHONE PORTRAIT BENTO STAGE:
               Row 1 (3fr = 0.75u, col-span-2): Our Weekend / Greeting Hero Banner
               Row 2 (1fr = 0.25u, col-span-2): Pillar Switcher Pill Bar (0.75 + 0.25 = 1.0u)

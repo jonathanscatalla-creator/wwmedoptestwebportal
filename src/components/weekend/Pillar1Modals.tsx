@@ -131,7 +131,7 @@ const MODAL_HEADER_META: Record<
   pillar1_candidates_roster: {
     title: 'answering the call',
     badge: 'Pillar 1 · The Encounter',
-    subtitle: 'Registration Pipeline • Live Applications, Sheets Sync & Intake',
+    subtitle: 'Welcome Path • Live Applications & Sheets Sync',
     accentBorder: 'border-[#00A3AD]/45',
     accentText: 'text-[#007a82]',
     accentBg: 'bg-[#00A3AD]',
@@ -155,7 +155,7 @@ const MODAL_HEADER_META: Record<
   pillar1_weekend_staging: {
     title: 'sending forth',
     badge: 'Pillar 1 · The Encounter',
-    subtitle: 'Weekend Logistics • Venue Selector, Rooming & Post-Weekend Handoff',
+    subtitle: 'Weekend Staging • Venue Pins, Rooming & Welcoming Forward',
     accentBorder: 'border-[#CB333B]/45',
     accentText: 'text-[#CB333B]',
     accentBg: 'bg-[#CB333B]',
@@ -3406,12 +3406,12 @@ export function Pillar1Modals({
                       {stagingTab === 'handoff' && isPortrait && (
                         <div className="rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5]/60 p-3.5 space-y-2.5 text-xs">
                           <p className="font-semibold text-[#CB333B]">
-                            Post-Weekend Admin Report &amp; Kindling the Flame Handoff
+                            Weekend Admin Report &amp; Welcoming Newly Encountered
                           </p>
                           <p className="text-[#53565A] leading-relaxed">
-                            Compile the 4-step Weekend Admin Report with Presenting Team &amp; Priest
-                            inputs, then hand off graduates to Pillar 3&apos;s{' '}
-                            <strong>Kindling the Flame</strong> (4th-Night &amp; Bridging).
+                            Compile the official Weekend Admin Report with Presenting Team &amp; Priest
+                            inputs, then welcome newly encountered couples into Pillar 3&apos;s{' '}
+                            <strong>Kindling the Flame</strong> (4th-Night &amp; Graduate Welcome).
                           </p>
                           {canManagePillar1 && (
                             <div className="space-y-2 pt-1">
@@ -3421,7 +3421,7 @@ export function Pillar1Modals({
                                 className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#CB333B] px-3 text-xs font-semibold text-white"
                               >
                                 <FileText className="h-4 w-4" />
-                                Open 4-Step Admin Report Builder
+                                Open Weekend Admin Report
                               </button>
                               <button
                                 type="button"
@@ -3429,7 +3429,7 @@ export function Pillar1Modals({
                                 className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#00A3AD] bg-white px-3 text-xs font-semibold text-[#007a82]"
                               >
                                 <HeartHandshake className="h-4 w-4" />
-                                Hand Off to Kindling the Flame (Pillar 3)
+                                Welcome Forward to Kindling the Flame (Pillar 3)
                               </button>
                             </div>
                           )}
@@ -3440,12 +3440,12 @@ export function Pillar1Modals({
                     {!isPortrait && (
                       <div className="col-span-5 rounded-xl border border-[#CB333B]/30 bg-[#FFF5F5]/60 p-4 space-y-3">
                         <p className="text-xs font-semibold text-[#CB333B]">
-                          Post-Weekend Completion &amp; Mission Handoff
+                          Weekend Admin Report &amp; Welcoming Forward
                         </p>
                         <p className="text-xs text-[#53565A] leading-relaxed">
-                          Launch the 4-step Weekend Admin Report Builder or transfer graduated couples
-                          and priests to Pillar 3&apos;s <strong>Kindling the Flame</strong>{' '}
-                          (4th-Night &amp; Bridging).
+                          Open the official Weekend Admin Report or welcome newly encountered couples
+                          and priests into Pillar 3&apos;s <strong>Kindling the Flame</strong>{' '}
+                          (4th-Night &amp; Graduate Welcome).
                         </p>
                         <button
                           type="button"
@@ -3453,7 +3453,7 @@ export function Pillar1Modals({
                           className="inline-flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#CB333B] px-3 text-xs font-semibold text-white hover:bg-[#B02A31]"
                         >
                           <FileText className="h-4 w-4" />
-                          Open 4-Step Admin Report Builder
+                          Open Weekend Admin Report
                         </button>
                         <button
                           type="button"
@@ -3461,7 +3461,7 @@ export function Pillar1Modals({
                           className="inline-flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#00A3AD] bg-white px-3 text-xs font-semibold text-[#007a82] hover:bg-[#F2FBFB]"
                         >
                           <HeartHandshake className="h-4 w-4" />
-                          Hand Off to Kindling the Flame (Pillar 3)
+                          Welcome Forward to Kindling the Flame (Pillar 3)
                         </button>
                         {activeWeekend && (
                           <div className="flex items-center justify-between pt-1 text-xs">

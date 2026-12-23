@@ -863,8 +863,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
                 <Link
                   href="/roster"
-                  title="Search Community Roster"
-                  aria-label="Search Community Roster"
+                  title="Search Community List"
+                  aria-label="Search Community List"
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-gray-200/90 bg-white text-[#53565A] transition-colors hover:border-[#CB333B]/50 hover:bg-[#FFF7F7] hover:text-[#CB333B]"
                 >
                   <Search className="h-[18px] w-[18px]" />

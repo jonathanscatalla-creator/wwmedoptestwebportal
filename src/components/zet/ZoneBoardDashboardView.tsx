@@ -1393,14 +1393,14 @@ export function ZoneBoardDashboardView() {
       {/* =================================================================== */}
       <AdaptiveWidgetCard
         title="stewardship tools & zone board"
-        category="Zone Ecclesial Team · Stewardship"
-        subtitle="ZET approvals, Board seats, Claim Links, Audit Logs & PII tools"
+        category="Zone Ecclesial Team · Accompaniment"
+        subtitle="ZET blessings, leadership roles, invitations & history of changes"
         icon={<Wrench className="h-5 w-5" />}
         iconContainerClass="bg-[#53565A] text-[#F0B323]"
         accent="gold"
         metrics={[
-          { value: `${occupiedCount}/${ZONE_BOARD_PORTFOLIOS.length}`, label: 'Board Seats', tone: 'gold' },
-          { value: 'ZET', label: 'Tools', tone: 'teal' },
+          { value: `${occupiedCount}/${ZONE_BOARD_PORTFOLIOS.length}`, label: 'Serving Roles', tone: 'gold' },
+          { value: 'ZET', label: 'Care Tools', tone: 'teal' },
         ]}
         modalMaxWidthClass="sm:max-w-3xl"
         inlineClassName="border-0 bg-transparent shadow-none"
@@ -1423,12 +1423,12 @@ export function ZoneBoardDashboardView() {
             </span>
             <div>
               <h2 className="font-heading text-base font-medium lowercase text-[#53565A]">
-                stewardship tools &amp; zone board administration
+                stewardship tools &amp; zet care board
               </h2>
               <p className="text-xs text-[#53565A]/75">
-                ZET Approvals, Zone Board Composition &amp; Nominations ({occupiedCount}/
-                {ZONE_BOARD_PORTFOLIOS.length} seats), 7-Day Claim Link overrides, System Audit
-                Logs, Legacy PII Sanitization &amp; Leadership Transmission.
+                ZET Blessings, Leadership Discernment ({occupiedCount}/
+                {ZONE_BOARD_PORTFOLIOS.length} roles), 7-Day Invitation Links, History of
+                Changes, Privacy Care &amp; Leadership Transition.
               </p>
             </div>
           </div>
@@ -1459,9 +1459,9 @@ export function ZoneBoardDashboardView() {
                 <div className="flex items-center gap-2.5">
                   <ClipboardCheck className="h-4 w-4 text-[#CB333B]" />
                   <div>
-                    <p className="font-semibold text-[#53565A]">ZET Approvals</p>
+                    <p className="font-semibold text-[#53565A]">ZET Review</p>
                     <p className="text-[11px] text-[#53565A]/70 tabular-nums">
-                      {pulse.pendingZetApprovals} pending review
+                      {pulse.pendingZetApprovals} waiting for review
                     </p>
                   </div>
                 </div>
@@ -1475,8 +1475,8 @@ export function ZoneBoardDashboardView() {
                 <div className="flex items-center gap-2.5">
                   <KeyRound className="h-4 w-4 text-[#00A3AD]" />
                   <div>
-                    <p className="font-semibold text-[#53565A]">7-Day Claim Links</p>
-                    <p className="text-[11px] text-[#53565A]/70">Roster &amp; claim overrides</p>
+                    <p className="font-semibold text-[#53565A]">7-Day Invitations</p>
+                    <p className="text-[11px] text-[#53565A]/70">Community list &amp; access</p>
                   </div>
                 </div>
                 <ArrowRight className="h-3.5 w-3.5 text-[#53565A]/50" />
@@ -1489,8 +1489,8 @@ export function ZoneBoardDashboardView() {
                 <div className="flex items-center gap-2.5">
                   <History className="h-4 w-4 text-amber-700" />
                   <div>
-                    <p className="font-semibold text-[#53565A]">System Audit Logs</p>
-                    <p className="text-[11px] text-[#53565A]/70">Tamper-evident history</p>
+                    <p className="font-semibold text-[#53565A]">History of Changes</p>
+                    <p className="text-[11px] text-[#53565A]/70">Verified community record</p>
                   </div>
                 </div>
                 <ArrowRight className="h-3.5 w-3.5 text-[#53565A]/50" />
