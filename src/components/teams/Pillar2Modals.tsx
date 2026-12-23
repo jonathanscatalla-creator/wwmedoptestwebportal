@@ -78,13 +78,13 @@ const P2_META: Record<
   pillar2_team_heartbeat: {
     title: 'standing together',
     badge: 'Pillar 2 · Commissioning',
-    subtitle: 'Team Roster, Pairings & Active Weekend Assignments',
+    subtitle: 'Active Roster, Qualified Sets & Pastoral Care Check-Ins',
     accentText: 'text-[#B54638]',
   },
   pillar2_heart_of_the_weekend: {
     title: 'walking in grace',
     badge: 'Pillar 2 · Commissioning',
-    subtitle: 'Team Wellness, Mentoring, Renewal Feedback & AO 2019 Outlines',
+    subtitle: 'AO 2019 Outlines & Reference Library',
     accentText: 'text-[#CB333B]',
   },
 };

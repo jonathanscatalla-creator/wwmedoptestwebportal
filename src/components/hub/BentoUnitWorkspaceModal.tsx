@@ -441,14 +441,14 @@ function BentoWorkspaceModalContent({
         {
           title: 'Standing Together',
           metric: `${activePresenters} Active`,
-          desc: 'Team Heartbeat · Active presenting roster & commissioning',
+          desc: 'Team Heartbeat · Roster, sets & care check-ins',
           targetKey: 'pillar2_team_heartbeat',
           accent: 'border-[#E06D5E]/45',
         },
         {
           title: 'Walking in Grace',
           metric: `${libraryDocuments.length} Outlines`,
-          desc: 'Heart of the Weekend · AO 2019 outlines & team renewal',
+          desc: 'Heart of the Weekend · AO 2019 outlines & library',
           targetKey: 'pillar2_heart_of_the_weekend',
           accent: 'border-[#CB333B]/45',
         },
