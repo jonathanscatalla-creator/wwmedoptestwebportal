@@ -678,14 +678,31 @@ export function shapeStateForMember(
 
 /** Minimal public state for visitors who are not signed in (names only, for Sign In / claim). */
 export function shapeStateForPublic(state: Record<string, unknown> | null): Record<string, unknown> {
+  const rawWeekends = Array.isArray(state?.weekends)
+    ? (state.weekends as Array<Record<string, unknown>>)
+    : [];
+  const publicWeekends = rawWeekends
+    .filter((w) => w && typeof w.id === 'string' && w.status !== 'completed')
+    .map((w) => ({
+      id: w.id,
+      batchNumber: typeof w.batchNumber === 'number' ? w.batchNumber : 0,
+      title: typeof w.title === 'string' ? w.title : undefined,
+      theme: typeof w.theme === 'string' ? w.theme : '',
+      venueName: typeof w.venueName === 'string' ? w.venueName : '',
+      venueAddress: typeof w.venueAddress === 'string' ? w.venueAddress : undefined,
+      venueMapsUrl: typeof w.venueMapsUrl === 'string' ? w.venueMapsUrl : undefined,
+      startDate: typeof w.startDate === 'string' ? w.startDate : '',
+      endDate: typeof w.endDate === 'string' ? w.endDate : '',
+      mode: typeof w.mode === 'string' ? w.mode : undefined,
+      format: typeof w.format === 'string' ? w.format : undefined,
+      status: typeof w.status === 'string' ? w.status : 'planning',
+    }));
+
+  // SEC-3 / R.A. 10173: Never expose member names, profiles, or account IDs before sign-in.
   return {
-    communityProfiles: getFullProfiles(state).map(sanitizeProfileForPublic),
-    registeredAccounts: getAccounts(state).map((a) => ({
-      email: '',
-      password: '',
-      profileId: a.profileId,
-      role: 'encountered_member',
-    })),
+    communityProfiles: [],
+    registeredAccounts: [],
+    ...(publicWeekends.length > 0 ? { weekends: publicWeekends } : {}),
   };
 }
 

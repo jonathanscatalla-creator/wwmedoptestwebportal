@@ -105,72 +105,9 @@ const TEAM_ROLE_TITLES: Record<TeamRoleType, string> = {
   registration_team: 'Registration Team',
 };
 
-const MARCH_2019_CLASSMATES: BatchClassmate[] = [
-  {
-    id: 'm19-1',
-    name: 'Jonathan❤️Eden',
-    entityType: 'couple',
-    parish: 'Diocese of Parañaque',
-    loveCircle: 'BF Homes Love Circle',
-    highlightRole: 'Current ZET Couple',
-  },
-  {
-    id: 'm19-2',
-    name: 'Carlo❤️Mina Delgado',
-    entityType: 'couple',
-    parish: 'Presentation of the Child Jesus, BF Homes',
-    loveCircle: 'BF Homes Love Circle',
-  },
-  {
-    id: 'm19-3',
-    name: 'Doods❤️Rochelle Albis',
-    entityType: 'couple',
-    parish: "St. Andrew's Cathedral, Parañaque",
-    loveCircle: 'Cathedral Living Cell',
-  },
-  {
-    id: 'm19-4',
-    name: 'Dennis❤️Joy Pascual',
-    entityType: 'couple',
-    parish: 'San Antonio de Padua, Better Living',
-    loveCircle: 'Better Living Love Circle',
-  },
-  {
-    id: 'm19-5',
-    name: 'Fr. Willie Ramos',
-    entityType: 'clergy_religious',
-    parish: 'Our Lady of Peace, San Dionisio',
-    loveCircle: 'Diocesan Clergy Circle',
-    highlightRole: 'Batch Priest Classmate',
-  },
-];
+const MARCH_2019_CLASSMATES: BatchClassmate[] = [];
 
-const MARCH_2019_MEMORIES: BatchMemory[] = [
-  {
-    id: 'mem-1',
-    author: 'Jonathan❤️Eden',
-    momentTag: 'First 10/10 Dialogue',
-    message:
-      'We still remember the quiet of Villa Silvina on Saturday morning when we exchanged our very first love letters. That single 10/10 dialogue changed how we listen to each other forever.',
-    postedAt: 'March 2019',
-  },
-  {
-    id: 'mem-2',
-    author: 'Carlo❤️Mina Delgado',
-    momentTag: 'Saturday Night Renewal of Vows',
-    message:
-      'Looking into each other’s eyes during the Renewal of Marriage Vows felt like our wedding day all over again—only deeper, more honest, and filled with grace.',
-    postedAt: 'March 2019',
-  },
-  {
-    id: 'mem-3',
-    author: 'Doods❤️Rochelle Albis',
-    momentTag: 'Sunday Salubong',
-    message:
-      'Walking out into the Sunday Salubong with the DOP community cheering and singing for us brought tears to our eyes. We walked in as two tired spouses and walked out as part of a family.',
-    postedAt: 'March 2019',
-  },
-];
+const MARCH_2019_MEMORIES: BatchMemory[] = [];
 
 interface CompletedWeekendTemplateProps {
   weekendId: string;
@@ -233,14 +170,24 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
     [allWeekends]
   );
 
-  const weekend =
+  const resolvedWeekend =
     allWeekends.find((w) => w.id === weekendId) ??
     completedWeekends[0] ??
-    SEED_WEEKENDS.find((w) => w.id === 'wknd-mar-19')!;
+    null;
+
+  const weekend = resolvedWeekend ?? {
+    id: '',
+    batchNumber: 0,
+    theme: '',
+    venueName: '',
+    startDate: '',
+    endDate: '',
+    status: 'completed' as const,
+  };
 
   const nextUpcoming = getNextUpcomingWeekend(allWeekends);
-  const titleName = formatWeekendTitleName(weekend.startDate);
-  const startYear = Number(weekend.startDate.slice(0, 4)) || 2019;
+  const titleName = resolvedWeekend ? formatWeekendTitleName(weekend.startDate) : 'Completed';
+  const startYear = Number(weekend.startDate.slice(0, 4)) || new Date().getFullYear();
   const currentYear = new Date().getFullYear();
   const yearsSince = Math.max(0, currentYear - startYear);
 
@@ -424,6 +371,40 @@ export function CompletedWeekendTemplate({ weekendId }: CompletedWeekendTemplate
   const monthDay = weekend.startDate.slice(5);
   const nextReunionYear = currentYear >= startYear ? currentYear + 1 : startYear + 1;
   const nextReunionDate = `${nextReunionYear}-${monthDay}`;
+
+  if (!resolvedWeekend) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            href="/member-portal"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 text-xs font-semibold text-[#53565A] hover:border-[#CB333B]/40 hover:text-[#CB333B]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Member Portal
+          </Link>
+        </div>
+        <Card className="rounded-2xl border border-gray-200/80 bg-white p-6 text-center shadow-xs sm:p-8">
+          <p className="font-heading text-base font-semibold text-[#1A1C1E]">
+            No completed or upcoming Weekends recorded yet
+          </p>
+          <p className="mx-auto mt-1.5 max-w-md text-xs text-[#53565A]/80">
+            Completed Marriage Encounter Weekend class photos, teams, and shared reflections will appear here once recorded.
+          </p>
+          {canEdit && (
+            <div className="mt-4">
+              <Link
+                href="/weekend/new"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#CB333B] px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#b02a31]"
+              >
+                + Create Weekend
+              </Link>
+            </div>
+          )}
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

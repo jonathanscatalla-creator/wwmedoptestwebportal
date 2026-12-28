@@ -37,6 +37,7 @@ import type {
   SalubongRoleType,
   SundayCommunityRsvp,
   WeekendBatch,
+  WeekendFeeHandoffSummary,
   WeekendFormatMode,
   WeekendMode,
   WeekendOperationalFinance,
@@ -594,68 +595,6 @@ export interface PublicWeekendApplicationInput {
   remarks?: string;
   registeredBy: string;
   submittedByUid?: string;
-}
-
-/**
- * Persists a public `/apply` Weekend registration directly into
- * `/publicWeekendApplications/{applicationId}` in Cloud Firestore.
- * Works for both unauthenticated public guests and signed-in members.
- */
-export async function submitPublicWeekendApplicationToFirestore(
-  input: PublicWeekendApplicationInput
-): Promise<string> {
-  const safeAppId = sanitizeFirestoreId(input.id, 'apply');
-  const safeWeekendId = sanitizeFirestoreId(input.weekendId, 'wknd');
-  const path = `publicWeekendApplications/${safeAppId}`;
-  const ref = doc(db, 'publicWeekendApplications', safeAppId);
-
-  const payload: Record<string, unknown> = {
-    id: safeAppId,
-    weekendId: safeWeekendId,
-    weekendTitle: clampString(input.weekendTitle || 'WWME Marriage Encounter Weekend', BLUEPRINT_LIMITS.weekendTitle),
-    applicantType: input.applicantType,
-    husbandName: clampString(input.husbandName || 'Prospective Attendee', BLUEPRINT_LIMITS.displayName),
-    wifeName: clampString(input.wifeName || '', BLUEPRINT_LIMITS.displayName),
-    homeParish: clampString(input.homeParish || '', BLUEPRINT_LIMITS.homeParish),
-    cellphoneNumber: clampString(input.cellphoneNumber || '', BLUEPRINT_LIMITS.phone),
-    email: clampString(input.email || '', BLUEPRINT_LIMITS.email),
-    hasWhatsApp: Boolean(input.hasWhatsApp),
-    hasViber: Boolean(input.hasViber),
-    messengerName: clampString(input.messengerName || '', BLUEPRINT_LIMITS.messengerName),
-    retainPhonePostWeekend: Boolean(input.retainPhonePostWeekend),
-    consentGiven: true,
-    status: 'pending_review',
-    registeredBy: clampString(input.registeredBy || 'Public Web Portal (/apply)', BLUEPRINT_LIMITS.displayName),
-    source: 'portal_apply',
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-
-  if (input.husbandNickname) payload.husbandNickname = clampString(input.husbandNickname, 64);
-  if (input.wifeNickname) payload.wifeNickname = clampString(input.wifeNickname, 64);
-  if (input.anniversaryDate) payload.anniversaryDate = clampString(input.anniversaryDate, BLUEPRINT_LIMITS.dateString);
-  if (input.prayerCoupleName) payload.prayerCoupleName = clampString(input.prayerCoupleName, BLUEPRINT_LIMITS.displayName);
-  if (input.dietaryRestrictions) {
-    payload.dietaryRestrictions = clampString(input.dietaryRestrictions, BLUEPRINT_LIMITS.dietaryRestrictions);
-  }
-  if (input.medicalMobilityNotes) {
-    payload.medicalMobilityNotes = clampString(input.medicalMobilityNotes, BLUEPRINT_LIMITS.medicalMobilityNotes);
-  }
-  if (input.emergencyContactName) {
-    payload.emergencyContactName = clampString(input.emergencyContactName, BLUEPRINT_LIMITS.emergencyContactName);
-  }
-  if (input.emergencyContactPhone) {
-    payload.emergencyContactPhone = clampString(input.emergencyContactPhone, BLUEPRINT_LIMITS.phone);
-  }
-  if (input.remarks) payload.remarks = clampString(input.remarks, BLUEPRINT_LIMITS.remarks);
-  if (input.submittedByUid) payload.submittedByUid = sanitizeFirestoreId(input.submittedByUid, 'usr');
-
-  try {
-    await setDoc(ref, payload);
-    return safeAppId;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
-  }
 }
 
 function mapPublicApplicationDocToRegistration(
@@ -1437,4 +1376,58 @@ export function resolveWeekendPresentingTeam(
         ? weekend.pillar2Synced
         : Boolean(c1 && c2 && c3 && priest),
   };
+}
+
+/**
+ * SEC-1 (R.A. 10173 Data Minimization):
+ * Writes strictly zero-PII aggregate registration fee & financial assistance counters
+ * to `/weekends/{weekendId}/feeSummary/current` so Pillar 4 Finance never needs read
+ * access to full `/weekends/{weekendId}/registrations/{regId}` documents.
+ */
+export async function saveWeekendFeeSummaryToFirestore(
+  summary: WeekendFeeHandoffSummary,
+  actorUid: string
+): Promise<void> {
+  const safeWeekendId = sanitizeFirestoreId(summary.weekendId, 'wknd');
+  if (!safeWeekendId || !actorUid) return;
+  const ref = doc(db, 'weekends', safeWeekendId, 'feeSummary', 'current');
+  await setDoc(ref, {
+    weekendId: safeWeekendId,
+    activeRegistrationsCount: Math.max(0, Math.floor(Number(summary.activeRegistrationsCount) || 0)),
+    reservationPaidCount: Math.max(0, Math.floor(Number(summary.reservationPaidCount) || 0)),
+    reservationFeesCollectedPhp: Math.max(0, Number(summary.reservationFeesCollectedPhp) || 0),
+    assistanceFlaggedCount: Math.max(0, Math.floor(Number(summary.assistanceFlaggedCount) || 0)),
+    unpaidCount: Math.max(0, Math.floor(Number(summary.unpaidCount) || 0)),
+    updatedAt: clampString(summary.updatedAt || new Date().toISOString(), 40),
+    updatedByUid: actorUid,
+    updatedAtServer: serverTimestamp(),
+  });
+}
+
+export function subscribeWeekendFeeSummary(
+  weekendId: string,
+  onSummary: (summary: WeekendFeeHandoffSummary) => void
+): Unsubscribe {
+  const safeWeekendId = sanitizeFirestoreId(weekendId, 'wknd');
+  if (!safeWeekendId) return () => {};
+  const ref = doc(db, 'weekends', safeWeekendId, 'feeSummary', 'current');
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data();
+      onSummary({
+        weekendId: safeWeekendId,
+        activeRegistrationsCount: Number(d.activeRegistrationsCount || 0),
+        reservationPaidCount: Number(d.reservationPaidCount || 0),
+        reservationFeesCollectedPhp: Number(d.reservationFeesCollectedPhp || 0),
+        assistanceFlaggedCount: Number(d.assistanceFlaggedCount || 0),
+        unpaidCount: Number(d.unpaidCount || 0),
+        updatedAt: typeof d.updatedAt === 'string' ? d.updatedAt : new Date().toISOString(),
+      });
+    },
+    () => {
+      // Ignore permission or offline notices cleanly
+    }
+  );
 }

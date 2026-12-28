@@ -1,5 +1,4 @@
 import type { CommunityProfile, ReligiousVocation } from '@/types/communio';
-import { MASTER_DIRECTORY_PROFILES } from '@/lib/master-directory-seed';
 
 export const RELIGIOUS_VOCATION_LABELS: Record<ReligiousVocation, string> = {
   diocesan_priest: 'Diocesan Priest',
@@ -54,7 +53,7 @@ export const MASTER_ZET_PROFILE: CommunityProfile = {
   homeParish: 'Diocese of Parañaque',
   batchNumber: 120,
   weekendDate: '2019-03-15',
-  originalWeekendVenue: 'Villa Silvina Retreat House, Tagaytay',
+  originalWeekendVenue: 'Tagaytay City, Cavite',
   memberStatus: 'presenter',
   approvalStatus: 'approved',
   isClaimed: true,
@@ -70,12 +69,11 @@ export const MASTER_ZET_PROFILE: CommunityProfile = {
   updatedAt: '2026-11-27',
 };
 
-export const CLEAN_SLATE_COMMUNITY_PROFILES: CommunityProfile[] =
-  MASTER_DIRECTORY_PROFILES.length > 0 ? MASTER_DIRECTORY_PROFILES : [MASTER_ZET_PROFILE];
+export const CLEAN_SLATE_COMMUNITY_PROFILES: CommunityProfile[] = [MASTER_ZET_PROFILE];
 
 /**
  * RA 10173 Zero-Harvesting Seed Profiles:
- * No legacy residential addresses or cellphone numbers are ever pre-populated.
- * Members voluntarily opt in to share phone/address only via self-service.
+ * Member directory names and rosters are never shipped in the public client bundle;
+ * authenticated members hydrate live profiles from Cloud Firestore / server session.
  */
 export const SEED_COMMUNITY_PROFILES: CommunityProfile[] = CLEAN_SLATE_COMMUNITY_PROFILES;

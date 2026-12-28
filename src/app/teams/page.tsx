@@ -189,16 +189,11 @@ export default function PillarTeamsPage() {
       ...weekends,
       ...SEED_WEEKENDS.filter((sw) => !weekends.some((w) => w.id === sw.id)),
     ];
-    if (myProfile?.id === 'cp-master-zet') {
-      const mar19 = allKnown.find((w) => w.id === 'wknd-mar-19');
-      if (mar19) return mar19;
-    }
     if (myProfile?.batchNumber) {
       const byBatch = allKnown.find((w) => w.batchNumber === myProfile.batchNumber);
       if (byBatch) return byBatch;
     }
     return (
-      allKnown.find((w) => w.id === 'wknd-mar-19') ??
       allKnown.find((w) => w.status === 'completed') ??
       allKnown[0]
     );

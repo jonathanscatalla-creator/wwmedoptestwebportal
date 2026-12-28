@@ -19,6 +19,7 @@ import {
   Landmark,
   MapPin,
   Pencil,
+  Plus,
   ShieldCheck,
   Sparkles,
   Users,
@@ -266,21 +267,24 @@ export function BentoHubDashboard({
     return Array.from(map.values());
   }, [weekends]);
 
-  const myOriginalWeekend = useMemo<WeekendBatch>(() => {
+  const myOriginalWeekend = useMemo<WeekendBatch | null>(() => {
     if (myProfile?.batchNumber) {
       const byBatch = mergedWeekends.find((w) => w.batchNumber === myProfile.batchNumber);
       if (byBatch) return byBatch;
     }
+    if (myProfile?.weekendDate) {
+      const byDate = mergedWeekends.find((w) => w.startDate === myProfile.weekendDate);
+      if (byDate) return byDate;
+    }
     return (
-      mergedWeekends.find((w) => w.id === 'wknd-mar-19') ??
       mergedWeekends.find((w) => w.status === 'completed') ??
       mergedWeekends[0] ??
-      SEED_WEEKENDS[0]
+      null
     );
   }, [myProfile, mergedWeekends]);
 
   const nextWeekend = useMemo(
-    () => getNextUpcomingWeekend(mergedWeekends) ?? mergedWeekends[0] ?? null,
+    () => getNextUpcomingWeekend(mergedWeekends) ?? null,
     [mergedWeekends]
   );
 
@@ -490,11 +494,19 @@ export function BentoHubDashboard({
   const displayPersonaName = formatCoupleName(
     activePreset?.personaName || myProfile?.displayName || roleMeta.shortLabel
   );
+  const originalDateForBanner = myOriginalWeekend?.startDate || myProfile?.weekendDate || '';
   const bannerSubtitle =
     activePreset?.subtitle ||
-    `${roleMeta.label} · ${formatWeekendName(myOriginalWeekend.startDate)} Original Weekend`;
+    (originalDateForBanner
+      ? `${roleMeta.label} · ${formatWeekendName(originalDateForBanner)} Original Weekend`
+      : `${roleMeta.label} · WWME Diocese of Parañaque`);
   const bannerPhotoSrc =
-    myOriginalWeekend.classPhotoUrl || '/images/wwme-aug26-class-photo.jpg';
+    myOriginalWeekend?.classPhotoUrl || '/images/wwme-aug26-class-photo.jpg';
+  const canCreateWeekendFromHub =
+    accessTier === 'zet' ||
+    activeRole === 'pillar_weekend' ||
+    workspaceKind === 'zet' ||
+    workspaceKind === 'pillar_1';
 
   const tierPillLabel =
     workspaceKind === 'non_board'
@@ -782,10 +794,10 @@ export function BentoHubDashboard({
     venueMapsUrl?: string;
     stats: [OverviewStatBox, OverviewStatBox, OverviewStatBox];
   }>(() => {
-    const nextName = nextWeekend ? formatWeekendName(nextWeekend.startDate) : 'Upcoming Batch';
+    const nextName = nextWeekend ? formatWeekendName(nextWeekend.startDate) : 'Not Scheduled Yet';
     const nextDate = nextWeekend
       ? formatWeekendDateRange(nextWeekend.startDate, nextWeekend.endDate)
-      : 'Dates TBA';
+      : 'No upcoming Weekend scheduled yet';
     const isNextVirtual = nextWeekend
       ? WEEKEND_MODE_META[resolveWeekendMode(nextWeekend)].isVirtual
       : false;
@@ -798,8 +810,14 @@ export function BentoHubDashboard({
     if (workspaceKind === 'zet') {
       return {
         title: 'upcoming weekend',
-        subtitle: `${nextName} · ${nextDate}`,
-        badge: liveMetrics.daysUntil >= 0 ? `${liveMetrics.daysUntil}d away` : 'Scheduled',
+        subtitle: nextWeekend
+          ? `${nextName} · ${nextDate}`
+          : 'No upcoming Weekend scheduled yet — create your next Weekend batch',
+        badge: nextWeekend
+          ? liveMetrics.daysUntil >= 0
+            ? `${liveMetrics.daysUntil}d away`
+            : 'Scheduled'
+          : 'Unscheduled',
         modalKey: 'zet_upcoming_weekend',
         venueName: nextVenueName || undefined,
         venueMapsUrl: nextVenueMapsUrl || undefined,
@@ -826,8 +844,10 @@ export function BentoHubDashboard({
     if (workspaceKind === 'pillar_1') {
       return {
         title: 'upcoming weekend staging',
-        subtitle: `${nextName} · ${nextWeekend?.venueName || 'Venue TBA'}`,
-        badge: 'Staging',
+        subtitle: nextWeekend
+          ? `${nextName} · ${nextWeekend.venueName || 'Venue TBA'}`
+          : 'No upcoming Weekend scheduled yet — click + Create Weekend to begin',
+        badge: nextWeekend ? 'Staging' : 'Unscheduled',
         modalKey: 'p1_staging',
         venueName: nextVenueName || undefined,
         venueMapsUrl: nextVenueMapsUrl || undefined,
@@ -1089,17 +1109,21 @@ export function BentoHubDashboard({
       <div className="bento-v2-desktop-only hidden lg:block space-y-4">
         {/* Top Full-Width Compact Merged Banner (~3/4 height, warm dark-amber scrim) */}
         <section
-          role="button"
-          tabIndex={0}
-          onClick={() => setDetailWeekendId(myOriginalWeekend.id)}
+          role={myOriginalWeekend ? 'button' : undefined}
+          tabIndex={myOriginalWeekend ? 0 : undefined}
+          onClick={() => {
+            if (myOriginalWeekend) setDetailWeekendId(myOriginalWeekend.id);
+          }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
+            if (myOriginalWeekend && (e.key === 'Enter' || e.key === ' ')) {
               e.preventDefault();
               setDetailWeekendId(myOriginalWeekend.id);
             }
           }}
           aria-label="Open Original Weekend Memories"
-          className="group relative flex min-h-[112px] w-full min-w-0 cursor-pointer items-center justify-between gap-4 overflow-hidden rounded-2xl border border-gray-200/80 bg-[#1A1C1E] px-5 py-4 text-left text-white shadow-sm transition-all hover:border-[#CB333B]/60"
+          className={`group relative flex min-h-[112px] w-full min-w-0 ${
+            myOriginalWeekend ? 'cursor-pointer hover:border-[#CB333B]/60' : ''
+          } items-center justify-between gap-4 overflow-hidden rounded-2xl border border-gray-200/80 bg-[#1A1C1E] px-5 py-4 text-left text-white shadow-sm transition-all`}
         >
           <img
             src={bannerPhotoSrc}
@@ -1140,7 +1164,7 @@ export function BentoHubDashboard({
             </p>
           </div>
 
-          {/* Right Live Summary Stats + Edit Profile */}
+          {/* Right Live Summary Stats + Create Weekend / Edit Profile */}
           <div
             className="relative z-10 flex shrink-0 items-center gap-3"
             onClick={(e) => e.stopPropagation()}
@@ -1149,13 +1173,13 @@ export function BentoHubDashboard({
               <div className="rounded-xl border border-white/20 bg-black/30 px-3 py-2 text-right backdrop-blur-xs">
                 <p className="text-xs font-medium text-white/80">Next Weekend</p>
                 <p className="text-sm font-semibold text-[#F0B323] tabular-nums">
-                  {liveMetrics.daysUntil === 0
-                    ? 'This Weekend'
-                    : liveMetrics.daysUntil > 0
-                      ? `${liveMetrics.daysUntil}d away`
-                      : nextWeekend
-                        ? formatWeekendName(nextWeekend.startDate)
-                        : 'Scheduled'}
+                  {!nextWeekend
+                    ? 'No upcoming Weekend yet'
+                    : liveMetrics.daysUntil === 0
+                      ? 'This Weekend'
+                      : liveMetrics.daysUntil > 0
+                        ? `${liveMetrics.daysUntil}d away`
+                        : formatWeekendName(nextWeekend.startDate)}
                 </p>
               </div>
               <div className="rounded-xl border border-white/20 bg-black/30 px-3 py-2 text-right backdrop-blur-xs">
@@ -1165,6 +1189,16 @@ export function BentoHubDashboard({
                 </p>
               </div>
             </div>
+
+            {!nextWeekend && canCreateWeekendFromHub && (
+              <Link
+                href="/weekend/new"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#CB333B] px-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#b02a31]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Create Weekend</span>
+              </Link>
+            )}
 
             <Link
               href="/my-profile"
@@ -1396,17 +1430,21 @@ export function BentoHubDashboard({
           >
             {/* ROW 1 — Our Weekend / Hero Banner (2 units wide × 0.75 unit tall — col-span-2, 3fr) */}
             <section
-              role="button"
-              tabIndex={0}
-              onClick={() => setDetailWeekendId(myOriginalWeekend.id)}
+              role={myOriginalWeekend ? 'button' : undefined}
+              tabIndex={myOriginalWeekend ? 0 : undefined}
+              onClick={() => {
+                if (myOriginalWeekend) setDetailWeekendId(myOriginalWeekend.id);
+              }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
+                if (myOriginalWeekend && (e.key === 'Enter' || e.key === ' ')) {
                   e.preventDefault();
                   setDetailWeekendId(myOriginalWeekend.id);
                 }
               }}
               aria-label="Open Original Weekend Memories"
-              className="relative col-span-2 flex h-full min-h-0 w-full min-w-0 cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-2xl border border-gray-200/80 bg-[#1A1C1E] px-3.5 py-2 sm:p-4 text-left text-white shadow-sm"
+              className={`relative col-span-2 flex h-full min-h-0 w-full min-w-0 ${
+                myOriginalWeekend ? 'cursor-pointer' : ''
+              } items-center justify-between gap-2 overflow-hidden rounded-2xl border border-gray-200/80 bg-[#1A1C1E] px-3.5 py-2 sm:p-4 text-left text-white shadow-sm`}
             >
               <img
                 src={bannerPhotoSrc}

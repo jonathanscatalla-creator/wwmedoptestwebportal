@@ -222,7 +222,6 @@ import {
   CLEAN_SLATE_COMMUNITY_PROFILES,
   generateClaimToken,
 } from '@/lib/profiles-seed';
-import { MASTER_DIRECTORY_WEEKEND_ROSTERS } from '@/lib/master-directory-seed';
 import { sanitizeProfileForPublic } from '@/lib/profile-privacy';
 import { isCloudSyncActive } from '@/lib/cloud-sync-bridge';
 import { signOut as firebaseSignOut } from 'firebase/auth';
@@ -248,9 +247,7 @@ import {
   type AuditLogEntry,
 } from '@/lib/audit-chain';
 
-const SEED_WEEKEND_ROSTERS: WeekendRosterEntry[] = [
-  ...MASTER_DIRECTORY_WEEKEND_ROSTERS,
-];
+const SEED_WEEKEND_ROSTERS: WeekendRosterEntry[] = [];
 
 function createNextAuditEntry(
   existingLogs: AuditLogEntry[],
@@ -1271,7 +1268,7 @@ export const useCommunioStore = create<CommunioState>()(
       auditLogs: [],
 
       weekends: SEED_WEEKENDS,
-      activeWeekendId: 'wknd-feb-27',
+      activeWeekendId: '',
       setActiveWeekendId: (id) => set({ activeWeekendId: id }),
       updateWeekendClassPhoto: (weekendId, classPhotoUrl) =>
         set((state) => {
@@ -7295,7 +7292,7 @@ export const useCommunioStore = create<CommunioState>()(
         }),
 
       // Presenting Team Assigned Weekend Scope & Minor Edits
-      assignedWeekendIdForTeam: 'wknd-feb-27',
+      assignedWeekendIdForTeam: '',
       setAssignedWeekendIdForTeam: (weekendId) =>
         set({ assignedWeekendIdForTeam: weekendId }),
       updateWeekendMinorDetails: (weekendId, patch) =>
@@ -8667,8 +8664,8 @@ export const useCommunioStore = create<CommunioState>()(
           weekends: SEED_WEEKENDS,
           deletedWeekendIds: [],
           deletedProfileIds: [],
-          activeWeekendId: 'wknd-feb-27',
-          assignedWeekendIdForTeam: 'wknd-feb-27',
+          activeWeekendId: '',
+          assignedWeekendIdForTeam: '',
           weekendTeams: SEED_WEEKEND_TEAMS,
           candidates: SEED_CANDIDATES,
           deletedRegistrationTombstones: [],
@@ -8716,20 +8713,18 @@ export const useCommunioStore = create<CommunioState>()(
     }),
     {
       name: 'wwme-ph-portal-live-v1',
-      version: 3,
+      version: 4,
       storage: createJSONStorage(() => safePortalStorage),
       migrate: (persistedState, version) => {
-        const state = (persistedState as Record<string, unknown> | undefined) ?? {};
+        let state = (persistedState as Record<string, unknown> | undefined) ?? {};
         if (version < 3) {
-          // One-time clean-slate migration: purge legacy fictional seed records cached in localStorage
-          // while preserving Auth session, preferences, Master Directory profiles, and AO 2019 outlines.
-          return {
+          state = {
             ...state,
             weekendTeams: [],
             candidates: [],
             liturgyChecklist: SEED_LITURGY_CHECKLIST,
             salubongTasks: SEED_SALUBONG_TASKS,
-            schedule: SEED_SCHEDULE,
+            scheduleItems: SEED_SCHEDULE,
             prayerVigilSlots: [],
             loveCircles: [],
             encounteredCouples: [],
@@ -8747,7 +8742,7 @@ export const useCommunioStore = create<CommunioState>()(
             ecclesialMandates: SEED_ECCLESIAL_MANDATES,
             communityEvents: [],
             eventRsvps: [],
-            eventRoles: [],
+            eventRoleAssignments: [],
             sundayPrograms: [],
             sundayCommunityRsvps: [],
             preWeekendTasks: [],
@@ -8777,6 +8772,56 @@ export const useCommunioStore = create<CommunioState>()(
             deeperWeekends: [],
             deeperWeekendParticipants: [],
             auditLogs: [],
+          };
+        }
+        if (version < 4) {
+          // DATA-1 & SEC-3 migration: purge retired placeholder SEED_WEEKENDS (wknd-feb-27 / Batch 149, etc.)
+          // and client-bundled Master Directory records from localStorage while keeping user-created records & auth.
+          const retiredSeedWeekendIds = new Set([
+            'wknd-feb-27',
+            'wknd-apr-27',
+            'wknd-jun-27',
+            'wknd-aug-27',
+            'wknd-aug-26',
+            'wknd-jun-26',
+            'wknd-apr-26',
+            'wknd-feb-26',
+            'wknd-nov-25',
+            'wknd-sep-25',
+            'wknd-aug-25',
+            'wknd-apr-25',
+            'wknd-feb-25',
+            'wknd-mar-19',
+          ]);
+          const prevWeekends = Array.isArray(state.weekends)
+            ? (state.weekends as WeekendBatch[])
+            : [];
+          const cleanedWeekends = prevWeekends.filter(
+            (w) =>
+              w &&
+              !retiredSeedWeekendIds.has(w.id) &&
+              !String(w.id || '').startsWith('wknd-md-') &&
+              !String(w.driveFolderId || '').startsWith('1DOP_WWME_')
+          );
+          const prevActiveId =
+            typeof state.activeWeekendId === 'string' ? state.activeWeekendId : '';
+          const prevAssignedId =
+            typeof state.assignedWeekendIdForTeam === 'string'
+              ? state.assignedWeekendIdForTeam
+              : '';
+          return {
+            ...state,
+            weekends: cleanedWeekends,
+            activeWeekendId: retiredSeedWeekendIds.has(prevActiveId) ? '' : prevActiveId,
+            assignedWeekendIdForTeam: retiredSeedWeekendIds.has(prevAssignedId)
+              ? ''
+              : prevAssignedId,
+            liturgyChecklist: [],
+            salubongTasks: [],
+            scheduleItems: [],
+            safeguardingAudits: SEED_SAFEGUARDING_AUDITS,
+            communityProfiles: CLEAN_SLATE_COMMUNITY_PROFILES,
+            weekendRosters: [],
           };
         }
         return state;
@@ -8827,21 +8872,7 @@ export const useCommunioStore = create<CommunioState>()(
         const deletedW = new Set(persisted.deletedWeekendIds ?? []);
         const deletedP = new Set(persisted.deletedProfileIds ?? []);
 
-        const savedWeekends = (persisted.weekends ?? []).map((w) => {
-          // Upgrade legacy hardcoded Villa Silvina default on active Feb '27 Weekend to St. Joseph Friary
-          // while keeping historical Mar 2019 (wknd-mar-19) and any other Weekend venues untouched.
-          if (
-            w.id === 'wknd-feb-27' &&
-            /^villa silvina retreat house(?:,\s*tagaytay)?$/i.test((w.venueName || '').trim())
-          ) {
-            return {
-              ...w,
-              venueName: DEFAULT_WEEKEND_VENUE_NAME,
-              venueAddress: DEFAULT_WEEKEND_VENUE_ADDRESS,
-            };
-          }
-          return w;
-        });
+        const savedWeekends = persisted.weekends ?? [];
         const savedWeekendIds = new Set(savedWeekends.map((w) => w.id));
         const mergedWeekends = [
           ...savedWeekends,

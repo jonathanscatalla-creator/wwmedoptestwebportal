@@ -79,7 +79,7 @@ export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewP
     return Array.from(map.values());
   }, [weekends]);
 
-  const originalWeekend = useMemo<WeekendBatch>(() => {
+  const originalWeekend = useMemo<WeekendBatch | null>(() => {
     if (myProfile) {
       if (myProfile.weekendDate) {
         const byDate = mergedWeekends.find((w) => w.startDate === myProfile.weekendDate);
@@ -93,7 +93,7 @@ export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewP
     const completed = mergedWeekends
       .filter((w) => w.status === 'completed')
       .sort((a, b) => b.startDate.localeCompare(a.startDate));
-    return completed[0] ?? mergedWeekends[0] ?? SEED_WEEKENDS[0];
+    return completed[0] ?? mergedWeekends[0] ?? null;
   }, [myProfile, mergedWeekends]);
 
   const memberContext = useMemo(
@@ -172,11 +172,22 @@ export function UnifiedMemberPortalView({ forcedTier }: UnifiedMemberPortalViewP
       {/* 1. TOP BANNER: OUR ORIGINAL WEEKEND                                 */}
       {/* Phone compact scenic strip | Tablet Landscape ~100px | Desktop ~110px */}
       {/* =================================================================== */}
-      <OriginalWeekendBanner
-        originalWeekend={originalWeekend}
-        profile={myProfile}
-        onOpenWeekendDetail={(id) => setDetailWeekendId(id)}
-      />
+      {originalWeekend ? (
+        <OriginalWeekendBanner
+          originalWeekend={originalWeekend}
+          profile={myProfile}
+          onOpenWeekendDetail={(id) => setDetailWeekendId(id)}
+        />
+      ) : (
+        <div className="rounded-2xl border border-gray-200/80 bg-white px-4 py-3.5 shadow-2xs">
+          <p className="font-heading text-sm font-semibold text-[#1A1C1E]">
+            WWME Diocese of Parañaque Community
+          </p>
+          <p className="text-xs text-[#53565A]/80">
+            No upcoming Weekend scheduled yet. Upcoming Marriage Encounter Weekend dates and community gatherings will appear here once posted.
+          </p>
+        </div>
+      )}
 
       {/* =================================================================== */}
       {/* 2. HERO ROW: ROLE ENCOURAGEMENT & ACTION + 10/10 DQ GENERATOR       */}

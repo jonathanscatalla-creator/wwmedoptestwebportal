@@ -58,8 +58,10 @@ import {
   type PortalUserRecord,
 } from '@/lib/firebase-sync';
 import {
+  saveWeekendFeeSummaryToFirestore,
   subscribeDeletedRegistrationTombstones,
   subscribePublicWeekendApplications,
+  subscribeWeekendFeeSummary,
   subscribeWeekendRegistrations,
 } from '@/lib/weekend-pillar-sync';
 import {
@@ -321,6 +323,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     loveCircles: Map<string, string>;
     communityEvents: Map<string, string>;
     prayerVigilSlots: Map<string, string>;
+    feeSummaries: Map<string, string>;
   }>({
     profiles: new Map(),
     weekends: new Map(),
@@ -329,6 +332,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     loveCircles: new Map(),
     communityEvents: new Map(),
     prayerVigilSlots: new Map(),
+    feeSummaries: new Map(),
   });
 
   // 1. Validate Firestore connectivity on initial boot
@@ -370,6 +374,12 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         loveCircles: new Map(s.loveCircles.map((c) => [c.id, JSON.stringify(c)])),
         communityEvents: new Map(s.communityEvents.map((e) => [e.id, JSON.stringify(e)])),
         prayerVigilSlots: new Map(s.prayerVigilSlots.map((p) => [p.id, JSON.stringify(p)])),
+        feeSummaries: new Map(
+          Object.entries(s.weekendFeeHandoffSummaries ?? {}).map(([id, sum]) => [
+            id,
+            JSON.stringify(sum),
+          ])
+        ),
       };
     };
 
@@ -925,12 +935,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         }
 
         // F2. Live Weekend Registrations (/weekends/{id}/registrations & /publicWeekendApplications) + Tombstone Suppression
-        // Unfiltered by weekendId so all upcoming Weekends (Feb '27, Apr '27, Jun '27, etc.) sync in real time.
-        const canReadWeekendRegistrations =
+        // SEC-1 (R.A. 10173): Full registration documents (phone, dietary, medical, emergency, assistance)
+        // are readable strictly by Pillar 1 (`pillar_weekend`) and ZET (`isWeekend`).
+        const canReadWeekendRegistrations = isWeekend;
+        const canReadZeroPiiFeeSummary =
           isWeekend ||
-          record.role === 'pillar_teams' ||
-          isContinuity ||
-          record.role === 'pillar_structure_finance';
+          record.role === 'pillar_structure_finance' ||
+          record.role === 'pillar_structure';
 
         if (isWeekend) {
           setPublicAppsSyncNotice(null);
@@ -1003,8 +1014,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           setPublicAppsSyncNotice(null);
         }
 
-        // F3. Authoritative Coordinator Registrations (/weekends/{id}/registrations) — Pillar 1, 2, 3, 4 Finance & ZET
-        // Coordinator edits (rooming, confirmed stage, fee status, assistance) override raw /apply snapshots across devices.
+        // F3. Authoritative Coordinator Registrations (/weekends/{id}/registrations) — strictly Pillar 1 & ZET only
         if (canReadWeekendRegistrations) {
           const activeUpcomingWeekends = useCommunioStore
             .getState()
@@ -1050,6 +1060,26 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
                   }
                 }
               )
+            );
+          }
+        }
+
+        // F3b. Zero-PII Aggregate Fee Summary (/weekends/{id}/feeSummary/current) — Finance, Pillar 1 & ZET
+        if (canReadZeroPiiFeeSummary) {
+          const activeUpcomingWeekends = useCommunioStore
+            .getState()
+            .weekends.filter((w) => w.status !== 'completed');
+          for (const wk of activeUpcomingWeekends) {
+            unsubscribes.push(
+              subscribeWeekendFeeSummary(wk.id, (summary) => {
+                if (!active) return;
+                isApplyingRemoteRef.current = true;
+                try {
+                  useCommunioStore.getState().upsertWeekendFeeHandoffSummary(summary);
+                } finally {
+                  isApplyingRemoteRef.current = false;
+                }
+              })
             );
           }
         }
@@ -1145,13 +1175,26 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
               }
             }
 
-            // 2. Sync changed weekends (ZET / Weekend Pillar)
+            // 2. Sync changed weekends & zero-PII fee summaries (ZET / Weekend Pillar)
             if (isWeekend) {
               for (const w of state.weekends) {
                 const serialized = JSON.stringify(w);
                 if (prev.weekends.get(w.id) !== serialized) {
                   await commitSyncedDoc(prev.weekends, w.id, serialized, 'weekends', () =>
                     syncWeekendToFirestore(w as WeekendBatch, user.uid)
+                  );
+                }
+              }
+              for (const summary of Object.values(state.weekendFeeHandoffSummaries ?? {})) {
+                if (!summary?.weekendId) continue;
+                const serialized = JSON.stringify(summary);
+                if (prev.feeSummaries.get(summary.weekendId) !== serialized) {
+                  await commitSyncedDoc(
+                    prev.feeSummaries,
+                    summary.weekendId,
+                    serialized,
+                    'feeSummary',
+                    () => saveWeekendFeeSummaryToFirestore(summary, user.uid)
                   );
                 }
               }

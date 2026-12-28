@@ -372,7 +372,7 @@ export function resolveWeekendIdForSheetRow(
   }
 
   const nextUpcoming = getNextUpcomingWeekend(weekends);
-  return nextUpcoming?.id ?? fallbackWeekend?.id ?? weekends[0]?.id ?? 'wknd-feb-27';
+  return nextUpcoming?.id ?? fallbackWeekend?.id ?? weekends[0]?.id ?? '';
 }
 
 export function mapPublicApplicationToCandidate(

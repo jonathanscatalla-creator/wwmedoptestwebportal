@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { CalendarDays, Plus } from 'lucide-react';
 import { OriginalWeekendBanner } from '@/components/weekend/OriginalWeekendBanner';
 import { WeekendDetailModal } from '@/components/weekend/WeekendDetailModal';
 import { DailyDialogueGeneratorCard } from '@/components/portal/DailyDialogueGeneratorCard';
@@ -101,16 +103,11 @@ export function RoleDashboardHero({
       ...weekends,
       ...SEED_WEEKENDS.filter((sw) => !weekends.some((w) => w.id === sw.id)),
     ];
-    if (myProfile?.id === 'cp-master-zet') {
-      const mar19 = allKnown.find((w) => w.id === 'wknd-mar-19');
-      if (mar19) return mar19;
-    }
     if (myProfile?.batchNumber) {
       const byBatch = allKnown.find((w) => w.batchNumber === myProfile.batchNumber);
       if (byBatch) return byBatch;
     }
     return (
-      allKnown.find((w) => w.id === 'wknd-mar-19') ??
       allKnown.find((w) => w.status === 'completed') ??
       allKnown[0] ??
       null
@@ -127,13 +124,38 @@ export function RoleDashboardHero({
 
   return (
     <section aria-label={ariaLabel} className="min-w-0 space-y-4 sm:space-y-5">
-      {/* Top Full-Width Original Weekend Banner */}
-      {myOriginalWeekend && (
+      {/* Top Full-Width Original Weekend Banner (or Clean Empty State when no Weekends exist yet) */}
+      {myOriginalWeekend ? (
         <OriginalWeekendBanner
           originalWeekend={myOriginalWeekend}
           profile={myProfile}
           onOpenWeekendDetail={handleOpenBannerWeekend}
         />
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200/80 bg-white px-4 py-3.5 shadow-2xs">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CB333B]/10 text-[#CB333B]">
+              <CalendarDays className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-heading text-sm font-semibold text-[#1A1C1E]">
+                No upcoming Weekend scheduled yet
+              </p>
+              <p className="text-xs text-[#53565A]/80">
+                Create your first Marriage Encounter Weekend batch to begin scheduling teams and welcoming couples.
+              </p>
+            </div>
+          </div>
+          {canEditWeekend && (
+            <Link
+              href="/weekend/new"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#CB333B] px-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#b02a31]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create Weekend</span>
+            </Link>
+          )}
+        </div>
       )}
 
       {/* Universal 2-Column Hero Grid (1 col on mobile/tablet portrait, 45/55 on tablet landscape via p1-hero-grid, 7/5 on desktop) */}

@@ -48,7 +48,7 @@ import type { PreWeekendTaskStatus, PreWeekendTrack } from '@/types/communio';
 
 export default function PreWeekendOrchestratorPage() {
   const params = useParams();
-  const routeWeekendId = typeof params?.id === 'string' ? params.id : 'wknd-feb-27';
+  const routeWeekendId = typeof params?.id === 'string' ? params.id : '';
 
   const { role: activeRole, canEdit: checkEdit } = usePermissions();
   const canEdit = checkEdit('weekends');
@@ -64,9 +64,18 @@ export default function PreWeekendOrchestratorPage() {
   const prayerCouplePairings = useCommunioStore((s) => s.prayerCouplePairings);
   const togglePrayerGuidelinesSent = useCommunioStore((s) => s.togglePrayerGuidelinesSent);
 
-  const weekend = weekends.find((w) => w.id === routeWeekendId) ?? weekends[0];
-  const weekendName = formatWeekendName(weekend.startDate);
-  const daysRemaining = computeTMinusDays(weekend.startDate);
+  const resolvedWeekend = weekends.find((w) => w.id === routeWeekendId) ?? weekends[0] ?? null;
+  const weekend = resolvedWeekend ?? {
+    id: '',
+    batchNumber: 0,
+    theme: '',
+    venueName: '',
+    startDate: '',
+    endDate: '',
+    status: 'planning' as const,
+  };
+  const weekendName = resolvedWeekend ? formatWeekendName(resolvedWeekend.startDate) : 'Unscheduled';
+  const daysRemaining = resolvedWeekend ? computeTMinusDays(resolvedWeekend.startDate) : 0;
 
   const [activeTab, setActiveTab] = useState<'tracks' | 'timeline' | 'palanca'>('tracks');
   const [roleFilter, setRoleFilter] = useState<'all' | 'my_pillar' | 'non_pillar' | 'urgent'>('all');
@@ -172,6 +181,41 @@ export default function PreWeekendOrchestratorPage() {
       nonPillarRole: 'Sponsoring Couples',
       assignedCoupleName: '',
     });
+  }
+
+  if (!resolvedWeekend) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href="/weekend"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#53565A] hover:text-[#CB333B]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to The Encounter
+          </Link>
+          <ReadOnlyBadge module="weekends" />
+        </div>
+        <Card className="rounded-2xl border border-gray-200/80 bg-white p-6 text-center shadow-xs sm:p-8">
+          <p className="font-heading text-base font-semibold text-[#1A1C1E]">
+            No upcoming Weekend scheduled yet
+          </p>
+          <p className="mx-auto mt-1.5 max-w-md text-xs text-[#53565A]/80">
+            Schedule your next Marriage Encounter Weekend batch first to organize pre-weekend tasks, Prayer Couples, and palanca preparations.
+          </p>
+          {canEdit && (
+            <div className="mt-4">
+              <Link
+                href="/weekend/new"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#CB333B] px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#b02a31]"
+              >
+                + Create Weekend
+              </Link>
+            </div>
+          )}
+        </Card>
+      </div>
+    );
   }
 
   return (

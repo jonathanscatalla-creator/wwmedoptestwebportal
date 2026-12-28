@@ -66,10 +66,6 @@ function resolveOriginalWeekendForProfile(
     ...weekends,
     ...SEED_WEEKENDS.filter((sw) => !weekends.some((w) => w.id === sw.id)),
   ];
-  if (profile.id === 'cp-master-zet') {
-    const mar19 = allKnown.find((w) => w.id === 'wknd-mar-19');
-    if (mar19) return mar19;
-  }
   if (profile.batchNumber) {
     const byBatch = allKnown.find((w) => w.batchNumber === profile.batchNumber);
     if (byBatch) return byBatch;
@@ -86,7 +82,6 @@ function resolveOriginalWeekendForProfile(
     if (byDate) return byDate;
   }
   return (
-    allKnown.find((w) => w.id === 'wknd-mar-19') ??
     allKnown.find((w) => w.status === 'completed') ??
     allKnown[0] ??
     null

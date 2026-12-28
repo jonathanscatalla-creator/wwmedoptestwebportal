@@ -2,11 +2,10 @@
 
 import { Card } from '@/components/ui/primitives';
 import Link from 'next/link';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, ExternalLink, MapPin, ShieldCheck, Upload, Video } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { useFirebaseAuth } from '@/components/providers/FirebaseProvider';
-import { submitPublicWeekendApplicationToFirestore } from '@/lib/weekend-pillar-sync';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
 import { WEEKEND_MODE_META, resolveWeekendMode } from '@/lib/weekend-modes';
@@ -16,7 +15,7 @@ import {
   resolveWeekendVenueMapsUrl,
   resolveWeekendVenueWithLocation,
 } from '@/lib/venues';
-import type { WeekendMode } from '@/types/communio';
+import type { WeekendBatch, WeekendMode } from '@/types/communio';
 
 function formatGoogleFormsTimestamp(iso: string): string {
   const d = new Date(iso);
@@ -138,12 +137,40 @@ export default function BookWeekendPublicPage() {
   const boardNotificationPrefs = useCommunioStore((s) => s.boardNotificationPrefs);
   const addPortalNotification = useCommunioStore((s) => s.addPortalNotification);
 
+  const [publicWeekends, setPublicWeekends] = useState<WeekendBatch[]>([]);
+  const [loadingSchedules, setLoadingSchedules] = useState(weekends.length === 0);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/apply/submit', { method: 'GET', credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { ok?: boolean; weekends?: WeekendBatch[] } | null) => {
+        if (!active) return;
+        if (data?.ok && Array.isArray(data.weekends)) {
+          setPublicWeekends(data.weekends);
+        }
+      })
+      .catch(() => {
+        // Handled cleanly by empty state if offline
+      })
+      .finally(() => {
+        if (active) setLoadingSchedules(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const availableWeekends = useMemo(() => {
-    const open = weekends
-      .filter((w) => w.status !== 'completed')
-      .sort((a, b) => a.startDate.localeCompare(b.startDate));
-    return open.length > 0 ? open : weekends.slice(0, 3);
-  }, [weekends]);
+    const map = new Map<string, WeekendBatch>();
+    for (const w of publicWeekends) {
+      if (w && w.id && w.status !== 'completed') map.set(w.id, w);
+    }
+    for (const w of weekends) {
+      if (w && w.id && w.status !== 'completed') map.set(w.id, w);
+    }
+    return Array.from(map.values()).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  }, [weekends, publicWeekends]);
 
   // 1. Consent & Discovery
   const [consentChecked, setConsentChecked] = useState(false);
@@ -444,15 +471,17 @@ export default function BookWeekendPublicPage() {
         registrationProof?: string;
         error?: string;
       };
-      if (submitRes.ok && submitJson.ok && submitJson.registrationId) {
-        verifiedRegistrationId = submitJson.registrationId;
-        registrationProof = submitJson.registrationProof || '';
-      } else {
-        // Fallback to direct client Firestore SDK write if server REST path is unavailable
-        verifiedRegistrationId = await submitPublicWeekendApplicationToFirestore(applicationPayload);
+      if (!submitRes.ok || !submitJson.ok || !submitJson.registrationId) {
+        setSubmitting(false);
+        setErrorMsg(
+          submitJson.error ||
+            'We could not save your registration right now. Please review your entries and try again.'
+        );
+        return;
       }
-    } catch (err) {
-      console.error('Failed to save Weekend registration to Firestore:', err);
+      verifiedRegistrationId = submitJson.registrationId;
+      registrationProof = submitJson.registrationProof || '';
+    } catch {
       setSubmitting(false);
       setErrorMsg(
         'We could not save your registration to the WWME DOP Portal right now. Please check your internet connection and try submitting again.'
@@ -964,26 +993,34 @@ export default function BookWeekendPublicPage() {
             <label htmlFor="preferred-weekend-schedule" className="block text-xs text-[#53565A]/80">
               Kindly choose your preferred schedule *
             </label>
-            <select
-              id="preferred-weekend-schedule"
-              required
-              value={selectedWeekend?.id ?? ''}
-              onChange={(e) => setSelectedWeekendId(e.target.value)}
-              className={inputClass}
-            >
-              {availableWeekends.map((w) => {
-                const mode = resolveWeekendMode(w);
-                const meta = WEEKEND_MODE_META[mode];
-                const venueLabel = meta.isVirtual ? 'Online Video Conference' : w.venueName;
-                const modeSuffix = mode !== 'live_in_2day' ? ` · ${meta.label}` : '';
-                return (
-                  <option key={w.id} value={w.id}>
-                    {formatWeekendName(w.startDate)} ({w.startDate} to {w.endDate}) — {venueLabel}
-                    {modeSuffix}
-                  </option>
-                );
-              })}
-            </select>
+            {availableWeekends.length === 0 ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-3 text-xs text-amber-950">
+                {loadingSchedules
+                  ? 'Checking open WWME Marriage Encounter Weekend schedules…'
+                  : 'No upcoming Weekend scheduled yet. Our next Marriage Encounter Weekend dates will be posted here as soon as they open.'}
+              </div>
+            ) : (
+              <select
+                id="preferred-weekend-schedule"
+                required
+                value={selectedWeekend?.id ?? ''}
+                onChange={(e) => setSelectedWeekendId(e.target.value)}
+                className={inputClass}
+              >
+                {availableWeekends.map((w) => {
+                  const mode = resolveWeekendMode(w);
+                  const meta = WEEKEND_MODE_META[mode];
+                  const venueLabel = meta.isVirtual ? 'Online Video Conference' : w.venueName;
+                  const modeSuffix = mode !== 'live_in_2day' ? ` · ${meta.label}` : '';
+                  return (
+                    <option key={w.id} value={w.id}>
+                      {formatWeekendName(w.startDate)} ({w.startDate} to {w.endDate}) — {venueLabel}
+                      {modeSuffix}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
             {selectedWeekend && (() => {
               const selectedMapsUrl = selectedModeMeta.isVirtual
                 ? ''
@@ -1578,7 +1615,7 @@ export default function BookWeekendPublicPage() {
             <div className="space-y-2">
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || !selectedWeekend}
                 className={
                   canSubmit && !submitting
                     ? 'w-full cursor-pointer rounded-full bg-[#CB333B] py-3 text-sm font-medium text-white shadow-xs hover:bg-[#B02A31] transition-colors'

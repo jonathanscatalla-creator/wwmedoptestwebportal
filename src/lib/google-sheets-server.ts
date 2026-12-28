@@ -933,45 +933,71 @@ export async function createPublicWeekendApplicationViaRest(
   if (submittedByUid) fields.submittedByUid = { stringValue: submittedByUid };
 
   const docName = `projects/${projectId}/databases/${databaseId}/documents/publicWeekendApplications/${safeAppId}`;
-  const commitUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+  const adminCommitUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
     projectId
-  )}/databases/${encodeURIComponent(databaseId)}/documents:commit?key=${encodeURIComponent(apiKey)}`;
+  )}/databases/${encodeURIComponent(databaseId)}/documents:commit`;
+  const commitBody = JSON.stringify({
+    writes: [
+      {
+        update: {
+          name: docName,
+          fields,
+        },
+        updateTransforms: [
+          { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+        currentDocument: { exists: false },
+      },
+    ],
+  });
 
   try {
-    const res = await fetch(commitUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        writes: [
-          {
-            update: {
-              name: docName,
-              fields,
-            },
-            updateTransforms: [
-              { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
-              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
-            ],
-            currentDocument: { exists: false },
-          },
-        ],
-      }),
-      signal: AbortSignal.timeout(8000),
-    });
+    // Primary (SEC-2): Privileged Google Service Account OAuth2 datastore token (bypasses `allow create: if false` rules).
+    const saToken = await getFirestoreServiceAccountToken();
+    let res: Response | null = null;
+    if (saToken) {
+      res = await fetch(adminCommitUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${saToken}`,
+        },
+        body: commitBody,
+        signal: AbortSignal.timeout(8000),
+      });
+    }
 
-    if (!res.ok) {
+    // Pre-publish / cross-project fallback: only succeeds if rules have not yet locked `allow create: if false`.
+    if ((!res || res.status === 403) && apiKey) {
+      const fallbackUrl = `${adminCommitUrl}?key=${encodeURIComponent(apiKey)}`;
+      const fallbackRes = await fetch(fallbackUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: commitBody,
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res || fallbackRes.ok) {
+        res = fallbackRes;
+      }
+    }
+
+    if (!res || !res.ok) {
+      const status = res?.status ?? 502;
       const reasonCode =
-        res.status === 409
+        status === 409
           ? 'firestore_duplicate_id'
-          : res.status === 403
-            ? 'firestore_rule_denied'
-            : `firestore_commit_http_${res.status}`;
+          : status === 403
+            ? saToken
+              ? 'firestore_service_account_iam_denied'
+              : 'firestore_admin_credential_missing'
+            : `firestore_commit_http_${status}`;
       console.error(
-        `[createPublicWeekendApplicationViaRest] failed status=${res.status} reason=${reasonCode}`
+        `[createPublicWeekendApplicationViaRest] failed status=${status} reason=${reasonCode}`
       );
       return {
         ok: false,
-        httpStatus: res.status === 409 ? 409 : 502,
+        httpStatus: status === 409 ? 409 : 502,
         reasonCode,
         error: 'Could not save Weekend registration to Cloud Firestore.',
       };
@@ -997,6 +1023,134 @@ export async function createPublicWeekendApplicationViaRest(
       error: 'Could not reach Cloud Firestore to save registration.',
     };
   }
+}
+
+export interface PublicApplyWeekendSchedule {
+  id: string;
+  batchNumber: number;
+  title?: string;
+  theme: string;
+  venueName: string;
+  venueAddress?: string;
+  venueMapsUrl?: string;
+  startDate: string;
+  endDate: string;
+  mode?: string;
+  format?: string;
+  status: 'planning' | 'active';
+}
+
+/**
+ * Reads open (non-completed) Weekend schedules from Cloud Firestore (or Google Sheets `Weekends` tab fallback)
+ * returning strictly public schedule/venue metadata (zero PII, zero team phone numbers) for `/apply`.
+ */
+export async function listOpenPublicWeekendsForApply(): Promise<PublicApplyWeekendSchedule[]> {
+  const { projectId, databaseId, apiKey } = getFirestoreServerConfig();
+  const byId = new Map<string, PublicApplyWeekendSchedule>();
+
+  if (projectId) {
+    const listUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      projectId
+    )}/databases/${encodeURIComponent(databaseId)}/documents/weekends?pageSize=50`;
+    const tokens: string[] = [];
+    const saToken = await getFirestoreServiceAccountToken();
+    if (saToken) tokens.push(saToken);
+    const zetToken = await getMasterZetServerIdToken(apiKey);
+    if (zetToken) tokens.push(zetToken);
+
+    for (const token of tokens) {
+      try {
+        const res = await fetch(listUrl, {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${token}` },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!res.ok) continue;
+        const json = (await res.json()) as {
+          documents?: Array<{
+            name?: string;
+            fields?: Record<
+              string,
+              { stringValue?: string; integerValue?: string; doubleValue?: number }
+            >;
+          }>;
+        };
+        for (const docItem of json.documents ?? []) {
+          const f = docItem.fields ?? {};
+          const rawId =
+            f.id?.stringValue ||
+            (docItem.name ? docItem.name.split('/').pop() || '' : '');
+          const statusRaw = (f.status?.stringValue || 'planning').toLowerCase();
+          const visibilityRaw = (f.visibility?.stringValue || 'community').toLowerCase();
+          if (!rawId || statusRaw === 'completed' || visibilityRaw === 'private') continue;
+          const startDate = clampServerStr(f.startDate?.stringValue, 32);
+          const endDate = clampServerStr(f.endDate?.stringValue || startDate, 32);
+          if (!startDate) continue;
+          const batchNum = Number(
+            f.batchNumber?.integerValue ?? f.batchNumber?.doubleValue ?? 0
+          );
+          byId.set(rawId, {
+            id: rawId,
+            batchNumber: Number.isFinite(batchNum) ? batchNum : 0,
+            title: f.title?.stringValue ? clampServerStr(f.title.stringValue, 160) : undefined,
+            theme: clampServerStr(f.theme?.stringValue, 160),
+            venueName: clampServerStr(f.venueName?.stringValue, 160),
+            venueAddress: f.venueAddress?.stringValue
+              ? clampServerStr(f.venueAddress.stringValue, 220)
+              : undefined,
+            venueMapsUrl: f.venueMapsUrl?.stringValue
+              ? clampServerStr(f.venueMapsUrl.stringValue, 400)
+              : undefined,
+            startDate,
+            endDate,
+            mode: f.mode?.stringValue ? clampServerStr(f.mode.stringValue, 40) : undefined,
+            format: f.format?.stringValue ? clampServerStr(f.format.stringValue, 60) : undefined,
+            status: statusRaw === 'active' ? 'active' : 'planning',
+          });
+        }
+        break;
+      } catch {
+        // Try next token or fall back to Google Sheets Weekends tab
+      }
+    }
+  }
+
+  if (byId.size === 0) {
+    try {
+      const sheetData = await sheetsFetch<{ values?: string[][] }>(
+        `/${encodeURIComponent(quoteSheetTab('Weekends'))}!A2:M100`
+      );
+      for (const row of sheetData?.values ?? []) {
+        const id = clampServerStr(row[0], 128);
+        const title = clampServerStr(row[2], 160);
+        const format = clampServerStr(row[3], 60);
+        const startDate = clampServerStr(row[4], 32);
+        const endDate = clampServerStr(row[5] || startDate, 32);
+        const venueName = clampServerStr(row[6], 160);
+        const venueAddress = clampServerStr(row[7], 220);
+        const statusRaw = clampServerStr(row[8], 32).toLowerCase();
+        const mode = clampServerStr(row[11], 40);
+        if (!id || !startDate || statusRaw === 'completed') continue;
+        byId.set(id, {
+          id,
+          batchNumber: 0,
+          title: title || undefined,
+          theme: title || '',
+          venueName,
+          venueAddress: venueAddress || undefined,
+          startDate,
+          endDate,
+          mode: mode || undefined,
+          format: format || undefined,
+          status: statusRaw === 'active' ? 'active' : 'planning',
+        });
+      }
+    } catch {
+      // Return empty schedule list cleanly when neither Firestore nor Sheets has upcoming batches yet
+    }
+  }
+
+  return Array.from(byId.values()).sort((a, b) => a.startDate.localeCompare(b.startDate));
 }
 
 export interface VerifyPublicApplicationParams {

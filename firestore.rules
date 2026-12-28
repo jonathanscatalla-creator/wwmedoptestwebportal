@@ -1530,23 +1530,18 @@ service cloud.firestore {
 
       // Pillar 1 Subcollection A: Prospective Attendees (/weekends/{weekendId}/registrations/{regId})
       // Read-only cross-pillar visibility for Pillar 2 (Sunday discernment), Pillar 3 (welcoming), and Pillar 4 Finance
+      // SEC-1 (R.A. 10173 Data Minimization): Full registration documents hold phone, dietary,
+      // medical, emergency-contact, and financial assistance fields — strictly Pillar 1 & ZET only.
+      // Finance reads zero-PII aggregate counts via /weekends/{weekendId}/feeSummary/current & /weekendFinancialHandoffs.
       match /registrations/{regId} {
         allow get: if isVerifiedUser()
           && isValidId(weekendId)
           && isValidId(regId)
           && exists(/databases/$(database)/documents/weekends/$(weekendId))
-          && (isWeekendPillar() || isTeamsPillar() || isContinuityPillar() || isStructureFinance() || isZetAdmin());
+          && (isWeekendPillar() || isZetAdmin());
 
         allow list: if isVerifiedUser()
-          && (
-            resource.data.createdByUid == request.auth.uid
-            || request.auth.uid in resource.data.authorizedUids
-            || isWeekendPillar()
-            || isTeamsPillar()
-            || isContinuityPillar()
-            || isStructureFinance()
-            || isZetAdmin()
-          );
+          && (isWeekendPillar() || isZetAdmin());
 
         allow create: if isVerifiedUser()
           && isValidId(weekendId)
@@ -1666,6 +1661,46 @@ service cloud.firestore {
           && isValidId(rsvpId)
           && exists(/databases/$(database)/documents/weekends/$(weekendId))
           && (isWeekendPillar() || isZetAdmin());
+      }
+
+      // Pillar 1 -> Finance Zero-PII Aggregate Fee Summary (/weekends/{weekendId}/feeSummary/current)
+      match /feeSummary/{docId} {
+        allow get: if isVerifiedUser()
+          && isValidId(weekendId)
+          && docId == 'current'
+          && (isWeekendPillar() || isStructureFinance() || isZetAdmin());
+
+        allow list: if isVerifiedUser()
+          && (isWeekendPillar() || isStructureFinance() || isZetAdmin());
+
+        allow create, update: if isVerifiedUser()
+          && isValidId(weekendId)
+          && docId == 'current'
+          && incoming().keys().hasAll([
+            'weekendId', 'activeRegistrationsCount', 'reservationPaidCount',
+            'reservationFeesCollectedPhp', 'assistanceFlaggedCount', 'unpaidCount',
+            'updatedAt', 'updatedByUid', 'updatedAtServer'
+          ])
+          && incoming().keys().hasOnly([
+            'weekendId', 'activeRegistrationsCount', 'reservationPaidCount',
+            'reservationFeesCollectedPhp', 'assistanceFlaggedCount', 'unpaidCount',
+            'updatedAt', 'updatedByUid', 'updatedAtServer'
+          ])
+          && incoming().weekendId == weekendId
+          && incoming().activeRegistrationsCount is number && incoming().activeRegistrationsCount >= 0
+          && incoming().reservationPaidCount is number && incoming().reservationPaidCount >= 0
+          && incoming().reservationFeesCollectedPhp is number && incoming().reservationFeesCollectedPhp >= 0
+          && incoming().assistanceFlaggedCount is number && incoming().assistanceFlaggedCount >= 0
+          && incoming().unpaidCount is number && incoming().unpaidCount >= 0
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 40
+          && incoming().updatedByUid == request.auth.uid
+          && incoming().updatedAtServer == request.time
+          && (isWeekendPillar() || isZetAdmin());
+
+        allow delete: if isVerifiedUser()
+          && isValidId(weekendId)
+          && docId == 'current'
+          && isZetAdmin();
       }
     }
 
@@ -2961,14 +2996,10 @@ service cloud.firestore {
       allow list: if isVerifiedUser()
         && (isWeekendPillar() || isZetAdmin());
 
-      allow create: if isValidId(applicationId)
-        && isValidPublicWeekendApplication(incoming())
-        && incoming().id == applicationId
-        && incoming().consentGiven == true
-        && incoming().status == 'pending_review'
-        && incoming().source == 'portal_apply'
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+      // SEC-2: Direct unauthenticated client SDK writes are disabled.
+      // All public `/apply` submissions must go through the rate-limited, same-origin
+      // server route `/api/apply/submit` using privileged Service Account / Admin credentials.
+      allow create: if false;
 
       allow update: if isVerifiedUser()
         && isValidId(applicationId)
@@ -2988,7 +3019,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // COLLECTION 20: /weekendFinancialHandoffs/{handoffId} (FINANCE & ZET ONLY)
+    // COLLECTION 20: /weekendFinancialHandoffs/{handoffId} (FINANCE & ZET + PILLAR 1 HANDOFF)
     // =========================================================================
     function isValidWeekendFinancialHandoff(data) {
       return data.keys().hasAll([
@@ -3027,16 +3058,20 @@ service cloud.firestore {
     match /weekendFinancialHandoffs/{handoffId} {
       allow get: if isVerifiedUser()
         && isValidId(handoffId)
-        && (isZetAdmin() || isStructureFinance());
+        && (isZetAdmin() || isStructureFinance() || isWeekendPillar());
 
       allow list: if isVerifiedUser()
-        && (isZetAdmin() || isStructureFinance());
+        && (isZetAdmin() || isStructureFinance() || isWeekendPillar());
 
       allow create: if isVerifiedUser()
         && isValidId(handoffId)
         && isValidWeekendFinancialHandoff(incoming())
         && incoming().id == handoffId
-        && (isZetAdmin() || isStructureFinance());
+        && (
+          isZetAdmin()
+          || isStructureFinance()
+          || (isWeekendPillar() && incoming().status == 'pending_review')
+        );
 
       allow update: if isVerifiedUser()
         && isValidId(handoffId)

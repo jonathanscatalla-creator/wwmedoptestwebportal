@@ -207,13 +207,27 @@ export default function WeekendPillarWorkspacePage() {
   const nextUpcomingWeekend = useMemo(() => getNextUpcomingWeekend(weekends), [weekends]);
   const [selectedWeekendId, setSelectedWeekendId] = useState<string | null>(null);
 
-  const activeWeekend: WeekendBatch = useMemo(() => {
+  const resolvedActiveWeekend: WeekendBatch | null = useMemo(() => {
     if (selectedWeekendId) {
       const found = weekends.find((w) => w.id === selectedWeekendId);
       if (found) return found;
     }
-    return nextUpcomingWeekend ?? weekends[0] ?? SEED_WEEKENDS[0];
+    return nextUpcomingWeekend ?? weekends[0] ?? null;
   }, [selectedWeekendId, weekends, nextUpcomingWeekend]);
+
+  const activeWeekend: WeekendBatch = useMemo(
+    () =>
+      resolvedActiveWeekend ?? {
+        id: '',
+        batchNumber: 0,
+        theme: '',
+        venueName: '',
+        startDate: '',
+        endDate: '',
+        status: 'planning',
+      },
+    [resolvedActiveWeekend]
+  );
 
   // Coordinator's Own Original Weekend Banner
   const myProfile = useMemo(
@@ -226,16 +240,11 @@ export default function WeekendPillarWorkspacePage() {
       ...weekends,
       ...SEED_WEEKENDS.filter((sw) => !weekends.some((w) => w.id === sw.id)),
     ];
-    if (myProfile?.id === 'cp-master-zet') {
-      const mar19 = allKnown.find((w) => w.id === 'wknd-mar-19');
-      if (mar19) return mar19;
-    }
     if (myProfile?.batchNumber) {
       const byBatch = allKnown.find((w) => w.batchNumber === myProfile.batchNumber);
       if (byBatch) return byBatch;
     }
     return (
-      allKnown.find((w) => w.id === 'wknd-mar-19') ??
       allKnown.find((w) => w.status === 'completed') ??
       allKnown[0]
     );
@@ -625,6 +634,7 @@ export default function WeekendPillarWorkspacePage() {
   // One-Way Confidentiality Handoff: publish sanitized, zero-PII reservation fee &
   // sponsorship counters from Pillar 1 so Finance's 1/4 Weekend Financial Pulse stays live.
   useEffect(() => {
+    if (!activeWeekend.id) return;
     upsertWeekendFeeHandoffSummary(
       computeWeekendFeeHandoffSummary(activeWeekend.id, registrations)
     );
@@ -1572,6 +1582,36 @@ export default function WeekendPillarWorkspacePage() {
         PIPELINE_STATUS_META[r.status].label,
         r.remarks,
       ])
+    );
+  }
+
+  if (!resolvedActiveWeekend) {
+    return (
+      <div className="space-y-6">
+        <BentoHubDashboard forcedWorkspaceKind="pillar_1" hidePortraitBelowFold />
+        <Card className="rounded-2xl border border-gray-200/80 bg-white p-6 text-center shadow-xs sm:p-8">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#CB333B]/10 text-[#CB333B]">
+            <CalendarDays className="h-6 w-6" />
+          </div>
+          <h2 className="mt-3 font-heading text-lg font-semibold text-[#1A1C1E]">
+            No upcoming Weekend scheduled yet
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-md text-xs text-[#53565A]/80">
+            Create your first Marriage Encounter Weekend batch to open couple and priest sign-ups, assign Presenting Teams, and coordinate pre-weekend preparations.
+          </p>
+          {canEdit && (
+            <div className="mt-4">
+              <Link
+                href="/weekend/new"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#CB333B] px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#b02a31]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Create Weekend</span>
+              </Link>
+            </div>
+          )}
+        </Card>
+      </div>
     );
   }
 

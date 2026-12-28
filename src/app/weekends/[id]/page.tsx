@@ -5,7 +5,7 @@ import { CompletedWeekendTemplate } from '@/components/weekend/CompletedWeekendT
 
 export default function CompletedWeekendPage() {
   const params = useParams<{ id: string }>();
-  const weekendId = typeof params?.id === 'string' ? params.id : 'wknd-mar-19';
+  const weekendId = typeof params?.id === 'string' ? params.id : '';
 
   return <CompletedWeekendTemplate weekendId={weekendId} />;
 }
