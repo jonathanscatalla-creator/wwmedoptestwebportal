@@ -266,15 +266,19 @@ export function WeekendDetailModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [weekendId, onClose]);
 
-  useEffect(() => {
+  const [prevWeekendSyncKey, setPrevWeekendSyncKey] = useState(
+    `${weekend?.id ?? ''}|${initialEditMode}|${canEdit}`
+  );
+  const currentWeekendSyncKey = `${weekend?.id ?? ''}|${initialEditMode}|${canEdit}`;
+  if (currentWeekendSyncKey !== prevWeekendSyncKey) {
+    setPrevWeekendSyncKey(currentWeekendSyncKey);
     if (weekend) {
       populateForm(weekend);
       setIsEditing(Boolean(canEdit && initialEditMode));
     } else {
       setIsEditing(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [weekend?.id, initialEditMode, canEdit]);
+  }
 
   if (!weekend) return null;
 

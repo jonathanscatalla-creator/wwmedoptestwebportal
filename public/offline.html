@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#CB333B" />
+    <title>Offline — WWME Diocese of Parañaque</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #FAF9F6;
+        color: #53565A;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 420px;
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-top: 4px solid #CB333B;
+        border-radius: 20px;
+        padding: 32px 24px;
+        text-align: center;
+        box-shadow: 0 12px 32px rgba(26, 28, 30, 0.06);
+      }
+      .mark {
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 16px;
+        border-radius: 16px;
+        background: #FAF9F6;
+        border: 1px solid #E5E7EB;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 20px;
+        font-weight: 700;
+        color: #1A1C1E;
+      }
+      p {
+        margin: 0 0 18px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: #53565A;
+      }
+      .note {
+        margin: 0 0 22px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: #FAF9F6;
+        border: 1px solid #ECEAE4;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: #53565A;
+      }
+      button {
+        appearance: none;
+        border: none;
+        cursor: pointer;
+        width: 100%;
+        min-height: 46px;
+        border-radius: 12px;
+        background: #CB333B;
+        color: #FFFFFF;
+        font-size: 14px;
+        font-weight: 600;
+        transition: opacity 0.15s ease;
+      }
+      button:active {
+        opacity: 0.9;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 128 128" width="48" height="48">
+          <path d="M64 102 C36 82 22 66 22 48 C22 33 34 22 48 22 C56 22 61 26 64 31 C67 26 72 22 80 22 C94 22 106 33 106 48 C106 66 92 82 64 102 Z" fill="none" stroke="#CB333B" stroke-width="6.5" stroke-linejoin="round"/>
+          <circle cx="52" cy="58" r="15" fill="none" stroke="#F0B323" stroke-width="5.5"/>
+          <circle cx="76" cy="58" r="15" fill="none" stroke="#F0B323" stroke-width="5.5"/>
+          <path d="M64 32 L64 80 M54 44 L74 44" stroke="#CB333B" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h1>You’re Currently Offline</h1>
+      <p>
+        Signal looks unavailable right now—common inside retreat houses and chapel halls.
+      </p>
+      <div class="note">
+        For your privacy (R.A. 10173), personal records and form submissions are never saved in the browser cache. Please reconnect and tap below to return to WWME DOP.
+      </div>
+      <button type="button" onclick="window.location.reload()">Try Again</button>
+    </main>
+  </body>
+</html>

@@ -1,46 +1,128 @@
-const CACHE_NAME = 'wwme-ph-portal-v4';
-const OFFLINE_URLS = ['/manifest.json', '/icon.svg'];
+const CACHE_NAME = 'wwme-dop-portal-v5';
+const STATIC_PRECACHE_URLS = [
+  '/offline.html',
+  '/manifest.webmanifest',
+  '/manifest.json',
+  '/icon.svg',
+  '/apple-touch-icon.png',
+  '/icons/icon-192x192.png',
+  '/icons/icon-512x512.png',
+];
+
+// R.A. 10173 Safety: NEVER cache authenticated endpoints, APIs, Google Sheets sync,
+// auth handlers, or pages that may carry personal/PII data.
+const NETWORK_ONLY_PREFIXES = [
+  '/api/',
+  '/__/auth/',
+  '/_next/data/',
+  '/login',
+  '/choose-view',
+  '/dialogue',
+  '/my-profile',
+  '/zet',
+  '/apply',
+  '/weekend-admin-report',
+];
+
+const STATIC_ASSET_PREFIXES = [
+  '/_next/static/',
+  '/icons/',
+  '/logos/',
+  '/images/',
+  '/assets/',
+];
+
+const STATIC_ASSET_EXT_RE = /\.(?:css|js|mjs|woff2?|ttf|otf|png|jpg|jpeg|webp|svg|ico)$/i;
+
+function isNetworkOnlyPath(pathname) {
+  return NETWORK_ONLY_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+function isStaticShellAsset(pathname) {
+  if (STATIC_PRECACHE_URLS.includes(pathname)) return true;
+  if (STATIC_ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true;
+  return STATIC_ASSET_EXT_RE.test(pathname);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(OFFLINE_URLS)).catch(() => undefined)
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(STATIC_PRECACHE_URLS))
+      .catch(() => undefined)
   );
-  self.skipWaiting();
+  // Keep new worker waiting only if a client is already open;
+  // otherwise activate immediately on first install.
+  if (!self.registration.active) {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME)
+            .map((key) => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  const url = event.request.url;
-  if (!url.startsWith(self.location.origin)) return;
-  const pathname = new URL(url).pathname;
-  if (
-    pathname.startsWith('/api/') ||
-    pathname.startsWith('/_next/') ||
-    pathname.startsWith('/__/auth/') ||
-    pathname.startsWith('/login') ||
-    pathname.startsWith('/choose-view') ||
-    pathname.startsWith('/dialogue')
-  ) {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  const { pathname } = url;
+
+  // 1. Strict R.A. 10173 network-only bypass for APIs, Sheets sync, auth, and PII routes
+  if (isNetworkOnlyPath(pathname)) {
     return;
   }
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response.ok) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return response;
+
+  // 2. Navigation requests: network-first, NEVER cache HTML (avoids leaking PII),
+  //    fall back to /offline.html when connectivity drops at a retreat venue.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const offline = await caches.match('/offline.html');
+        return offline || new Response('Offline — please reconnect.', { status: 503 });
       })
-      .catch(() => caches.match(event.request))
-  );
+    );
+    return;
+  }
+
+  // 3. Static shell assets (CSS, JS, fonts, icons, brand logos): stale-while-revalidate
+  if (isStaticShellAsset(pathname)) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const networkFetch = fetch(request)
+          .then((response) => {
+            if (response && response.ok && response.type === 'basic') {
+              const clone = response.clone();
+              caches
+                .open(CACHE_NAME)
+                .then((cache) => cache.put(request, clone))
+                .catch(() => undefined);
+            }
+            return response;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
+      })
+    );
+  }
 });

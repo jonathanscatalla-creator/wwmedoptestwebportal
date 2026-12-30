@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { CheckCircle2, AlertCircle, Link2, Lock, X } from 'lucide-react';
 import { Button, Input, Select, Textarea } from '@/components/ui/primitives';
 import { EntityTagButton } from '@/components/ui/EntityTagButton';
@@ -58,39 +58,56 @@ export function DocFormDrawer({
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    if (editingDoc) {
-      setCategory(editingDoc.category);
-      setSubCategory(editingDoc.subCategory ?? 'LCDJ Modules');
-      setTitle(editingDoc.title);
-      setTalkNumber(editingDoc.talkNumber ? String(editingDoc.talkNumber) : '');
-      setTargetSet(editingDoc.targetSet);
-      setVersionLabel(editingDoc.versionLabel);
-      setGoogleDocUrl(editingDoc.googleDocUrl);
-      setDownloadBackupUrl(editingDoc.downloadBackupUrl ?? '');
-      setDescription(editingDoc.description);
-    } else {
-      const safeCategory: LibraryDocCategory =
-        defaultCategory === 'weekend_talk_mentality' && !canManageWeekendTalks
-          ? 'enrichment_module'
-          : defaultCategory === 'enrichment_module' && !canManageEnrichments
-          ? 'weekend_talk_mentality'
-          : defaultCategory;
-      setCategory(safeCategory);
-      setSubCategory('LCDJ Modules');
-      setTitle('');
-      setTalkNumber(safeCategory === 'weekend_talk_mentality' ? '1' : '');
-      setTargetSet(safeCategory === 'weekend_talk_mentality' ? 'set_1' : 'all');
-      setVersionLabel(
-        safeCategory === 'weekend_talk_mentality' ? 'AO2019 Final Approved' : '2026 DOP Update'
-      );
-      setGoogleDocUrl('');
-      setDownloadBackupUrl('');
-      setDescription('');
+  const [prevOpen, setPrevOpen] = useState(false);
+  const [prevEditingDoc, setPrevEditingDoc] = useState(editingDoc);
+  const [prevDefaultCategory, setPrevDefaultCategory] = useState(defaultCategory);
+  const [prevCanManageWeekend, setPrevCanManageWeekend] = useState(canManageWeekendTalks);
+  const [prevCanManageEnrich, setPrevCanManageEnrich] = useState(canManageEnrichments);
+  if (
+    open !== prevOpen ||
+    editingDoc !== prevEditingDoc ||
+    defaultCategory !== prevDefaultCategory ||
+    canManageWeekendTalks !== prevCanManageWeekend ||
+    canManageEnrichments !== prevCanManageEnrich
+  ) {
+    setPrevOpen(open);
+    setPrevEditingDoc(editingDoc);
+    setPrevDefaultCategory(defaultCategory);
+    setPrevCanManageWeekend(canManageWeekendTalks);
+    setPrevCanManageEnrich(canManageEnrichments);
+    if (open) {
+      if (editingDoc) {
+        setCategory(editingDoc.category);
+        setSubCategory(editingDoc.subCategory ?? 'LCDJ Modules');
+        setTitle(editingDoc.title);
+        setTalkNumber(editingDoc.talkNumber ? String(editingDoc.talkNumber) : '');
+        setTargetSet(editingDoc.targetSet);
+        setVersionLabel(editingDoc.versionLabel);
+        setGoogleDocUrl(editingDoc.googleDocUrl);
+        setDownloadBackupUrl(editingDoc.downloadBackupUrl ?? '');
+        setDescription(editingDoc.description);
+      } else {
+        const safeCategory: LibraryDocCategory =
+          defaultCategory === 'weekend_talk_mentality' && !canManageWeekendTalks
+            ? 'enrichment_module'
+            : defaultCategory === 'enrichment_module' && !canManageEnrichments
+            ? 'weekend_talk_mentality'
+            : defaultCategory;
+        setCategory(safeCategory);
+        setSubCategory('LCDJ Modules');
+        setTitle('');
+        setTalkNumber(safeCategory === 'weekend_talk_mentality' ? '1' : '');
+        setTargetSet(safeCategory === 'weekend_talk_mentality' ? 'set_1' : 'all');
+        setVersionLabel(
+          safeCategory === 'weekend_talk_mentality' ? 'AO2019 Final Approved' : '2026 DOP Update'
+        );
+        setGoogleDocUrl('');
+        setDownloadBackupUrl('');
+        setDescription('');
+      }
+      setError(null);
     }
-    setError(null);
-  }, [open, editingDoc, defaultCategory, canManageWeekendTalks, canManageEnrichments]);
+  }
 
   if (!open) return null;
 

@@ -114,13 +114,27 @@ export function MemberEventsCalendarModal({
   const [rsvpCarPlate, setRsvpCarPlate] = useState('');
   const [rsvpJustSaved, setRsvpJustSaved] = useState(false);
 
-  // Sync month & selected event when modal opens
-  useEffect(() => {
-    if (!open) return;
-    setCurrentMonth(startOfMonth(defaultDate));
-    setSelectedEventId(initialEventId ?? events[0]?.id ?? null);
-    setRsvpJustSaved(false);
-  }, [open, defaultDate, initialEventId, events]);
+  // Sync month & selected event when modal opens or target props change
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [prevDefaultDate, setPrevDefaultDate] = useState(defaultDate);
+  const [prevInitialEventId, setPrevInitialEventId] = useState(initialEventId);
+  const [prevEvents, setPrevEvents] = useState(events);
+  if (
+    open !== prevOpen ||
+    defaultDate !== prevDefaultDate ||
+    initialEventId !== prevInitialEventId ||
+    events !== prevEvents
+  ) {
+    setPrevOpen(open);
+    setPrevDefaultDate(defaultDate);
+    setPrevInitialEventId(initialEventId);
+    setPrevEvents(events);
+    if (open) {
+      setCurrentMonth(startOfMonth(defaultDate));
+      setSelectedEventId(initialEventId ?? events[0]?.id ?? null);
+      setRsvpJustSaved(false);
+    }
+  }
 
   // Close on Escape key
   useEffect(() => {

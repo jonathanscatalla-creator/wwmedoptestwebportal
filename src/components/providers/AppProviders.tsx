@@ -6,6 +6,7 @@ import { ScreenAdaptationProvider } from '@/components/providers/ScreenAdaptatio
 import { PortalCloudSyncProvider } from '@/components/providers/PortalCloudSyncProvider';
 import { FirebaseErrorBoundary } from '@/components/providers/FirebaseErrorBoundary';
 import { FirebaseProvider } from '@/components/providers/FirebaseProvider';
+import { OfflineIndicator } from '@/components/pwa/OfflineIndicator';
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -44,9 +45,51 @@ export function AppProviders({ children }: { children: ReactNode }) {
       return;
     }
 
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      // Silently ignore in restricted environments
-    });
+    let cleanupVisibility: (() => void) | undefined;
+    navigator.serviceWorker
+      .register('/sw.js', { updateViaCache: 'none' })
+      .then((registration) => {
+        const notifyWaiting = (worker: ServiceWorker | null) => {
+          if (worker) {
+            window.dispatchEvent(
+              new CustomEvent('wwme-sw-update-available', { detail: worker })
+            );
+          }
+        };
+
+        if (registration.waiting) {
+          notifyWaiting(registration.waiting);
+        }
+
+        registration.addEventListener('updatefound', () => {
+          const installing = registration.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (
+              installing.state === 'installed' &&
+              navigator.serviceWorker.controller
+            ) {
+              notifyWaiting(registration.waiting ?? installing);
+            }
+          });
+        });
+
+        const handleVisibility = () => {
+          if (document.visibilityState === 'visible') {
+            registration.update().catch(() => {});
+          }
+        };
+        document.addEventListener('visibilitychange', handleVisibility);
+        cleanupVisibility = () =>
+          document.removeEventListener('visibilitychange', handleVisibility);
+      })
+      .catch(() => {
+        // Silently ignore in restricted environments
+      });
+
+    return () => {
+      cleanupVisibility?.();
+    };
   }, []);
 
   return (
@@ -56,6 +99,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
           <ScreenAdaptationProvider />
           <PortalCloudSyncProvider />
           {children}
+          <OfflineIndicator />
         </FirebaseProvider>
       </QueryClientProvider>
     </FirebaseErrorBoundary>

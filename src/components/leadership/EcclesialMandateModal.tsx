@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Award, Crown, Sparkles, X } from 'lucide-react';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import {
@@ -60,48 +60,60 @@ export function EcclesialMandateModal({
   const [isInMemoriam, setIsInMemoriam] = useState(false);
   const [historicalNotes, setHistoricalNotes] = useState('');
 
-  useEffect(() => {
-    if (!open) return;
-
-    if (editingMandate) {
-      setDisplayName(editingMandate.leaderDisplayName);
-      setEntityType(editingMandate.entityType);
-      setLevel(editingMandate.level);
-      setPosition(editingMandate.position);
-      if (PHILIPPINE_WWME_ZONES.includes(editingMandate.zoneName)) {
-        setZoneName(editingMandate.zoneName);
-        setCustomZone('');
+  const [prevOpen, setPrevOpen] = useState(false);
+  const [prevEditingMandate, setPrevEditingMandate] = useState(editingMandate);
+  const [prevProfile, setPrevProfile] = useState(profile);
+  const [prevHistoricalMode, setPrevHistoricalMode] = useState(historicalMode);
+  if (
+    open !== prevOpen ||
+    editingMandate !== prevEditingMandate ||
+    profile !== prevProfile ||
+    historicalMode !== prevHistoricalMode
+  ) {
+    setPrevOpen(open);
+    setPrevEditingMandate(editingMandate);
+    setPrevProfile(profile);
+    setPrevHistoricalMode(historicalMode);
+    if (open) {
+      if (editingMandate) {
+        setDisplayName(editingMandate.leaderDisplayName);
+        setEntityType(editingMandate.entityType);
+        setLevel(editingMandate.level);
+        setPosition(editingMandate.position);
+        if (PHILIPPINE_WWME_ZONES.includes(editingMandate.zoneName)) {
+          setZoneName(editingMandate.zoneName);
+          setCustomZone('');
+        } else {
+          setZoneName('__custom__');
+          setCustomZone(editingMandate.zoneName);
+        }
+        setTermLabel(editingMandate.termLabel);
+        setStartDate(editingMandate.startDate);
+        setEndDate(editingMandate.endDate ?? '');
+        setCurrentlyServing(!editingMandate.endDate);
+        setIsPioneer(editingMandate.isPioneer);
+        setIsInMemoriam(editingMandate.isInMemoriam);
+        setHistoricalNotes(editingMandate.historicalNotes ?? '');
       } else {
-        setZoneName('__custom__');
-        setCustomZone(editingMandate.zoneName);
+        const defaultEntity: ProfileEntityType = profile?.entityType ?? 'couple';
+        setDisplayName(profile?.displayName ?? '');
+        setEntityType(defaultEntity);
+        setHomeParish(profile?.homeParish ?? 'Diocese of Parañaque');
+        setEncounteredYear('');
+        setLevel('ZET');
+        setPosition(defaultEntity === 'clergy_religious' ? 'zet_priest' : 'zet_couple');
+        setZoneName('Diocese of Parañaque');
+        setCustomZone('');
+        setTermLabel(historicalMode ? '1984–1987 Mandate' : '2024–2027 Current Mandate');
+        setStartDate(historicalMode ? '1984-06-01' : '2024-06-01');
+        setEndDate(historicalMode ? '1987-05-31' : '2027-05-31');
+        setCurrentlyServing(!historicalMode);
+        setIsPioneer(historicalMode);
+        setIsInMemoriam(false);
+        setHistoricalNotes('');
       }
-      setTermLabel(editingMandate.termLabel);
-      setStartDate(editingMandate.startDate);
-      setEndDate(editingMandate.endDate ?? '');
-      setCurrentlyServing(!editingMandate.endDate);
-      setIsPioneer(editingMandate.isPioneer);
-      setIsInMemoriam(editingMandate.isInMemoriam);
-      setHistoricalNotes(editingMandate.historicalNotes ?? '');
-      return;
     }
-
-    const defaultEntity: ProfileEntityType = profile?.entityType ?? 'couple';
-    setDisplayName(profile?.displayName ?? '');
-    setEntityType(defaultEntity);
-    setHomeParish(profile?.homeParish ?? 'Diocese of Parañaque');
-    setEncounteredYear('');
-    setLevel('ZET');
-    setPosition(defaultEntity === 'clergy_religious' ? 'zet_priest' : 'zet_couple');
-    setZoneName('Diocese of Parañaque');
-    setCustomZone('');
-    setTermLabel(historicalMode ? '1984–1987 Mandate' : '2024–2027 Current Mandate');
-    setStartDate(historicalMode ? '1984-06-01' : '2024-06-01');
-    setEndDate(historicalMode ? '1987-05-31' : '2027-05-31');
-    setCurrentlyServing(!historicalMode);
-    setIsPioneer(historicalMode);
-    setIsInMemoriam(false);
-    setHistoricalNotes('');
-  }, [open, editingMandate, profile, historicalMode]);
+  }
 
   const handleLevelChange = (nextLevel: EcclesialLevel) => {
     setLevel(nextLevel);

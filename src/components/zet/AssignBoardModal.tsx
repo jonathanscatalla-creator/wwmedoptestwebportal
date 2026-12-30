@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -63,7 +63,11 @@ export function AssignBoardModal({
   const [recipientEmail, setRecipientEmail] = useState('');
   const [sending, setSending] = useState(false);
 
-  useEffect(() => {
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [prevRole, setPrevRole] = useState(role);
+  if (open !== prevOpen || role !== prevRole) {
+    setPrevOpen(open);
+    setPrevRole(role);
     if (!open) {
       setSearchQuery('');
       setSelectedProfile(null);
@@ -72,7 +76,7 @@ export function AssignBoardModal({
       setRecipientEmail('');
       setSending(false);
     }
-  }, [open, role]);
+  }
 
   const portfolioMeta = role ? getZoneBoardPortfolioMeta(role) : null;
   const isPriestRole = portfolioMeta?.targetEntityType === 'clergy_religious';

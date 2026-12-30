@@ -16,13 +16,31 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  title: 'WWME Philippines Web Portal — Diocese of Parañaque',
+  title: 'WWME Diocese of Parañaque',
   description:
-    'Integrated community life, AO2019 Weekend Program, Love Circles, financial stewardship, secretariat, and safe environment portal for Worldwide Marriage Encounter Philippines.',
-  manifest: '/manifest.json',
+    'Worldwide Marriage Encounter — Diocese of Parañaque Portal for community life, AO2019 Weekend Program, Love Circles, financial stewardship, secretariat, and safe environment.',
+  manifest: '/manifest.webmanifest',
+  applicationName: 'WWME DOP',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'WWME DOP',
+  },
+  formatDetection: {
+    telephone: false,
+  },
   icons: {
-    icon: '/logos/WWME_Vertical_Logo_RGB_English.png',
-    apple: '/logos/WWME_Vertical_Logo_RGB_English.png',
+    icon: [
+      { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
+      { url: '/icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
+  },
+  other: {
+    'mobile-web-app-capable': 'yes',
   },
 };
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { Button, Input, Select } from '@/components/ui/primitives';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
@@ -71,70 +71,81 @@ export function ProfileFormDrawer({
   const [dietaryRestrictions, setDietaryRestrictions] = useState('');
   const [medicalMobilityNotes, setMedicalMobilityNotes] = useState('');
 
-  useEffect(() => {
-    if (!open) return;
-    if (editingProfile) {
-      setEntityType(editingProfile.entityType);
-      setHusbandFirstName(editingProfile.husbandFirstName ?? '');
-      setHusbandLastName(editingProfile.husbandLastName ?? '');
-      setHusbandNickname(editingProfile.husbandNickname ?? '');
-      setHusbandPhone(editingProfile.husbandPhone ?? '');
-      setHusbandEmail(editingProfile.husbandEmail ?? '');
-      setWifeFirstName(editingProfile.wifeFirstName ?? '');
-      setWifeLastName(editingProfile.wifeLastName ?? '');
-      setWifeNickname(editingProfile.wifeNickname ?? '');
-      setWifePhone(editingProfile.wifePhone ?? '');
-      setWifeEmail(editingProfile.wifeEmail ?? '');
-      setChurchWeddingDate(editingProfile.churchWeddingDate ?? '');
-      setReligiousTitle(editingProfile.religiousTitle ?? 'Rev. Fr.');
-      setReligiousVocation(editingProfile.religiousVocation ?? 'diocesan_priest');
-      setReligiousOrder(editingProfile.religiousOrder ?? 'Diocesan (DOP)');
-      setClergyFullName(editingProfile.clergyFullName ?? '');
-      setClergyPhone(editingProfile.clergyPhone ?? '');
-      setClergyEmail(editingProfile.clergyEmail ?? '');
-      setOrdinationDate(editingProfile.ordinationOrProfessionDate ?? '');
-      setCurrentAssignment(editingProfile.currentAssignment ?? '');
-      setHomeParish(editingProfile.homeParish);
-      setVicariate(editingProfile.vicariate ?? '');
-      setHomeAddress(editingProfile.homeAddress ?? '');
-      setBatchNumber(editingProfile.batchNumber ? String(editingProfile.batchNumber) : '');
-      setLoveCircleId(editingProfile.loveCircleId ?? '');
-      setSponsoringCouple(editingProfile.sponsoringCouple ?? '');
-      setMemberStatus(editingProfile.memberStatus);
-      setDietaryRestrictions(editingProfile.dietaryRestrictions ?? '');
-      setMedicalMobilityNotes(editingProfile.medicalMobilityNotes ?? '');
-    } else {
-      setEntityType('couple');
-      setHusbandFirstName('');
-      setHusbandLastName('');
-      setHusbandNickname('');
-      setHusbandPhone('');
-      setHusbandEmail('');
-      setWifeFirstName('');
-      setWifeLastName('');
-      setWifeNickname('');
-      setWifePhone('');
-      setWifeEmail('');
-      setChurchWeddingDate('');
-      setReligiousTitle('Rev. Fr.');
-      setReligiousVocation('diocesan_priest');
-      setReligiousOrder('Diocesan (DOP)');
-      setClergyFullName('');
-      setClergyPhone('');
-      setClergyEmail('');
-      setOrdinationDate('');
-      setCurrentAssignment('');
-      setHomeParish('');
-      setVicariate('');
-      setHomeAddress('');
-      setBatchNumber('149');
-      setLoveCircleId('');
-      setSponsoringCouple('');
-      setMemberStatus(activeRole === 'pillar_weekend' ? 'candidate' : 'encountered');
-      setDietaryRestrictions('None');
-      setMedicalMobilityNotes('None');
+  const [prevOpen, setPrevOpen] = useState(false);
+  const [prevEditingProfile, setPrevEditingProfile] = useState(editingProfile);
+  const [prevActiveRole, setPrevActiveRole] = useState(activeRole);
+  if (
+    open !== prevOpen ||
+    editingProfile !== prevEditingProfile ||
+    activeRole !== prevActiveRole
+  ) {
+    setPrevOpen(open);
+    setPrevEditingProfile(editingProfile);
+    setPrevActiveRole(activeRole);
+    if (open) {
+      if (editingProfile) {
+        setEntityType(editingProfile.entityType);
+        setHusbandFirstName(editingProfile.husbandFirstName ?? '');
+        setHusbandLastName(editingProfile.husbandLastName ?? '');
+        setHusbandNickname(editingProfile.husbandNickname ?? '');
+        setHusbandPhone(editingProfile.husbandPhone ?? '');
+        setHusbandEmail(editingProfile.husbandEmail ?? '');
+        setWifeFirstName(editingProfile.wifeFirstName ?? '');
+        setWifeLastName(editingProfile.wifeLastName ?? '');
+        setWifeNickname(editingProfile.wifeNickname ?? '');
+        setWifePhone(editingProfile.wifePhone ?? '');
+        setWifeEmail(editingProfile.wifeEmail ?? '');
+        setChurchWeddingDate(editingProfile.churchWeddingDate ?? '');
+        setReligiousTitle(editingProfile.religiousTitle ?? 'Rev. Fr.');
+        setReligiousVocation(editingProfile.religiousVocation ?? 'diocesan_priest');
+        setReligiousOrder(editingProfile.religiousOrder ?? 'Diocesan (DOP)');
+        setClergyFullName(editingProfile.clergyFullName ?? '');
+        setClergyPhone(editingProfile.clergyPhone ?? '');
+        setClergyEmail(editingProfile.clergyEmail ?? '');
+        setOrdinationDate(editingProfile.ordinationOrProfessionDate ?? '');
+        setCurrentAssignment(editingProfile.currentAssignment ?? '');
+        setHomeParish(editingProfile.homeParish);
+        setVicariate(editingProfile.vicariate ?? '');
+        setHomeAddress(editingProfile.homeAddress ?? '');
+        setBatchNumber(editingProfile.batchNumber ? String(editingProfile.batchNumber) : '');
+        setLoveCircleId(editingProfile.loveCircleId ?? '');
+        setSponsoringCouple(editingProfile.sponsoringCouple ?? '');
+        setMemberStatus(editingProfile.memberStatus);
+        setDietaryRestrictions(editingProfile.dietaryRestrictions ?? '');
+        setMedicalMobilityNotes(editingProfile.medicalMobilityNotes ?? '');
+      } else {
+        setEntityType('couple');
+        setHusbandFirstName('');
+        setHusbandLastName('');
+        setHusbandNickname('');
+        setHusbandPhone('');
+        setHusbandEmail('');
+        setWifeFirstName('');
+        setWifeLastName('');
+        setWifeNickname('');
+        setWifePhone('');
+        setWifeEmail('');
+        setChurchWeddingDate('');
+        setReligiousTitle('Rev. Fr.');
+        setReligiousVocation('diocesan_priest');
+        setReligiousOrder('Diocesan (DOP)');
+        setClergyFullName('');
+        setClergyPhone('');
+        setClergyEmail('');
+        setOrdinationDate('');
+        setCurrentAssignment('');
+        setHomeParish('');
+        setVicariate('');
+        setHomeAddress('');
+        setBatchNumber('149');
+        setLoveCircleId('');
+        setSponsoringCouple('');
+        setMemberStatus(activeRole === 'pillar_weekend' ? 'candidate' : 'encountered');
+        setDietaryRestrictions('None');
+        setMedicalMobilityNotes('None');
+      }
     }
-  }, [open, editingProfile, activeRole]);
+  }
 
   if (!open) return null;
 

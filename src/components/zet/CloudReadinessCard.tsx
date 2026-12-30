@@ -52,9 +52,22 @@ export function CloudReadinessCard() {
   };
 
   useEffect(() => {
-    if (isZET) {
-      void checkHealth();
-    }
+    if (!isZET) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/health', { cache: 'no-store' });
+        if (res.ok && !cancelled) {
+          const data = (await res.json()) as HealthStatusPayload;
+          setHealth(data);
+        }
+      } catch {
+        // Offline or transient error
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [isZET]);
 
   if (!isZET) return null;

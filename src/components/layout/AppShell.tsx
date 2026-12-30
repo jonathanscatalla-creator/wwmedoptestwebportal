@@ -41,6 +41,7 @@ import {
 } from '@/lib/testing-roles';
 import { useCommunioStore } from '@/store/useCommunioStore';
 import { usePrivacyModal } from '@/hooks/usePrivacyModal';
+import { PWAInstallButton } from '@/components/pwa/PWAInstallButton';
 import { getAccessTier, ROLE_METADATA } from '@/lib/rbac';
 import {
   getSidebarNavGroups,
@@ -793,6 +794,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 />
               </div>
 
+              <PWAInstallButton
+                variant="drawer"
+                onAction={() => setMobileDrawerOpen(false)}
+              />
+
               <div className="flex items-center justify-between gap-2 pt-0.5">
                 <button
                   type="button"
@@ -934,6 +940,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                           <UserCog className="h-4 w-4 shrink-0 text-[#CB333B]" />
                           <span>{isClergyReligious ? 'My Profile' : 'Our Profile'}</span>
                         </Link>
+                        <PWAInstallButton
+                          variant="menu"
+                          onAction={() => setProfileMenuOpen(false)}
+                        />
                         <button
                           type="button"
                           role="menuitem"
@@ -1005,6 +1015,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
+              <PWAInstallButton variant="footer" />
               <button
                 type="button"
                 onClick={openPrivacyModal}

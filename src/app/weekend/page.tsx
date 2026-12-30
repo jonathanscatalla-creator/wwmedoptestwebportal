@@ -715,7 +715,19 @@ export default function WeekendPillarWorkspacePage() {
     >
   >({});
 
-  useEffect(() => {
+  const zetDraftSourceKey = [
+    activeWeekend.id,
+    activeWeekend.venueName,
+    activeWeekend.startDate,
+    activeWeekend.endDate,
+    resolvedTeam.presentingCouple1,
+    resolvedTeam.presentingCouple2,
+    resolvedTeam.presentingCouple3,
+    resolvedTeam.presentingPriest,
+  ].join('|');
+  const [prevZetDraftSourceKey, setPrevZetDraftSourceKey] = useState(zetDraftSourceKey);
+  if (zetDraftSourceKey !== prevZetDraftSourceKey) {
+    setPrevZetDraftSourceKey(zetDraftSourceKey);
     setZetDraft({
       venueName: activeWeekend.venueName,
       startDate: activeWeekend.startDate,
@@ -725,16 +737,7 @@ export default function WeekendPillarWorkspacePage() {
       couple3: resolvedTeam.presentingCouple3,
       priest: resolvedTeam.presentingPriest,
     });
-  }, [
-    activeWeekend.id,
-    activeWeekend.venueName,
-    activeWeekend.startDate,
-    activeWeekend.endDate,
-    resolvedTeam.presentingCouple1,
-    resolvedTeam.presentingCouple2,
-    resolvedTeam.presentingCouple3,
-    resolvedTeam.presentingPriest,
-  ]);
+  }
 
   const activePendingZetChange = pendingZetChanges[activeWeekend.id] ?? null;
 

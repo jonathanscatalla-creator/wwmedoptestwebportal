@@ -3,7 +3,7 @@
 import { Card } from '@/components/ui/primitives';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -120,9 +120,13 @@ function WeekendAdminReportContent() {
       'wknd-aug-26'
   );
 
-  useEffect(() => {
-    if (queryWeekendId) setSelectedWeekendId(queryWeekendId);
-  }, [queryWeekendId]);
+  const [prevQueryWeekendId, setPrevQueryWeekendId] = useState(queryWeekendId);
+  if (queryWeekendId !== prevQueryWeekendId) {
+    setPrevQueryWeekendId(queryWeekendId);
+    if (queryWeekendId) {
+      setSelectedWeekendId(queryWeekendId);
+    }
+  }
 
   const selectedWeekend =
     weekends.find((w) => w.id === selectedWeekendId) ?? completedOrActiveWeekends[0];
@@ -153,15 +157,29 @@ function WeekendAdminReportContent() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   // Sync draft when switching weekends or when store updates
-  useEffect(() => {
-    if (!selectedWeekend) return;
-    if (storedReport) {
-      setDraft(normalizeReportForWeekend(storedReport));
-    } else {
-      setDraft(createBlankAdminReport(selectedWeekend, weekendTeams));
+  const [prevDraftWeekendId, setPrevDraftWeekendId] = useState(selectedWeekend?.id);
+  const [prevDraftWeekendMode, setPrevDraftWeekendMode] = useState(selectedWeekend?.mode);
+  const [prevDraftStoredReport, setPrevDraftStoredReport] = useState(storedReport);
+  const [prevDraftWeekendTeams, setPrevDraftWeekendTeams] = useState(weekendTeams);
+  if (
+    selectedWeekend?.id !== prevDraftWeekendId ||
+    selectedWeekend?.mode !== prevDraftWeekendMode ||
+    storedReport !== prevDraftStoredReport ||
+    weekendTeams !== prevDraftWeekendTeams
+  ) {
+    setPrevDraftWeekendId(selectedWeekend?.id);
+    setPrevDraftWeekendMode(selectedWeekend?.mode);
+    setPrevDraftStoredReport(storedReport);
+    setPrevDraftWeekendTeams(weekendTeams);
+    if (selectedWeekend) {
+      if (storedReport) {
+        setDraft(normalizeReportForWeekend(storedReport));
+      } else {
+        setDraft(createBlankAdminReport(selectedWeekend, weekendTeams));
+      }
+      setSavedNotice(null);
     }
-    setSavedNotice(null);
-  }, [selectedWeekend?.id, selectedWeekend?.mode, storedReport, weekendTeams]);
+  }
 
   // Concurrence & Revision UI state
   const [concurNoteBySlot, setConcurNoteBySlot] = useState<Record<string, string>>({});

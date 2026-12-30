@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   CalendarPlus,
   CheckCircle2,
@@ -162,76 +162,79 @@ export default function MyProfileSelfServicePage() {
   const [erasedBanner, setErasedBanner] = useState<string | null>(null);
   const [bereavementModalOpen, setBereavementModalOpen] = useState(false);
 
-  useEffect(() => {
-    if (!activeProfile) return;
-    setHusbandFirstName(activeProfile.husbandFirstName ?? '');
-    setHusbandLastName(activeProfile.husbandLastName ?? '');
-    setHusbandNickname(activeProfile.husbandNickname ?? activeProfile.husbandFirstName ?? '');
-    setHusbandBirthDate(activeProfile.husbandBirthDate ?? '');
-    setHusbandPhone(
-      activeProfile.userProvidedPhone !== false ? activeProfile.husbandPhone ?? '' : ''
-    );
-    setHusbandMessengerName(activeProfile.husbandMessengerName ?? '');
-    setHusbandEmail(activeProfile.husbandEmail ?? '');
+  const [prevActiveProfile, setPrevActiveProfile] = useState<typeof activeProfile>(null);
+  if (activeProfile !== prevActiveProfile) {
+    setPrevActiveProfile(activeProfile);
+    if (activeProfile) {
+      setHusbandFirstName(activeProfile.husbandFirstName ?? '');
+      setHusbandLastName(activeProfile.husbandLastName ?? '');
+      setHusbandNickname(activeProfile.husbandNickname ?? activeProfile.husbandFirstName ?? '');
+      setHusbandBirthDate(activeProfile.husbandBirthDate ?? '');
+      setHusbandPhone(
+        activeProfile.userProvidedPhone !== false ? activeProfile.husbandPhone ?? '' : ''
+      );
+      setHusbandMessengerName(activeProfile.husbandMessengerName ?? '');
+      setHusbandEmail(activeProfile.husbandEmail ?? '');
 
-    setWifeFirstName(activeProfile.wifeFirstName ?? '');
-    setWifeLastName(activeProfile.wifeLastName ?? '');
-    setWifeNickname(activeProfile.wifeNickname ?? activeProfile.wifeFirstName ?? '');
-    setWifeBirthDate(activeProfile.wifeBirthDate ?? '');
-    setWifePhone(
-      activeProfile.userProvidedPhone !== false ? activeProfile.wifePhone ?? '' : ''
-    );
-    setWifeMessengerName(activeProfile.wifeMessengerName ?? '');
-    setWifeEmail(activeProfile.wifeEmail ?? '');
+      setWifeFirstName(activeProfile.wifeFirstName ?? '');
+      setWifeLastName(activeProfile.wifeLastName ?? '');
+      setWifeNickname(activeProfile.wifeNickname ?? activeProfile.wifeFirstName ?? '');
+      setWifeBirthDate(activeProfile.wifeBirthDate ?? '');
+      setWifePhone(
+        activeProfile.userProvidedPhone !== false ? activeProfile.wifePhone ?? '' : ''
+      );
+      setWifeMessengerName(activeProfile.wifeMessengerName ?? '');
+      setWifeEmail(activeProfile.wifeEmail ?? '');
 
-    setChurchWeddingDate(activeProfile.churchWeddingDate ?? '');
-    setCivilWeddingDate(activeProfile.civilWeddingDate ?? '');
+      setChurchWeddingDate(activeProfile.churchWeddingDate ?? '');
+      setCivilWeddingDate(activeProfile.civilWeddingDate ?? '');
 
-    // Derive initial given/surname for clergy if only clergyFullName exists
-    const rawClergyParts = (activeProfile.clergyFullName ?? '').trim().split(/\s+/);
-    const derivedFirst =
-      activeProfile.clergyFirstName ??
-      (rawClergyParts.length > 1 ? rawClergyParts.slice(0, -1).join(' ') : rawClergyParts[0] ?? '');
-    const derivedLast =
-      activeProfile.clergyLastName ??
-      (rawClergyParts.length > 1 ? rawClergyParts[rawClergyParts.length - 1] : '');
+      // Derive initial given/surname for clergy if only clergyFullName exists
+      const rawClergyParts = (activeProfile.clergyFullName ?? '').trim().split(/\s+/);
+      const derivedFirst =
+        activeProfile.clergyFirstName ??
+        (rawClergyParts.length > 1 ? rawClergyParts.slice(0, -1).join(' ') : rawClergyParts[0] ?? '');
+      const derivedLast =
+        activeProfile.clergyLastName ??
+        (rawClergyParts.length > 1 ? rawClergyParts[rawClergyParts.length - 1] : '');
 
-    setReligiousTitle(activeProfile.religiousTitle ?? '');
-    setClergyNickname(activeProfile.clergyNickname ?? derivedFirst ?? activeProfile.displayName ?? '');
-    setClergyFirstName(derivedFirst);
-    setClergyLastName(derivedLast);
-    setReligiousOrder(activeProfile.religiousOrder ?? '');
-    setClergyBirthDate(activeProfile.clergyBirthDate ?? '');
-    setOrdinationOrProfessionDate(activeProfile.ordinationOrProfessionDate ?? '');
-    setClergyPhone(
-      activeProfile.userProvidedPhone !== false ? activeProfile.clergyPhone ?? '' : ''
-    );
-    setClergyMessengerName(activeProfile.clergyMessengerName ?? '');
-    setClergyEmail(activeProfile.clergyEmail ?? '');
-    setCurrentAssignment(activeProfile.currentAssignment ?? '');
+      setReligiousTitle(activeProfile.religiousTitle ?? '');
+      setClergyNickname(activeProfile.clergyNickname ?? derivedFirst ?? activeProfile.displayName ?? '');
+      setClergyFirstName(derivedFirst);
+      setClergyLastName(derivedLast);
+      setReligiousOrder(activeProfile.religiousOrder ?? '');
+      setClergyBirthDate(activeProfile.clergyBirthDate ?? '');
+      setOrdinationOrProfessionDate(activeProfile.ordinationOrProfessionDate ?? '');
+      setClergyPhone(
+        activeProfile.userProvidedPhone !== false ? activeProfile.clergyPhone ?? '' : ''
+      );
+      setClergyMessengerName(activeProfile.clergyMessengerName ?? '');
+      setClergyEmail(activeProfile.clergyEmail ?? '');
+      setCurrentAssignment(activeProfile.currentAssignment ?? '');
 
-    setHomeAddress(
-      activeProfile.userProvidedAddress !== false ? activeProfile.homeAddress ?? '' : ''
-    );
-    setHomeParish(activeProfile.homeParish ?? '');
-    setDeeperWeekendDate(activeProfile.deeperWeekendDate ?? '');
-    setDeeperWeekendBatchLabel(activeProfile.deeperWeekendBatchLabel ?? '');
-    setDeeperVenue(activeProfile.deeperVenue ?? '');
-    setDietaryRestrictions(activeProfile.dietaryRestrictions ?? '');
-    setMedicalMobilityNotes(activeProfile.medicalMobilityNotes ?? '');
-    setEmergencyContactName(activeProfile.emergencyContactName ?? '');
-    setEmergencyContactPhone(activeProfile.emergencyContactPhone ?? '');
-    setDirectoryOptIn(activeProfile.directoryOptIn);
-    setMediaOptIn(activeProfile.mediaOptIn);
-    setPreferredCalendarProvider(activeProfile.preferredCalendarProvider ?? 'google');
-    setPersonalCalendarEmail(
-      activeProfile.personalCalendarEmail ??
-        activeProfile.husbandEmail ??
-        activeProfile.clergyEmail ??
-        ''
-    );
-    setSavedBanner(false);
-  }, [activeProfile]);
+      setHomeAddress(
+        activeProfile.userProvidedAddress !== false ? activeProfile.homeAddress ?? '' : ''
+      );
+      setHomeParish(activeProfile.homeParish ?? '');
+      setDeeperWeekendDate(activeProfile.deeperWeekendDate ?? '');
+      setDeeperWeekendBatchLabel(activeProfile.deeperWeekendBatchLabel ?? '');
+      setDeeperVenue(activeProfile.deeperVenue ?? '');
+      setDietaryRestrictions(activeProfile.dietaryRestrictions ?? '');
+      setMedicalMobilityNotes(activeProfile.medicalMobilityNotes ?? '');
+      setEmergencyContactName(activeProfile.emergencyContactName ?? '');
+      setEmergencyContactPhone(activeProfile.emergencyContactPhone ?? '');
+      setDirectoryOptIn(activeProfile.directoryOptIn);
+      setMediaOptIn(activeProfile.mediaOptIn);
+      setPreferredCalendarProvider(activeProfile.preferredCalendarProvider ?? 'google');
+      setPersonalCalendarEmail(
+        activeProfile.personalCalendarEmail ??
+          activeProfile.husbandEmail ??
+          activeProfile.clergyEmail ??
+          ''
+      );
+      setSavedBanner(false);
+    }
+  }
 
   if (!activeProfile) {
     return (

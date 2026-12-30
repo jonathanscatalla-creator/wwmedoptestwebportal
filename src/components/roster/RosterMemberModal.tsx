@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Church, Heart, X } from 'lucide-react';
 import { Button, Input } from '@/components/ui/primitives';
 import { PhoneInputWithCountryCode } from '@/components/ui/PhoneInputWithCountryCode';
@@ -66,70 +66,75 @@ export function RosterMemberModal({
   const [deeperVenue, setDeeperVenue] = useState('');
   const [memberStatus, setMemberStatus] = useState<MemberStatus>('encountered');
 
-  useEffect(() => {
-    if (!open) return;
-    if (editingProfile) {
-      setEntityType(editingProfile.entityType);
-      setHusbandNickname(editingProfile.husbandNickname ?? '');
-      setHusbandFirstName(editingProfile.husbandFirstName ?? '');
-      setHusbandLastName(editingProfile.husbandLastName ?? '');
-      setHusbandPhone(editingProfile.husbandPhone ?? '');
-      setHusbandEmail(editingProfile.husbandEmail ?? '');
-      setHusbandMessengerName(editingProfile.husbandMessengerName ?? '');
-      setWifeNickname(editingProfile.wifeNickname ?? '');
-      setWifeFirstName(editingProfile.wifeFirstName ?? '');
-      setWifeLastName(editingProfile.wifeLastName ?? '');
-      setWifePhone(editingProfile.wifePhone ?? '');
-      setWifeEmail(editingProfile.wifeEmail ?? '');
-      setWifeMessengerName(editingProfile.wifeMessengerName ?? '');
-      setChurchWeddingDate(editingProfile.churchWeddingDate ?? '');
-      setReligiousTitle(editingProfile.religiousTitle ?? 'Fr.');
-      setClergyNickname(editingProfile.clergyNickname ?? '');
-      setClergyFirstName(editingProfile.clergyFirstName ?? '');
-      setClergyLastName(editingProfile.clergyLastName ?? '');
-      setReligiousOrder(editingProfile.religiousOrder ?? 'Diocese of Parañaque');
-      setClergyPhone(editingProfile.clergyPhone ?? '');
-      setClergyEmail(editingProfile.clergyEmail ?? '');
-      setClergyMessengerName(editingProfile.clergyMessengerName ?? '');
-      setHomeParish(editingProfile.homeParish || 'Diocese of Parañaque');
-      setHomeAddress(editingProfile.homeAddress ?? '');
-      setWeekendDate(editingProfile.weekendDate ?? '');
-      setDeeperWeekendDate(editingProfile.deeperWeekendDate ?? '');
-      setDeeperWeekendBatchLabel(editingProfile.deeperWeekendBatchLabel ?? '');
-      setDeeperVenue(editingProfile.deeperVenue ?? '');
-      setMemberStatus(editingProfile.memberStatus);
-    } else {
-      setEntityType('couple');
-      setHusbandNickname('');
-      setHusbandFirstName('');
-      setHusbandLastName('');
-      setHusbandPhone('');
-      setHusbandEmail('');
-      setHusbandMessengerName('');
-      setWifeNickname('');
-      setWifeFirstName('');
-      setWifeLastName('');
-      setWifePhone('');
-      setWifeEmail('');
-      setWifeMessengerName('');
-      setChurchWeddingDate('');
-      setReligiousTitle('Fr.');
-      setClergyNickname('');
-      setClergyFirstName('');
-      setClergyLastName('');
-      setReligiousOrder('Diocese of Parañaque');
-      setClergyPhone('');
-      setClergyEmail('');
-      setClergyMessengerName('');
-      setHomeParish('Diocese of Parañaque');
-      setHomeAddress('');
-      setWeekendDate('');
-      setDeeperWeekendDate('');
-      setDeeperWeekendBatchLabel('');
-      setDeeperVenue('');
-      setMemberStatus('encountered');
+  const [prevOpen, setPrevOpen] = useState(false);
+  const [prevEditingProfile, setPrevEditingProfile] = useState(editingProfile);
+  if (open !== prevOpen || editingProfile !== prevEditingProfile) {
+    setPrevOpen(open);
+    setPrevEditingProfile(editingProfile);
+    if (open) {
+      if (editingProfile) {
+        setEntityType(editingProfile.entityType);
+        setHusbandNickname(editingProfile.husbandNickname ?? '');
+        setHusbandFirstName(editingProfile.husbandFirstName ?? '');
+        setHusbandLastName(editingProfile.husbandLastName ?? '');
+        setHusbandPhone(editingProfile.husbandPhone ?? '');
+        setHusbandEmail(editingProfile.husbandEmail ?? '');
+        setHusbandMessengerName(editingProfile.husbandMessengerName ?? '');
+        setWifeNickname(editingProfile.wifeNickname ?? '');
+        setWifeFirstName(editingProfile.wifeFirstName ?? '');
+        setWifeLastName(editingProfile.wifeLastName ?? '');
+        setWifePhone(editingProfile.wifePhone ?? '');
+        setWifeEmail(editingProfile.wifeEmail ?? '');
+        setWifeMessengerName(editingProfile.wifeMessengerName ?? '');
+        setChurchWeddingDate(editingProfile.churchWeddingDate ?? '');
+        setReligiousTitle(editingProfile.religiousTitle ?? 'Fr.');
+        setClergyNickname(editingProfile.clergyNickname ?? '');
+        setClergyFirstName(editingProfile.clergyFirstName ?? '');
+        setClergyLastName(editingProfile.clergyLastName ?? '');
+        setReligiousOrder(editingProfile.religiousOrder ?? 'Diocese of Parañaque');
+        setClergyPhone(editingProfile.clergyPhone ?? '');
+        setClergyEmail(editingProfile.clergyEmail ?? '');
+        setClergyMessengerName(editingProfile.clergyMessengerName ?? '');
+        setHomeParish(editingProfile.homeParish || 'Diocese of Parañaque');
+        setHomeAddress(editingProfile.homeAddress ?? '');
+        setWeekendDate(editingProfile.weekendDate ?? '');
+        setDeeperWeekendDate(editingProfile.deeperWeekendDate ?? '');
+        setDeeperWeekendBatchLabel(editingProfile.deeperWeekendBatchLabel ?? '');
+        setDeeperVenue(editingProfile.deeperVenue ?? '');
+        setMemberStatus(editingProfile.memberStatus);
+      } else {
+        setEntityType('couple');
+        setHusbandNickname('');
+        setHusbandFirstName('');
+        setHusbandLastName('');
+        setHusbandPhone('');
+        setHusbandEmail('');
+        setHusbandMessengerName('');
+        setWifeNickname('');
+        setWifeFirstName('');
+        setWifeLastName('');
+        setWifePhone('');
+        setWifeEmail('');
+        setWifeMessengerName('');
+        setChurchWeddingDate('');
+        setReligiousTitle('Fr.');
+        setClergyNickname('');
+        setClergyFirstName('');
+        setClergyLastName('');
+        setReligiousOrder('Diocese of Parañaque');
+        setClergyPhone('');
+        setClergyEmail('');
+        setClergyMessengerName('');
+        setHomeParish('Diocese of Parañaque');
+        setHomeAddress('');
+        setWeekendDate('');
+        setDeeperWeekendDate('');
+        setDeeperWeekendBatchLabel('');
+        setDeeperVenue('');
+        setMemberStatus('encountered');
+      }
     }
-  }, [open, editingProfile]);
+  }
 
   if (!open) return null;
 
