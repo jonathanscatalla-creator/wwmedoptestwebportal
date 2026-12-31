@@ -1304,15 +1304,19 @@ export function SustainWeekendCard({
               })()}
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1 keep-cols">
-              <div className="rounded-xl border border-gray-200/80 bg-white px-2.5 py-1.5">
-                <p className="text-[11px] text-[#53565A]">Candidates</p>
-                <p className="text-sm font-bold text-[#1A1C1E] tabular-nums">
+              <div className="min-w-0 rounded-xl border border-gray-200/80 bg-white px-2.5 py-2">
+                <p className="text-[11px] font-medium leading-tight text-[#53565A] whitespace-nowrap">
+                  Candidates
+                </p>
+                <p className="mt-0.5 text-sm font-bold leading-tight text-[#1A1C1E] tabular-nums whitespace-nowrap">
                   {activeCandidatesCount}/15
                 </p>
               </div>
-              <div className="rounded-xl border border-gray-200/80 bg-white px-2.5 py-1.5">
-                <p className="text-[11px] text-[#53565A]">Team Slots</p>
-                <p className="text-sm font-bold text-[#1A1C1E] tabular-nums">
+              <div className="min-w-0 rounded-xl border border-gray-200/80 bg-white px-2.5 py-2">
+                <p className="text-[11px] font-medium leading-tight text-[#53565A] whitespace-nowrap">
+                  Team Slots
+                </p>
+                <p className="mt-0.5 text-sm font-bold leading-tight text-[#1A1C1E] tabular-nums whitespace-nowrap">
                   {assignedTeamSlotsCount}/4
                 </p>
               </div>

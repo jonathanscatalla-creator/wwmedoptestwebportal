@@ -417,6 +417,10 @@ html[data-view-mode="tablet"][data-orientation="portrait"] .app-desktop-sidebar 
   display: none !important;
 }
 
+html[data-view-mode="tablet"][data-orientation="portrait"] .app-desktop-sidebar nav a > span:first-child {
+  gap: 0 !important;
+}
+
 html[data-view-mode="tablet"][data-orientation="portrait"] .app-desktop-sidebar nav a,
 html[data-view-mode="tablet"][data-orientation="portrait"] .app-desktop-sidebar > div:first-child,
 html[data-view-mode="tablet"][data-orientation="portrait"] .app-desktop-sidebar > div:last-child > button {
@@ -425,12 +429,42 @@ html[data-view-mode="tablet"][data-orientation="portrait"] .app-desktop-sidebar 
   padding-right: 0.5rem !important;
 }
 
-html[data-view-mode="tablet"][data-orientation="portrait"] .app-mobile-menu-btn {
+html[data-view-mode="tablet"][data-orientation="portrait"] .app-mobile-menu-btn,
+html[data-view-mode="tablet"][data-orientation="portrait"] .app-mobile-drawer {
   display: none !important;
 }
 
-html[data-view-mode="tablet"][data-orientation="portrait"] .app-mobile-drawer {
-  display: none !important;
+/* Media-query parity so compact rail paints immediately on SSR/DevTools tablet portrait */
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: portrait) {
+  .app-desktop-sidebar {
+    display: flex !important;
+    width: 4rem !important;
+  }
+
+  .app-desktop-sidebar nav p,
+  .app-desktop-sidebar nav a > span:first-child > span:nth-child(2),
+  .app-desktop-sidebar a[aria-label="WWME Philippines Community Hub"],
+  .app-desktop-sidebar > div:last-child > div,
+  .app-desktop-sidebar > div:last-child > button > span {
+    display: none !important;
+  }
+
+  .app-desktop-sidebar nav a > span:first-child {
+    gap: 0 !important;
+  }
+
+  .app-desktop-sidebar nav a,
+  .app-desktop-sidebar > div:first-child,
+  .app-desktop-sidebar > div:last-child > button {
+    justify-content: center !important;
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+  }
+
+  .app-mobile-menu-btn,
+  .app-mobile-drawer {
+    display: none !important;
+  }
 }
 
 /* Tablet Landscape: collapsed icon rail sidebar (expandable on tap) + slim top header */
@@ -595,22 +629,34 @@ html[data-view-mode="phone"] .bento-v2-phone-only {
   display: block !important;
 }
 
-/* Tablet Portrait 4x3 Bento Grid (4 rows tall x 3 cols wide, balanced bottom baseline) */
+/* Tablet Portrait 4x3 Bento Grid (4 rows tall x 3 cols wide, equal left quadrants & exact bottom baseline) */
 html[data-view-mode="tablet"][data-orientation="portrait"] .tablet-bento-4x3 {
   display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  grid-template-rows: repeat(4, minmax(176px, auto)) !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(256px, 1.05fr) !important;
+  grid-auto-rows: auto !important;
   gap: 1rem !important;
   align-items: stretch !important;
+}
+
+html[data-view-mode="tablet"][data-orientation="portrait"] .tablet-bento-left-stack {
+  display: grid !important;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
   .tablet-bento-4x3 {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(4, minmax(176px, auto));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(256px, 1.05fr);
+    grid-auto-rows: auto;
     gap: 1rem;
     align-items: stretch;
+  }
+
+  .tablet-bento-left-stack {
+    display: grid;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
   }
 }
 

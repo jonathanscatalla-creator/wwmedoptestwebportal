@@ -332,6 +332,7 @@ export function BentoHubDashboard({
     const wkCandidates = candidates.filter(
       (c) => c.weekendId === wkId && c.pipelineStage !== 'cancelled'
     );
+    const wkLiveInCount = wkCandidates.filter((c) => c.checkedIn).length;
     const wkPrayerOffers = (prayerCoupleOffers ?? []).filter((o) => o.weekendId === wkId);
     const coveredVigilHours = new Set(
       prayerVigilSlots
@@ -444,6 +445,7 @@ export function BentoHubDashboard({
 
     return {
       wkCandidatesCount: wkCandidates.length,
+      wkLiveInCount,
       wkPrayerOffersCount: wkPrayerOffers.length,
       coveredVigilHours,
       assignedTeamSlots,
@@ -615,9 +617,9 @@ export function BentoHubDashboard({
           id: 'p1-3',
           slot: 'coral',
           title: 'Surrounding in Love',
-          metric: `${liveMetrics.wkPrayerOffersCount} Pairs`,
+          metric: `${liveMetrics.wkPrayerOffersCount} Praying`,
           meta: `${liveMetrics.coveredVigilHours}/24h Vigil & Salubong`,
-          statusPill: 'Praying',
+          statusPill: 'Prayer Vigil',
           icon: <Heart className="h-4 w-4" />,
           modalKey: 'pillar1_prayer_couples',
         },
@@ -625,7 +627,7 @@ export function BentoHubDashboard({
           id: 'p1-4',
           slot: 'red',
           title: 'Sending Forth',
-          metric: `${liveMetrics.upcomingWeekendsCount} Batches`,
+          metric: `${liveMetrics.wkLiveInCount} Live-In`,
           meta: nextWeekend ? formatWeekendName(nextWeekend.startDate) : 'Venues & Staging',
           statusPill: 'Live',
           icon: <CalendarDays className="h-4 w-4" />,
@@ -1565,82 +1567,91 @@ export function BentoHubDashboard({
         {/* Exact 4 Bento Squares Tall × 3 Bento Squares Wide Grid */}
         <section
           aria-label="Tablet Portrait 4x3 Bento Workspace"
-          className="tablet-bento-4x3 grid grid-cols-3 grid-rows-4 gap-4 items-stretch"
+          className="tablet-bento-4x3 grid grid-cols-3 gap-4 items-stretch"
         >
-          {/* UPPER-LEFT (col-span-2 row-span-2): 4 Pillar Cards in 2×2 Grid */}
-          <div className={hidePortraitBelowFold ? 'col-span-3 row-span-2 min-w-0 min-h-0' : 'col-span-2 row-span-2 min-w-0 min-h-0'}>
-            {workspaceKind === 'non_board' ? (
-              <div className="h-full min-h-0 overflow-y-auto rounded-[20px] border border-gray-200/90 bg-white p-4 shadow-xs">
-                <MemberEncouragementWidget
-                  context={memberContext}
-                  profile={myProfile}
-                  bentoPanelMode
-                />
-              </div>
-            ) : (
-              <div className="grid h-full min-h-0 min-w-0 grid-cols-2 grid-rows-2 gap-4 keep-cols">
-                {matrixCards.map((card) => {
-                  const palette = SLOT_STYLE_MAP[card.slot];
-                  return (
-                    <button
-                      key={card.id}
-                      type="button"
-                      onClick={() => setActiveModalKey(card.modalKey)}
-                      className={`group relative flex h-full min-h-[168px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 rounded-[20px] p-4 text-left shadow-xs transition-all duration-150 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1C1E] ${palette.bg} ${palette.text}`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <span
-                          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${palette.iconBg}`}
-                        >
-                          {card.icon}
-                        </span>
-                        <ArrowUpRight
-                          aria-hidden="true"
-                          className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${palette.iconText}`}
-                        />
-                      </div>
+          {/* LEFT 2 COLUMNS (col-span-2): Two strictly equal-height halves (2×2 Pillar Cards + DQ Widget) */}
+          <div
+            className={
+              hidePortraitBelowFold
+                ? 'tablet-bento-left-stack col-span-3 grid grid-rows-2 gap-4 min-w-0 min-h-0'
+                : 'tablet-bento-left-stack col-span-2 grid grid-rows-2 gap-4 min-w-0 min-h-0'
+            }
+          >
+            {/* UPPER-LEFT (Rows 1 & 2): 4 Pillar Cards in 2×2 Grid */}
+            <div className="min-w-0 min-h-0 h-full">
+              {workspaceKind === 'non_board' ? (
+                <div className="h-full min-h-0 overflow-y-auto rounded-[20px] border border-gray-200/90 bg-white p-4 shadow-xs">
+                  <MemberEncouragementWidget
+                    context={memberContext}
+                    profile={myProfile}
+                    bentoPanelMode
+                  />
+                </div>
+              ) : (
+                <div className="grid h-full min-h-0 min-w-0 grid-cols-2 grid-rows-2 gap-4 keep-cols">
+                  {matrixCards.map((card) => {
+                    const palette = SLOT_STYLE_MAP[card.slot];
+                    return (
+                      <button
+                        key={card.id}
+                        type="button"
+                        onClick={() => setActiveModalKey(card.modalKey)}
+                        className={`group relative flex h-full min-h-[172px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 rounded-[20px] p-4 text-left shadow-xs transition-all duration-150 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1C1E] ${palette.bg} ${palette.text}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span
+                            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${palette.iconBg}`}
+                          >
+                            {card.icon}
+                          </span>
+                          <ArrowUpRight
+                            aria-hidden="true"
+                            className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${palette.iconText}`}
+                          />
+                        </div>
 
-                      <div className="min-w-0 space-y-1">
-                        <p className="font-heading text-base font-semibold leading-snug text-[#1A1C1E] break-words">
-                          {card.title}
-                        </p>
-                        <p className="text-2xl font-bold leading-tight text-[#1A1C1E] tabular-nums break-words">
-                          {card.metric}
-                        </p>
-                      </div>
+                        <div className="min-w-0 space-y-1">
+                          <p className="font-heading text-base font-semibold leading-snug text-[#1A1C1E] break-words">
+                            {card.title}
+                          </p>
+                          <p className="text-2xl font-bold leading-tight text-[#1A1C1E] tabular-nums break-words">
+                            {card.metric}
+                          </p>
+                        </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
-                        <span className={`text-xs leading-snug break-words ${palette.subtext}`}>
-                          {card.meta}
-                        </span>
-                        <span
-                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${palette.pillBg} ${palette.pillText}`}
-                        >
-                          {card.statusPill}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                          <span className={`text-xs leading-snug break-words ${palette.subtext}`}>
+                            {card.meta}
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${palette.pillBg} ${palette.pillText}`}
+                          >
+                            {card.statusPill}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* LOWER-LEFT (Rows 3 & 4): Daily 10/10 Dialogue (DQ) Widget */}
+            <div className="min-w-0 min-h-0 h-full">
+              <DailyDialogueGeneratorCard
+                myProfile={myProfile}
+                compactOnPhone={false}
+                bentoTabletPortraitMode
+              />
+            </div>
           </div>
 
-          {/* RIGHT COLUMN (col-span-1 row-span-4): Sustain the Weekend Full-Height Rail */}
+          {/* RIGHT COLUMN (col-span-1, full height matching left column baseline): Sustain the Weekend */}
           {!hidePortraitBelowFold && (
-            <div className="col-span-1 row-span-4 min-w-0 min-h-0">
+            <div className="col-span-1 min-w-0 min-h-0 h-full">
               <SustainWeekendCard profile={myProfile} tabletPortraitRail />
             </div>
           )}
-
-          {/* LOWER-LEFT (col-span-2 row-span-2): Daily 10/10 Dialogue (DQ) Widget */}
-          <div className={hidePortraitBelowFold ? 'col-span-3 row-span-2 min-w-0 min-h-0' : 'col-span-2 row-span-2 min-w-0 min-h-0'}>
-            <DailyDialogueGeneratorCard
-              myProfile={myProfile}
-              compactOnPhone={false}
-              bentoTabletPortraitMode
-            />
-          </div>
         </section>
       </div>
 

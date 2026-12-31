@@ -198,9 +198,19 @@ export function detectDeviceFormFactor(): {
     return { device: 'desktop', orientation: viewportOrientation };
   }
 
-  // On touch handhelds, use hardware orientation so browser address-bar animations
+  // On full-screen touch handhelds, use hardware orientation so browser address-bar animations
   // or the on-screen keyboard shrinking window.innerHeight never flip portrait/landscape.
-  const orientation = hardwareOrientation;
+  // Inside embedded preview iframes, split-screen windows, or DevTools emulators, the physical
+  // monitor's screen.orientation may be landscape even when the viewport is portrait.
+  let isEmbeddedFrame = false;
+  try {
+    isEmbeddedFrame = window.self !== window.top;
+  } catch {
+    isEmbeddedFrame = true;
+  }
+  const isWindowedOrEmbedded =
+    isEmbeddedFrame || (screenW > 0 && w < screenW * 0.9);
+  const orientation = isWindowedOrEmbedded ? viewportOrientation : hardwareOrientation;
 
   // Use the real physical screen width when Desktop Site inflates window.innerWidth
   const effectiveW = isViewportInflatedByDesktopSite ? Math.min(w, screenW) : w;
@@ -238,7 +248,7 @@ export function detectDeviceFormFactor(): {
     isNearSquareHardware ||
     isCompactHighDpiFoldable
   ) {
-    return { device: 'foldable-unfolded', orientation: 'landscape' };
+    return { device: 'foldable-unfolded', orientation };
   }
 
   return { device: 'tablet', orientation };
@@ -249,8 +259,8 @@ export function detectDeviceFormFactor(): {
  * using both hardware form-factor detection (touch/pointer, orientation, foldable screens,
  * Chrome Desktop-Site spoofing, iPadOS multi-touch, DPR) and current viewport dimensions.
  *
- * Full-screen unfolded foldable inner screens resolve to `'tablet'` (with `'landscape'`
- * orientation) so they receive the spacious tablet landscape layout.
+ * Full-screen unfolded foldable inner screens resolve to `'tablet'` and preserve their actual
+ * portrait/landscape orientation (4x3 Bento in portrait, 6x2 Bento in landscape).
  */
 export function detectDefaultViewportMode(): ViewportViewMode {
   if (typeof window === 'undefined') return 'desktop';

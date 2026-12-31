@@ -1,4 +1,8 @@
-const CACHE_NAME = 'wwme-dop-portal-v5';
+const CACHE_NAME = 'wwme-dop-portal-v6';
+const IS_DEV_PREVIEW =
+  self.location.hostname === 'localhost' ||
+  self.location.hostname === '127.0.0.1' ||
+  self.location.hostname.startsWith('ais-dev-');
 const STATIC_PRECACHE_URLS = [
   '/offline.html',
   '/manifest.webmanifest',
@@ -51,9 +55,8 @@ self.addEventListener('install', (event) => {
       .then((cache) => cache.addAll(STATIC_PRECACHE_URLS))
       .catch(() => undefined)
   );
-  // Keep new worker waiting only if a client is already open;
-  // otherwise activate immediately on first install.
-  if (!self.registration.active) {
+  // Always activate immediately on dev preview hosts or first install.
+  if (IS_DEV_PREVIEW || !self.registration.active) {
     self.skipWaiting();
   }
 });
@@ -87,6 +90,11 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   const { pathname } = url;
+
+  // Never serve stale cached chunks in local/AI Studio dev preview environments
+  if (IS_DEV_PREVIEW) {
+    return;
+  }
 
   // 1. Strict R.A. 10173 network-only bypass for APIs, Sheets sync, auth, and PII routes
   if (isNetworkOnlyPath(pathname)) {

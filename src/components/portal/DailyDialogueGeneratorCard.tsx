@@ -396,13 +396,21 @@ export function DailyDialogueGeneratorCard({
         <CardHeader className={compactInlineControls ? 'py-2.5 px-3.5' : 'py-3 sm:py-3.5'}>
           <div className="flex items-center justify-between gap-2 min-w-0">
             <div className="min-w-0 space-y-0.5">
-              <CardTitle className="flex items-center gap-2 text-base font-heading font-medium lowercase text-[#53565A] truncate">
+              <CardTitle
+                className={`flex items-center gap-2 text-base font-heading font-medium lowercase text-[#53565A] ${
+                  bentoTabletPortraitMode ? 'break-words' : 'truncate'
+                }`}
+              >
                 <MessageCircleHeart className="h-4 w-4 shrink-0 text-[#CB333B]" />
-                <span className="truncate">{dialectCopy.dqHeading}</span>
+                <span className={bentoTabletPortraitMode ? 'break-words' : 'truncate'}>
+                  {dialectCopy.dqHeading}
+                </span>
               </CardTitle>
               {!compactInlineControls && (
                 <p className="text-xs font-montserrat-light text-[#53565A]/80">
-                  Sacred Space · {vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}
+                  {bentoTabletPortraitMode
+                    ? `${resolvedFeast.shortDate} · ${vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}`
+                    : `Sacred Space · ${vocation === 'couple' ? 'For Couples' : 'For Priests & Religious'}`}
                 </p>
               )}
             </div>
@@ -803,20 +811,21 @@ export function DailyDialogueGeneratorCard({
                         Scripture
                       </Button>
                     )}
-                    <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
-                      <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
-                      {bentoTabletPortraitMode ? 'Skip / Next' : 'New'}
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
-                      {copiedQuestion ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" />
-                      )}
-                      {bentoTabletPortraitMode && (
-                        <span>{copiedQuestion ? 'Copied' : 'Copy / Share'}</span>
-                      )}
-                    </Button>
+                    {!bentoTabletPortraitMode && (
+                      <>
+                        <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
+                          <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
+                          New
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
+                          {copiedQuestion ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </div>
 
