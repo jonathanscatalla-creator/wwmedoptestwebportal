@@ -70,6 +70,8 @@ interface SustainWeekendCardProps {
   bentoMode?: boolean;
   /** V2 Desktop/Tablet Landscape Bottom-Right Bento Panel: compact 3x2 grid of 6 mini-widgets. */
   bentoCompactGrid?: boolean;
+  /** Tablet Portrait (768px-1023px) Right Rail: full 4-row vertical Sustain the Weekend widget. */
+  tabletPortraitRail?: boolean;
   /** Render solely as a direct 6-effort modal launcher (used from the 3-way Post-Login Choice Screen). */
   modalOnly?: boolean;
   /** Controls visibility of the direct 6-effort launcher modal when modalOnly is true. */
@@ -97,6 +99,7 @@ export function SustainWeekendCard({
   weekendOverride,
   bentoMode = false,
   bentoCompactGrid = false,
+  tabletPortraitRail = false,
   modalOnly = false,
   modalOpen = false,
   onCloseModal,
@@ -242,6 +245,38 @@ export function SustainWeekendCard({
         (c.regFeeStatus === 'paid' || c.checkedIn || c.pipelineStage === 'confirmed')
     ).length;
   }, [candidates, nextWeekend]);
+
+  const activeCandidatesCount = useMemo(() => {
+    if (!nextWeekend) return 0;
+    return (candidates ?? []).filter(
+      (c) => c.weekendId === nextWeekend.id && c.pipelineStage !== 'cancelled'
+    ).length;
+  }, [candidates, nextWeekend]);
+
+  const assignedTeamSlotsCount = useMemo(() => {
+    if (!nextWeekend) return 0;
+    return [
+      nextWeekend.presentingCouple1,
+      nextWeekend.presentingCouple2,
+      nextWeekend.presentingCouple3,
+      nextWeekend.presentingPriest,
+    ].filter((v) => Boolean(v && v.trim())).length;
+  }, [nextWeekend]);
+
+  const weekendGiftsCount = useMemo(() => {
+    if (!nextWeekend) return 0;
+    return (weekendGifts ?? []).filter((g) => g.weekendId === nextWeekend.id).length;
+  }, [weekendGifts, nextWeekend]);
+
+  const coveredVigilHoursCount = useMemo(
+    () => vigilHours.filter((h) => h.isCovered).length,
+    [vigilHours]
+  );
+
+  const weekendPrayerPairsCount = useMemo(() => {
+    if (!nextWeekend) return 0;
+    return (prayerCoupleOffers ?? []).filter((o) => o.weekendId === nextWeekend.id).length;
+  }, [prayerCoupleOffers, nextWeekend]);
 
   const openRideNeedsForWeekend = useMemo(() => {
     if (!nextWeekend) return [];
@@ -1200,6 +1235,242 @@ export function SustainWeekendCard({
               </button>
             ))}
           </div>
+        </section>
+      ) : tabletPortraitRail ? (
+        <section
+          aria-label="Sustain the Weekend"
+          className="flex h-full min-h-0 min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-[20px] border border-gray-200/90 bg-white p-4 shadow-xs"
+        >
+          {/* Header: Sustain the Weekend, WWME DOP badge, and 6 Ways to Sustain */}
+          <div className="space-y-2 border-b border-gray-100 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="inline-flex items-center rounded-full bg-[#CB333B]/10 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-[#CB333B]">
+                WWME DOP
+              </span>
+              <span className="inline-flex items-center rounded-full border border-[#F0B323]/60 bg-[#FFFDF4] px-2 py-0.5 text-[11px] font-semibold text-[#8C6400]">
+                6 Ways to Sustain
+              </span>
+            </div>
+            <h2 className="font-heading text-base font-semibold leading-snug text-[#1A1C1E] break-words">
+              Sustain the Weekend
+            </h2>
+            <p className="text-xs leading-snug text-[#53565A]">
+              Paying forward the gift of the Weekend across our diocese.
+            </p>
+          </div>
+
+          {/* Section 1: Upcoming Weekend */}
+          <div className="rounded-2xl border border-gray-200/80 bg-[#FAF9F6] p-3 space-y-2">
+            <div className="flex items-center justify-between gap-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#CB333B]">
+                Upcoming Weekend
+              </p>
+              {daysUntil >= 0 && (
+                <span className="text-[11px] font-semibold text-[#53565A] tabular-nums">
+                  {daysUntil === 0 ? 'Now' : `${daysUntil}d away`}
+                </span>
+              )}
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-semibold leading-snug text-[#1A1C1E] break-words">
+                Next: {formattedDates}
+              </p>
+              {(() => {
+                const venueMapsUrl = resolveWeekendVenueMapsUrl(
+                  nextWeekend.venueName,
+                  nextWeekend.venueMapsUrl
+                );
+                const venueLabel = nextWeekend.venueName || 'Venue TBA';
+                if (!venueMapsUrl) {
+                  return (
+                    <p className="flex items-start gap-1 text-xs leading-snug text-[#53565A] break-words">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                      <span>{venueLabel}</span>
+                    </p>
+                  );
+                }
+                return (
+                  <a
+                    href={venueMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-start gap-1 text-xs font-medium leading-snug text-[#007a82] hover:text-[#CB333B] hover:underline break-words"
+                  >
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#CB333B]" />
+                    <span>{venueLabel}</span>
+                    <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" />
+                  </a>
+                );
+              })()}
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-1 keep-cols">
+              <div className="rounded-xl border border-gray-200/80 bg-white px-2.5 py-1.5">
+                <p className="text-[11px] text-[#53565A]">Candidates</p>
+                <p className="text-sm font-bold text-[#1A1C1E] tabular-nums">
+                  {activeCandidatesCount}/15
+                </p>
+              </div>
+              <div className="rounded-xl border border-gray-200/80 bg-white px-2.5 py-1.5">
+                <p className="text-[11px] text-[#53565A]">Team Slots</p>
+                <p className="text-sm font-bold text-[#1A1C1E] tabular-nums">
+                  {assignedTeamSlotsCount}/4
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 2: Love Offering & Pledges */}
+          <div className="rounded-2xl border border-[#F0B323]/45 bg-[#FFFDF4] p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[#1A1C1E]">
+                Love Offering &amp; Pledges
+              </p>
+              <Gift className="h-4 w-4 shrink-0 text-[#9A6E00]" />
+            </div>
+            <div className="flex items-baseline justify-between gap-2 text-xs text-[#53565A]">
+              <span className="tabular-nums font-medium">
+                {weekendGiftsCount} {weekendGiftsCount === 1 ? 'pledge' : 'pledges'} shared
+              </span>
+              <span className="tabular-nums text-[11px] text-[#8C6400]">
+                {myGiftsForWeekend.length > 0 ? 'You pledged ✓' : 'Open'}
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#F0B323]/20">
+              <div
+                className="h-full rounded-full bg-[#F0B323] transition-all"
+                style={{
+                  width: `${Math.min(100, Math.max(8, weekendGiftsCount * 10))}%`,
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setKeepDreamAliveOpen(true)}
+              className="inline-flex min-h-[36px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#F0B323]/70 bg-white px-2.5 text-xs font-semibold text-[#8C6400] transition-colors hover:bg-[#FEF6D6]"
+            >
+              <HeartHandshake className="h-3.5 w-3.5 shrink-0" />
+              <span>Keep the Dream Alive</span>
+            </button>
+          </div>
+
+          {/* Section 3: Prayer Vigil & Palanca Commitments */}
+          <div className="flex flex-1 min-h-0 flex-col gap-2">
+            <p className="px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#53565A]">
+              Prayer Vigil &amp; Palanca
+            </p>
+            <div className="flex flex-1 min-h-0 flex-col gap-1.5 overflow-y-auto no-scrollbar">
+              {[
+                {
+                  key: 'parish-invites',
+                  emoji: '🕯️',
+                  label: 'Parish Invites',
+                  detail:
+                    myReferrals.length > 0
+                      ? `${myReferrals.length} shared ✓`
+                      : 'Pass on the Light',
+                  done: myReferrals.length > 0,
+                  onClick: () => setInviteOpen(true),
+                },
+                {
+                  key: 'vigil-24h',
+                  emoji: '🙏',
+                  label: '24h Vigil',
+                  detail:
+                    myVigilHoursCount > 0
+                      ? `${myVigilHoursCount}h reserved · ${coveredVigilHoursCount}/24h`
+                      : `${coveredVigilHoursCount}/24h covered`,
+                  done: myVigilHoursCount > 0,
+                  onClick: () => setVigilOpen(true),
+                },
+                {
+                  key: 'prayer-partners',
+                  emoji: '💌',
+                  label: 'Prayer Partners',
+                  detail: myOffer
+                    ? prayerCoupleStatusLabel
+                    : `${weekendPrayerPairsCount} pairs offered`,
+                  done: Boolean(myOffer?.loveLetterMode && myOffer.loveLetterMode !== 'none'),
+                  onClick: () => setPrayerCoupleOpen(true),
+                },
+                {
+                  key: 'clergy-support',
+                  emoji: '🚗',
+                  label: 'Clergy & Ride Support',
+                  detail:
+                    myLogisticsOffers.length > 0
+                      ? `${myLogisticsOffers.length} active ✓`
+                      : openRideNeedsForWeekend.length > 0
+                        ? `${openRideNeedsForWeekend.length} open needs`
+                        : 'Clear the Way',
+                  done: myLogisticsOffers.length > 0,
+                  onClick: () => setClearTheWayOpen(true),
+                },
+                {
+                  key: 'salubong-rsvp',
+                  emoji: '🕊️',
+                  label: 'Join the Salubong',
+                  detail: isSalubongGoing
+                    ? `Going ✓ (${totalSalubongFamilies})`
+                    : 'Sun 3:30 PM',
+                  done: isSalubongGoing,
+                  onClick: () => void handleOneTapSalubongClick(),
+                },
+              ].map((row) => (
+                <button
+                  key={row.key}
+                  type="button"
+                  onClick={row.onClick}
+                  className={`flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                    row.done
+                      ? 'border-emerald-300 bg-emerald-50/60 hover:bg-emerald-50'
+                      : 'border-gray-200/85 bg-[#FAF9F6] hover:border-[#CB333B]/45 hover:bg-white'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span aria-hidden="true" className="text-sm leading-none shrink-0">
+                      {row.emoji}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold leading-tight text-[#1A1C1E] break-words">
+                        {row.label}
+                      </p>
+                      <p
+                        className={`text-[11px] leading-tight tabular-nums break-words ${
+                          row.done ? 'font-semibold text-emerald-700' : 'text-[#53565A]'
+                        }`}
+                      >
+                        {row.detail}
+                      </p>
+                    </div>
+                  </div>
+                  {row.done ? (
+                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  ) : (
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#53565A]/55" />
+                  )}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-2.5 py-2 text-[11px] text-emerald-900">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+              <span className="leading-snug">
+                <strong>Keep Sustaining:</strong> {continuityCounts.weekendsSustained}{' '}
+                {continuityCounts.weekendsSustained === 1 ? 'Weekend' : 'Weekends'} ·{' '}
+                {continuityCounts.salubongsAttended}{' '}
+                {continuityCounts.salubongsAttended === 1 ? 'Salubong' : 'Salubongs'}
+              </span>
+            </div>
+          </div>
+
+          {/* Section 4: Diocesan Giving button pinned at the bottom */}
+          <button
+            type="button"
+            onClick={() => setKeepDreamAliveOpen(true)}
+            className="mt-auto inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#CB333B] px-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#B02A31]"
+          >
+            <Gift className="h-4 w-4 shrink-0 text-[#F0B323]" />
+            <span>Diocesan Giving</span>
+          </button>
         </section>
       ) : (
         <>

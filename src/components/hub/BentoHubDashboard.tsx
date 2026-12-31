@@ -1387,10 +1387,268 @@ export function BentoHubDashboard({
       </div>
 
       {/* ================================================================= */}
-      {/* MODE B: PHONE PORTRAIT (MATHEMATICAL 5×2 BENTO) & TABLET PORTRAIT */}
+      {/* MODE C: TABLET PORTRAIT (768px–1023px) — EXACT 4×3 BENTO GRID     */}
+      {/* Left 2 cols = 2×2 Pillar Cards (rows 1-2) + DQ Widget (rows 3-4)  */}
+      {/* Right 1 col = Sustain the Weekend full-height rail (rows 1-4)     */}
       {/* ================================================================= */}
-      <div className="bento-v2-portrait-only block lg:hidden">
-        <div className="mx-auto w-full max-w-3xl md:px-2">
+      <div className="bento-v2-tablet-portrait-only hidden md:block lg:hidden space-y-4">
+        {/* Full-Width Top Header Banner (col-span-full) */}
+        <section
+          role={myOriginalWeekend ? 'button' : undefined}
+          tabIndex={myOriginalWeekend ? 0 : undefined}
+          onClick={() => {
+            if (myOriginalWeekend) setDetailWeekendId(myOriginalWeekend.id);
+          }}
+          onKeyDown={(e) => {
+            if (myOriginalWeekend && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              setDetailWeekendId(myOriginalWeekend.id);
+            }
+          }}
+          aria-label="Open Original Weekend Memories"
+          className={`group relative flex min-h-[112px] w-full min-w-0 ${
+            myOriginalWeekend ? 'cursor-pointer hover:border-[#CB333B]/60' : ''
+          } items-center justify-between gap-4 overflow-hidden rounded-[20px] border border-gray-200/80 bg-[#1A1C1E] px-5 py-4 text-left text-white shadow-sm transition-all`}
+        >
+          <img
+            src={bannerPhotoSrc}
+            alt="WWME Diocese of Parañaque Community"
+            referrerPolicy="no-referrer"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1A1C1E]/90 via-[#5A2D0C]/72 to-[#1A1C1E]/80"
+          />
+
+          <div className="relative z-10 min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-[#F0B323] px-2.5 py-1 text-xs font-semibold text-[#1A1C1E]">
+                {tierPillLabel}
+              </span>
+              <span className="inline-flex items-center rounded-full border border-white/25 bg-white/12 px-2.5 py-1 text-xs font-medium text-white/95">
+                Diocese of Parañaque
+              </span>
+            </div>
+
+            <h1
+              className="font-heading text-xl font-medium tracking-tight text-white break-words"
+              style={{ textTransform: 'none' }}
+            >
+              {greeting}, {displayPersonaName}!
+            </h1>
+
+            <p className="text-sm font-normal text-white/85 break-words">
+              {bannerSubtitle}
+            </p>
+          </div>
+
+          <div
+            className="relative z-10 flex shrink-0 flex-wrap items-center justify-end gap-2.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {canCreateWeekendFromHub && (
+              <Link
+                href="/weekend/new"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#CB333B] px-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#b02a31] whitespace-nowrap"
+              >
+                <Plus className="h-4 w-4 shrink-0" />
+                <span>Create Weekend</span>
+              </Link>
+            )}
+            <Link
+              href="/my-profile"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/30 bg-white/95 px-3.5 text-sm font-semibold text-[#1A1C1E] transition-colors hover:bg-white hover:text-[#CB333B] whitespace-nowrap"
+            >
+              <Pencil className="h-4 w-4 shrink-0 text-[#CB333B]" />
+              <span>Edit Profile</span>
+            </Link>
+          </div>
+        </section>
+
+        {/* Optional "Waiting on ZET" Strip */}
+        {workspaceKind === 'zet' && waitingOnZetItems.length > 0 && (
+          <section
+            aria-label="Waiting on ZET"
+            className="flex flex-wrap items-center gap-2 rounded-[20px] border border-[#F0B323]/45 bg-[#FFFDF4] px-3.5 py-2 shadow-2xs"
+          >
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#8C6400]">
+              <Crown className="h-3.5 w-3.5 text-[#CB333B]" />
+              Waiting on ZET:
+            </span>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              {waitingOnZetItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveModalKey(item.modalKey)}
+                  className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all hover:shadow-xs ${item.tone}`}
+                >
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white/85 px-1.5 text-[11px] font-bold tabular-nums">
+                    {item.count}
+                  </span>
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Pillar Switcher Bar */}
+        {workspaceKind !== 'non_board' && (
+          <nav
+            aria-label="Pillar Workspaces"
+            className="flex min-w-0 flex-wrap items-center gap-2"
+          >
+            {(
+              [
+                {
+                  key: 'zet' as const,
+                  label: 'Hub',
+                  href: '/member-portal',
+                  activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
+                },
+                ...(accessTier === 'zet'
+                  ? [
+                      {
+                        key: 'zet_console' as const,
+                        label: 'ZET',
+                        href: '/zet',
+                        activeClass: 'border-[#1A1C1E] bg-[#1A1C1E] text-[#F0B323]',
+                      },
+                    ]
+                  : []),
+                {
+                  key: 'pillar_1' as const,
+                  label: 'P1 • Encounter',
+                  href: '/weekend',
+                  activeClass: 'border-[#00A3AD] bg-[#00A3AD] text-white',
+                },
+                {
+                  key: 'pillar_2' as const,
+                  label: 'P2 • Commissioning',
+                  href: '/teams',
+                  activeClass: 'border-[#F0B323] bg-[#F0B323] text-[#1A1C1E]',
+                },
+                {
+                  key: 'pillar_3' as const,
+                  label: 'P3 • Hearts Burning',
+                  href: '/community',
+                  activeClass: 'border-[#E06D5E] bg-[#E06D5E] text-white',
+                },
+                {
+                  key: 'pillar_4' as const,
+                  label: 'P4 • Stewardship',
+                  href: '/structure',
+                  activeClass: 'border-[#CB333B] bg-[#CB333B] text-white',
+                },
+              ]
+            ).map((tab) => {
+              const isActive = workspaceKind === tab.key;
+              return (
+                <Link
+                  key={tab.key}
+                  href={tab.href}
+                  className={`inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full border px-3.5 text-xs font-semibold leading-none whitespace-nowrap transition-colors ${
+                    isActive
+                      ? `${tab.activeClass} shadow-2xs`
+                      : 'border-gray-200/90 bg-white text-[#53565A] hover:border-[#CB333B]/45 hover:text-[#1A1C1E]'
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+
+        {/* Exact 4 Bento Squares Tall × 3 Bento Squares Wide Grid */}
+        <section
+          aria-label="Tablet Portrait 4x3 Bento Workspace"
+          className="tablet-bento-4x3 grid grid-cols-3 grid-rows-4 gap-4 items-stretch"
+        >
+          {/* UPPER-LEFT (col-span-2 row-span-2): 4 Pillar Cards in 2×2 Grid */}
+          <div className={hidePortraitBelowFold ? 'col-span-3 row-span-2 min-w-0 min-h-0' : 'col-span-2 row-span-2 min-w-0 min-h-0'}>
+            {workspaceKind === 'non_board' ? (
+              <div className="h-full min-h-0 overflow-y-auto rounded-[20px] border border-gray-200/90 bg-white p-4 shadow-xs">
+                <MemberEncouragementWidget
+                  context={memberContext}
+                  profile={myProfile}
+                  bentoPanelMode
+                />
+              </div>
+            ) : (
+              <div className="grid h-full min-h-0 min-w-0 grid-cols-2 grid-rows-2 gap-4 keep-cols">
+                {matrixCards.map((card) => {
+                  const palette = SLOT_STYLE_MAP[card.slot];
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() => setActiveModalKey(card.modalKey)}
+                      className={`group relative flex h-full min-h-[168px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 rounded-[20px] p-4 text-left shadow-xs transition-all duration-150 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1C1E] ${palette.bg} ${palette.text}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${palette.iconBg}`}
+                        >
+                          {card.icon}
+                        </span>
+                        <ArrowUpRight
+                          aria-hidden="true"
+                          className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${palette.iconText}`}
+                        />
+                      </div>
+
+                      <div className="min-w-0 space-y-1">
+                        <p className="font-heading text-base font-semibold leading-snug text-[#1A1C1E] break-words">
+                          {card.title}
+                        </p>
+                        <p className="text-2xl font-bold leading-tight text-[#1A1C1E] tabular-nums break-words">
+                          {card.metric}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                        <span className={`text-xs leading-snug break-words ${palette.subtext}`}>
+                          {card.meta}
+                        </span>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${palette.pillBg} ${palette.pillText}`}
+                        >
+                          {card.statusPill}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* RIGHT COLUMN (col-span-1 row-span-4): Sustain the Weekend Full-Height Rail */}
+          {!hidePortraitBelowFold && (
+            <div className="col-span-1 row-span-4 min-w-0 min-h-0">
+              <SustainWeekendCard profile={myProfile} tabletPortraitRail />
+            </div>
+          )}
+
+          {/* LOWER-LEFT (col-span-2 row-span-2): Daily 10/10 Dialogue (DQ) Widget */}
+          <div className={hidePortraitBelowFold ? 'col-span-3 row-span-2 min-w-0 min-h-0' : 'col-span-2 row-span-2 min-w-0 min-h-0'}>
+            <DailyDialogueGeneratorCard
+              myProfile={myProfile}
+              compactOnPhone={false}
+              bentoTabletPortraitMode
+            />
+          </div>
+        </section>
+      </div>
+
+      {/* ================================================================= */}
+      {/* MODE B: PHONE PORTRAIT (< 768px — MATHEMATICAL 5×2 BENTO)         */}
+      {/* ================================================================= */}
+      <div className="bento-v2-phone-only block md:hidden">
+        <div className="mx-auto w-full max-w-3xl">
           {/* Compact "Waiting on ZET" Strip on Phone & Tablet Portrait (hidden when all counts are 0) */}
           {workspaceKind === 'zet' && waitingOnZetItems.length > 0 && (
             <section

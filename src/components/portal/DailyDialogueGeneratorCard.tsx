@@ -98,6 +98,8 @@ interface DailyDialogueGeneratorCardProps {
   borderlessDesktop?: boolean;
   /** V2 Desktop/Tablet Landscape Center Bento Panel: constrains height cleanly inside the 6x2 Bento Grid. */
   bentoDesktopMode?: boolean;
+  /** Tablet Portrait (768px-1023px) lower-left 2x2 Bento Panel: full inline card with 20px corners and explicit action labels. */
+  bentoTabletPortraitMode?: boolean;
 }
 
 /**
@@ -115,6 +117,7 @@ export function DailyDialogueGeneratorCard({
   fillPhoneBentoCell = false,
   borderlessDesktop = false,
   bentoDesktopMode = false,
+  bentoTabletPortraitMode = false,
 }: DailyDialogueGeneratorCardProps) {
   const activeDialect = useCommunioStore((s) => s.activeDialect);
   const setActiveDialect = useCommunioStore((s) => s.setActiveDialect);
@@ -127,7 +130,7 @@ export function DailyDialogueGeneratorCard({
     getIsPortraitSnapshot,
     () => false
   );
-  const compactInlineControls = isPortrait && !compactOnPhone;
+  const compactInlineControls = isPortrait && !compactOnPhone && !bentoTabletPortraitMode;
 
   // Automatic vocation detection from signed-in profile & active Testing Role Switcher
   const vocation: DialogueVocation = useMemo(
@@ -383,6 +386,8 @@ export function DailyDialogueGeneratorCard({
         className={`${
           compactOnPhone ? 'app-adaptive-inline-card app-adaptive-inline-flex hidden lg:flex' : 'flex'
         } h-full min-w-0 flex-col overflow-hidden ${
+          bentoTabletPortraitMode ? 'rounded-[20px] shadow-xs' : ''
+        } ${
           borderlessDesktop
             ? 'border-0 bg-transparent shadow-none hover:shadow-none'
             : CLICKABLE_CARD_CLASS
@@ -434,7 +439,7 @@ export function DailyDialogueGeneratorCard({
         <CardContent
           className={`flex flex-1 min-w-0 min-h-0 flex-col ${
             compactInlineControls ? 'gap-2 p-3' : 'gap-2.5 p-3.5 sm:p-4'
-          } ${bentoDesktopMode ? 'overflow-y-auto overscroll-contain' : ''}`}
+          } ${bentoDesktopMode || bentoTabletPortraitMode ? 'overflow-y-auto overscroll-contain' : ''}`}
         >
           {/* 3-Mode Selector (Always 1 Row via flex) */}
           <div
@@ -800,13 +805,16 @@ export function DailyDialogueGeneratorCard({
                     )}
                     <Button variant="primary" size="sm" onClick={handleGenerateNextQuestion}>
                       <Shuffle className="h-3.5 w-3.5 text-[#F0B323]" />
-                      New
+                      {bentoTabletPortraitMode ? 'Skip / Next' : 'New'}
                     </Button>
                     <Button variant="outline" size="sm" onClick={handleCopyQuestion}>
                       {copiedQuestion ? (
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {bentoTabletPortraitMode && (
+                        <span>{copiedQuestion ? 'Copied' : 'Copy / Share'}</span>
                       )}
                     </Button>
                   </div>
@@ -982,10 +990,17 @@ export function DailyDialogueGeneratorCard({
                     type="button"
                     onClick={() => setTimerRunning((r) => !r)}
                     aria-label={timerRunning ? 'Pause Timer' : 'Start 10/10 Timer'}
-                    className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] cursor-pointer items-center justify-center rounded-full bg-[#CB333B] text-white hover:bg-[#B02A31]"
+                    className={`inline-flex cursor-pointer items-center justify-center rounded-full bg-[#CB333B] text-white hover:bg-[#B02A31] ${
+                      bentoTabletPortraitMode
+                        ? 'min-h-[36px] gap-1.5 px-3 text-xs font-semibold'
+                        : 'min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px]'
+                    }`}
                     title={timerRunning ? 'Pause Timer' : 'Start 10/10 Timer'}
                   >
                     {timerRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                    {bentoTabletPortraitMode && (
+                      <span>{timerRunning ? 'Pause' : 'Start Timer'}</span>
+                    )}
                   </button>
                   <button
                     type="button"
@@ -1002,13 +1017,60 @@ export function DailyDialogueGeneratorCard({
                   </button>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setDqModalOpen(true)}
-                className="inline-flex min-h-[44px] sm:min-h-[32px] cursor-pointer items-center px-2 text-xs font-semibold text-[#CB333B] hover:underline whitespace-nowrap"
-              >
-                Focus view →
-              </button>
+              {bentoTabletPortraitMode ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (dqMode === 'feast_365') handleStepFeastDate(1);
+                      else if (dqMode === 'journey_90')
+                        handleJourneyDayChange((safeJourneyDay % 90) + 1);
+                      else handleGenerateNextQuestion();
+                    }}
+                  >
+                    <Shuffle className="h-3.5 w-3.5 text-[#CB333B]" />
+                    Skip / Next
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const shareText = `${dialectCopy.dqHeading}\n"${
+                        dqMode === 'feast_365'
+                          ? feastQuestionText
+                          : dqMode === 'journey_90'
+                            ? journeyQuestionText
+                            : localizedRandomQuestion
+                      }"`;
+                      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+                        void navigator
+                          .share({ title: 'Daily 10/10 Dialogue', text: shareText })
+                          .catch(() => handleCopyQuestion());
+                      } else {
+                        handleCopyQuestion();
+                      }
+                    }}
+                  >
+                    {copiedQuestion ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copiedQuestion ? 'Copied!' : 'Copy / Share'}
+                  </Button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setDqModalOpen(true)}
+                  className="inline-flex min-h-[44px] sm:min-h-[32px] cursor-pointer items-center px-2 text-xs font-semibold text-[#CB333B] hover:underline whitespace-nowrap"
+                >
+                  Focus view →
+                </button>
+              )}
             </div>
 
             {/* Sacred Conjugal / Pastoral Boundary Note */}
