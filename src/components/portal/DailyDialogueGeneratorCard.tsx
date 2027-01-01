@@ -393,7 +393,7 @@ export function DailyDialogueGeneratorCard({
             : CLICKABLE_CARD_CLASS
         }`}
       >
-        <CardHeader className={compactInlineControls ? 'py-2.5 px-3.5' : 'py-3 sm:py-3.5'}>
+        <CardHeader className={compactInlineControls || bentoTabletPortraitMode ? 'py-2.5 px-3.5' : 'py-3 sm:py-3.5'}>
           <div className="flex items-center justify-between gap-2 min-w-0">
             <div className="min-w-0 space-y-0.5">
               <CardTitle
@@ -446,7 +446,7 @@ export function DailyDialogueGeneratorCard({
 
         <CardContent
           className={`flex flex-1 min-w-0 min-h-0 flex-col ${
-            compactInlineControls ? 'gap-2 p-3' : 'gap-2.5 p-3.5 sm:p-4'
+            compactInlineControls || bentoTabletPortraitMode ? 'gap-2 p-3' : 'gap-2.5 p-3.5 sm:p-4'
           } ${bentoDesktopMode || bentoTabletPortraitMode ? 'overflow-y-auto overscroll-contain' : ''}`}
         >
           {/* 3-Mode Selector (Always 1 Row via flex) */}

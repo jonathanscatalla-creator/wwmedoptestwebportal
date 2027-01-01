@@ -1239,7 +1239,7 @@ export function SustainWeekendCard({
       ) : tabletPortraitRail ? (
         <section
           aria-label="Sustain the Weekend"
-          className="flex h-full min-h-0 min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-[20px] border border-gray-200/90 bg-white p-4 shadow-xs"
+          className="flex h-full min-h-0 min-w-0 flex-col justify-between gap-2.5 overflow-y-auto no-scrollbar rounded-[20px] border border-gray-200/90 bg-white p-3.5 min-[860px]:p-4 shadow-xs"
         >
           {/* Header: Sustain the Weekend, WWME DOP badge, and 6 Ways to Sustain */}
           <div className="space-y-2 border-b border-gray-100 pb-3">
@@ -1303,20 +1303,20 @@ export function SustainWeekendCard({
                 );
               })()}
             </div>
-            <div className="grid grid-cols-2 gap-2 pt-1 keep-cols">
-              <div className="min-w-0 rounded-xl border border-gray-200/80 bg-white px-2.5 py-2">
-                <p className="text-[11px] font-medium leading-tight text-[#53565A] whitespace-nowrap">
+            <div className="grid grid-cols-1 min-[860px]:grid-cols-2 gap-1.5 pt-1">
+              <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-gray-200/80 bg-white px-2.5 py-1.5 min-[860px]:flex-col min-[860px]:items-start min-[860px]:gap-0.5 min-[860px]:py-2">
+                <p className="text-[11px] font-medium leading-tight text-[#53565A]">
                   Candidates
                 </p>
-                <p className="mt-0.5 text-sm font-bold leading-tight text-[#1A1C1E] tabular-nums whitespace-nowrap">
+                <p className="text-sm font-bold leading-tight text-[#1A1C1E] tabular-nums whitespace-nowrap">
                   {activeCandidatesCount}/15
                 </p>
               </div>
-              <div className="min-w-0 rounded-xl border border-gray-200/80 bg-white px-2.5 py-2">
-                <p className="text-[11px] font-medium leading-tight text-[#53565A] whitespace-nowrap">
+              <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-gray-200/80 bg-white px-2.5 py-1.5 min-[860px]:flex-col min-[860px]:items-start min-[860px]:gap-0.5 min-[860px]:py-2">
+                <p className="text-[11px] font-medium leading-tight text-[#53565A]">
                   Team Slots
                 </p>
-                <p className="mt-0.5 text-sm font-bold leading-tight text-[#1A1C1E] tabular-nums whitespace-nowrap">
+                <p className="text-sm font-bold leading-tight text-[#1A1C1E] tabular-nums whitespace-nowrap">
                   {assignedTeamSlotsCount}/4
                 </p>
               </div>
@@ -1353,7 +1353,7 @@ export function SustainWeekendCard({
               className="inline-flex min-h-[36px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#F0B323]/70 bg-white px-2.5 text-xs font-semibold text-[#8C6400] transition-colors hover:bg-[#FEF6D6]"
             >
               <HeartHandshake className="h-3.5 w-3.5 shrink-0" />
-              <span>Keep the Dream Alive</span>
+              <span>Contribute</span>
             </button>
           </div>
 

@@ -629,33 +629,31 @@ html[data-view-mode="phone"] .bento-v2-phone-only {
   display: block !important;
 }
 
-/* Tablet Portrait 4x3 Bento Grid (4 rows tall x 3 cols wide, equal left quadrants & exact bottom baseline) */
+/* Tablet Portrait 3x4 Equal-Square Bento Grid (3 equal cols x 4 equal square rows; 1u width = 1u height) */
 html[data-view-mode="tablet"][data-orientation="portrait"] .tablet-bento-4x3 {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(256px, 1.05fr) !important;
-  grid-auto-rows: auto !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   gap: 1rem !important;
   align-items: stretch !important;
 }
 
 html[data-view-mode="tablet"][data-orientation="portrait"] .tablet-bento-left-stack {
-  display: grid !important;
-  grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+  display: flex !important;
+  flex-direction: column !important;
   gap: 1rem !important;
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
   .tablet-bento-4x3 {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(256px, 1.05fr);
-    grid-auto-rows: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
     align-items: stretch;
   }
 
   .tablet-bento-left-stack {
-    display: grid;
-    grid-template-rows: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: 1rem;
   }
 }
