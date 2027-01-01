@@ -35,9 +35,9 @@ export default function BoardInvitationAcceptancePage() {
       <div className="mx-auto max-w-xl py-10">
         <Card accentStrip="red" className="p-8 text-center space-y-4">
           <img
-            src="/logos/WWME_Primary_Logo_Color_English.png"
+            src="/assets/aistudio/WWME_Vertical_Logo_RGB_English_c6b0dfc2.png"
             alt="WWME Logo"
-            className="mx-auto h-12 w-auto object-contain"
+            className="mx-auto h-16 w-auto object-contain"
           />
           <h1 className="font-heading text-xl font-semibold text-[#53565A]">
             Board Invitation Link Not Found
@@ -66,9 +66,9 @@ export default function BoardInvitationAcceptancePage() {
         {/* Soft Gold Header */}
         <div className="border-b border-[#F0B323]/40 bg-gradient-to-br from-[#FFF9E6] via-[#FFFDF5] to-white px-6 py-7 text-center">
           <img
-            src="/logos/WWME_Primary_Logo_Color_English.png"
+            src="/assets/aistudio/WWME_Vertical_Logo_RGB_English_c6b0dfc2.png"
             alt="WWME Double-Ring Logo"
-            className="mx-auto h-12 w-auto object-contain"
+            className="mx-auto h-16 w-auto object-contain"
           />
           <p className="mt-3 text-[11px] font-bold uppercase tracking-widest text-[#CB333B]">
             Worldwide Marriage Encounter • Diocese of Parañaque

@@ -260,7 +260,7 @@ export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<H
 export function WwmeWatermark({ className }: { className?: string }) {
   return (
     <img
-      src="/logos/WWME_Vertical_Logo_RGB_English.png"
+      src="/assets/aistudio/WWME_Vertical_Logo_RGB_English_c6b0dfc2.png"
       alt=""
       aria-hidden="true"
       className={cn('pointer-events-none select-none object-contain opacity-[0.07]', className)}

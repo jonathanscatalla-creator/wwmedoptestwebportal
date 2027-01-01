@@ -133,9 +133,9 @@ export function BoardInvitationModal() {
         {/* Soft Gold Executive Header with WWME Double-Ring Logo */}
         <div className="border-b border-[#F0B323]/40 bg-gradient-to-br from-[#FFF9E6] via-[#FFFDF5] to-white px-6 py-6 text-center">
           <img
-            src="/logos/WWME_Primary_Logo_Color_English.png"
+            src="/assets/aistudio/WWME_Vertical_Logo_RGB_English_c6b0dfc2.png"
             alt="WWME Double-Ring Logo"
-            className="mx-auto h-12 w-auto object-contain"
+            className="mx-auto h-16 w-auto object-contain"
           />
           <p className="mt-3 text-[11px] font-bold uppercase tracking-widest text-[#CB333B]">
             Worldwide Marriage Encounter • Diocese of Parañaque

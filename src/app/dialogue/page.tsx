@@ -42,11 +42,11 @@ export default function StandaloneDialoguePage() {
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
-              src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+              src="/assets/aistudio/WWME_Primary_Logo_RGB_English_bb8e2d3b.png"
               alt="Worldwide Marriage Encounter"
               width={148}
-              height={38}
-              className="h-7 w-auto shrink-0 object-contain"
+              height={74}
+              className="h-9 w-auto shrink-0 object-contain"
             />
           </div>
 

@@ -12,9 +12,9 @@ export function WwmeSplashPage() {
           {/* Official WWME Logo */}
           <Link href="/" className="flex min-w-0 items-center gap-2 shrink">
             <img
-              src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+              src="/assets/aistudio/WWME_Primary_Logo_RGB_English_bb8e2d3b.png"
               alt="Worldwide Marriage Encounter Philippines"
-              className="h-8 min-[380px]:h-10 w-auto max-w-[155px] min-[380px]:max-w-none object-contain sm:h-14"
+              className="h-9 min-[380px]:h-11 w-auto max-w-[160px] min-[380px]:max-w-none object-contain sm:h-14"
             />
           </Link>
 

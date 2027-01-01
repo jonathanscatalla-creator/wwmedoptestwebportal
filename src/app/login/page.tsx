@@ -499,9 +499,9 @@ export default function LoginPage() {
       <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm text-center">
         <WwmeWatermark className="absolute -right-8 -top-8 h-40 w-40" />
         <img
-          src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+          src="/assets/aistudio/WWME_Vertical_Logo_RGB_English_c6b0dfc2.png"
           alt="Worldwide Marriage Encounter"
-          className="mx-auto h-11 w-auto object-contain"
+          className="mx-auto h-20 w-auto object-contain"
         />
         <div className="mt-3 flex justify-center">
           <EntityTagButton

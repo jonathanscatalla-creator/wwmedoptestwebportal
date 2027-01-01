@@ -282,9 +282,9 @@ function PillarInviteAcceptContent() {
         <WwmeWatermark className="absolute -right-8 -top-8 h-48 w-48" />
         <div className="relative space-y-3">
           <img
-            src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+            src="/assets/aistudio/WWME_Primary_Logo_RGB_English_bb8e2d3b.png"
             alt="Worldwide Marriage Encounter"
-            className="h-9 w-auto object-contain"
+            className="h-11 w-auto object-contain"
           />
           <div className="flex flex-wrap items-center gap-2">
             <EntityTagButton

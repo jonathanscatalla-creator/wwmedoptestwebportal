@@ -1,4 +1,11 @@
-import { createHash, createHmac, createSign, timingSafeEqual } from 'node:crypto';
+import {
+  createHash,
+  createHmac,
+  createPrivateKey,
+  createSign,
+  timingSafeEqual,
+  type KeyObject,
+} from 'node:crypto';
 import firebaseConfig from '../../firebase-applet-config.json';
 import {
   buildAuditHashPayload,
@@ -185,42 +192,170 @@ function normalizeServiceAccountEmail(raw: string | undefined): string {
   return (raw || '').trim().replace(/^["']|["']$/g, '').trim();
 }
 
+function unwrapSurroundingQuotesAndComma(input: string): string {
+  let value = input.trim().replace(/,\s*$/, '').trim();
+  while (
+    value.length >= 2 &&
+    ((value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'")))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  return value.replace(/[\u201C\u201D\u2018\u2019]/g, '').trim();
+}
+
+function tryDecodeBase64Text(input: string): string | null {
+  const compact = input.replace(/\s+/g, '');
+  if (!compact || compact.length < 32 || !/^[A-Za-z0-9+/=_-]+$/.test(compact)) {
+    return null;
+  }
+  try {
+    const normalized = compact.replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = Buffer.from(normalized, 'base64').toString('utf8').trim();
+    if (decoded.includes('BEGIN ') || (decoded.startsWith('{') && decoded.includes('private_key'))) {
+      return decoded;
+    }
+  } catch {
+    // not base64 text
+  }
+  return null;
+}
+
+function extractServiceAccountJsonFields(raw: string): {
+  privateKey?: string;
+  clientEmail?: string;
+} {
+  const candidate = unwrapSurroundingQuotesAndComma(raw);
+  const decoded =
+    !candidate.startsWith('{') ? tryDecodeBase64Text(candidate) ?? candidate : candidate;
+  if (!decoded.startsWith('{')) return {};
+
+  try {
+    const parsed = JSON.parse(decoded) as { private_key?: unknown; client_email?: unknown };
+    return {
+      privateKey: typeof parsed.private_key === 'string' ? parsed.private_key : undefined,
+      clientEmail: typeof parsed.client_email === 'string' ? parsed.client_email : undefined,
+    };
+  } catch {
+    // Handle pasted JSON whose embedded newlines were unescaped
+    const pkMatch = decoded.match(/"private_key"\s*:\s*"([\s\S]*?)"/);
+    const emailMatch = decoded.match(/"client_email"\s*:\s*"([^"]+)"/);
+    return {
+      privateKey: pkMatch?.[1],
+      clientEmail: emailMatch?.[1],
+    };
+  }
+}
+
+function formatPemFromBody(body: string, label: 'PRIVATE KEY' | 'RSA PRIVATE KEY'): string {
+  const lines = body.match(/.{1,64}/g) ?? [];
+  return `-----BEGIN ${label}-----\n${lines.join('\n')}\n-----END ${label}-----\n`;
+}
+
 function normalizeServiceAccountPrivateKey(raw: string | undefined): string {
   if (!raw) return '';
-  let value = raw.trim();
-  // Support pasting the entire Google Service Account JSON file
-  if (value.startsWith('{') && value.includes('private_key')) {
+  let value = unwrapSurroundingQuotesAndComma(raw);
+
+  // Support URL-encoded PEM values (%0A, %2B, %2F, %3D, %20)
+  if (/%0A|%2B|%2F|%3D|%20/i.test(value)) {
     try {
-      const parsed = JSON.parse(value) as { private_key?: string };
-      if (typeof parsed.private_key === 'string') {
-        value = parsed.private_key;
-      }
+      value = decodeURIComponent(value);
     } catch {
-      // fall through to raw PEM normalization
+      // keep original
     }
   }
-  // Strip accidental trailing comma and surrounding quotes from JSON copy-paste
-  value = value.replace(/,\s*$/, '').trim();
-  if (
-    (value.startsWith('"') && value.endsWith('"')) ||
-    (value.startsWith("'") && value.endsWith("'"))
-  ) {
-    value = value.slice(1, -1);
+
+  // Support base64-encoded full PEM or base64-encoded service account JSON
+  const decodedWrapper = tryDecodeBase64Text(value);
+  if (decodedWrapper) {
+    value = decodedWrapper;
   }
-  value = value.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\r\n/g, '\n').trim();
-  // Rebuild a clean PEM from whatever base64 body was pasted (handles missing/mangled
-  // headers, collapsed newlines, stray spaces).
+
+  // Support pasting the entire Google Service Account JSON file
+  const jsonFields = extractServiceAccountJsonFields(value);
+  if (jsonFields.privateKey) {
+    value = unwrapSurroundingQuotesAndComma(jsonFields.privateKey);
+  }
+
+  // Normalize escaped/double-escaped newlines and stray literal \r / \n sequences
+  value = value
+    .replace(/\\\\r\\\\n/g, '\n')
+    .replace(/\\\\n/g, '\n')
+    .replace(/\\r\\n/g, '\n')
+    .replace(/\\n/g, '\n')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .trim();
+
+  // If the inner PEM itself was base64-encoded after unwrapping JSON/quotes, decode once more
+  if (!value.includes('BEGIN ')) {
+    const innerDecoded = tryDecodeBase64Text(value);
+    if (innerDecoded && innerDecoded.includes('BEGIN ')) {
+      value = innerDecoded
+        .replace(/\\r\\n/g, '\n')
+        .replace(/\\n/g, '\n')
+        .replace(/\r\n/g, '\n')
+        .trim();
+    }
+  }
+
+  // Rebuild a clean PEM from whatever base64 body was pasted
   const body = value
-    .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----/g, '')
-    .replace(/-----END [A-Z ]*PRIVATE KEY-----/g, '')
-    .replace(/\s+/g, '');
+    .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g, '')
+    .replace(/-----END [A-Z0-9 ]*PRIVATE KEY-----/g, '')
+    .replace(/\\n/g, '')
+    .replace(/\s+/g, '')
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+
   if (body && /^[A-Za-z0-9+/=]+$/.test(body)) {
     const isRsa = /BEGIN RSA PRIVATE KEY/.test(value);
-    const label = isRsa ? 'RSA PRIVATE KEY' : 'PRIVATE KEY';
-    const lines = body.match(/.{1,64}/g) ?? [];
-    return `-----BEGIN ${label}-----\n${lines.join('\n')}\n-----END ${label}-----\n`;
+    return formatPemFromBody(body, isRsa ? 'RSA PRIVATE KEY' : 'PRIVATE KEY');
   }
   return value;
+}
+
+function parseServiceAccountPrivateKeyObject(
+  normalizedPem: string
+): { keyObject: KeyObject | null; error?: string } {
+  const candidates: Array<() => KeyObject> = [
+    () => createPrivateKey(normalizedPem),
+  ];
+
+  const body = normalizedPem
+    .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g, '')
+    .replace(/-----END [A-Z0-9 ]*PRIVATE KEY-----/g, '')
+    .replace(/\s+/g, '');
+
+  if (body && /^[A-Za-z0-9+/=]+$/.test(body)) {
+    // Try both PKCS#8 and PKCS#1 PEM labels in case header was missing or mismatched
+    candidates.push(
+      () => createPrivateKey({ key: formatPemFromBody(body, 'PRIVATE KEY'), format: 'pem', type: 'pkcs8' }),
+      () => createPrivateKey({ key: formatPemFromBody(body, 'RSA PRIVATE KEY'), format: 'pem', type: 'pkcs1' })
+    );
+
+    const der = Buffer.from(body, 'base64');
+    if (der.length > 0) {
+      candidates.push(
+        () => createPrivateKey({ key: der, format: 'der', type: 'pkcs8' }),
+        () => createPrivateKey({ key: der, format: 'der', type: 'pkcs1' })
+      );
+    }
+  }
+
+  let lastMessage = 'Unsupported private key format';
+  for (const attempt of candidates) {
+    try {
+      return { keyObject: attempt() };
+    } catch (err) {
+      lastMessage = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  const shapeHint = body
+    ? `base64BodyLen=${body.length}, hasPkcs8Header=${/BEGIN PRIVATE KEY/.test(normalizedPem)}, hasPkcs1Header=${/BEGIN RSA PRIVATE KEY/.test(normalizedPem)}`
+    : `rawLen=${normalizedPem.length}`;
+  return { keyObject: null, error: `${lastMessage} [${shapeHint}]` };
 }
 
 export function getSheetsConfig() {
@@ -232,15 +367,11 @@ export function getSheetsConfig() {
     process.env.GOOGLE_PRIVATE_KEY ||
     process.env.GOOGLE_SERVICE_ACCOUNT_JSON ||
     '';
-  // If full JSON was pasted into the key var and email wasn't set separately, extract client_email
-  if (!serviceEmail && rawPrivateKey.trim().startsWith('{')) {
-    try {
-      const parsed = JSON.parse(rawPrivateKey.trim()) as { client_email?: string };
-      if (typeof parsed.client_email === 'string') {
-        serviceEmail = normalizeServiceAccountEmail(parsed.client_email);
-      }
-    } catch {
-      // ignore
+  // If full JSON (raw or base64-encoded) was pasted and email wasn't set separately, extract client_email
+  if (!serviceEmail && rawPrivateKey.trim()) {
+    const jsonFields = extractServiceAccountJsonFields(rawPrivateKey);
+    if (jsonFields.clientEmail) {
+      serviceEmail = normalizeServiceAccountEmail(jsonFields.clientEmail);
     }
   }
   const privateKey = normalizeServiceAccountPrivateKey(rawPrivateKey);
@@ -274,18 +405,28 @@ async function getGoogleAccessTokenDetailed(): Promise<{
   );
 
   const unsigned = `${header}.${claim}`;
+  const { keyObject, error: keyParseError } = parseServiceAccountPrivateKeyObject(privateKey);
+  if (!keyObject) {
+    const msg = keyParseError || 'Invalid PEM format';
+    console.warn('[Google Sheets SA] Failed to parse private key:', msg);
+    return {
+      token: null,
+      error: `Service account private key could not be parsed (${msg}). Check that GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY contains the complete Google service account private_key PEM or JSON.`,
+    };
+  }
+
   let signature: string;
   try {
     const signer = createSign('RSA-SHA256');
     signer.update(unsigned);
     signer.end();
-    signature = base64UrlEncode(signer.sign(privateKey));
+    signature = base64UrlEncode(signer.sign(keyObject));
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Invalid PEM format';
-    console.error('[Google Sheets SA] Failed to sign JWT with private key:', msg);
+    console.warn('[Google Sheets SA] Failed to sign JWT with private key:', msg);
     return {
       token: null,
-      error: `Service account private key could not be parsed (${msg}). Check GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY in Vercel.`,
+      error: `Service account private key could not sign JWT (${msg}). Check GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY in environment settings.`,
     };
   }
 
@@ -574,19 +715,18 @@ async function getFirestoreServiceAccountToken(): Promise<string | null> {
     process.env.GOOGLE_SERVICE_ACCOUNT_JSON ||
     '';
 
-  if (!serviceEmail && rawPrivateKey.trim().startsWith('{')) {
-    try {
-      const parsed = JSON.parse(rawPrivateKey.trim()) as { client_email?: string };
-      if (typeof parsed.client_email === 'string') {
-        serviceEmail = normalizeServiceAccountEmail(parsed.client_email);
-      }
-    } catch {
-      // ignore
+  if (!serviceEmail && rawPrivateKey.trim()) {
+    const jsonFields = extractServiceAccountJsonFields(rawPrivateKey);
+    if (jsonFields.clientEmail) {
+      serviceEmail = normalizeServiceAccountEmail(jsonFields.clientEmail);
     }
   }
 
   const privateKey = normalizeServiceAccountPrivateKey(rawPrivateKey);
   if (!serviceEmail || !privateKey) return null;
+
+  const { keyObject } = parseServiceAccountPrivateKeyObject(privateKey);
+  if (!keyObject) return null;
 
   const now = Math.floor(Date.now() / 1000);
   const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
@@ -605,7 +745,7 @@ async function getFirestoreServiceAccountToken(): Promise<string | null> {
     const signer = createSign('RSA-SHA256');
     signer.update(unsigned);
     signer.end();
-    const signature = base64UrlEncode(signer.sign(privateKey));
+    const signature = base64UrlEncode(signer.sign(keyObject));
     const assertion = `${unsigned}.${signature}`;
 
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {

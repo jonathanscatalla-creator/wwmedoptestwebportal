@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wwme-dop-portal-v6';
+const CACHE_NAME = 'wwme-dop-portal-v7';
 const IS_DEV_PREVIEW =
   self.location.hostname === 'localhost' ||
   self.location.hostname === '127.0.0.1' ||

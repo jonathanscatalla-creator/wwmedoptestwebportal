@@ -439,11 +439,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
               <Link href="/" className="inline-flex shrink-0 items-center px-2 py-1">
                 <img
-                  src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+                  src="/assets/aistudio/WWME_Primary_Logo_RGB_English_bb8e2d3b.png"
                   alt="Worldwide Marriage Encounter"
-                  width={168}
-                  height={44}
-                  className="h-8 w-auto object-contain"
+                  width={160}
+                  height={80}
+                  className="h-9 w-auto object-contain"
                 />
               </Link>
               <Link
@@ -476,11 +476,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 sm:px-6 text-xs text-[#53565A]/75">
             <div className="flex flex-wrap items-center gap-3">
               <img
-                src="/logos/WWME_Primary_Logo_BW_English.png"
-                alt="WWME Official Monochrome Mark"
+                src="/assets/aistudio/WWME_Primary_Logo_RGB_English_bb8e2d3b.png"
+                alt="WWME Official Mark"
                 width={48}
                 height={24}
-                className="h-5 w-auto opacity-70 object-contain"
+                className="h-6 w-auto grayscale opacity-70 object-contain"
               />
               <p className="text-xs">
                 © 2026 WWME Philippines – Diocese of Parañaque. All rights reserved.
@@ -538,11 +538,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="inline-flex min-w-0 items-center px-2 py-1"
             >
               <img
-                src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+                src="/assets/aistudio/WWME_Primary_Logo_RGB_English_bb8e2d3b.png"
                 alt="Worldwide Marriage Encounter"
                 width={156}
-                height={40}
-                className="h-8 w-auto object-contain"
+                height={78}
+                className="h-10 w-auto object-contain"
               />
             </Link>
           )}
@@ -699,11 +699,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className="inline-flex min-w-0 items-center py-1"
               >
                 <img
-                  src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+                  src="/assets/aistudio/WWME_Primary_Logo_RGB_English_bb8e2d3b.png"
                   alt="Worldwide Marriage Encounter"
                   width={156}
-                  height={40}
-                  className="h-8 w-auto object-contain"
+                  height={78}
+                  className="h-10 w-auto object-contain"
                 />
               </Link>
               <button
@@ -851,11 +851,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className="inline-flex min-w-0 shrink items-center py-1 sm:px-2"
                 >
                   <img
-                    src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+                    src="/assets/aistudio/WWME_Primary_Logo_RGB_English_bb8e2d3b.png"
                     alt="Worldwide Marriage Encounter"
-                    width={176}
-                    height={46}
-                    className="h-6 w-auto max-w-[92px] object-contain min-[380px]:h-7 min-[380px]:max-w-[128px] sm:h-8 sm:max-w-[172px]"
+                    width={160}
+                    height={80}
+                    className="h-7 w-auto max-w-[96px] object-contain min-[380px]:h-8 min-[380px]:max-w-[128px] sm:h-9 sm:max-w-[172px]"
                   />
                 </Link>
               </div>
@@ -1004,11 +1004,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-6 text-xs text-[#53565A]/75">
             <div className="flex flex-wrap items-center gap-3">
               <img
-                src="/logos/WWME_Primary_Logo_BW_English.png"
-                alt="WWME Official Monochrome Mark"
+                src="/assets/aistudio/WWME_Primary_Logo_RGB_English_bb8e2d3b.png"
+                alt="WWME Official Mark"
                 width={48}
                 height={24}
-                className="h-5 w-auto opacity-70 object-contain"
+                className="h-6 w-auto grayscale opacity-70 object-contain"
               />
               <p className="text-xs">
                 © 2026 WWME Philippines – Diocese of Parañaque. All rights reserved.

@@ -40,9 +40,9 @@ export function PrivacyNoticeModal() {
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 px-5 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 bg-gray-50/70">
           <div className="flex items-center gap-3 min-w-0">
             <img
-              src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+              src="/assets/aistudio/WWME_Primary_Logo_RGB_English_bb8e2d3b.png"
               alt="WWME Philippines Logo"
-              className="h-8 w-auto object-contain shrink-0 hidden xs:block sm:block"
+              className="h-9 w-auto object-contain shrink-0 hidden xs:block sm:block"
             />
             <div className="w-9 h-9 rounded-full bg-[#CB333B]/10 flex items-center justify-center text-[#CB333B] shrink-0">
               <ShieldCheck className="w-5 h-5" />

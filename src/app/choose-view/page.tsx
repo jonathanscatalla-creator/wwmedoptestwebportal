@@ -118,11 +118,11 @@ export default function ChooseViewPage() {
       <header className="w-full px-4 pt-5 sm:px-6">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <img
-            src="/logos/WWME_Horizontal_Logo_RGB_1.png"
+            src="/assets/aistudio/WWME_Primary_Logo_RGB_English_bb8e2d3b.png"
             alt="Worldwide Marriage Encounter"
             width={160}
-            height={42}
-            className="h-7 w-auto object-contain sm:h-8"
+            height={80}
+            className="h-9 w-auto object-contain sm:h-10"
           />
           <button
             type="button"
